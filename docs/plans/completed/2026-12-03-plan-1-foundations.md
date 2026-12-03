@@ -10,7 +10,7 @@
 
 **Tech Stack:** Node 26.14.0 through mise, npm workspaces, ts-node, Jest, `scripts/docs-lint.ts`, the `upstream-review` skill.
 
-**Spec:** `.specify/specs/10001-fork-foundations/spec.md` (Task 2 creates it). Evidence is in the [findings register](./2026-12-03-audit-findings.md): FND-1, FND-2, FND-3, FND-5.
+**Spec:** `.specify/specs/10001-fork-foundations/spec.md` (Task 2 creates it). Evidence is in the [findings register](../2026-12-03-audit-findings.md): FND-1, FND-2, FND-3, FND-5.
 
 ## What changes, and in what order
 

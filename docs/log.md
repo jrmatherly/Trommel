@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Plan 1 moved to `docs/plans/completed/`
+
+**Change.** Plan 1 (fork foundations) is finished, so `docs/plans/2026-12-03-plan-1-foundations.md` moved to `docs/plans/completed/`. A finished plan lives there from now on. The links in `docs/index.md`, the audit register and Spec 10001's `plan.md` point at the new path.
+
 ### Spec 10002 T14: package and plugin lows (SEC-15, SEC-16, SEC-18, SEC-19)
 
 **Change.** `search --stdin --verbose` printed the whole JSON, source credentials included; it now prints the top-level keys only. `summarize` took `Math.min(...lows)`, which overflows the stack on about 200,000 salaries; it now uses `reduce`. Salary statistics use only compensations with a known interval and fall back to all of them when none has one, so an interval-less `50` no longer becomes `minSalary` beside yearly figures. `withSalaryCount` is unchanged. CareerJet jobs had `id: null`; the id is `careerjet-` plus the first 16 hex characters of `sha256(job.url)`, stable across runs. CareerBuilder, Monster, SimplyHired, Dice, Eploy and Skeeled returned a failed request as an empty board; each now returns `classifyScrapeError(err)`. In the four with a browser fallback, a failure on the first page is reported when the fallback also finds nothing (Dice's API path too, whose catch had never reached its classifier). No retry or sleep is added. Deviation row in `docs/upstream-review/deviations.md`.
