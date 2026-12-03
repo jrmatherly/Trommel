@@ -42,6 +42,7 @@ import {
   buildSearchCompleteness,
   problemOfRanSource,
 } from './search-completeness';
+import { runWithSearchSlot } from './search-gate';
 
 /**
  * Detail carried by the per-source row of a plugin that was not dispatched
@@ -627,7 +628,11 @@ export class JobsService implements OnModuleInit {
    * record apply in both modes; the completeness counters are per SOURCE (a
    * multi-location source cut short by a bound counts once).
    */
-  async searchJobsWithDiagnostics(
+  searchJobsWithDiagnostics(input: ScraperInputDto, options: SearchRunOptions = {}): ReturnType<JobsService['runSearch']> {
+    return runWithSearchSlot(() => this.runSearch(input, options));
+  }
+
+  private async runSearch(
     input: ScraperInputDto,
     options: SearchRunOptions = {},
   ): Promise<{

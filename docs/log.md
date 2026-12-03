@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 T7: a process-wide limit on concurrent searches (SEC-9)
+
+**Change.** Nothing limited how many searches ran at once, and each can run 64 sources for up to 120 s. `JobsService.searchJobsWithDiagnostics`, which REST, NDJSON, GraphQL and the CLI all reach, is now a wrapper that takes one of at most 8 process-wide slots (`apps/api/src/jobs/search-gate.ts`, `EVER_JOBS_MAX_CONCURRENT_SEARCHES`, `0` means no limit) and runs the upstream body, renamed `runSearch`. A search over the limit is refused at once with 503 and `Too many searches are running. Retry in a few seconds.`; it is not queued. A cache hit in the controller takes no slot. The slot is released when the body returns or throws, so a search cut at the deadline frees its slot while an abandoned scrape that ignores its abort signal may still be running. Deviation row in `docs/upstream-review/deviations.md`.
+
 ### Spec 10002 T6: outbound responses have a size cap (SEC-8)
 
 **Change.** `HttpClient` set no `maxContentLength`, so a site, or a URL a caller chose, could stream an unbounded body into memory. The axios instance now defaults to 64 MiB, read from `EVER_JOBS_HTTP_MAX_RESPONSE_BYTES` (`packages/common/src/http/response-cap.ts`; `0` means no cap). 64 MiB is the largest limit any plugin sets for itself (SimplifyJobs), so nothing a plugin accepts today is refused, and a per-request `maxContentLength` still wins. Measured against a loopback server: axios counts decompressed bytes, so 2 MiB of gzip that is about 2 KB on the wire is refused, and the oversize error (`ERR_BAD_RESPONSE`, no response) is not retried, so the retry loop needed no change. Deviation row in `docs/upstream-review/deviations.md`.

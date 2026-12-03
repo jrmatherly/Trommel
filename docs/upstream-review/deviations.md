@@ -25,6 +25,7 @@ This table holds the standing decisions that settle how an upstream change is cl
 | MCP HTTP mode has no authentication, binds every interface and checks neither `Host` nor `Origin` | `apps/mcp/src/http-guard.ts`: bearer token, bind host `127.0.0.1`, Host and Origin allow-lists | 2026-12-03 | ADAPT. Keep the four guard lines in `startHttp`. If upstream adds its own auth, compare and keep the stricter. | Spec 10002, `apps/mcp/README.md` |
 | `EVER_JOBS_CRAWL_CALLER_OVERRIDES` defaults to `any` | Defaults to `stricter`. The CLI sets `any` for itself | 2026-12-03 | ADAPT. Keep the default on any port of `crawl/env.ts`. A new upstream test that assumes `any` sets the variable. | Spec 10002, `docs/questions.md` Q-126 |
 | `HttpClient` sets no response size limit | `maxContentLength` defaults to 64 MiB (`EVER_JOBS_HTTP_MAX_RESPONSE_BYTES`, `0` = no cap); a per-request limit still wins | 2026-12-03 | ADAPT. Keep the one line in `axios.create`. A plugin that needs more sets its own per-request limit. | Spec 10002, `response-cap.ts` |
+| Nothing limits concurrent searches | `searchJobsWithDiagnostics` is a wrapper that takes a slot (default 8). The upstream body is `runSearch` | 2026-12-03 | ADAPT. An upstream change to the method body applies to `runSearch`. A change to its signature is mirrored in the wrapper. | Spec 10002, `search-gate.ts` |
 
 ## Undecided
 
