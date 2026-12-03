@@ -35,6 +35,7 @@ import {
   YieldBudget,
 } from '@ever-jobs/common';
 import { JobsService } from './jobs.service';
+import { unclusteredId } from './unclustered-id';
 
 /**
  * Per-call options for {@link JobsAggregator.aggregate} /
@@ -600,9 +601,20 @@ export class JobsAggregator {
     const representativeIds: string[] = [];
     const clusterSize = new Map<string, number>();
     let droppedClusters = 0;
+    let unclustered = 0;
     for (let i = 0; i < rawJobs.length; i++) {
       const canonId = result.assignments[i];
-      if (!canonId) continue; // rejected by engine
+      if (!canonId) {
+        // Rejected (no title or no company): nothing proves it is another job, so keep it alone.
+        if (exclusion?.verdicts?.[i]) {
+          droppedClusters++;
+          continue;
+        }
+        representatives.push(rawJobs[i]);
+        representativeIds.push(unclusteredId(rawJobs[i]));
+        unclustered++;
+        continue;
+      }
       clusterSize.set(canonId, (clusterSize.get(canonId) ?? 0) + 1);
       if (seen.has(canonId)) continue;
       seen.add(canonId);
@@ -623,7 +635,7 @@ export class JobsAggregator {
     );
 
     this.logger.log(
-      `dedup: ${rawCount} → ${deduped.length} (merged ${result.metrics.mergedPairs} pairs in ${result.metrics.elapsedMs}ms)`,
+      `dedup: ${rawCount} → ${deduped.length} (merged ${result.metrics.mergedPairs} pairs in ${result.metrics.elapsedMs}ms, kept ${unclustered} unclustered)`,
     );
 
     // Persistence receives the FULL canonical list: exclusion is a
@@ -635,7 +647,7 @@ export class JobsAggregator {
       rawCount,
       outputCount: deduped.length,
       deduped: true,
-      dedupMetrics: result.metrics,
+      dedupMetrics: { ...result.metrics, outputCount: result.metrics.outputCount + unclustered },
       ...persistOutcome,
       ...this.exclusionFields(rawJobs, exclusion, droppedClusters),
     };

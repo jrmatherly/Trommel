@@ -130,7 +130,7 @@ describe('JobsAggregator — exclusions (Spec 1700)', () => {
       ]);
     });
 
-    it('an engine-rejected matching row counts only in excludedRawCount', async () => {
+    it('an engine-rejected matching row is dropped as its own excluded cluster (SEC-1)', async () => {
       const aggregator = new JobsAggregator(jobsService, makeEngine([null, 'c1']));
 
       const out = await aggregator.aggregateRaw([makeJob('a', 'Senior Engineer'), makeJob('b', 'Engineer')], {
@@ -139,7 +139,7 @@ describe('JobsAggregator — exclusions (Spec 1700)', () => {
       });
 
       expect(out.jobs.map((j) => j.id)).toEqual(['b']);
-      expect(out.exclusionMetrics).toMatchObject({ excludedCount: 0, excludedRawCount: 1 });
+      expect(out.exclusionMetrics).toMatchObject({ excludedCount: 1, excludedRawCount: 1 });
     });
 
     it('returns zeroed metrics on the empty path', async () => {

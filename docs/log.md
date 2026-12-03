@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 T2: dedup keeps the jobs its engine rejects (SEC-1)
+
+**Change.** `JobsAggregator` used to drop every job the dedup engine rejects, which is any job with no title or no company (CareerJet builds `companyName: null`). Each rejected job is now kept as a singleton whose representative id is `unclustered:` plus the first 16 hex of `sha256(site|id|jobUrl)` (`apps/api/src/jobs/unclustered-id.ts`). That id becomes the `dedupKey` only when two representatives would share a key, so two no-company jobs with the same title stay two jobs. A rejected job that an exclusion matches is dropped and counted as an excluded cluster. `dedup_metrics.outputCount` adds the kept singletons. The engine contract is unchanged. Three existing tests that asserted the drop now assert the kept job. Deviation row in `docs/upstream-review/deviations.md`.
+
 ### Spec 10002: security and correctness fixes
 
 **Change.** New `.specify/specs/10002-security-correctness/` (spec, plan, tasks), indexed in `docs/index.md` §7, for plan 2 (`docs/plans/2026-12-03-plan-2-security-correctness.md`). The spec lists SEC-1 to SEC-19 from the audit register, the plan's non-goals, the nine environment variables plan 3 sets, the response changes of Tasks 2, 3, 7 and 9, and each task's test file. `tasks.md` has one box per task, T1 ticked.

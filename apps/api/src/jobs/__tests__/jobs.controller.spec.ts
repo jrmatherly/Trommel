@@ -15,6 +15,8 @@ import {
   JobAnalysisDto,
   SourceDiagnosticDto,
 } from '@ever-jobs/models';
+import { DedupHybridService } from '@ever-jobs/dedup-hybrid';
+import { JobsAggregator } from '../jobs.aggregator';
 import { JobsController } from '../jobs.controller';
 import { LocatedSourceDiagnosticDto } from '../jobs.service';
 
@@ -386,6 +388,22 @@ describe('JobsController', () => {
   });
 
   describe('POST /search — dedup flag (Spec 003 / T14)', () => {
+    it('returns jobs the real dedup engine rejects (SEC-1)', async () => {
+      const jobs = [
+        makeJob({ id: 'ok', jobUrl: 'https://example.com/job/ok' }),
+        makeJob({ id: 'no-company', companyName: null as unknown as string, jobUrl: 'https://example.com/job/nc' }),
+        makeJob({ id: 'no-title', title: '', jobUrl: 'https://example.com/job/nt' }),
+      ];
+      const jobsService = makeJobsService(jobs);
+      const aggregator = new JobsAggregator(jobsService as any, new DedupHybridService());
+      const { controller } = createController({ jobs, aggregator });
+
+      const res = await controller.searchJobs(new ScraperInputDto({ searchTerm: 'node' })) as any;
+
+      expect(res.count).toBe(3);
+      expect(res.raw_count).toBe(3);
+    });
+
     it('defaults dedup=true when query param is absent', async () => {
       const jobs = [makeJob()];
       const { controller, aggregator } = createController({ jobs });

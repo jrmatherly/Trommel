@@ -235,15 +235,15 @@ describe('JobsAggregator', () => {
       expect(out.jobs.map((j) => j.id)).toEqual(['j0', 'j1']);
     });
 
-    it('drops engine-rejected entries (assignments[i] === null)', async () => {
+    it('keeps engine-rejected entries (assignments[i] === null) as singletons (SEC-1)', async () => {
       const jobs = [makeJob('1'), makeJob('2'), makeJob('3')];
       const engine = makeStubEngine([null, 'c1', 'c2']);
       const aggregator = new JobsAggregator(makeJobsService(), engine);
 
       const out = await aggregator.aggregateRaw(jobs, { dedup: true, careerLevels: undefined });
 
-      expect(out.jobs.map((j) => j.id)).toEqual(['2', '3']);
-      expect(out.outputCount).toBe(2);
+      expect(out.jobs.map((j) => j.id)).toEqual(['1', '2', '3']);
+      expect(out.outputCount).toBe(3);
       expect(out.rawCount).toBe(3);
     });
 
@@ -446,7 +446,7 @@ describe('JobsAggregator', () => {
 
       expect(store.upsertMany).not.toHaveBeenCalled();
       expect(out.persisted).toBeUndefined();
-      expect(out.outputCount).toBe(0);
+      expect(out.outputCount).toBe(2);
     });
 
     it('does not persist on the dedup=false pass-through path', async () => {
