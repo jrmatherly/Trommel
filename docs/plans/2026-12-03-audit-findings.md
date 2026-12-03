@@ -20,7 +20,7 @@ Almost every finding is in code upstream wrote. The fork's own commits touch not
 5. All four plans are wanted.
 6. The fork's spec-number band is 10000 to 19999, in a row with `fork` `jrmatherly` and `repo` `jrmatherly/ever-jobs`. The owner deferred to the recommendation. The name follows the owner's other fork on this machine (`jrmatherly/llm-router`); if the future `origin` is named differently, the one row changes with it.
 7. The three choices under "Landing order and review" below are confirmed.
-8. The image defaults in plan 3 are confirmed: auth on, rate limiting on, the docs pages off. The local workspace stack keeps today's behaviour through explicit lines in its own compose file, so no private env file has to be edited.
+8. The image defaults in plan 3 are confirmed: auth on, rate limiting on, the docs pages off. The local workspace stack keeps today's behaviour through four lines in `jobs.env`, which the compose file already loads. Nothing is hard-coded in the compose file. The template `jobs.env.example` carries the lines, and the owner copies them.
 9. The timeout rule is corrected to match the code (60 s, no connect timeout). The behaviour does not change now. It is revisited once the concurrent-search limit (SEC-9) is in place and measured.
 10. The plans are executed subagent-driven: a fresh agent implements each task and a fresh reviewer checks it before the next starts. Plan 2 has 14 tasks in upstream-owned files, where a wrong fix costs a conflict on every later port.
 

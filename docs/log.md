@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Plan 3: the local stack's settings stay in its env file
+
+**Change.** The owner decided that the workspace compose file hard-codes no API settings. Plan 3 Task 6 Step 5 no longer adds lines to that file's `environment` block. The four values the local stack needs once the image defaults change (`ENABLE_API_KEY_AUTH=true`, `RATE_LIMIT_ENABLED=false`, `ENABLE_SWAGGER=true`, `ENABLE_SCALAR=true`) are set in the workspace template `jobs.env.example`, which is outside this repo, and the owner copied them into `jobs.env`; the recreated container reported all four. The step now checks the running container and names the missing line if one is absent. Its no-key check uses `/api/sources/health`, because `/api/sources` has no route.
+
 ### Plan decisions confirmed
 
 **Change.** The owner deferred to the recommendations on every open choice in the four plans, and `docs/plans/2026-12-03-audit-findings.md` now records them under "Owner decisions", items 6 to 10: the spec band 10000 to 19999 in a row for `jrmatherly/ever-jobs`; one behaviour for auth with an empty key list, in the app; plan 3's image defaults, with the local workspace stack kept as it is through its own compose file; the timeout rule corrected to the code's 60 s with no behaviour change; and subagent-driven execution. The plans no longer wait on a confirmation. Nothing has been executed.

@@ -33,7 +33,7 @@ Task 6 changes what a person running the image sees. The owner confirmed its def
 
 1. **No entrypoint script.** An empty key list has one behaviour, in the app (plan 2 Task 3: 503 on every non-probe request and an error line at boot), so the image adds no second rule and no exit code of its own.
 2. **Image defaults.** Auth on, rate limiting on, Swagger and Scalar off, because an image that ships open is the finding (DEP-5) and an operator can turn each back on with one variable.
-3. **The workspace stack keeps today's behaviour.** It relied on the image for rate limiting off and docs on. Task 6 Step 5 sets those explicitly in the workspace compose file's `environment` block, which wins over `jobs.env`, so no private env file is read or edited.
+3. **The workspace stack keeps today's behaviour through `jobs.env`, not through the compose file.** It relied on the image for rate limiting off and docs on. The owner decided on 2026-12-03 that nothing is hard-coded in `docker-compose.yml`: the compose file already loads `jobs.env` through `env_file`, the template `jobs.env.example` now sets the four values, and the owner copies them into `jobs.env`. Task 6 Step 5 checks the result without reading that file.
 
 ## Global Constraints
 
@@ -246,17 +246,18 @@ EVER_JOBS_CRAWL_CALLER_OVERRIDES=stricter          # any | stricter | none
   - No environment: a search POST with no key prints `503`, and `docker logs ej3` holds `API key auth: ENABLED but API_KEYS is empty`.
   - `-e API_KEYS=k`: a search POST with no key prints `403`, `curl -s -o /dev/null -w '%{http_code}' localhost:3901/swg` and `/docs` both print `404`, and the boot log reads `API key auth: ENABLED (1 keys)` and `Rate limiting: ENABLED`.
   - `-e ENABLE_API_KEY_AUTH=false`: a search POST with no key and `-d '{"resultsWanted":"x"}'` prints `400`, and the boot log reads `API key auth: disabled`.
-- [ ] **Step 5: Live box, workspace stack.** `/Users/jason/dev/ever-co/docker-compose.yml` sets only `PORT`, `API_KEYS` and `REDIS_URL` under the `jobs-api` service's `environment` and loads the rest from `jobs.env`, which no agent can read. So the stack relied on the image for rate limiting off and docs on. Keep that behaviour without touching `jobs.env`: add three lines to that `environment` block, which Compose applies over `env_file`. The file is workspace glue outside this repo and is not under version control, so there is no commit for it. Say so in this task's `docs/log.md` entry.
-  - `ENABLE_API_KEY_AUTH: "true"`. The stack always passes `API_KEYS`, so it runs closed.
-  - `RATE_LIMIT_ENABLED: "false"`. The image now allows 100 requests per hour. The stack is bound to `127.0.0.1` and one Hust sync may send more than that.
-  - `ENABLE_SWAGGER: "true"` and `ENABLE_SCALAR: "true"`. The image now turns both off, and the workspace compose header promises `/docs` and `/swg`. After plan 2 Task 13 they need the key.
+- [ ] **Step 5: Live box, workspace stack.** `/Users/jason/dev/ever-co/docker-compose.yml` loads `jobs.env` through `env_file` and sets only `PORT`, `API_KEYS` and `REDIS_URL` under `environment`. Do not add settings to that `environment` block: the owner wants them in `jobs.env`. No agent can read `jobs.env`. Its template, `/Users/jason/dev/ever-co/jobs.env.example` (outside this repo, not under version control), sets these four lines since 2026-12-03, and the owner copied them into `jobs.env` the same day. The running container then reported all four, with `/docs` and `/swg` answering `200` and a keyed route answering `403` without a key. The lines are:
+  - `ENABLE_API_KEY_AUTH=true`. The stack always passes `API_KEYS`, so it runs closed.
+  - `RATE_LIMIT_ENABLED=false`. The image now allows 100 requests per hour. The stack is bound to `127.0.0.1` and one Hust sync may send more than that.
+  - `ENABLE_SWAGGER=true` and `ENABLE_SCALAR=true`. The image now turns both off, and the workspace compose header promises `/docs` and `/swg`. After plan 2 Task 13 they need the key.
 
   Then, from `/Users/jason/dev/ever-co`: `docker compose up -d --build jobs-api`. Pass when all hold:
   - `docker compose ps jobs-api` shows `healthy`.
   - `docker compose exec jobs-api id -u` prints `1000`.
   - `docker compose exec jobs-api sh -c 'touch /app/data/.w && rm /app/data/.w'` exits 0. If it fails, the `jobs-data` volume predates the `node` user. Fix it once with `docker compose run --rm --user root --entrypoint chown jobs-api -R node:node /app/data` and repeat the check.
   - `docker compose exec jobs-api sh -c 'wget -q -O /dev/null --header "x-api-key: $API_KEYS" http://127.0.0.1:3001/docs && echo ok'` prints `ok`. This reads the key inside the container, so no agent reads the workspace `.env`. If the image has no `wget`, use `node -e` with `fetch` and the same header.
-  - A request with no key to `http://127.0.0.1:3001/api/sources` answers `403`.
+  - A request with no key to `http://127.0.0.1:3001/api/sources/health` answers `403`. Use that path: `/api/sources` itself has no route and answers `404`. A `200` means `jobs.env` lacks `ENABLE_API_KEY_AUTH=true`.
+  - `docker compose exec jobs-api sh -c 'echo "$RATE_LIMIT_ENABLED $ENABLE_SWAGGER $ENABLE_SCALAR"'` prints `false true true`. These three are not secrets. Any other output names the line `jobs.env` lacks. Tell the owner which, and do not work around it in the compose file.
 
   One Hust keyword sync from the Hust UI is the owner's check that the two apps still talk. Report it as not run if no one is at the keyboard.
 - [ ] **Step 6: Unit and perf boxes.** n/a. No code changes. Plan 2 Task 3's guard tests cover the empty key list.
@@ -377,7 +378,7 @@ Upstream lines touched: 4 changed and 1 added.
 - The remaining advisory counts. The scratch runs (39 after Task 2, 28 after Task 3) used `--package-lock-only`. A real install may resolve differently.
 - That `npm prune --omit=dev` leaves `node_modules/.prisma/client` in place, and that no runtime import sits in `devDependencies`. Task 5 Steps 4 and 5 test both.
 - The image size after the prune. Only the baseline (1.29 GB, 762 MB) is measured.
-- Whether the workspace `jobs-data` volume is owned by root, and what the owner's `jobs.env` sets. Neither file nor volume was read. Task 6 Step 5 handles the volume either way, and its `environment` lines win over whatever `jobs.env` sets.
+- Whether the workspace `jobs-data` volume is owned by root, and what the owner's `jobs.env` sets. Neither file nor volume was read. Task 6 Step 5 handles the volume either way, and its last three checks fail visibly if `jobs.env` lacks a line.
 - How many requests one Hust sync sends. If the owner prefers rate limiting on, 100 per hour may be too low.
 - That a later assignment wins in every `.env` loader the repo uses. Task 6 Step 3 checks dotenv. Compose is checked by Step 5 only indirectly.
 - Every `ci.yml` edit (Tasks 4 and 9), and the k8s manifest edit (Task 7).
