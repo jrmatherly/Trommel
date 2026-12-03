@@ -183,7 +183,7 @@ describe('HttpClient redirect pinning (Spec 1689)', () => {
       const own = jest.fn();
       const guard = await composedGuard(new HttpClient({ allowedRedirectHosts: ['acme.com'] }), { beforeRedirect: own });
 
-      expect(() => guard({ href: 'https://evil.example/' }, response, request)).toThrow(/Refused redirect to evil\.example/);
+      expect(() => guard({ href: 'https://evil.example.net/' }, response, request)).toThrow(/Refused redirect to evil\.example\.net/);
       expect(() => guard({ href: 'http://169.254.169.254/latest' }, response, request)).toThrow(/Refused redirect/);
       expect(own).not.toHaveBeenCalled();
 
@@ -195,7 +195,7 @@ describe('HttpClient redirect pinning (Spec 1689)', () => {
       process.env[HTTP_PIN_REDIRECTS_ENV] = 'false';
       const guard = await composedGuard(new HttpClient({ allowedRedirectHosts: ['acme.com'] }));
 
-      expect(() => guard({ href: 'https://evil.example/', hostname: 'evil.example' }, response, request)).not.toThrow();
+      expect(() => guard({ href: 'https://evil.example.net/', hostname: 'evil.example.net' }, response, request)).not.toThrow();
       expect(() => guard({ href: 'http://169.254.169.254/latest', hostname: '169.254.169.254' }, response, request)).toThrow(
         EgressBlockedError,
       );
@@ -207,7 +207,7 @@ describe('HttpClient redirect pinning (Spec 1689)', () => {
       const own = jest.fn();
       const guard = await composedGuard(new HttpClient({ allowedRedirectHosts: ['acme.com'] }), { beforeRedirect: own });
 
-      expect(() => guard({ href: 'https://evil.example/' }, response, request)).toThrow(/Refused redirect/);
+      expect(() => guard({ href: 'https://evil.example.net/' }, response, request)).toThrow(/Refused redirect/);
       expect(own).not.toHaveBeenCalled();
     });
 
@@ -232,7 +232,7 @@ describe('HttpClient redirect pinning (Spec 1689)', () => {
         const guard = await composedGuard(new HttpClient({ allowedRedirectHosts: ['acme.com'] }), { beforeRedirect: own });
 
         // Refused hops are refused (never deferred), and the own hook never sees them.
-        expect(() => guard({ href: 'https://evil.example/' }, response, request)).toThrow(/Refused redirect to evil\.example/);
+        expect(() => guard({ href: 'https://evil.example.net/' }, response, request)).toThrow(/Refused redirect to evil\.example\.net/);
         expect(() => guard({ href: 'http://169.254.169.254/latest' }, response, request)).toThrow(/Refused redirect/);
         expect(own).not.toHaveBeenCalled();
 
@@ -250,7 +250,7 @@ describe('HttpClient redirect pinning (Spec 1689)', () => {
         expect(() => guard({ href: 'http://169.254.169.254/latest', hostname: '169.254.169.254' }, response, request)).toThrow(
           EgressBlockedError,
         );
-        expect(() => guard({ href: 'https://evil.example/', hostname: 'evil.example' }, response, request)).toThrow(
+        expect(() => guard({ href: 'https://evil.example.net/', hostname: 'evil.example.net' }, response, request)).toThrow(
           expect.objectContaining(deferral),
         );
       });
@@ -266,7 +266,7 @@ describe('HttpClient redirect pinning (Spec 1689)', () => {
         const own = jest.fn();
         const guard = await composedGuard(new HttpClient({ allowedRedirectHosts: ['acme.com'] }), { beforeRedirect: own });
 
-        expect(() => guard({ href: 'https://evil.example/' }, response, request)).toThrow(/Refused redirect to evil\.example/);
+        expect(() => guard({ href: 'https://evil.example.net/' }, response, request)).toThrow(/Refused redirect to evil\.example\.net/);
         expect(own).not.toHaveBeenCalled();
         expect(() => guard({ href: 'https://jobs.acme.com/1', hostname: 'jobs.acme.com' }, response, request)).not.toThrow();
         expect(own).toHaveBeenCalledTimes(1);
@@ -286,7 +286,7 @@ describe('HttpClient redirect pinning (Spec 1689)', () => {
 
     it.each([
       ['an https downgrade', 'http://acme.com/careers'],
-      ['another host', 'https://evil.example/'],
+      ['another host', 'https://evil.example.net/'],
       ['loopback', 'https://127.0.0.1/'],
       ['credentials', 'https://user:pw@acme.com/'],
       ['an explicit port', 'https://acme.com:8443/'],
@@ -296,8 +296,8 @@ describe('HttpClient redirect pinning (Spec 1689)', () => {
     });
 
     it('never echoes a hop credential or query into the error', () => {
-      expect(() => guard({ href: 'https://user:secret@evil.example/x?token=t0k' })).toThrow(
-        /^Refused redirect to evil\.example: /,
+      expect(() => guard({ href: 'https://user:secret@evil.example.net/x?token=t0k' })).toThrow(
+        /^Refused redirect to evil\.example\.net: /,
       );
     });
   });

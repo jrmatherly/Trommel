@@ -4,6 +4,7 @@ import { AddressInfo, LookupFunction, Socket, connect as netConnect } from 'net'
 
 import { HttpClient } from '../src/http/http-client';
 import { CRAWL_ENV } from '../src/http/crawl/defaults';
+import { EGRESS_GUARD_ENV } from '../src/http/crawl/egress-guard';
 import { CRAWL_EXTRA_ENV, resetCrawlPolicyEnvCache } from '../src/http/crawl/env';
 import { RobotsDisallowedError } from '../src/http/crawl/errors';
 import { HostLimiter, resetHostLimiter } from '../src/http/crawl/host-limiter';
@@ -57,6 +58,7 @@ const loopbackLookup = ((hostname: string, options: unknown, callback: (...args:
 
 const ENV_KEYS = [
   CRAWL_EXTRA_ENV.PACE_REDIRECTS,
+  EGRESS_GUARD_ENV.ALLOW_HOSTS,
   CRAWL_ENV.CALLER_OVERRIDES,
   CRAWL_ENV.PROXIES,
   'DEFAULT_PROXIES',
@@ -179,6 +181,8 @@ describe('HttpClient redirect pacing (Spec 1715 audit A0)', () => {
     setEnv(Object.fromEntries(ENV_KEYS.map((name) => [name, undefined])));
     // Written for `any`, the default before Spec 10002 T5; crawl-env.spec.ts covers the `stricter` default.
     setEnv({ [CRAWL_ENV.CALLER_OVERRIDES]: 'any' });
+    // The made-up names have no public suffix, which the egress guard refuses since SEC-14.
+    setEnv({ [EGRESS_GUARD_ENV.ALLOW_HOSTS]: '*.redirect.test,*.other.test' });
     resetHostLimiter();
     resetRobotsTxtCache();
   });

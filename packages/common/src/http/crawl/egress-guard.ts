@@ -7,6 +7,7 @@ import type { Agent as HttpsAgent } from 'https';
 import { isIP, isIPv4, isIPv6 } from 'net';
 import type { LookupFunction } from 'net';
 import { Logger } from '@nestjs/common';
+import { parse } from 'tldts';
 
 import { caBundle } from '../ca-cert';
 import { EgressBlockedError } from './errors';
@@ -62,8 +63,11 @@ const PRIVATE_V4_RANGES: ReadonlyArray<readonly [number, number]> = [
   [0xa9fe0000, 16], // 169.254.0.0/16  link-local (cloud metadata lives here)
   [0xac100000, 12], // 172.16.0.0/12   RFC 1918
   [0xc0000000, 24], // 192.0.0.0/24    IETF protocol assignments
+  [0xc0000200, 24], // 192.0.2.0/24    TEST-NET-1
   [0xc0a80000, 16], // 192.168.0.0/16  RFC 1918
   [0xc6120000, 15], // 198.18.0.0/15   benchmarking
+  [0xc6336400, 24], // 198.51.100.0/24 TEST-NET-2
+  [0xcb007100, 24], // 203.0.113.0/24  TEST-NET-3
   [0xe0000000, 4], // 224.0.0.0/4      multicast
   [0xf0000000, 4], // 240.0.0.0/4      reserved, incl. 255.255.255.255 broadcast
 ];
@@ -124,6 +128,8 @@ function isPrivateV6(groups: number[]): boolean {
   if (g0 === 0x2002) return isPrivateV4Int(((g1 << 16) | g2) >>> 0);
   // 100::/64 discard-only
   if (g0 === 0x100 && g1 === 0 && g2 === 0 && g3 === 0) return true;
+  // 2001::/32 Teredo
+  if (g0 === 0x2001 && g1 === 0) return true;
   // 2001:db8::/32 documentation
   if (g0 === 0x2001 && g1 === 0xdb8) return true;
   // fc00::/7 unique local
@@ -254,13 +260,17 @@ export function egressBlockReason(hostname: string, options: EgressGuardOptions 
     if (host === suffix || host.endsWith(`.${suffix}`)) return `internal name (*.${suffix})`;
   }
   if (!host.includes('.')) return 'single-label (dotless) hostname';
+  // shortcut: `<service>.<namespace>` under a real TLD (`redis.prod`) still passes; only the DNS check on direct requests catches it.
+  const parsed = parse(host);
+  if (!parsed.isIp && parsed.isIcann !== true) return 'no public suffix (not an ICANN top-level domain)';
   return null;
 }
 
 /**
  * Throws `EgressBlockedError` for `localhost` / `*.localhost`, `*.local`,
  * `*.internal`, `*.svc`, `*.svc.cluster.local`, `*.cluster.local`,
- * `*.localdomain`, `*.home.arpa`, dotless names and private IP literals
+ * `*.localdomain`, `*.home.arpa`, dotless names, names with no ICANN public
+ * suffix (`kubernetes.default`, `api.corp`) and private IP literals
  * (including shorthand IPv4 forms and IPv4-mapped IPv6). The input is
  * normalized like a URL parser would (an absolute URL or `host:port` is
  * accepted, userinfo is ignored), so `http://example.com@127.0.0.1/` is refused.

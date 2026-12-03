@@ -16,6 +16,6 @@
 - [x] T9 Error responses stop carrying internal messages (SEC-5). Check: `http-exception.filter.leak.spec.ts` passes.
 - [x] T10 `offset` and `resultsWanted` are checked before a plugin sees them (SEC-6). Check: `scraper-input.bounds.spec.ts` passes.
 - [x] T11 One GraphQL operation runs at most five searches (SEC-7). Check: `graphql-security.spec.ts` passes.
-- [ ] T12 The egress guard refuses names with no public suffix (SEC-14). Check: `crawl-egress-guard.spec.ts` passes.
+- [x] T12 The egress guard refuses names with no public suffix (SEC-14). Check: `crawl-egress-guard.spec.ts` passes.
 - [ ] T13 API lows (SEC-11, SEC-12, SEC-17). Check: `docs-gate.spec.ts` passes.
 - [ ] T14 Package and plugin lows (SEC-15, SEC-16, SEC-18, SEC-19). Check: each touched package's tests and `npm run test:scripts` pass.

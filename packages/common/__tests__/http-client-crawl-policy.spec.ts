@@ -506,13 +506,13 @@ describe('EVER_JOBS_CRAWL_PRESET=legacy reproduces the pre-1690 wire behaviour',
   });
 
   it('rotates proxies per request, round-robin from the first', async () => {
-    const client = new HttpClient({ proxies: ['http://p1.example:8080', 'http://p2.example:8080', 'localhost'] });
+    const client = new HttpClient({ proxies: ['http://p1.example.net:8080', 'http://p2.example.net:8080', 'localhost'] });
     const h = attach(client);
 
     for (let i = 0; i < 4; i++) await settle(client.get(URL_A));
 
     const via = h.sent.map((s) => (s.config.httpsAgent as { proxy?: URL } | undefined)?.proxy?.host ?? 'direct');
-    expect(via).toEqual(['p1.example:8080', 'p2.example:8080', 'direct', 'p1.example:8080']);
+    expect(via).toEqual(['p1.example.net:8080', 'p2.example.net:8080', 'direct', 'p1.example.net:8080']);
   });
 
   it('retries 3 times, linearly, on 500 too — and caps a long Retry-After at 30 s instead of giving up', async () => {
@@ -575,18 +575,18 @@ describe('EVER_JOBS_CRAWL_PRESET=legacy reproduces the pre-1690 wire behaviour',
   });
 
   it('ignores DEFAULT_PROXIES (pre-1690 parsed it and never used it); EVER_JOBS_CRAWL_PROXIES still applies', async () => {
-    setEnv({ [CRAWL_ENV.LEGACY_PROXIES]: 'http://legacy.example:3128' });
+    setEnv({ [CRAWL_ENV.LEGACY_PROXIES]: 'http://legacy.example.net:3128' });
     const direct = new HttpClient();
     const hd = attach(direct);
     await settle(direct.get(URL_A));
 
-    setEnv({ [CRAWL_ENV.PROXIES]: 'http://env.example:3128' });
+    setEnv({ [CRAWL_ENV.PROXIES]: 'http://env.example.net:3128' });
     const viaEnv = new HttpClient();
     const he = attach(viaEnv);
     await settle(viaEnv.get(URL_A));
 
     expect((hd.sent[0].config.httpsAgent as { proxy?: URL } | undefined)?.proxy).toBeUndefined();
-    expect((he.sent[0].config.httpsAgent as unknown as { proxy: URL }).proxy.host).toBe('env.example:3128');
+    expect((he.sent[0].config.httpsAgent as unknown as { proxy: URL }).proxy.host).toBe('env.example.net:3128');
   });
 });
 
@@ -1273,7 +1273,7 @@ describe('egress guard (Spec 1690 §4.8)', () => {
   });
 
   it('refuses a private literal even through a proxy', async () => {
-    const client = new HttpClient({ proxies: ['http://p1.example:8080'] });
+    const client = new HttpClient({ proxies: ['http://p1.example.net:8080'] });
     const h = attach(client);
 
     expect(await settle(client.get('http://10.0.0.5/'), 0)).toBeInstanceOf(EgressBlockedError);
@@ -1299,12 +1299,12 @@ describe('egress guard (Spec 1690 §4.8)', () => {
   });
 
   it('a proxied request uses the proxy agent', async () => {
-    const client = new HttpClient({ proxies: ['http://p1.example:8080'] });
+    const client = new HttpClient({ proxies: ['http://p1.example.net:8080'] });
     const h = attach(client);
 
     await settle(client.get(URL_A));
 
-    expect((h.sent[0].config.httpsAgent as unknown as { proxy: URL }).proxy.host).toBe('p1.example:8080');
+    expect((h.sent[0].config.httpsAgent as unknown as { proxy: URL }).proxy.host).toBe('p1.example.net:8080');
   });
 
   it('egressAllowHosts (per client) exempts a name from the DNS guard too, not only literals', async () => {
@@ -1412,7 +1412,7 @@ describe('egress guard (Spec 1690 §4.8)', () => {
 // ── proxies ──────────────────────────────────────────────────────────────────
 
 describe('proxy rotation (Spec 1690 §4.4)', () => {
-  const proxies = ['http://p1.example:8080', 'http://p2.example:8080', 'http://p3.example:8080'];
+  const proxies = ['http://p1.example.net:8080', 'http://p2.example.net:8080', 'http://p3.example.net:8080'];
   const via = (s: Sent) => (s.config.httpsAgent as unknown as { proxy?: URL }).proxy?.host ?? 'direct';
 
   it('per-host (default): one stable proxy per bucket, across requests and clients', async () => {
@@ -1434,7 +1434,7 @@ describe('proxy rotation (Spec 1690 §4.4)', () => {
 
     for (let i = 0; i < 4; i++) await settle(client.get(URL_A));
 
-    expect(h.sent.map(via)).toEqual(['p1.example:8080', 'p2.example:8080', 'p3.example:8080', 'p1.example:8080']);
+    expect(h.sent.map(via)).toEqual(['p1.example.net:8080', 'p2.example.net:8080', 'p3.example.net:8080', 'p1.example.net:8080']);
   });
 
   it('per-scrape: one proxy for the whole client, whatever the host', async () => {
@@ -1447,7 +1447,7 @@ describe('proxy rotation (Spec 1690 §4.4)', () => {
     await settle(client.get('https://other.example.org/'));
     await settle(client.get('https://third.example.net/'));
 
-    expect(h.sent.map(via)).toEqual(['p1.example:8080', 'p1.example:8080', 'p1.example:8080']);
+    expect(h.sent.map(via)).toEqual(['p1.example.net:8080', 'p1.example.net:8080', 'p1.example.net:8080']);
   });
 
   it('per-scrape: successive clients (scrapes) are spread over the list, not all pinned to the first proxy', async () => {
@@ -1462,12 +1462,12 @@ describe('proxy rotation (Spec 1690 §4.4)', () => {
     }
 
     expect(picks).toEqual([
-      'p1.example:8080',
-      'p2.example:8080',
-      'p3.example:8080',
-      'p1.example:8080',
-      'p2.example:8080',
-      'p3.example:8080',
+      'p1.example.net:8080',
+      'p2.example.net:8080',
+      'p3.example.net:8080',
+      'p1.example.net:8080',
+      'p2.example.net:8080',
+      'p3.example.net:8080',
     ]);
   });
 
@@ -1517,7 +1517,7 @@ describe('proxy rotation (Spec 1690 §4.4)', () => {
 
   it('per-scrape: clients of one scrape given different lists each stay within their own list', async () => {
     setEnv({ [CRAWL_ENV.PROXY_ROTATION]: 'per-scrape' });
-    const other = ['http://q1.example:8080', 'http://q2.example:8080'];
+    const other = ['http://q1.example.net:8080', 'http://q2.example.net:8080'];
     const seen = await inScrape({ site: 'x' }, async () => {
       const a = new HttpClient({ proxies });
       const b = new HttpClient({ proxies: other });
@@ -1553,7 +1553,7 @@ describe('proxy rotation (Spec 1690 §4.4)', () => {
   it('a caller proxy connects through the guarded lookup: a private DNS answer is refused (address not echoed)', async () => {
     const client = new HttpClient();
     const h = attach(client);
-    await inScrape({ site: 's', proxies: ['http://proxy.example:3128'] }, () => settle(client.get(URL_A)));
+    await inScrape({ site: 's', proxies: ['http://proxy.example.net:3128'] }, () => settle(client.get(URL_A)));
     // The real module object (the guard looks `dns.lookup` up at call time).
     const dnsModule = require('dns') as typeof dns;
     jest.spyOn(dnsModule, 'lookup').mockImplementation(((_host: string, _opts: unknown, cb: (e: null, a: dns.LookupAddress[]) => void) =>
@@ -1562,7 +1562,7 @@ describe('proxy rotation (Spec 1690 §4.4)', () => {
     const agent = h.sent[0].config.httpsAgent as unknown as {
       connectOpts: { lookup: (host: string, opts: object, cb: (err: Error | null) => void) => void };
     };
-    const err = await new Promise<Error | null>((resolve) => agent.connectOpts.lookup('proxy.example', {}, resolve));
+    const err = await new Promise<Error | null>((resolve) => agent.connectOpts.lookup('proxy.example.net', {}, resolve));
 
     expect(err).toBeInstanceOf(EgressBlockedError);
     expect(err!.message).not.toContain('10.1.2.3');
@@ -1579,24 +1579,24 @@ describe('proxy rotation (Spec 1690 §4.4)', () => {
   });
 
   it('falls back to the scrape context proxies, then EVER_JOBS_CRAWL_PROXIES, then DEFAULT_PROXIES', async () => {
-    setEnv({ [CRAWL_ENV.PROXY_ROTATION]: 'per-request', [CRAWL_ENV.LEGACY_PROXIES]: 'http://legacy.example:3128' });
+    setEnv({ [CRAWL_ENV.PROXY_ROTATION]: 'per-request', [CRAWL_ENV.LEGACY_PROXIES]: 'http://legacy.example.net:3128' });
     const fromLegacy = new HttpClient();
     const hl = attach(fromLegacy);
     await settle(fromLegacy.get(URL_A));
 
-    setEnv({ [CRAWL_ENV.PROXIES]: 'http://env.example:3128' });
+    setEnv({ [CRAWL_ENV.PROXIES]: 'http://env.example.net:3128' });
     const fromEnv = new HttpClient();
     const he = attach(fromEnv);
     await settle(fromEnv.get(URL_A));
 
     const fromCtx = new HttpClient();
     const hc = attach(fromCtx);
-    await inScrape({ site: 's', proxies: ['http://ctx.example:3128'] }, () => settle(fromCtx.get(URL_A)));
+    await inScrape({ site: 's', proxies: ['http://ctx.example.net:3128'] }, () => settle(fromCtx.get(URL_A)));
 
     expect([via(hl.sent[0]), via(he.sent[0]), via(hc.sent[0])]).toEqual([
-      'legacy.example:3128',
-      'env.example:3128',
-      'ctx.example:3128',
+      'legacy.example.net:3128',
+      'env.example.net:3128',
+      'ctx.example.net:3128',
     ]);
   });
 });
@@ -1667,7 +1667,7 @@ describe('createHttpClient (Spec 1690 §4.1, §4.9)', () => {
   beforeEach(() => jest.spyOn(axios, 'create'));
 
   it('keeps a plugin timeout when proxies are set (the pre-1690 DTO branch dropped it)', () => {
-    createHttpClient({ proxies: ['http://p1.example:8080'], caCert: undefined, timeout: 20 });
+    createHttpClient({ proxies: ['http://p1.example.net:8080'], caCert: undefined, timeout: 20 });
 
     expect(createdTimeout()).toBe(20_000);
   });
@@ -1680,7 +1680,7 @@ describe('createHttpClient (Spec 1690 §4.1, §4.9)', () => {
 
   const dto = () =>
     new ScraperInputDto({
-      proxies: ['http://p1.example:8080'],
+      proxies: ['http://p1.example.net:8080'],
       retries: 7,
       userAgent: 'DtoAgent/1',
       rateDelayMin: 5,
@@ -1709,7 +1709,7 @@ describe('createHttpClient (Spec 1690 §4.1, §4.9)', () => {
 
   it("keeps a plugin object literal's own options inside a context", () => {
     const policy = inScrape({ site: 'liveness' }, () =>
-      createHttpClient({ proxies: ['http://p1.example:8080'], requestTimeout: 5, retries: 0, userAgent: 'Liveness/1' }).crawlPolicyFor(URL_A),
+      createHttpClient({ proxies: ['http://p1.example.net:8080'], requestTimeout: 5, retries: 0, userAgent: 'Liveness/1' }).crawlPolicyFor(URL_A),
     );
 
     expect(policy.retries).toBe(0);
@@ -2019,7 +2019,7 @@ describe('helpers', () => {
  */
 describe('Spec 1714 — HttpClient', () => {
   const via = (s: Sent) => (s.config.httpsAgent as unknown as { proxy?: URL } | undefined)?.proxy?.host ?? 'direct';
-  const ENV_PROXIES = 'http://p1.example:8080,http://p2.example:8080,http://p3.example:8080,http://p4.example:8080';
+  const ENV_PROXIES = 'http://p1.example.net:8080,http://p2.example.net:8080,http://p3.example.net:8080,http://p4.example.net:8080';
 
   describe('per-host proxy pin on the base scope (FR-6, audit G10) — only under a lock (Spec 1715 audit C3)', () => {
     /** Red control: 'bucket' (the pre-1714 pick) → the two Softy tenants exit through p1 and p2. */
@@ -2040,13 +2040,14 @@ describe('Spec 1714 — HttpClient', () => {
       );
 
       // Two host buckets (the caller's scope was accepted), one pin: FNV-1a("domain:softy.pro") % 4 = 1 → p2.
-      expect(h.sent.map(via)).toEqual(['p2.example:8080', 'p2.example:8080']);
+      expect(h.sent.map(via)).toEqual(['p2.example.net:8080', 'p2.example.net:8080']);
     });
 
     it('a site lock under the 1690 comparators (caller "site" scope accepted) still pins the base domain', async () => {
       setEnv({
         [CRAWL_ENV.PROXIES]: ENV_PROXIES,
         [CRAWL_ENV.POLICIES]: JSON.stringify({ sites: { x: { rateLimitScope: 'domain', callerOverrides: 'stricter' } } }),
+        [EGRESS_GUARD_ENV.ALLOW_HOSTS]: '*.x.example', // a made-up name with no public suffix (SEC-14)
         [CRAWL_EXTRA_ENV.STRICTER_RULES]: '1690',
         [CRAWL_EXTRA_ENV.PROXY_PIN_SCOPE]: PIN_SCOPE,
       });
@@ -2058,7 +2059,7 @@ describe('Spec 1714 — HttpClient', () => {
       );
 
       // Bucket site:x (→ p1 under the pre-1714 pick); the pin: FNV-1a("domain:x.example") % 4 = 3 → p4.
-      expect(h.sent.map(via)).toEqual(['p4.example:8080', 'p4.example:8080']);
+      expect(h.sent.map(via)).toEqual(['p4.example.net:8080', 'p4.example.net:8080']);
     });
 
     it('EVER_JOBS_CRAWL_PROXY_PIN_SCOPE=bucket restores the pre-1714 pick (one proxy per tenant bucket)', async () => {
@@ -2074,7 +2075,7 @@ describe('Spec 1714 — HttpClient', () => {
         settle(Promise.all([client.get('https://t1.softy.pro/a'), client.get('https://t2.softy.pro/b')])),
       );
 
-      expect(h.sent.map(via).sort()).toEqual(['p1.example:8080', 'p2.example:8080']);
+      expect(h.sent.map(via).sort()).toEqual(['p1.example.net:8080', 'p2.example.net:8080']);
     });
 
     describe('a source without a lock keeps the pre-1714 pick, byte for byte (Spec 1715 audit C3)', () => {
@@ -2082,6 +2083,7 @@ describe('Spec 1714 — HttpClient', () => {
         setEnv({
           [CRAWL_ENV.PROXIES]: ENV_PROXIES,
           [CRAWL_ENV.POLICIES]: JSON.stringify({ sites: { x: { rateLimitScope: 'domain', callerOverrides: 'any' } } }),
+          [EGRESS_GUARD_ENV.ALLOW_HOSTS]: '*.x.example', // a made-up name with no public suffix (SEC-14)
         });
         const client = new HttpClient();
         const h = attach(client);
@@ -2091,7 +2093,7 @@ describe('Spec 1714 — HttpClient', () => {
         );
 
         // The pre-1714 key is the request's bucket: host:t1 → p3, host:t2 → p4 (the base pin would give p4, p4).
-        expect(h.sent.map(via)).toEqual(['p3.example:8080', 'p4.example:8080']);
+        expect(h.sent.map(via)).toEqual(['p3.example.net:8080', 'p4.example.net:8080']);
       });
 
       it.each([
@@ -2108,7 +2110,7 @@ describe('Spec 1714 — HttpClient', () => {
 
         // FNV-1a("host:www.linkedin.com") % 4 = 1 → p2; FNV-1a("domain:linkedin.com") % 4 = 0 → p1.
         // (The strict preset fetches robots.txt first, through the same proxy.)
-        expect(h.sent.filter((s) => !s.url.endsWith('/robots.txt')).map(via)).toEqual(['p2.example:8080']);
+        expect(h.sent.filter((s) => !s.url.endsWith('/robots.txt')).map(via)).toEqual(['p2.example.net:8080']);
       });
 
       describe('golden: the proxy an unlocked source exits through = the pre-1714 pick, for every case', () => {
@@ -2171,7 +2173,7 @@ describe('Spec 1714 — HttpClient', () => {
         );
 
         // host:boards-api.greenhouse.io → p1 (the domain pin would be domain:greenhouse.io → p3).
-        expect(h.sent.map(via)).toEqual(['p1.example:8080']);
+        expect(h.sent.map(via)).toEqual(['p1.example.net:8080']);
       });
     });
   });
@@ -2195,13 +2197,13 @@ describe('Spec 1714 — HttpClient', () => {
     });
 
     it('the operator env proxies still apply to the locked host', async () => {
-      setEnv({ [CRAWL_ENV.PROXIES]: 'http://p1.example:8080' });
+      setEnv({ [CRAWL_ENV.PROXIES]: 'http://p1.example.net:8080' });
       const client = createHttpClient({ proxies: [CALLER_PROXY], requestTimeout: 60 });
       const h = attach(client);
 
       await inScrape({ site: 'jsonld' }, () => settle(client.get('https://acme.softy.pro/offers/1')));
 
-      expect(h.sent.map(via)).toEqual(['p1.example:8080']);
+      expect(h.sent.map(via)).toEqual(['p1.example.net:8080']);
     });
 
     it('the scrape context caller proxies are skipped for the locked host too', async () => {

@@ -184,7 +184,7 @@ describe('assertPublicHostname — Spec 1690 §4.8', () => {
     expect(() => assertPublicHostname(host)).toThrow(EgressBlockedError);
   });
 
-  it.each(['example.com', 'acme.softy.pro', 'boards-api.greenhouse.io', '8.8.8.8', '2606:4700:4700::1111', 'bücher.example', 'jobs.example.com.'])(
+  it.each(['example.com', 'acme.softy.pro', 'boards-api.greenhouse.io', '8.8.8.8', '2606:4700:4700::1111', 'bücher.de', 'jobs.example.com.'])(
     'allows %s',
     (host) => {
       expect(() => assertPublicHostname(host)).not.toThrow();
@@ -251,6 +251,7 @@ describe('assertPublicProxy — a caller-supplied proxy endpoint', () => {
     'http://redis.svc.cluster.local:6379',
     'http://2130706433:80',
     'http://intranet:8080',
+    'http://kubernetes.default:443',
   ])('refuses %s (credentials never in the message)', (proxy) => {
     expect(() => assertPublicProxy(proxy)).toThrow(EgressBlockedError);
     try {
@@ -261,7 +262,7 @@ describe('assertPublicProxy — a caller-supplied proxy endpoint', () => {
     }
   });
 
-  it.each(['http://proxy.example:8080', 'socks5://p2.example:1080', 'p3.example:3128'])('allows %s', (proxy) => {
+  it.each(['http://proxy.example.net:8080', 'socks5://p2.example.net:1080', 'p3.example.net:3128'])('allows %s', (proxy) => {
     expect(() => assertPublicProxy(proxy)).not.toThrow();
   });
 
@@ -524,5 +525,62 @@ describe('assertPublicResolution — the pre-navigation DNS check (BrowserPool.n
 
     await expect(assertPublicResolution('metadata.example.com')).rejects.toBeInstanceOf(EgressBlockedError);
     expect(spy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('names with no public suffix and the TEST-NET and Teredo ranges (SEC-14)', () => {
+  const originalAllow = process.env[EGRESS_GUARD_ENV.ALLOW_HOSTS];
+
+  afterEach(() => {
+    if (originalAllow === undefined) delete process.env[EGRESS_GUARD_ENV.ALLOW_HOSTS];
+    else process.env[EGRESS_GUARD_ENV.ALLOW_HOSTS] = originalAllow;
+  });
+
+  it.each(['kubernetes.default', 'api.corp', 'api.test'])('%s is refused', (host) => {
+    expect(egressBlockReason(host)).toMatch(/public suffix/);
+    expect(() => assertPublicHostname(host)).toThrow(EgressBlockedError);
+  });
+
+  it.each(['10.0.0.1', '[::1]'])('IP literal %s is refused by its range, not by the suffix rule', (host) => {
+    expect(egressBlockReason(host)).toBe('private, loopback or reserved address');
+  });
+
+  it.each(['8.8.8.8', '2606:4700::1'])('public IP literal %s is allowed', (host) => {
+    expect(egressBlockReason(host)).toBeNull();
+  });
+
+  it.each([
+    'boards.greenhouse.io',
+    'example.co.uk',
+    'careers.google',
+    'jobs.lever.co',
+    'xn--bcher-kva.de',
+    'acme.github.io',
+    'acme.herokuapp.com',
+    'acme.vercel.app',
+    'acme.netlify.app',
+    'acme.azurewebsites.net',
+    'acme.pages.dev',
+  ])('%s is allowed', (host) => {
+    expect(egressBlockReason(host)).toBeNull();
+  });
+
+  it.each(['192.0.2.1', '198.51.100.7', '203.0.113.9', '2001:0:4136:e378:8000:63bf:3fff:fdd2'])('%s is private', (ip) => {
+    expect(isPrivateAddress(ip)).toBe(true);
+    expect(egressBlockReason(ip)).toBe('private, loopback or reserved address');
+  });
+
+  it('an allow-listed internal name is still allowed', () => {
+    process.env[EGRESS_GUARD_ENV.ALLOW_HOSTS] = 'kubernetes.default';
+    expect(egressBlockReason('kubernetes.default')).toBeNull();
+    expect(egressBlockReason('api.corp', { allowHosts: ['api.corp'] })).toBeNull();
+    delete process.env[EGRESS_GUARD_ENV.ALLOW_HOSTS];
+    expect(egressBlockReason('kubernetes.default')).toMatch(/public suffix/);
+  });
+
+  it('redis.prod still passes, because prod is a real TLD (the documented limit)', () => {
+    expect(egressBlockReason('redis.prod')).toBeNull();
+    expect(egressBlockReason('api.dev')).toBeNull();
+    expect(egressBlockReason('web.app')).toBeNull();
   });
 });
