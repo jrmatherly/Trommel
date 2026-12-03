@@ -173,7 +173,11 @@ no check.
 A request to `/mcp` is checked in this order: a `Host` not in `MCP_ALLOWED_HOSTS` answers 403, an
 `Origin` not in `MCP_ALLOWED_ORIGINS` answers 403, and a missing or wrong token answers 401 with
 `WWW-Authenticate: Bearer`. With no token on a loopback host the server logs one warning and checks
-no token.
+no token. Loopback means `localhost`, an IPv4 address in `127.0.0.0/8`, or `::1` (with or
+without brackets). The scheme `Bearer` is matched in any case.
+
+Each `MCP_ALLOWED_HOSTS` entry is a host name without a port (`my-svc`, not `my-svc:3002`), with
+an IPv6 address in brackets (`[::1]`, not `::1`).
 
 An in-cluster client that calls `http://<service-name>:3002/mcp` gets 403 until
 `MCP_ALLOWED_HOSTS` names the service, for example

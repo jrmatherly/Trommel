@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'crypto';
+import { isIP } from 'net';
 import type { RequestHandler, Response } from 'express';
 
 export class McpHttpConfigError extends Error {
@@ -12,7 +13,7 @@ function list(value: string | undefined): string[] {
 }
 
 function isLoopback(host: string): boolean {
-  return host === 'localhost' || host === '::1' || host === '[::1]' || /^127\./.test(host);
+  return host === 'localhost' || host === '::1' || (isIP(host) === 4 && /^127\./.test(host));
 }
 
 function hostName(header: string | undefined): string | undefined {
@@ -34,7 +35,8 @@ function deny(res: Response, status: number, message: string): void {
 
 /** Guard for `/mcp` in HTTP mode: Host and Origin allow-lists, then a bearer token. */
 export function loadMcpHttpGuard(env: NodeJS.ProcessEnv): { host: string; middleware: RequestHandler } {
-  const host = env.MCP_HTTP_HOST?.trim() || '127.0.0.1';
+  // `listen` takes an IPv6 address without brackets.
+  const host = (env.MCP_HTTP_HOST?.trim() || '127.0.0.1').replace(/^\[(.*)\]$/, '$1');
   const token = env.MCP_HTTP_TOKEN?.trim() || undefined;
   if (!token && !isLoopback(host)) {
     throw new McpHttpConfigError(
@@ -55,7 +57,7 @@ export function loadMcpHttpGuard(env: NodeJS.ProcessEnv): { host: string; middle
     if (origin !== undefined && !allowedOrigins.has(origin)) return deny(res, 403, 'Origin not allowed.');
     if (tokenDigest) {
       const auth = req.headers.authorization ?? '';
-      const given = auth.startsWith('Bearer ') ? auth.slice(7) : undefined;
+      const given = /^bearer /i.test(auth) ? auth.slice(7) : undefined;
       if (given === undefined || !timingSafeEqual(digest(given), tokenDigest)) {
         return deny(res, 401, 'Missing or invalid bearer token.');
       }

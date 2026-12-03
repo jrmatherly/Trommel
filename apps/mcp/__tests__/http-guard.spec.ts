@@ -40,6 +40,27 @@ describe('loadMcpHttpGuard', () => {
     await request(app).post('/mcp').set('Host', '127.0.0.1').set('Authorization', 'Bearer t').expect(200);
   });
 
+  it('reads the Bearer scheme case-insensitively (RFC 7235)', async () => {
+    const app = appFor({ MCP_HTTP_TOKEN: 't' });
+    for (const scheme of ['bearer', 'BEARER', 'BeArEr']) {
+      await request(app).post('/mcp').set('Host', 'localhost').set('Authorization', `${scheme} t`).expect(200);
+    }
+    await request(app).post('/mcp').set('Host', 'localhost').set('Authorization', 'bearer x').expect(401);
+  });
+
+  it('throws for a host name that only starts with "127." and has no token', () => {
+    expect(() => loadMcpHttpGuard({ MCP_HTTP_HOST: '127.attacker.example.com' })).toThrow(McpHttpConfigError);
+    expect(() => loadMcpHttpGuard({ MCP_HTTP_HOST: '127.0.0.1.example.com' })).toThrow(McpHttpConfigError);
+  });
+
+  it('accepts ::1 with or without brackets as loopback and binds the unbracketed address', () => {
+    const warn = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(loadMcpHttpGuard({ MCP_HTTP_HOST: '[::1]' }).host).toBe('::1');
+    expect(loadMcpHttpGuard({ MCP_HTTP_HOST: '::1' }).host).toBe('::1');
+    expect(loadMcpHttpGuard({ MCP_HTTP_HOST: '127.0.0.2' }).host).toBe('127.0.0.2');
+    warn.mockRestore();
+  });
+
   it('answers 403 for Host: evil.example even with the right token', async () => {
     await request(appFor({ MCP_HTTP_TOKEN: 't' }))
       .post('/mcp')

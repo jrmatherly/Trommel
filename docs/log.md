@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 fix wave: the MCP HTTP guard's scheme, loopback and bind checks
+
+**Change.** `apps/mcp/src/http-guard.ts` matches `Bearer` in any case (RFC 7235). A host counts as loopback by the `127.` prefix only when it is an IPv4 literal, so `MCP_HTTP_HOST=127.attacker.example.com` no longer starts without a token. `MCP_HTTP_HOST=[::1]` is bound as `::1`, which `listen` accepts. The MCP README says what counts as loopback and that an allow-list entry is a host name without a port, IPv6 in brackets.
+
 ### Spec 10002 fix wave: the docs gate matches a configured path with a leading slash
 
 **Change.** `docsPaths` built `` `/${path}` ``, so `SWAGGER_PATH=/api/docs` was gated at `//api/docs` while Swagger served it at `/api/docs`, and `GRAPHQL_PATH=/gql` likewise: with auth on and no key, `/api/docs`, `/api/docs-json` and introspection on `/gql` answered 200. Measured on this tree, Swagger serves its UI at both `/x` and the literal spelling and its `-json` and `-yaml` documents with every leading slash dropped, Nest GraphQL drops one leading slash, and `main.ts` mounts Scalar at `` `/${path}` `` as given. The gate now covers all three spellings of each path.
