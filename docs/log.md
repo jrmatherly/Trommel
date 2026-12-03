@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 fix wave: the docs gate matches a configured path with a leading slash
+
+**Change.** `docsPaths` built `` `/${path}` ``, so `SWAGGER_PATH=/api/docs` was gated at `//api/docs` while Swagger served it at `/api/docs`, and `GRAPHQL_PATH=/gql` likewise: with auth on and no key, `/api/docs`, `/api/docs-json` and introspection on `/gql` answered 200. Measured on this tree, Swagger serves its UI at both `/x` and the literal spelling and its `-json` and `-yaml` documents with every leading slash dropped, Nest GraphQL drops one leading slash, and `main.ts` mounts Scalar at `` `/${path}` `` as given. The gate now covers all three spellings of each path.
+
 ### Plan 1 moved to `docs/plans/completed/`
 
 **Change.** Plan 1 (fork foundations) is finished, so `docs/plans/2026-12-03-plan-1-foundations.md` moved to `docs/plans/completed/`. A finished plan lives there from now on. The links in `docs/index.md`, the audit register and Spec 10001's `plan.md` point at the new path.

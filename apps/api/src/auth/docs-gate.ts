@@ -10,13 +10,20 @@ import { keyListIncludes } from './auth-state';
  * introspection and landing page answer before any resolver guard runs.
  */
 export function docsPaths(config: ConfigService): string[] {
+  // A configured path with leading slashes is served under more than one spelling: Scalar at
+  // `/${path}`, Nest GraphQL with one slash dropped, Swagger's documents with all of them dropped.
+  const spellings = (path: string): string[] => [
+    `/${path}`,
+    `/${path.replace(/^\//, '')}`,
+    `/${path.replace(/^\/+/, '')}`,
+  ];
   const swagger = config.get<string>('swagger.path', 'swg');
   return [
-    `/${swagger}`,
-    `/${swagger}-json`,
-    `/${swagger}-yaml`,
-    `/${config.get<string>('scalar.path', 'docs')}`,
-    `/${config.get<string>('graphql.path', 'graphql')}`,
+    ...spellings(swagger),
+    ...spellings(`${swagger}-json`),
+    ...spellings(`${swagger}-yaml`),
+    ...spellings(config.get<string>('scalar.path', 'docs')),
+    ...spellings(config.get<string>('graphql.path', 'graphql')),
   ];
 }
 

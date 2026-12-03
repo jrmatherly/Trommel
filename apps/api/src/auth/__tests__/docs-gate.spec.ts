@@ -93,7 +93,7 @@ describe('docs gate (Spec 10002, SEC-11)', () => {
     for (const p of PROBES) expect([p.name, (await p.send(app)).status]).toEqual([p.name, 200]);
   });
 
-  it('auth on: GET /docs, /swg, /swg-json and /swg-yaml without a key are 403 and with the key are 200', async () => {
+  it('auth on: the docs, introspection and the GraphQL landing page are 403 without a key or with a wrong one, and 200 with the key', async () => {
     app = await boot(AUTH_ON);
     for (const p of PROBES) {
       expect([p.name, 'none', (await p.send(app)).status]).toEqual([p.name, 'none', 403]);
@@ -108,6 +108,46 @@ describe('docs gate (Spec 10002, SEC-11)', () => {
       expect([path, (await request(app.getHttpServer()).get(path)).status]).toEqual([path, 403]);
     }
     expect((await request(app.getHttpServer()).get('/api/docs-json').set('x-api-key', 'k')).status).toBe(200);
+  });
+
+  // Where each is served was measured: Swagger's UI at both spellings, its documents with every
+  // leading slash dropped, GraphQL with one dropped.
+  it.each([
+    ['/', ['/api/docs'], '/gql'],
+    ['//', ['/api/docs', '//api/docs'], '//gql'],
+    ['///', ['/api/docs', '///api/docs'], '///gql'],
+  ])(
+    'auth on with paths that start with %j: the docs and introspection are 403 without a key and 200 with it',
+    async (lead, uiPaths, gqlPath) => {
+      app = await boot({ ...AUTH_ON, 'swagger.path': `${lead}api/docs`, 'graphql.path': `${lead}gql` });
+      const server = app.getHttpServer();
+      const probes: Probe[] = [
+        ...uiPaths.map(get),
+        get('/api/docs-json'),
+        get('/api/docs-yaml'),
+        {
+          name: `introspection on ${gqlPath}`,
+          send: () =>
+            request(server)
+              .post(gqlPath)
+              .set('content-type', 'application/json')
+              .send({ query: '{ __schema { queryType { name } } }' }),
+        },
+      ];
+      for (const p of probes) {
+        expect([p.name, 'none', (await p.send(app)).status]).toEqual([p.name, 'none', 403]);
+        expect([p.name, 'valid', (await p.send(app).set('x-api-key', 'k')).status]).toEqual([p.name, 'valid', 200]);
+      }
+    },
+  );
+
+  it('auth on with scalar.path "/ref": the gate covers the path main.ts mounts Scalar at', async () => {
+    app = await boot({ ...AUTH_ON, 'scalar.path': '/ref' });
+    expect(docsPaths({ get: (k: string, d: unknown) => (k === 'scalar.path' ? '/ref' : d) } as ConfigService)).toContain(
+      '//ref',
+    );
+    expect((await request(app.getHttpServer()).get('//ref')).status).toBe(403);
+    expect((await request(app.getHttpServer()).get('//ref').set('x-api-key', 'k')).status).toBe(200);
   });
 
   it('auth on: an introspection query is refused', async () => {
