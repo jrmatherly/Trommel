@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Project audit and four plans
+
+**Change.** New `docs/plans/` with `2026-12-03-audit-findings.md`, the register of a project-wide audit of this fork (commit `441f629d`): each finding with its evidence and whether a run confirmed it, the owner's decisions, and what was deferred. Four plans argue from it: foundations, security and correctness, dependencies and container, docs and rule checks. They are proposals. No code changed, and nothing in them runs until the owner approves it. The register settles `docs/questions.md` Q-126: `EVER_JOBS_CRAWL_CALLER_OVERRIDES` will default to `stricter` in this fork, and the change itself is in plan 2.
+
 ### Agent rules checked against the Claude Code docs
 
 **Symptom.** `AGENTS.md` was 308 lines and loads whole in every session; the Claude Code docs put the target under 200 and say imports do not lower the cost. The TypeScript-only hook let a write through if the script could not start, and did not cover `scripts/` or a shell redirect. The git deny rules match from the start of a command, so `git -C . push upstream` passed, and nothing stopped a rebase onto `upstream` or a pull with no remote named (`develop` tracks `upstream`). Path-scoped rules are dropped at compaction. `plugin-reviewer` could write through its shell. `.agents/skills/ever-jobs/SKILL.md` told Codex to use camelCase file names and relative imports.

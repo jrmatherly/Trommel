@@ -1,0 +1,142 @@
+# Audit findings register, 2026-12-03
+
+This is the evidence the four plans in this folder argue from. It records what a project-wide audit of this fork found on 2026-12-03, what a second round of runs and current sources confirmed, and what the owner decided. Each finding has an ID that the plans cite.
+
+| Field | Value |
+| --- | --- |
+| Audited commit | `441f629d` on `develop` (4 commits ahead of upstream `6702b0bb`) |
+| Method | Six read-only auditors by area, then five follow-up agents: proof runs, a baseline, the unread areas, web research and fork mechanics |
+| Status of a finding | `confirmed` (a run showed it), `read` (the cited lines were re-read, nothing was run), `reported` (an auditor's claim, not re-checked), `refuted` |
+| Plans | [foundations](./2026-12-03-plan-1-foundations.md), [security and correctness](./2026-12-03-plan-2-security-correctness.md), [dependencies and container](./2026-12-03-plan-3-dependencies-container.md), [docs and rule checks](./2026-12-03-plan-4-docs-rule-checks.md) |
+
+Almost every finding is in code upstream wrote. The fork's own commits touch nothing under `apps/` or `packages/`.
+
+## Owner decisions (2026-12-03)
+
+1. The fork fixes these itself and is content to differ from upstream. No change is proposed upstream.
+2. Every fix is recorded as a deviation through the `upstream-review` skill, so a later upstream change in the same place can be judged against it.
+3. Dependencies are fixed locally now. Upstream's open pull request 161 (a Dependabot bump of 14 packages) is judged by `upstream-review` when it lands.
+4. `EVER_JOBS_CRAWL_CALLER_OVERRIDES` defaults to `stricter` in this fork. This settles `docs/questions.md` Q-126.
+5. All four plans are wanted.
+
+## Landing order and review
+
+The plans land in this order: 1, 2, 3, 4. Plan 1 gates the rest. Plan 3's image defaults need plan 2's auth fix, plan 3's MCP image follows plan 2's MCP guard, and plan 4's offender baselines follow the tests plan 2 adds to seven plugins. Each plan names the tasks that depend across plans.
+
+Three independent reviewers on different models tried to break the plans against the code on 2026-12-03. Every finding that was re-checked and held was applied, and each plan lists them under "Review record". Three choices made while applying them are the owner's to confirm:
+
+1. Auth turned on with an empty key list has one behaviour, in the app: a 503 on every request that is not a probe, and an error line at boot. The image does not refuse to start. Plan 3 drops the entrypoint script it first proposed.
+2. Plan 3 sets or documents every environment variable that plan 2 introduces, because plan 3 owns `.env.example`, the Dockerfiles and the compose files.
+3. A missing or wrong API key answers 403 everywhere, as the existing guard does. That includes the gated docs paths. The MCP server is the one exception: a missing bearer token answers 401 with `WWW-Authenticate: Bearer`, which is what bearer authentication calls for.
+
+Still open, and assumed for the plans: the fork's spec-number band is 10000 to 19999 (FND-1). The owner asked whether a band matters when nothing goes upstream. It matters only locally: `AGENTS.md` §2 and §4 require a numbered spec before code, and `scripts/docs-lint.ts` fails a spec number that is in no band.
+
+## Baseline
+
+One run each, in a container on Node 26.12.1 with no network, against `441f629d`.
+
+| Check | Result | Wall time |
+| --- | --- | --- |
+| `npx tsc --project tsconfig.typecheck.json --noEmit`, default heap | out of memory, exit 134 | 73 s |
+| the same with `NODE_OPTIONS=--max-old-space-size=4096` | 0 errors, about 2.5 GB used | 42 s |
+| `npm run lint:docs` | pass | 3 s |
+| `npm run test:scripts` | 22 suites, 339 tests pass | 9 s |
+| `npm run test:core` | 175 suites pass, 1 skipped; 6,390 tests pass, 4 skipped | 231 s |
+| Jest on six of the eight feature plugins (the two database stores were not run) | 17 suites; 495 pass, 5 skipped | 13 s |
+| Jest on `apps/mcp` | 7 suites, 135 tests pass | 4 s |
+
+## Foundations
+
+| ID | Finding | Status | Evidence |
+| --- | --- | --- | --- |
+| FND-1 | The fork has no spec-number band, so no spec can be numbered and the spec-before-code rule blocks every code change. Upstream holds 1 to 4999 (highest used 1761); another fork holds 5001 to 5999 (highest 5175). A new row needs `fork`, `repo`, `start`, `end`. With no `origin`, `SPEC_FORK_REPO=<owner>/<repo>` selects the row. Upstream's own row still names `ever-jobs/ever-jobs`, so a lookup for `ever-co/ever-jobs` matches nothing. | confirmed | `.specify/ranges.json`, `scripts/next-spec-number.ts`, `scripts/docs-lint.ts` checks 6 and 7 |
+| FND-2 | The repo has no `node_modules` and pins no Node version. The machine's default Node is 24; the Dockerfile uses 26.12.1. `mise exec node@26 -- npm ci` works from the public registry: 1,076 packages in 19 s, 696 MB. The image sets `NODE_ENV=production`, so `npm ci` inside it leaves out dev dependencies. | confirmed | a run on a copy of the tree; 1,090 of 1,095 lockfile entries resolve from `registry.npmjs.org`, the other 5 are workspaces |
+| FND-3 | The type check CI runs dies at Node's default heap. No workflow sets `NODE_OPTIONS`. | confirmed | Baseline table; `.github/workflows/ci.yml:104,109` |
+| FND-4 | The pinned Node 26.12.1 misses the 26.13.1 security release of 2026-11-10. The latest 26.x is 26.14.0 (2026-11-30). Node 26 has been Active LTS since 2026-10-28. | confirmed | `Dockerfile:2,57`, `.deploy/mcp/Dockerfile:5,17`; nodejs.org release index |
+| FND-5 | `docs/upstream-review/reviews/` is empty. No review has been logged, and there is no stated convention for recording a fork-only fix beyond a row in `deviations.md`. | confirmed | `ls docs/upstream-review/reviews` |
+
+## Security and correctness
+
+| ID | Sev | Finding | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| SEC-1 | high | Dedup drops every job with no company name or no title, and dedup is on by default. Three jobs in, one out: `raw_count: 3`, `count: 1`, `mergedPairs: 0`, and `per_source` still says 3. Nothing in the response names the lost jobs. | confirmed | `apps/api/src/jobs/jobs.aggregator.ts:605`; `packages/plugins/dedup-hybrid/src/dedup-hybrid.service.ts:79,150`; proof `f1-dedup-drop.spec.ts` |
+| SEC-2 | high | With `ENABLE_API_KEY_AUTH=true` and an empty `API_KEYS`, the guard admits every request. The boot log prints "API key auth: ENABLED" with no warning. | confirmed | `apps/api/src/auth/api-key.guard.ts:120`; `apps/api/src/main.ts:102`; proof `f2-auth-fail-open.spec.ts` |
+| SEC-3 | high | The MCP server's HTTP mode has no authentication, binds every interface and checks neither `Host` nor `Origin`. An unauthenticated `tools/list` returns all six tools, and the server attaches `EVER_JOBS_API_KEY` to every call it makes. The MCP specification of 2026-07-28 says a server MUST validate `Origin` and answer 403 when it is invalid. | confirmed | `apps/mcp/src/index.ts:447-482`; `apps/mcp/src/tools.ts:79-83`; `.deploy/mcp/Dockerfile` defaults to HTTP mode |
+| SEC-4 | medium | `caCert` never loads a certificate. It builds an agent with `rejectUnauthorized: false`, and a missing file raises no error. The CLI flag `--ca-cert` is described as a path to a CA certificate. The REST path already strips a caller's `caCert` (upstream pull request 167), so the CLI and library paths remain. | confirmed | `packages/common/src/http/http-client.ts:1141`; `apps/cli/src/commands/search.command.ts:530`; proof `f7-cacert.spec.ts` |
+| SEC-5 | medium | An unhandled error's `message` is returned to the caller in `detail`. The error log prints `Date.now()` as a duration, and prints `no-id` unless the caller sent an `x-request-id` header. A body over body-parser's limit comes back as a 500 carrying the parser's message, not a 413. The same message reaches the caller in the NDJSON error line and in GraphQL errors, which the filter rethrows (`http-exception.filter.ts:31-35`). | confirmed | `apps/api/src/filters/http-exception.filter.ts:82-91`; `apps/api/src/jobs/jobs.controller.ts:1011-1013`; proof `f5-error-body-leak.spec.ts` |
+| SEC-6 | medium | A negative or fractional `offset` and a negative `resultsWanted` pass validation and reach a plugin. LinkedIn sends `start=-100` and `start=1.5`. About 96 plugin files use `slice(0, resultsWanted)`. Not a problem, each bounded before a plugin: `retries` (clamped to 10), `retryBackoff` (ignored with a warning), a 5,000-entry `siteType` (de-duplicated), `linkedinCompanyIds` (URL-encoded). | confirmed | `packages/models/src/dtos/scraper-input.dto.ts:113-292`; proof `f6-dto-bounds.spec.ts` |
+| SEC-7 | medium | One GraphQL operation with 50 aliased `searchJobs` fields runs 50 searches. Nothing limits aliases, depth or cost. The throttler counts each aliased field, but rate limiting is off by default. `@escape.tech/graphql-armor` 3.2.1 supports Apollo Server 5. | confirmed | `apps/api/src/app.module.ts:79-90`; proof `f4-graphql-fanout.spec.ts` |
+| SEC-8 | high | Outbound responses have no size cap. `axios.create` sets no `maxContentLength`; only the robots.txt and sitemap fetches do. A caller can choose a fetched URL through `companyUrl`. | read | `packages/common/src/http/http-client.ts:1147-1155`, the only `maxContentLength` is at line 2126 |
+| SEC-9 | high | Nothing limits how many searches run at once. Each runs 64 sources at a time for up to 120 s and may hold 40,000 jobs. A search with no `siteType` covers every source that is not an ATS, about 1,775. | read | `apps/api/src/jobs/jobs.service.ts:164,735-739`; `apps/api/src/config/search-config.ts:11,68` |
+| SEC-10 | high | By default any caller can set `minIntervalMs: 0`, `maxConcurrentPerHost: 0`, `respectRetryAfter: false` and its own proxies for every source that is not locked. Decided: default to `stricter`. | read | `packages/common/src/http/crawl/resolve.ts:530-543`; `packages/common/src/http/crawl/env.ts`; `docs/questions.md` Q-126 |
+| SEC-11 | low | With auth on, GraphQL introspection, the Apollo sandbox, Swagger and Scalar answer without a key. | confirmed | `apps/api/src/app.module.ts:89`; `apps/api/src/main.ts:64-88`; a GET against the local instance |
+| SEC-12 | low | The default CORS setting sends `Access-Control-Allow-Origin: *` with `Allow-Credentials: true`, which browsers reject. | confirmed | `apps/api/src/main.ts:39-42` |
+| SEC-13 | low | The standard key check uses `Array.includes`; a constant-time `keyListIncludes` already exists and is used only for raw capture. Node's `timingSafeEqual` throws on unequal lengths, so a caller of it must deny on a throw. | read | `apps/api/src/auth/api-key.guard.ts:66,152`; `apps/api/src/auth/include-raw-access.ts:84` |
+| SEC-14 | medium | The egress guard passes two-label in-cluster names such as `kubernetes.default`; a proxied request is never DNS-checked for its target. Two smaller gaps: a redirect from an `egressAllowHosts` host to a private address is followed (no production code sets that option), and three TEST-NET ranges and Teredo are not treated as private. | confirmed | `packages/common/src/http/crawl/egress-guard.ts:55-67,104-134,246-256`; `packages/common/src/http/http-client.ts:2047-2049` |
+| SEC-15 | low | The CLI's `--verbose` prints the whole `--stdin` JSON, including source credentials. | reported | `apps/cli/src/commands/search.command.ts:163` |
+| SEC-16 | low | Salary statistics mix pay periods when a compensation has no interval, and `Math.min(...lows)` throws on about 150,000 elements. | confirmed | `packages/analytics/src/analytics.service.ts:99,119-134` |
+| SEC-17 | low | The legitimacy input hard-codes `sourceCount: 1`, so "seen on three or more sources" can never apply, and an expired posting is reported as an off-platform redirect. | reported | `apps/api/src/jobs/jobs.controller.ts:1180-1186` |
+| SEC-18 | low | CareerJet builds every job with `id: null`. ever-hust rejects a job with no id. | read | `packages/plugins/source-careerjet/src/careerjet.service.ts:172` |
+| SEC-19 | low | Six plugins report a failed request as an empty board: CareerBuilder, Monster and SimplyHired never call `classifyScrapeError`; Dice's HTML path, eploy and skeeled drop the reason. | reported | `packages/plugins/source-careerbuilder/src/careerbuilder.service.ts:83`; `source-ats-eploy/src/eploy.service.ts:138`; `source-ats-skeeled/src/skeeled.service.ts:154` |
+| — | — | Refuted: the in-memory cache does not leak one request's enrichment into another. The store returns a copy. | refuted | proof `f3-cache-aliasing.spec.ts` passes today |
+
+## Dependencies and container
+
+| ID | Sev | Finding | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| DEP-1 | high | `npm audit` on the lockfile reports 67 advisories: 3 critical, 27 high, 37 moderate. Fixed inside the declared ranges: axios 1.18.1 to 1.22.0 (two of its advisories bypass a custom DNS lookup or `maxRedirects`), follow-redirects to 1.16.2, proxy-addr to 2.0.8 (express itself stays at 5.2.1, which `@nestjs/platform-express` requires exactly), undici to 7.30.1, `@modelcontextprotocol/sdk` 1.29.0 to 1.32.2, cross-spawn to 7.1.0. | confirmed | `npm audit --package-lock-only` on 2026-12-03 |
+| DEP-2 | high | The repo's own `overrides` pin three vulnerable versions: `multer` 2.2.0 (fixed in 2.5.0), `ws` 8.21.0 under `openai` and `@nestjs/graphql` (fixed in 8.23.0), and `body-parser` 1.20.5 under `express` and `@nestjs/platform-express` (fixed in 1.20.9 and 2.4.0). An in-range update cannot fix these. Three more pins also hold flagged versions: `qs` 6.15.2, `undici` 6.27.0 under `testcontainers` (dev-only) and `js-yaml` `^4.3.0`. A lockfile-only trial gave 67 advisories, then 39 after the in-range update, then 28 after the pins (0 critical, 5 high); treat those as leads until the real update is run. | confirmed | `package.json` `overrides` |
+| DEP-3 | medium | Two groups need a major upgrade and are not planned here: the `@graphql-tools` chain needs `@nestjs/graphql` 14, which needs NestJS 12; `zod` needs 4. `nx` 19 (dev-only) needs 24. | confirmed | advisory ranges; NestJS 12 migration guide |
+| DEP-4 | medium | The runtime image runs as root and carries dev dependencies. `node_modules` is 762 MB and the image is 1.29 GB. | confirmed | `Dockerfile:66`, no `USER` line; `id` in the image prints `uid=0` |
+| DEP-5 | medium | The image, `.env.example` and `docker-compose.yml` default to auth off, rate limit off, CORS `*` and Swagger on. | confirmed | `Dockerfile:81-109`; `.env.example:7-8,29,282,288`; `docker-compose.yml:20,37,47` (line 25 already turns rate limiting on) |
+| DEP-6 | medium | The MCP image installs with `npm install` and no lockfile, so its versions float and the root `overrides` do not apply. | read | `.deploy/mcp/Dockerfile:10-11` |
+| DEP-7 | low | `.dockerignore` does not exclude `.codegraph`, `.serena`, `.remember`, `.specify` or `.claude`, about 700 MB of build context. | confirmed | `du -sh` |
+| DEP-8 | low | `ci.yml` has no `permissions:` block, pins first-party actions by tag, and runs a live third-party test weekly. The fork has no remote, so nothing runs yet. | read | `.github/workflows/ci.yml:12-13,341-346` |
+| DEP-9 | low | Local entry points are broken: `docker-compose.dev.yml:33` runs `ts-node-dev`, which is not installed; the Makefile's `clean-start` calls a `start` script that does not exist; `make lint` runs eslint with no config. | reported | the files named |
+| DEP-10 | low | Six install scripts are outside npm's `allowScripts` and a newer npm may refuse them. A peer conflict is overridden: the GraphQL playground plugin wants `@apollo/server` 4 and gets 5. | reported | `npm ci` warnings |
+
+## Docs and rule checks
+
+| ID | Finding | Status | Evidence |
+| --- | --- | --- | --- |
+| DOC-1 | `CONTRIBUTING.md` and the README's contributing section describe a procedure that fails the repo's checks: `packages/source-<name>/` (0 such directories), a `scraperMap` that does not exist, no `@SourcePlugin`, camelCase file names, a "rate-delay". | confirmed | `CONTRIBUTING.md:10,26,43-56,75,92,118,126`; `README.md:1450` |
+| DOC-2 | Docs say "160+" sources and `tool_manifest.json` says "65+". The `Site` enum has 1,961. | confirmed | `README.md:14,204,328`; `docs/ARCHITECTURE_OVERVIEW.md:36`; `docs/PLUGIN_ARCHITECTURE.md:38` |
+| DOC-3 | `tool_manifest.json` lists 65 sites and one endpoint, points at `/api/docs` (404; the docs are at `/docs` and `/swg`), and lacks 17 input fields and the pagination and dedup output fields. | confirmed | the file; the live OpenAPI document |
+| DOC-4 | Lines the fork moved into its rule files repeat false upstream claims: models are "Zod-validated" and `export-*` plugins exist (`docs/REPO_LAYOUT.md:38,42`); `ai-classifier` and `store-postgres` exist (`.claude/rules/plugins.md`); `getCacheTTL()` exists, the cache TTL is 5 minutes (the code defaults to 3,600 s at `apps/api/src/cache/cache.service.ts:30`) and timeouts are 3 s connect and 12 s total (`.claude/rules/performance.md`; the code uses 60 s and no connect timeout). | confirmed | grep; `packages/common/src/http/http-client.ts:1122` |
+| DOC-5 | Smaller errors: `AGENTS.md` §7 names a `health/` directory that is a file; `AGENTS.md` §2 and §4 name `docs/specs/`, which does not exist; the README names `npm run start:prod`, typechecks with `tsconfig.base.json` and asks for Node 18. | confirmed | the files named |
+| RULE-1 | 46 plugins call `randomSleep` 58 times (65 plugins once imports and `setTimeout(resolve` pauses are counted), 8 pause in a private `delay()`, and 4 retry by hand (ashby, adp, tesla, google), all on top of the crawl limiter. | confirmed (count of 46) | `rg 'randomSleep\('` over `packages/plugins/source-*/src` |
+| RULE-2 | 246 source plugins have no `__tests__/*.service.spec.ts`, and 69 specs never assert a diagnostic reason. | confirmed (re-measured for plan 4) | scripted sweep |
+| RULE-3 | 258 plugins hard-code a browser User-Agent without the opt-in. The client replaces it, so it is dead configuration. | reported | `rg 'Mozilla/5\.0'` |
+| RULE-4 | No test fails on a duplicate `companyDomains` host. There is none today among 132 hosts. | confirmed | sweep |
+| RULE-5 | `source-exa` and `source-upwork` have no `tsconfig.json`. | reported | layout sweep |
+| RULE-6 | There is no linter. A minimal config found 60 unused variables in 46 files of a 1,300-file sample in 6 s. | reported | one run |
+
+## Handed to ever-hust
+
+Both sit in client code nothing calls yet, and both were read in each repo. The fix belongs in an ever-hust session, with rows in that repo's own deviations table. One open decision there bears on both: ever-hust's Undecided list asks whether it syncs from upstream's hosted API or from this fork. If it syncs from upstream's, the client must match that API, not this one.
+
+| ID | Finding | Evidence |
+| --- | --- | --- |
+| HUST-1 | The client's site enum has `ziprecruiter`; this API's value is `zip_recruiter`. | `ever-hust/packages/jobs-api/src/types.ts:7`; `packages/models/src/enums/site.enum.ts:4` |
+| HUST-2 | The client sends `jobType` as an array; this API takes one value. | `ever-hust/packages/jobs-api/src/types.ts:70`; `packages/models/src/dtos/scraper-input.dto.ts:123-126` |
+
+## Deferred, with the reason
+
+| Item | Why it is not planned now |
+| --- | --- |
+| NestJS 12 with `@nestjs/graphql` 14, and zod 4 (DEP-3) | Major upgrades. NestJS 12 is ESM-only and changes hook order and the `ValidationPipe` error format. Each needs its own spec. |
+| 807 company plugins that each carry a copy of the Greenhouse client | A rewrite makes every later upstream port of those plugins conflict. Decide after the first upstream reviews show how often they change. |
+| Browser plugins reach private addresses after the first URL; three plugins skip the check | `page.route` cannot see redirect hops. The sources point to a filtering forward proxy, which is new infrastructure. Read from code, not run. |
+| `merge-default` is bound and never called | Either call it from dedup or stop binding it. That is a product choice about which source wins a field. |
+| OpenAPI has no response schemas; the CLI and the MCP server wire 158 of 1,961 sources | Features, not defects. |
+| One wildcard to replace 1,975 per-plugin lines in `tsconfig.base.json` and `jest.config.js` | Upstream changed those files 47 and 48 times in 90 days. Untested. |
+| 85 questions in `docs/questions.md` answered by default | Owner review. Q-126 is settled above. The four that most affect users are Q-094, Q-125, Q-093 and Q-099. |
+| 767 `tasks.md` files with unchecked boxes for shipped code | Upstream's records. No user is harmed. |
+| Upstream pull request 127, "import JobsService dependencies so the CLI boots" | A lead that the CLI may not start. Not checked. |
+
+## Not covered by the audit
+
+- No request was sent to a real job site, so no search ran end to end against live sources.
+- No `*.e2e-spec.ts` was run.
+- SEC-8, SEC-9 and SEC-10 were read from code and not driven with load.
+- Proxy credentials were not traced through every error path.

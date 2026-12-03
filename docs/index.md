@@ -56,7 +56,11 @@
 
 | File | Purpose |
 | ---- | ------- |
-| _none yet_ | Plans will be added as new specs ship. |
+| [`2026-12-03-audit-findings.md`](./plans/2026-12-03-audit-findings.md) | Findings of the 2026-12-03 audit of this fork, with evidence and the owner's decisions. The four plans below argue from it. |
+| [`2026-12-03-plan-1-foundations.md`](./plans/2026-12-03-plan-1-foundations.md) | Spec band, host toolchain, type-check memory, how a fork-only fix is recorded. |
+| [`2026-12-03-plan-2-security-correctness.md`](./plans/2026-12-03-plan-2-security-correctness.md) | Fixes to the API, the HTTP client, the MCP server and a few plugins. |
+| [`2026-12-03-plan-3-dependencies-container.md`](./plans/2026-12-03-plan-3-dependencies-container.md) | Advisories, Node version, images and their defaults, CI permissions. |
+| [`2026-12-03-plan-4-docs-rule-checks.md`](./plans/2026-12-03-plan-4-docs-rule-checks.md) | Corrections to the documents, and tests that hold the plugin rules. |
 
 ## 5. ADRs (`docs/adr/`)
 
