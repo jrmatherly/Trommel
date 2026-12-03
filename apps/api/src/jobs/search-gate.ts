@@ -1,4 +1,4 @@
-import { ServiceUnavailableException } from '@nestjs/common';
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
 
 export const MAX_CONCURRENT_SEARCHES_ENV_VAR = 'EVER_JOBS_MAX_CONCURRENT_SEARCHES';
 export const DEFAULT_MAX_CONCURRENT_SEARCHES = 8;
@@ -9,6 +9,7 @@ export class SearchBusyException extends ServiceUnavailableException {
   }
 }
 
+const logger = new Logger('SearchGate');
 let running = 0;
 
 /** `0` means no limit; anything that is not a non-negative integer falls back to the default. */
@@ -25,7 +26,10 @@ function maxConcurrentSearches(): number {
  */
 export async function runWithSearchSlot<T>(fn: () => Promise<T>): Promise<T> {
   const max = maxConcurrentSearches();
-  if (max > 0 && running >= max) throw new SearchBusyException();
+  if (max > 0 && running >= max) {
+    logger.warn(`Search refused: ${running} running, limit ${max}`);
+    throw new SearchBusyException();
+  }
   running++;
   try {
     return await fn();

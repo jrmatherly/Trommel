@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { HttpException, INestApplication } from '@nestjs/common';
+import { HttpException, INestApplication, Logger } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
@@ -203,6 +203,23 @@ describe('JobsService — process-wide limit on concurrent searches (SEC-9)', ()
     expect(scraper.signals[0]?.aborted).toBe(true);
     expect(await freeSlots(8)).toBe(8);
     scraper.release();
+  });
+
+  it('logs one warn per refusal with the running count and the limit', async () => {
+    process.env[MAX_CONCURRENT_SEARCHES_ENV_VAR] = '1';
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    let release!: () => void;
+    const held = runWithSearchSlot(() => new Promise<void>((resolve) => (release = resolve)));
+    await expect(runWithSearchSlot(async () => 1)).rejects.toBeInstanceOf(SearchBusyException);
+    await expect(runWithSearchSlot(async () => 1)).rejects.toBeInstanceOf(SearchBusyException);
+    release();
+    await held;
+    await runWithSearchSlot(async () => 1);
+    expect(warn.mock.calls).toEqual([
+      ['Search refused: 1 running, limit 1'],
+      ['Search refused: 1 running, limit 1'],
+    ]);
+    warn.mockRestore();
   });
 
   it('adds under 1 ms per search on average (1,000 calls)', async () => {

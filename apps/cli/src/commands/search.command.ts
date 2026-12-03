@@ -122,7 +122,8 @@ export class SearchCommand extends CommandRunner {
     }
 
     if (options.verbose) {
-      console.error('Options:', JSON.stringify(options, null, 2));
+      // Keys only: flags such as --upwork-auth-json and --proxy carry credentials.
+      console.error('Options keys:', Object.keys(options).join(', '));
     }
 
     // Build ScraperInputDto from CLI options
