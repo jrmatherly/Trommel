@@ -133,7 +133,7 @@ interval and the concurrency cap, rotate its own proxies per request, switch off
 
 **Default:** **A**, proceeding (brief: global defaults of other sources do not change).
 
-**Resolution:** _open — awaiting the owner._
+**Resolution:** B. The owner decided on 2026-12-03 that this fork defaults to `stricter`. `any` is an explicit operator choice, and the CLI keeps `any`.
 
 ---
 

@@ -25,7 +25,9 @@ import { CallerOverridePolicy, CrawlPolicy, CrawlPolicyEnvConfig, CrawlPolicyOve
 
 /** Spec 1690 §4.1 — layer precedence, provenance, caller filtering, host patterns. */
 describe('resolveCrawlPolicy (Spec 1690)', () => {
-  const envOf = (vars: Record<string, string> = {}) => readCrawlPolicyEnv(vars as NodeJS.ProcessEnv);
+  // Written for `any`, the default before Spec 10002 T5; crawl-env.spec.ts covers the `stricter` default.
+  const envOf = (vars: Record<string, string> = {}) =>
+    readCrawlPolicyEnv({ [CRAWL_ENV.CALLER_OVERRIDES]: 'any', ...vars } as NodeJS.ProcessEnv);
   const policiesEnv = (policies: object, vars: Record<string, string> = {}) =>
     envOf({ ...vars, [CRAWL_ENV.POLICIES]: JSON.stringify(policies) });
 

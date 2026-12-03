@@ -53,6 +53,8 @@ describe('scrape context (Spec 1690)', () => {
       saved[name] = process.env[name];
       delete process.env[name];
     }
+    // Written for `any`, the default before Spec 10002 T5; crawl-env.spec.ts covers the `stricter` default.
+    process.env[CRAWL_ENV.CALLER_OVERRIDES] = 'any';
     resetCrawlPolicyEnvCache();
     resetEffectiveCrawlPolicyCache();
   });
@@ -404,7 +406,7 @@ describe('scrape context (Spec 1690)', () => {
     it('a source without a lock reports the global mode from the default layer', () => {
       runWithScrapeContext({ site: 'linkedin' }, () => {
         const resolution = getEffectiveCrawlResolution('www.linkedin.com');
-        expect(resolution.callerOverrides).toEqual({ mode: 'any', source: 'default', global: 'any' });
+        expect(resolution.callerOverrides).toEqual({ mode: 'any', source: 'env-global', global: 'any' });
         expect(resolution.baseRateLimitScope).toBe('host');
       });
     });
@@ -436,7 +438,7 @@ describe('scrape context (Spec 1690)', () => {
       runWithScrapeContext({ site: 'jsonld' }, () => {
         expect(getEffectiveCallerOverrides('acme.softy.pro')).toEqual({ mode: 'stricter', source: 'builtin-host', global: 'any' });
         const open = getEffectiveCallerOverrides('example.com');
-        expect(open).toEqual({ mode: 'any', source: 'default', global: 'any' });
+        expect(open).toEqual({ mode: 'any', source: 'env-global', global: 'any' });
         expect(isSiteOwnerCallerLock(open)).toBe(false);
       });
     });
@@ -458,7 +460,7 @@ describe('scrape context (Spec 1690)', () => {
         expect(viaExplicit.callerOverrides.source).toBe('plugin');
         expect(getEffectiveCrawlResolution('acme.softy.pro').callerOverrides.source).toBe('builtin-host');
       });
-      expect(resolveCrawlInContext(undefined, 'example.com').callerOverrides).toEqual({ mode: 'any', source: 'default', global: 'any' });
+      expect(resolveCrawlInContext(undefined, 'example.com').callerOverrides).toEqual({ mode: 'any', source: 'env-global', global: 'any' });
       // The same memo entry as the in-scope resolver.
       const inScope = runWithScrapeContext(explicitCtx, () => getEffectiveCrawlResolution('acme.softy.pro'));
       expect(resolveCrawlInContext(explicitCtx, 'acme.softy.pro')).toEqual(inScope);

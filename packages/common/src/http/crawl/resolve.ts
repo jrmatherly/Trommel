@@ -66,7 +66,7 @@ export interface CrawlPolicyExplanation {
   callerOverrides: CallerOverridePolicy;
   /** The layer that decided `callerOverrides` (Spec 1714 FR-3). */
   callerOverridesSource: CallerOverridesSource;
-  /** `EVER_JOBS_CRAWL_CALLER_OVERRIDES` (or its default `any`). */
+  /** `EVER_JOBS_CRAWL_CALLER_OVERRIDES` (or its default `stricter`). */
   globalCallerOverrides: CallerOverridePolicy;
   /** The plugin's `userAgentReason`, when its `userAgentMode: 'plugin'` opt-in is in effect. */
   userAgentReason?: string;
@@ -604,7 +604,7 @@ function effectiveCallerOverridePolicy(mode: CallerOverridePolicy | undefined): 
 /** Source of the global mode: `env-global` when the operator set it, else `default`. */
 function globalCallerOverridesSource(cfg: CrawlPolicyEnvConfig): CallerOverridesSource {
   const fromEnv = (cfg as Partial<ParsedCrawlPolicyEnv>).callerOverridesFromEnv;
-  if (fromEnv === true) return 'env-global';
+  if (fromEnv !== undefined) return fromEnv ? 'env-global' : 'default';
   return cfg.callerOverrides !== undefined && cfg.callerOverrides !== 'any' ? 'env-global' : 'default';
 }
 

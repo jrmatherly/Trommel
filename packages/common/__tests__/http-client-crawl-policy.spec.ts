@@ -197,6 +197,8 @@ const URL_A = 'https://acme.example.com/jobs';
 beforeEach(() => {
   jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
   setEnv(Object.fromEntries(CLEARED_ENV.map((name) => [name, undefined])));
+  // Written for `any`, the default before Spec 10002 T5; crawl-env.spec.ts covers the `stricter` default.
+  setEnv({ [CRAWL_ENV.CALLER_OVERRIDES]: 'any' });
 });
 
 afterEach(() => {
@@ -1335,8 +1337,9 @@ describe('egress guard (Spec 1690 §4.8)', () => {
     // the slot, as before Spec 1714). The egress check runs first in every case.
     ['false', undefined, undefined],
     ['false', 'stricter', undefined],
-    [undefined, undefined, undefined],
+    [undefined, 'any', undefined],
     [undefined, 'stricter', 'DeferredRedirect'],
+    [undefined, undefined, 'DeferredRedirect'], // unset = `stricter` since Spec 10002 T5
   ])('checks every redirect target (EVER_JOBS_CRAWL_PACE_REDIRECTS=%s, caller overrides %s)', async (pace, lock, publicHopThrows) => {
     setEnv({ [CRAWL_EXTRA_ENV.PACE_REDIRECTS]: pace, [CRAWL_ENV.CALLER_OVERRIDES]: lock });
     const client = new HttpClient();

@@ -95,6 +95,8 @@ describe('BrowserPool', () => {
     jest.clearAllMocks();
     delete process.env.EVER_JOBS_BROWSER_HEADFUL;
     for (const key of CRAWL_ENV_KEYS) delete process.env[key];
+    // Written for `any`, the default before Spec 10002 T5; crawl-env.spec.ts covers the `stricter` default.
+    process.env[CRAWL_ENV.CALLER_OVERRIDES] = 'any';
     resetCrawlPolicyEnvCache();
     resetEffectiveCrawlPolicyCache();
 

@@ -192,7 +192,7 @@ describe('Integration — crawl policy over HTTP (Spec 1690)', () => {
         meta: {
           callerOverrides: 'stricter',
           callerOverridesProvenance: 'builtin-host',
-          globalCallerOverrides: 'any',
+          globalCallerOverrides: 'stricter',
           builtinHostPatterns: ['*.softy.pro'],
           builtinHost: 'acme.softy.pro',
           fleetSize: 1,
@@ -210,12 +210,12 @@ describe('Integration — crawl policy over HTTP (Spec 1690)', () => {
       expect(res.body.proxyRotation).toBe('per-host');
     });
 
-    it('GET linkedin: no lock, the global default "any"', async () => {
+    it('GET linkedin: no lock, the global default "stricter"', async () => {
       const res = await request(app.getHttpServer()).get('/api/sources/linkedin/crawl-policy').expect(200);
       expect(res.body.meta).toMatchObject({
-        callerOverrides: 'any',
+        callerOverrides: 'stricter',
         callerOverridesProvenance: 'default',
-        globalCallerOverrides: 'any',
+        globalCallerOverrides: 'stricter',
         builtinHostPatterns: [],
         fleetSize: 1,
       });

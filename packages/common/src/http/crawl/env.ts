@@ -21,6 +21,7 @@ import {
   sanitizeHeaderValue,
 } from './policy-schema';
 import {
+  CallerOverridePolicy,
   CallerOverridesResolution,
   CrawlPolicy,
   CrawlPolicyEnvConfig,
@@ -292,7 +293,7 @@ export function crawlBrowserNavigationEnabled(env: CrawlPolicyEnvConfig): boolea
 export function crawlCallerProxiesAllowed(env: CrawlPolicyEnvConfig): boolean {
   const value = (env as ParsedCrawlPolicyEnv).callerProxies;
   if (value === 'any' || value === 'none') return value === 'any';
-  return env.callerOverrides === undefined || env.callerOverrides === 'any';
+  return env.callerOverrides === 'any';
 }
 
 /**
@@ -630,7 +631,7 @@ function parseCrawlPolicyEnv(env: NodeJS.ProcessEnv): ParsedCrawlPolicyEnv {
   }
 
   // Caller override policy.
-  let callerOverrides = CALLER_OVERRIDE_POLICIES[0];
+  let callerOverrides: CallerOverridePolicy = 'stricter';
   let callerOverridesFromEnv = false;
   const rawCaller = readVar(env, CRAWL_ENV.CALLER_OVERRIDES);
   if (rawCaller !== undefined) {

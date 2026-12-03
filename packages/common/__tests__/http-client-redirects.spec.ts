@@ -69,12 +69,15 @@ describe('HttpClient redirect pinning (Spec 1689)', () => {
     internalHits = 0;
     delete process.env[HTTP_PIN_REDIRECTS_ENV];
     delete process.env[CRAWL_ENV.BLOCK_PRIVATE_NETWORKS];
+    // Written for `any`, the default before Spec 10002 T5; crawl-env.spec.ts covers the `stricter` default.
+    process.env[CRAWL_ENV.CALLER_OVERRIDES] = 'any';
     resetCrawlState();
   });
 
   afterAll(() => {
     delete process.env[HTTP_PIN_REDIRECTS_ENV];
     delete process.env[CRAWL_ENV.BLOCK_PRIVATE_NETWORKS];
+    delete process.env[CRAWL_ENV.CALLER_OVERRIDES];
     resetCrawlState();
   });
 
@@ -257,8 +260,8 @@ describe('HttpClient redirect pinning (Spec 1689)', () => {
         expect(() => guard({ href: 'https://acme.com/jobs/1', hostname: 'acme.com' }, response, request)).not.toThrow();
       });
 
-      it('without a lock (the default any) the same guards run, and a cross-bucket hop is followed in the slot', async () => {
-        delete process.env[CRAWL_ENV.CALLER_OVERRIDES];
+      it('without a lock (any) the same guards run, and a cross-bucket hop is followed in the slot', async () => {
+        process.env[CRAWL_ENV.CALLER_OVERRIDES] = 'any';
         resetCrawlState();
         const own = jest.fn();
         const guard = await composedGuard(new HttpClient({ allowedRedirectHosts: ['acme.com'] }), { beforeRedirect: own });

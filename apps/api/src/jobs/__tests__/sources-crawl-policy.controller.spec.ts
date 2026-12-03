@@ -101,7 +101,7 @@ describe('SourcesHealthController.crawlPolicy (Spec 1690 §5.4)', () => {
     expect(res.maxConcurrentPerHost).toBe(POLITE_CRAWL_POLICY.maxConcurrentPerHost);
     expect(res.provenance.userAgent).toBe('preset');
     expect(res.provenance.maxConcurrentPerHost).toBe('preset');
-    expect(res.meta).toMatchObject({ preset: 'polite', callerOverrides: 'any', plugin: null });
+    expect(res.meta).toMatchObject({ preset: 'polite', callerOverrides: 'stricter', plugin: null });
     expect(res.userAgentReason).toBeUndefined();
   });
 
@@ -158,6 +158,8 @@ describe('SourcesHealthController.crawlPolicy (Spec 1690 §5.4)', () => {
   });
 
   it('previews a caller override (?crawl=) and lists what the caller-override rule refused', () => {
+    process.env[CRAWL_ENV.CALLER_OVERRIDES] = 'any';
+    resetCrawlPolicyEnvCache();
     const accepted = controller().crawlPolicy(Site.LINKEDIN, undefined, '{"maxConcurrentPerHost":2,"discovery":"listing"}');
     expect(accepted.maxConcurrentPerHost).toBe(2);
     expect(accepted.provenance.maxConcurrentPerHost).toBe('caller');
@@ -240,12 +242,12 @@ describe('SourcesHealthController.crawlPolicy — caller lock and fleet size (Sp
     return new SourcesHealthController(undefined, registry);
   }
 
-  it('softy: the plugin lock tightens the global "any" to "stricter"', () => {
+  it('softy: the plugin lock reports "stricter" from the plugin layer', () => {
     const res = lockedController().crawlPolicy(Site.SOFTY);
     expect(res.meta).toMatchObject({
       callerOverrides: 'stricter',
       callerOverridesProvenance: 'plugin',
-      globalCallerOverrides: 'any',
+      globalCallerOverrides: 'stricter',
       builtinHostPatterns: [],
       fleetSize: 1,
     });
@@ -272,7 +274,7 @@ describe('SourcesHealthController.crawlPolicy — caller lock and fleet size (Sp
     expect(res.meta).toMatchObject({
       callerOverrides: 'stricter',
       callerOverridesProvenance: 'builtin-host',
-      globalCallerOverrides: 'any',
+      globalCallerOverrides: 'stricter',
       builtinHostPatterns: ['*.softy.pro'],
     });
     expect(res).toMatchObject({
@@ -291,12 +293,12 @@ describe('SourcesHealthController.crawlPolicy — caller lock and fleet size (Sp
     expect(res.meta.callerOverrides).toBe('stricter');
   });
 
-  it('linkedin: no lock → the global default "any", source "default"; new fields at their 0 defaults', () => {
+  it('linkedin: no lock → the global default "stricter", source "default"; new fields at their 0 defaults', () => {
     const res = new SourcesHealthController().crawlPolicy(Site.LINKEDIN);
     expect(res.meta).toMatchObject({
-      callerOverrides: 'any',
+      callerOverrides: 'stricter',
       callerOverridesProvenance: 'default',
-      globalCallerOverrides: 'any',
+      globalCallerOverrides: 'stricter',
       builtinHostPatterns: [],
       fleetSize: 1,
     });
@@ -344,11 +346,11 @@ describe('SourcesHealthController.crawlPolicy — caller lock and fleet size (Sp
     expect(res.minIntervalMs).toBe(1000);
   });
 
-  it(`${CRAWL_EXTRA_ENV.BUILTIN_HOSTS}=false removes the builtin host lock (liveness-http back to "any")`, () => {
+  it(`${CRAWL_EXTRA_ENV.BUILTIN_HOSTS}=false removes the builtin host lock (liveness-http back to the global mode)`, () => {
     process.env[CRAWL_EXTRA_ENV.BUILTIN_HOSTS] = 'false';
     resetCrawlPolicyEnvCache();
     const res = new SourcesHealthController().crawlPolicy(LIVENESS_CRAWL_SITE, 'acme.softy.pro');
-    expect(res.meta).toMatchObject({ callerOverrides: 'any', callerOverridesProvenance: 'default', builtinHostPatterns: [] });
+    expect(res.meta).toMatchObject({ callerOverrides: 'stricter', callerOverridesProvenance: 'default', builtinHostPatterns: [] });
     expect(res.maxConcurrentPerHost).toBe(POLITE_CRAWL_POLICY.maxConcurrentPerHost);
   });
 });
@@ -384,7 +386,7 @@ describe('SourcesHealthController.crawlPolicy — disabled builtin hosts and the
     expect(softy.meta).toMatchObject({
       builtinHostsDisabled: ['*.softy.pro', 'softy.pro'],
       builtinHostPatterns: [],
-      callerOverrides: 'any',
+      callerOverrides: 'stricter',
       callerOverridesProvenance: 'default',
     });
     expect(softy.maxConcurrentPerHost).toBe(POLITE_CRAWL_POLICY.maxConcurrentPerHost);
@@ -519,6 +521,8 @@ describe('SourcesHealthController.crawlPolicy — process-wide switches and the 
   });
 
   it('proxyPin: a locked Softy host pins its registrable domain; an unlocked source keeps the pre-1714 bucket pick', () => {
+    process.env[CRAWL_ENV.CALLER_OVERRIDES] = 'any';
+    resetCrawlPolicyEnvCache();
     const softy = new SourcesHealthController().crawlPolicy(LIVENESS_CRAWL_SITE, 'acme.softy.pro');
     expect(softy.meta.proxyPin).toEqual({ scope: 'base', keyedOn: 'domain' });
     const linkedin = new SourcesHealthController().crawlPolicy(Site.LINKEDIN, 'www.linkedin.com');

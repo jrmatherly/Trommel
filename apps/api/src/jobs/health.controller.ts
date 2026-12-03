@@ -82,7 +82,7 @@ export type SourceCrawlPolicyResponse = ResolvedCrawlPolicy & {
     callerOverrides: CallerOverridePolicy;
     /** The layer that decided `callerOverrides` (Spec 1714 FR-3). */
     callerOverridesProvenance: CallerOverridesSource;
-    /** `EVER_JOBS_CRAWL_CALLER_OVERRIDES` (or its default `any`). */
+    /** `EVER_JOBS_CRAWL_CALLER_OVERRIDES` (or its default `stricter`). */
     globalCallerOverrides: CallerOverridePolicy;
     /** Builtin host policy patterns applied (e.g. `["*.softy.pro"]`), least specific first (Spec 1714 FR-8). */
     builtinHostPatterns: string[];

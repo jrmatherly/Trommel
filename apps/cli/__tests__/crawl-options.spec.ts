@@ -198,6 +198,32 @@ describe('--crawl-preset / --caller-overrides (process-wide, this CLI run)', () 
     expect(resolveCrawlPolicy({}).maxConcurrentPerHost).toBe(0);
   });
 
+  it('the CLI defaults the variable to "any", and --caller-overrides stricter wins', async () => {
+    delete process.env[CRAWL_ENV.CALLER_OVERRIDES];
+    resetCrawlPolicyEnvCache();
+    let seenAtRun: string | undefined;
+    jest.resetModules();
+    jest.doMock('nest-commander', () => ({
+      ...jest.requireActual('nest-commander'),
+      CommandFactory: {
+        run: jest.fn(async () => {
+          // `require` of main.ts evaluated every module the CLI imports; none may have parsed the env yet.
+          seenAtRun = jest.requireActual('@ever-jobs/common').readCrawlPolicyEnv().callerOverrides;
+        }),
+      },
+    }));
+    jest.isolateModules(() => {
+      require('../src/main');
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    jest.dontMock('nest-commander');
+
+    expect(process.env[CRAWL_ENV.CALLER_OVERRIDES]).toBe('any');
+    expect(seenAtRun).toBe('any');
+    expect(applyCrawlProcessOptions({ callerOverrides: 'stricter' })).toEqual([]);
+    expect(readCrawlPolicyEnv().callerOverrides).toBe('stricter');
+  });
+
   it('SearchCommand accepts --crawl-preset and --caller-overrides', () => {
     const jobsService = { searchJobs: jest.fn().mockResolvedValue([]) };
     const analytics = { analyze: jest.fn(), analyzeCompanies: jest.fn() };

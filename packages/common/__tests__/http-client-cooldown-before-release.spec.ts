@@ -66,6 +66,8 @@ describe('HttpClient — a failed attempt records its cool-down before freeing i
       [CRAWL_ENV.MAX_CONCURRENT_PER_HOST]: '1',
       [CRAWL_ENV.MIN_INTERVAL_MS]: '0',
       [CRAWL_ENV.RETRIES]: '0',
+      // Written for `any`, the default before Spec 10002 T5; crawl-env.spec.ts covers the `stricter` default.
+      [CRAWL_ENV.CALLER_OVERRIDES]: 'any',
     });
     resetHostLimiter();
     resetRobotsTxtCache();

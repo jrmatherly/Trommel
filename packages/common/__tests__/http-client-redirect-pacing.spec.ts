@@ -177,6 +177,8 @@ describe('HttpClient redirect pacing (Spec 1715 audit A0)', () => {
   beforeEach(() => {
     hits = [];
     setEnv(Object.fromEntries(ENV_KEYS.map((name) => [name, undefined])));
+    // Written for `any`, the default before Spec 10002 T5; crawl-env.spec.ts covers the `stricter` default.
+    setEnv({ [CRAWL_ENV.CALLER_OVERRIDES]: 'any' });
     resetHostLimiter();
     resetRobotsTxtCache();
   });

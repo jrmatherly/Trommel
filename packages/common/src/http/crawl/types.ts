@@ -185,7 +185,7 @@ export interface CallerOverridesResolution {
   mode: CallerOverridePolicy;
   /** The layer that decided `mode` (on a tie, the highest layer asking for it). */
   source: CallerOverridesSource;
-  /** `EVER_JOBS_CRAWL_CALLER_OVERRIDES` (or its default `any`). */
+  /** `EVER_JOBS_CRAWL_CALLER_OVERRIDES` (or its default `stricter`). */
   global: CallerOverridePolicy;
 }
 

@@ -39,7 +39,8 @@ import {
 const RED_CONTROL_VARS = [CRAWL_EXTRA_ENV.PLUGIN_MANIFESTS, CRAWL_EXTRA_ENV.BUILTIN_HOSTS, CRAWL_EXTRA_ENV.STRICTER_RULES];
 
 function envOf(vars: Record<string, string> = {}) {
-  const fromProcess: Record<string, string> = {};
+  // Written for `any`, the default before Spec 10002 T5; crawl-env.spec.ts covers the `stricter` default.
+  const fromProcess: Record<string, string> = { [CRAWL_ENV.CALLER_OVERRIDES]: 'any' };
   for (const name of RED_CONTROL_VARS) {
     const value = process.env[name];
     if (value !== undefined) fromProcess[name] = value;
@@ -246,14 +247,14 @@ describe('EVER_JOBS_CRAWL_BUILTIN_HOSTS_DISABLE — drop only some builtin entri
     const explained = explainCrawlPolicy({ site: 'liveness-http', host, caller: { minIntervalMs: 0 } }, envOf(DISABLE_SOFTY));
     expect(explained.policy).toMatchObject({ rateLimitScope: 'host', maxConcurrentPerHost: 4, minIntervalMs: 0, minGapMs: 0 });
     expect(explained.callerOverrides).toBe('any');
-    expect(explained.callerOverridesSource).toBe('default');
+    expect(explained.callerOverridesSource).toBe('env-global');
     expect(explained.builtinHostPatterns).toEqual([]);
     expect(explained.builtinHost).toBeUndefined();
     expect(explained.builtinHostPatternsDisabled).toEqual([host === 'softy.pro' ? 'softy.pro' : '*.softy.pro']);
     expect(explained.notes).toEqual([expect.stringContaining(CRAWL_EXTRA_ENV.BUILTIN_HOSTS_DISABLE)]);
     expect(resolveCallerOverrides({ site: 'liveness-http', host }, envOf(DISABLE_SOFTY))).toEqual({
       mode: 'any',
-      source: 'default',
+      source: 'env-global',
       global: 'any',
     });
   });
@@ -409,7 +410,7 @@ describe('the Softy manifest lock under the default global "any" (Spec 1714 FR-1
       envOf(),
     );
     expect(explained.callerOverrides).toBe('any');
-    expect(explained.callerOverridesSource).toBe('default');
+    expect(explained.callerOverridesSource).toBe('env-global');
     expect(explained.callerRejected).toEqual([]);
     expect(explained.notes).toEqual([]);
   });
@@ -488,7 +489,7 @@ describe('operator values replace the effective mode; the global mode is the flo
 
   it('under the legacy preset (no manifests, no builtin hosts) there is no lock', () => {
     const env = envOf({ [CRAWL_ENV.PRESET]: 'legacy' });
-    expect(resolveCallerOverrides(softy('acme.softy.pro'), env)).toEqual({ mode: 'any', source: 'default', global: 'any' });
+    expect(resolveCallerOverrides(softy('acme.softy.pro'), env)).toEqual({ mode: 'any', source: 'env-global', global: 'any' });
   });
 });
 

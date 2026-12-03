@@ -58,7 +58,8 @@ const CALLERS: ReadonlyArray<{ name: string; caller?: CrawlPolicyOverride }> = [
 ];
 
 const MODES: ReadonlyArray<{ name: string; vars: Record<string, string> }> = [
-  { name: 'default (any)', vars: {} },
+  // The fixture key predates Spec 10002 T5, which made `stricter` the default.
+  { name: 'default (any)', vars: { [CRAWL_ENV.CALLER_OVERRIDES]: 'any' } },
   { name: 'none', vars: { [CRAWL_ENV.CALLER_OVERRIDES]: 'none' } },
 ];
 

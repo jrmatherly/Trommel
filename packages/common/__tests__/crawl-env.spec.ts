@@ -32,6 +32,7 @@ import {
   readCrawlPolicyEnv,
   resetCrawlPolicyEnvCache,
 } from '../src/http/crawl/env';
+import { explainCrawlPolicy } from '../src/http/crawl/resolve';
 import { CrawlPolicy } from '../src/http/crawl/types';
 
 /** Spec 1690 §5.1 — every EVER_JOBS_CRAWL_* variable, valid and invalid. */
@@ -45,13 +46,13 @@ describe('crawl policy env (Spec 1690)', () => {
         preset: 'polite',
         global: {},
         policies: { sites: {}, hosts: {} },
-        callerOverrides: 'any',
+        callerOverrides: 'stricter',
         proxies: [],
         abortOnDeadline: true,
         warnings: [],
         builtinHosts: true,
         pluginManifests: true,
-        callerProxies: 'any',
+        callerProxies: 'none',
         browserNavigation: true,
         // Spec 1714 switches, each at its default.
         callerOverridesFromEnv: false,
@@ -492,10 +493,34 @@ describe('crawl policy env (Spec 1690)', () => {
     it.each(['any', 'stricter', 'none'] as const)('accepts %s', (mode) => {
       expect(parse({ [CRAWL_ENV.CALLER_OVERRIDES]: mode.toUpperCase() }).callerOverrides).toBe(mode);
     });
-    it('keeps "any" with a warning on an unknown value', () => {
+    it('keeps "stricter" with a warning on an unknown value', () => {
       const cfg = parse({ [CRAWL_ENV.CALLER_OVERRIDES]: 'some' });
-      expect(cfg.callerOverrides).toBe('any');
+      expect(cfg.callerOverrides).toBe('stricter');
       expect(cfg.warnings).toEqual([expect.stringContaining(CRAWL_ENV.CALLER_OVERRIDES)]);
+    });
+
+    it('callerOverrides is "stricter" and crawlCallerProxiesAllowed is false when the variable is unset', () => {
+      const cfg = parse({});
+      expect(cfg.callerOverrides).toBe('stricter');
+      expect(cfg.callerOverridesFromEnv).toBe(false);
+      expect(crawlCallerProxiesAllowed(cfg)).toBe(false);
+    });
+
+    it('"any" still parses to "any" and allows caller proxies', () => {
+      const cfg = parse({ [CRAWL_ENV.CALLER_OVERRIDES]: 'any' });
+      expect(cfg.callerOverrides).toBe('any');
+      expect(crawlCallerProxiesAllowed(cfg)).toBe(true);
+    });
+
+    it('under the default a caller minIntervalMs: 0 is rejected and a longer interval than the base is accepted', () => {
+      const cfg = parse({});
+      const base = explainCrawlPolicy({ site: 'linkedin' }, cfg).policy.minIntervalMs;
+      const faster = explainCrawlPolicy({ site: 'linkedin', caller: { minIntervalMs: 0 } }, cfg);
+      expect(faster.callerRejected).toContain('minIntervalMs');
+      expect(faster.policy.minIntervalMs).toBe(base);
+      const slower = explainCrawlPolicy({ site: 'linkedin', caller: { minIntervalMs: base + 1000 } }, cfg);
+      expect(slower.callerRejected).toEqual([]);
+      expect(slower.policy.minIntervalMs).toBe(base + 1000);
     });
   });
 
@@ -607,13 +632,14 @@ describe('crawl policy env (Spec 1690)', () => {
     });
 
     it('caller proxies: "any" only when caller overrides are "any", unless set', () => {
-      expect(parse({}).callerProxies).toBe('any');
+      expect(parse({}).callerProxies).toBe('none');
+      expect(parse({ [CRAWL_ENV.CALLER_OVERRIDES]: 'any' }).callerProxies).toBe('any');
       expect(parse({ [CRAWL_ENV.CALLER_OVERRIDES]: 'stricter' }).callerProxies).toBe('none');
       expect(parse({ [CRAWL_ENV.CALLER_OVERRIDES]: 'none' }).callerProxies).toBe('none');
       expect(parse({ [CRAWL_EXTRA_ENV.CALLER_PROXIES]: 'none' }).callerProxies).toBe('none');
       expect(parse({ [CRAWL_ENV.CALLER_OVERRIDES]: 'none', [CRAWL_EXTRA_ENV.CALLER_PROXIES]: 'any' }).callerProxies).toBe('any');
       const bad = parse({ [CRAWL_EXTRA_ENV.CALLER_PROXIES]: 'some' });
-      expect(bad.callerProxies).toBe('any');
+      expect(bad.callerProxies).toBe('none');
       expect(bad.warnings).toEqual([expect.stringContaining(CRAWL_EXTRA_ENV.CALLER_PROXIES)]);
     });
 

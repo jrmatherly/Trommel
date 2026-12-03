@@ -104,7 +104,7 @@ With no configuration at all (preset `polite`):
 | robots.txt | not fetched (`off`) |
 | Private networks | refused (loopback, RFC 1918, link-local, CGNAT, cluster names…) |
 | Discovery (Softy) | `auto`: sitemap first; list pages only when the sitemap answered but held no offer (§21) |
-| Caller overrides | `any` globally (`EVER_JOBS_CRAWL_CALLER_OVERRIDES`), tightened to `stricter` for sources and hosts whose owner asked (Softy; §7.2) |
+| Caller overrides | `stricter` globally (`EVER_JOBS_CRAWL_CALLER_OVERRIDES`): a search caller may only make a source more polite, and caller `proxies` are refused. The CLI sets `any` for its own run. Softy and its hosts stay `stricter` even under `any` (§7.2) |
 | Replicas | each process paces on its own; `EVER_JOBS_CRAWL_FLEET_SIZE` (default 1) spreads one policy over N processes (§9) |
 | Redirects | a hop to a host with a host-owned policy (`*.softy.pro`), or to another rate-limit bucket while a caller lock applies, is sent as a request of its own under that host's policy; other hops — every hop of a source without a lock that stays off host-owned policies — are followed in the same slot, as before (§9; `EVER_JOBS_CRAWL_PACE_REDIRECTS`) |
 | Search deadline | abandoned sources have their queued and in-flight requests cancelled |
@@ -290,7 +290,7 @@ the CLI run) after changing it. The `SOFTY_*` variables are read per scrape.
 |---|---|---|
 | `EVER_JOBS_CRAWL_POLICIES` | JSON `{ "sites": {…}, "hosts": {…} }` (§6) | unset |
 | `EVER_JOBS_CRAWL_POLICY_FILE` | path to a JSON file of the same shape; `EVER_JOBS_CRAWL_POLICIES` wins per field | unset |
-| `EVER_JOBS_CRAWL_CALLER_OVERRIDES` | `any` \| `stricter` \| `none` (§7.2) | `any` |
+| `EVER_JOBS_CRAWL_CALLER_OVERRIDES` | `any` \| `stricter` \| `none` (§7.2) | `stricter` (the CLI sets `any`) |
 | `EVER_JOBS_CRAWL_CALLER_PROXIES` | `any` \| `none` — may a search request supply `proxies`? | `any` if caller overrides are `any`, else `none` |
 | `EVER_JOBS_CRAWL_ABORT_ON_DEADLINE` | bool — cancel an abandoned source's requests | `true` |
 | `EVER_JOBS_CRAWL_BUILTIN_HOSTS` | bool — apply the builtin host policies (§6.4): the bulk-API limits **and** the site-owner entries (`*.softy.pro`, `softy.pro`: Softy's pacing and lock). To drop only some entries, use `EVER_JOBS_CRAWL_BUILTIN_HOSTS_DISABLE` | `true` (`false` under `legacy`) |
@@ -594,10 +594,10 @@ Invalid flag values are printed as warnings and skipped.
 
 ### 7.2 What a caller may change — `EVER_JOBS_CRAWL_CALLER_OVERRIDES` and site-owner locks
 
-- `any` (default) — every field, except that **`blockPrivateNetworks` can only be
+- `any` — every field, except that **`blockPrivateNetworks` can only be
   turned on** by a caller, never off (it is a security boundary; operators disable it).
-- `stricter` — only values at least as polite as the policy the request would get
-  without the caller (table below).
+- `stricter` (default; the CLI sets `any` for its own run) — only values at least as
+  polite as the policy the request would get without the caller (table below).
 - `none` — the caller's `crawl` and legacy fields are ignored.
 
 **The effective mode of a request** (Spec 1714). The API caller is not the operator:
@@ -1301,7 +1301,7 @@ curl 'http://localhost:3001/api/sources/softy/crawl-policy?host=acme.softy.pro'
     "preset": "polite",
     "callerOverrides": "stricter",
     "callerOverridesProvenance": "plugin",
-    "globalCallerOverrides": "any",
+    "globalCallerOverrides": "stricter",
     "builtinHostPatterns": ["*.softy.pro"],
     "builtinHostsDisabled": [],
     "clientMinIntervalFloorMs": 1000,
@@ -1465,7 +1465,7 @@ Common symptoms:
   does nothing under `identify`; `strict` still overrides it.
 - **A pace a caller may only lengthen:** `rateDelayMin`/`rateDelayMax` on
   `createHttpClient` and a manifest `minIntervalMs` are the plugin layer, which operator
-  and caller layers replace (a search's `rateDelayMin` under the default
+  and caller layers replace (a search's `rateDelayMin` under
   `EVER_JOBS_CRAWL_CALLER_OVERRIDES=any`). When a site asks for a minimum spacing (a
   robots.txt `Crawl-delay`, a documented rate) or your spec promises one, also pass
   `minIntervalFloorMs`: no layer shortens it. RemoteOK (1 s, its `Crawl-delay`), Welcome
