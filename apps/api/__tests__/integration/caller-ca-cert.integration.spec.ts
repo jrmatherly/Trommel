@@ -1,14 +1,14 @@
 /**
  * Integration — T-2880: a REST caller's `caCert` through a real Nest HTTP stack.
  *
- * `caCert` loads no CA. Any non-empty value makes `HttpClient` build its agents
- * with `rejectUnauthorized: false` (`packages/common/src/http/http-client.ts`,
- * the default agent and `getGuardedAgents({ insecureTls })`). The production
- * `ValidationPipe` keeps the field because it is decorated, so before T-2880
- * `{"searchTerm":"x","caCert":"1"}` on `POST /api/jobs/search` or
- * `/api/jobs/analyze` turned off upstream certificate checks for every direct
- * HTTPS request of that search, including sources that send the operator's API
- * keys.
+ * Before Spec 10002, `caCert` loaded no CA and any non-empty value made
+ * `HttpClient` build its agents with `rejectUnauthorized: false`; it now names a
+ * server file read and trusted in addition to the bundled roots for direct
+ * requests. The production `ValidationPipe` keeps the field because it is
+ * decorated, so before T-2880 `{"searchTerm":"x","caCert":"1"}` on
+ * `POST /api/jobs/search` or `/api/jobs/analyze` turned off upstream certificate
+ * checks for every direct HTTPS request of that search, including sources that
+ * send the operator's API keys. It is still dropped: it now chooses the trusted file.
  *
  * This suite boots `JobsController` with the production pipe
  * (`createGlobalValidationPipe`) and the real `configuration()` factory, then

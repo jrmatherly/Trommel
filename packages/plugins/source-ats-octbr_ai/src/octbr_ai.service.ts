@@ -65,10 +65,9 @@ export class OctbrAiService implements IScraper {
     const offset = Math.max(0, Math.floor(Number(input.offset) || 0));
 
     try {
-      // Spec 1689 — no caller `caCert`: the shared client turns ANY caCert
-      // into `rejectUnauthorized: false`, so passing the request's value let
-      // an API caller switch TLS verification off. Verification stays on, as
-      // the fork shipped it. Every redirect hop is re-pinned to octbr.ai.
+      // Spec 1689 — no caller `caCert`: it names a server file the shared client
+      // trusts as a CA, which an API caller should not choose. Verification
+      // stays on, as the fork shipped it. Every redirect hop is re-pinned to octbr.ai.
       const client = createHttpClient({
         proxies: input.proxies,
         requestTimeout: input.requestTimeout ?? OCTBR_AI_DEFAULT_TIMEOUT_SECONDS,

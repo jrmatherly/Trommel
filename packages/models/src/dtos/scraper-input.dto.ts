@@ -204,8 +204,8 @@ export class ScraperInputDto {
 
   @ApiPropertyOptional({
     description:
-      'Custom CA certificate path. Any value turns off upstream TLS certificate checks for the search, ' +
-      'so the REST API ignores it (and logs a warning) unless the operator sets ' +
+      'Path on the server to a PEM CA certificate trusted in addition to the bundled roots, for direct ' +
+      'requests (not through a proxy). The REST API ignores it (and logs a warning) unless the operator sets ' +
       'EVER_JOBS_ALLOW_CALLER_INSECURE_TLS=true (T-2880). The CLI --ca-cert flag is not affected.',
   })
   @IsOptional()

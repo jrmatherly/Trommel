@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 fix wave: text the security fixes made false, and what they found
+
+**Change.** Comments, the Swagger description of `caCert`, the README, `docs/CLI.md` and the `--ca-cert` help said `caCert` turns TLS checks off; they now say it names a PEM file trusted in addition to the bundled roots, for direct requests and not through a proxy. Two `jobs.controller.ts` comments said legitimacy folds in liveness's redirect signal, which T13 removed (comments only). The README gives `stricter` as the default of `EVER_JOBS_CRAWL_CALLER_OVERRIDES`. `docs/CRAWL_POLICY.md` §2 describes redirects and proxies under the `stricter` default, and §13 lists T12's public-suffix rule, its error text, the TEST-NET and Teredo ranges, its limit and its recovery. The audit register gains "Found while fixing, 2026-12-03" (14 rows, not fixed in plan 2 but one) and a dated note on what plan 2 fixed.
+
 ### Spec 10002 fix wave: tests follow the `stricter` caller-override default
 
 **Change.** A Softy policy test failed since T5: with plugin manifests and builtin hosts off it expected no lock, but the `stricter` default is itself a lock, so Softy read the sitemap. That case now sets `EVER_JOBS_CRAWL_CALLER_OVERRIDES=any`, and a new case shows the default keeps the sitemap. The CLI spec checks that an exported `stricter` or `none` survives the CLI's `??= 'any'`. A `crawl-caller-lock.spec.ts` title no longer calls the `any` it sets a default. Tests only.

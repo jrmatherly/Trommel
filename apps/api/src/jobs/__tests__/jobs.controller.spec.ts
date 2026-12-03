@@ -561,10 +561,10 @@ describe('JobsController', () => {
   });
 
   /**
-   * T-2880 — `caCert` loads no CA: any non-empty value makes `HttpClient` build
-   * its agents with `rejectUnauthorized: false`. A REST caller's value is
-   * dropped, so a request cannot turn off upstream certificate checks for the
-   * sources it reaches (some send the operator's API keys). Only the operator
+   * T-2880 — `caCert` names a server file that `HttpClient` reads and trusts as a
+   * CA in addition to the bundled roots. A REST caller's value is dropped, so a
+   * request cannot choose which file is trusted for the sources it reaches
+   * (some send the operator's API keys). Only the operator
    * may allow it, with EVER_JOBS_ALLOW_CALLER_INSECURE_TLS=true.
    */
   describe('caller-supplied caCert (T-2880)', () => {

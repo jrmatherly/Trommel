@@ -594,8 +594,8 @@ export class JobsController {
   }
 
   /**
-   * T-2880 — a caller's `caCert` turns off upstream TLS certificate checks for
-   * its whole search, so it is dropped unless the operator set
+   * T-2880 — a caller's `caCert` names a server file to read and trust as a CA
+   * for its whole search, so it is dropped unless the operator set
    * EVER_JOBS_ALLOW_CALLER_INSECURE_TLS=true (`proxy.allowCallerInsecureTls`).
    */
   private stripCallerCaCert(input: ScraperInputDto): void {
@@ -1020,8 +1020,8 @@ export class JobsController {
 
   /**
    * Opt-in corpus signals for exactly the jobs being returned.
-   * Order matters: legitimacy folds in liveness's off-platform redirect
-   * signal (`job.liveness?.state === 'expired'`), so liveness runs first.
+   * Legitimacy does not read liveness: an expired posting is not an
+   * off-platform redirect (Spec 10002), so `redirectsOffPlatform` stays unset.
    */
   private async applyCorpusSignals(
     jobs: JobPostDto[],
@@ -1175,7 +1175,7 @@ export class JobsController {
   /**
    * Attach per-posting legitimacy (verified/likely/uncertain) via the deterministic
    * `ILegitimacyChecker` (Spec 740). Pure + in-memory; derives its input from already-present
-   * fields. Folds in the liveness off-platform redirect when liveness ran first.
+   * fields. No off-platform redirect signal is known, so it is left unset.
    */
   private enrichLegitimacy(jobs: JobPostDto[]): void {
     const inputs: LegitimacyInput[] = jobs.map((job) => ({

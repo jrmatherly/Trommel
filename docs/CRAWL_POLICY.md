@@ -98,7 +98,7 @@ With no configuration at all (preset `polite`):
 | Pacing | per exact hostname: at most **4** requests in flight, at least **100 ms** between request starts; adaptive slow-down after `429`/`503`; no idle gap after an answer (`minGapMs` 0) and no cool-down after a `5xx` (`serverErrorCooldownMs` 0) — both on for Softy |
 | Bulk ATS APIs | `api.greenhouse.io` / `boards-api.greenhouse.io` 16 in flight, `api.lever.co` / `api.ashbyhq.com` / `api.smartrecruiters.com` 12, no gap |
 | Softy (`*.softy.pro` builtin host policy + plugin manifest) | for **every** request to `softy.pro` and its tenants, whichever plugin makes it: one bucket for all of `softy.pro`, **1** in flight, **1 s** between starts, **0.5 s** idle after each answer, one stable proxy, 1 retry on `429`/`503` only (≥ 10 s back-off), a **30 s** whole-bucket cool-down after a `500`/`502`/`504` or a timeout — and **locked**: a search caller may only make it more polite (§6.4, §7.2, §21) |
-| Proxies | none, unless configured; when a list is configured, one stable proxy per host bucket (`per-host`) |
+| Proxies | none, unless configured; when a list is configured, one stable proxy per host bucket (`per-host`). Under the `stricter` default every source is on the locked path, so a source whose own scope is `domain` keeps one proxy per registrable domain whatever scope a caller sends (§10) |
 | Retries | 2 (**at most 10** at any layer), on `429, 502, 503, 504`, exponential back-off from 1 s (cap 30 s) with full jitter; a `429`/`503` waits **at least 5 s**, then 10 s (`throttleRetryDelayMs`); no retry follows its failure in under 100 ms |
 | `Retry-After` | honoured; never retried earlier than asked; over **60 s** → give up and cool the whole bucket for the full period |
 | robots.txt | not fetched (`off`) |
@@ -106,7 +106,7 @@ With no configuration at all (preset `polite`):
 | Discovery (Softy) | `auto`: sitemap first; list pages only when the sitemap answered but held no offer (§21) |
 | Caller overrides | `stricter` globally (`EVER_JOBS_CRAWL_CALLER_OVERRIDES`): a search caller may only make a source more polite, and caller `proxies` are refused. The CLI sets `any` for its own run. Softy and its hosts stay `stricter` even under `any` (§7.2) |
 | Replicas | each process paces on its own; `EVER_JOBS_CRAWL_FLEET_SIZE` (default 1) spreads one policy over N processes (§9) |
-| Redirects | a hop to a host with a host-owned policy (`*.softy.pro`), or to another rate-limit bucket while a caller lock applies, is sent as a request of its own under that host's policy; other hops — every hop of a source without a lock that stays off host-owned policies — are followed in the same slot, as before (§9; `EVER_JOBS_CRAWL_PACE_REDIRECTS`) |
+| Redirects | a hop to a host with a host-owned policy (`*.softy.pro`), or to another rate-limit bucket while a caller lock applies, is sent as a request of its own under that host's policy. Under the `stricter` default a caller lock applies to every source, so a cross-bucket hop is re-issued as its own paced request; a hop that stays in its bucket is followed in the same slot. Under `any`, a source without a lock follows every hop that stays off host-owned policies in the same slot, as before (§9; `EVER_JOBS_CRAWL_PACE_REDIRECTS`) |
 | Search deadline | abandoned sources have their queued and in-flight requests cancelled |
 | Browser pages | navigations through `BrowserPool.navigate` get the same egress guard, robots.txt, per-host pacing, deadline abort and `429`/`503` back-off (§20) |
 
@@ -1026,7 +1026,15 @@ With `blockPrivateNetworks` (default `true`) Ever Jobs refuses to connect to:
   reserved IPv4 ranges, their IPv6 equivalents, and IPv4 addresses hidden inside IPv6
   or written in decimal/hex;
 - `localhost`, `*.local`, `*.internal`, `*.svc`, `*.cluster.local`, `*.localdomain`,
-  `*.home.arpa`, and dotless names.
+  `*.home.arpa`, and dotless names;
+- since Spec 10002, any other name with no ICANN public suffix (checked with `tldts`), refused
+  with `no public suffix (not an ICANN top-level domain)`, and the ranges `192.0.2.0/24`,
+  `198.51.100.0/24`, `203.0.113.0/24` (TEST-NET) and `2001::/32` (Teredo).
+
+The suffix rule has a limit: a `<service>.<namespace>` name whose namespace is a real
+top-level domain (`redis.prod`, `api.dev`) still passes; only the DNS check on direct
+requests stands behind it. A top-level domain newer than the bundled `tldts` list is
+refused until `tldts` is updated or the host is named in `EVER_JOBS_CRAWL_EGRESS_ALLOW_HOSTS`.
 
 The literal check runs before anything is sent (also through proxies, and on every
 redirect); direct connections additionally use keep-alive agents whose DNS lookup

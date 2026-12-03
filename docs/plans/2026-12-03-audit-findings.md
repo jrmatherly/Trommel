@@ -85,6 +85,8 @@ One run each, in a container on Node 26.12.1 with no network, against `441f629d`
 | SEC-19 | low | Six plugins report a failed request as an empty board: CareerBuilder, Monster and SimplyHired never call `classifyScrapeError`; Dice's HTML path, eploy and skeeled drop the reason. | reported | `packages/plugins/source-careerbuilder/src/careerbuilder.service.ts:83`; `source-ats-eploy/src/eploy.service.ts:138`; `source-ats-skeeled/src/skeeled.service.ts:154` |
 | — | — | Refuted: the in-memory cache does not leak one request's enrichment into another. The store returns a copy. | refuted | proof `f3-cache-aliasing.spec.ts` passes today |
 
+Note, 2026-12-03, after plan 2: the rows above describe the code at `441f629d`. Spec 10002 fixed SEC-1 to SEC-19 except three parts it left out on purpose: the real `sourceCount` of SEC-17, a redirect from an `egressAllowHosts` host to a private address (SEC-14), and a DNS check of a proxied request's target (SEC-14). What the fixes turned up is under "Found while fixing" below.
+
 ## Dependencies and container
 
 | ID | Sev | Finding | Status | Evidence |
@@ -138,6 +140,27 @@ Both sit in client code nothing calls yet, and both were read in each repo. The 
 | 85 questions in `docs/questions.md` answered by default | Owner review. Q-126 is settled above. The four that most affect users are Q-094, Q-125, Q-093 and Q-099. |
 | 767 `tasks.md` files with unchecked boxes for shipped code | Upstream's records. No user is harmed. |
 | Upstream pull request 127, "import JobsService dependencies so the CLI boots" | A lead that the CLI may not start. Not checked. |
+
+## Found while fixing, 2026-12-03
+
+Found while plan 2 was implemented and reviewed. None is fixed in plan 2 unless its status says so.
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| `express` 4.22.2 under `apps/mcp/node_modules` cannot load on the host because the lockfile has no `array-flatten` for it, so MCP HTTP mode cannot start. Plan 3. | confirmed | `cd apps/mcp && node -e 'require("express")'` gives `Cannot find module 'array-flatten'` |
+| `parseInt(process.env.PORT, 3001)` passes 3001 as the radix, so any `PORT` gives NaN and `PORT` cannot choose the port. | read | `apps/api/src/config/configuration.ts:52` |
+| `npm run cli` fails before any command runs with `Cannot find module apps/cli/src/cli.module`; it relates to upstream pull request 127. | reported | `package.json` script `cli` |
+| With `?diagnostics=`, each source's `detail` is the raw thrown message cut to 300 characters, not scrubbed, and `exclusion_error.message` is the raw text of the exception the exclusion filter threw. | read | `packages/models/src/dtos/scrape-diagnostics.dto.ts:230`; `apps/api/src/jobs/jobs.aggregator.ts:698-702`; `apps/api/src/jobs/jobs.controller.ts:662-663` |
+| `null` for `offset` or `resultsWanted` passes validation and reaches plugins as `null`, `offset` has no ceiling, and `distance`, `hoursOld`, `requestTimeout`, `rateDelayMin`, `rateDelayMax`, `maxConcurrentCompanies`, `retryDelay` and `retryMaxDelay` are `@IsNumber()` with no bounds. | read | `packages/models/src/dtos/scraper-input.dto.ts` |
+| A proxied request from a `caCert` client verifies against the bundled roots only, because `createAgent` builds the proxy agents with no `ca`. | read | `packages/common/src/http/http-client.ts:1238-1248` |
+| A public name that resolves to a private address (`127.0.0.1.nip.io`) passes the egress name check; a direct request has the DNS guard, a proxied request does not. | read | `packages/common/src/http/crawl/egress-guard.ts` |
+| `searchJobs` is a non-null GraphQL field, so when the search gate refuses one field of a batched operation the whole `data` is null and the searches that ran are discarded. | read | `apps/api/src/jobs/jobs.resolver.ts` |
+| Under the `stricter` default every source takes the locked paths, so pacing, redirect handling and proxy pinning change for a request that sends no `crawl` and no `proxies` (ever-hust's sync). The response shape is unchanged. Read from code, not measured on traffic. | read | `docs/CRAWL_POLICY.md` §2, §9, §10 |
+| After a client disconnects from an NDJSON search, its slot in the search gate is held until the deadline (120 s by default). | read | `apps/api/src/jobs/search-gate.ts` |
+| Every 413 logs "Unhandled exception" with a stack at error level. | read | `apps/api/src/filters/http-exception.filter.ts` |
+| A plugin that emitted both `id: null` and an empty `jobUrl` would give all its rejected jobs one `unclustered:` id. None was found; not every plugin was checked. | read | `apps/api/src/jobs/jobs.aggregator.ts` |
+| `EVER_JOBS_ALLOW_CALLER_INSECURE_TLS=true` now lets a REST caller name a server-side file to be read and trusted as a CA. | read | `apps/api/src/jobs/search-input.ts` |
+| `apps/api/src/auth/gql-throttler.guard.ts` compared keys with `Array.includes`. Fixed in plan 2 with SEC-13: it now uses `keyListIncludes`. | read | `apps/api/src/auth/gql-throttler.guard.ts:47` |
 
 ## Not covered by the audit
 
