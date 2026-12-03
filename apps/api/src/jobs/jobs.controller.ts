@@ -1184,7 +1184,7 @@ export class JobsController {
       isFromAts: !!job.atsType,
       hasCompanyLogo: !!job.companyLogo,
       descriptionLength: job.description?.length ?? 0,
-      redirectsOffPlatform: job.liveness?.state === 'expired' ? true : undefined,
+      redirectsOffPlatform: undefined,
     }));
     const verdicts = this.legitimacyChecker!.assessBatch(inputs);
     jobs.forEach((job, i) => {

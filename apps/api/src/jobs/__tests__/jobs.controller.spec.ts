@@ -1372,4 +1372,31 @@ describe('JobsController', () => {
       });
     });
    });
+
+  describe('legitimacy (Spec 10002, SEC-17)', () => {
+    it('an expired job gets no redirect reason in legitimacy.reasons', async () => {
+      const { LegitimacyDetectorService } = await import('@ever-jobs/legitimacy-detector');
+      const liveness = {
+        checkBatch: async (urls: string[]) =>
+          urls.map(() => ({ result: 'expired' as const, checkedAt: '2026-12-03T00:00:00Z' })),
+      };
+      const controller = new JobsController(
+        makeJobsService([makeJob()]) as any,
+        makePassthroughAggregator() as any,
+        makeAnalyticsService() as any,
+        makeCacheService() as any,
+        { get: (_key: string, def?: unknown) => def } as any,
+        liveness as any,
+        new LegitimacyDetectorService(),
+      );
+      // positional: input, format, paginate, page, pageSize, dedup, liveness, legitimacy
+      const result = (await controller.searchJobs(
+        { searchTerm: 'engineer' } as ScraperInputDto,
+        undefined, undefined, undefined, undefined, undefined, 'true', 'true',
+      )) as { jobs: JobPostDto[] };
+      const job = result.jobs[0]!;
+      expect(job.liveness?.state).toBe('expired');
+      expect(job.legitimacy!.reasons).not.toContain('Apply URL redirects off-platform.');
+    });
+  });
 });
