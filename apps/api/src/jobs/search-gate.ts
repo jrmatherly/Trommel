@@ -12,11 +12,10 @@ export class SearchBusyException extends ServiceUnavailableException {
 const logger = new Logger('SearchGate');
 let running = 0;
 
-/** `0` means no limit; anything that is not a non-negative integer falls back to the default. */
+/** `0` means no limit; anything but plain decimal digits (`00`, `-0`, `1e1`) falls back to the default. */
 function maxConcurrentSearches(): number {
-  const raw = process.env[MAX_CONCURRENT_SEARCHES_ENV_VAR]?.trim();
-  const value = raw ? Number(raw) : NaN;
-  return Number.isInteger(value) && value >= 0 ? value : DEFAULT_MAX_CONCURRENT_SEARCHES;
+  const raw = process.env[MAX_CONCURRENT_SEARCHES_ENV_VAR]?.trim() ?? '';
+  return /^(0|[1-9]\d*)$/.test(raw) ? Number(raw) : DEFAULT_MAX_CONCURRENT_SEARCHES;
 }
 
 /**

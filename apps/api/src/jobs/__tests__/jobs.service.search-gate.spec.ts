@@ -184,6 +184,19 @@ describe('JobsService — process-wide limit on concurrent searches (SEC-9)', ()
     expect((await runs).every((r) => r.status === 'fulfilled')).toBe(true);
   });
 
+  it.each(['-0', '0e1', '0.0', '00', '-1', '-8', '1e1', '1.5', ' ', 'x'])(
+    'EVER_JOBS_MAX_CONCURRENT_SEARCHES=%j is not a plain non-negative integer: the default 8 applies',
+    async (value) => {
+      process.env[MAX_CONCURRENT_SEARCHES_ENV_VAR] = value;
+      expect(await freeSlots(30)).toBe(8);
+    },
+  );
+
+  it('EVER_JOBS_MAX_CONCURRENT_SEARCHES=3 allows 3', async () => {
+    process.env[MAX_CONCURRENT_SEARCHES_ENV_VAR] = '3';
+    expect(await freeSlots(30)).toBe(3);
+  });
+
   it('a slot is released when the caller cancels', async () => {
     const scraper = new GatedScraper();
     const service = createService(scraper);

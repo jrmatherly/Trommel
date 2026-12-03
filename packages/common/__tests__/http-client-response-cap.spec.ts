@@ -91,15 +91,15 @@ describe('HttpClient response size cap (SEC-8)', () => {
     expect(res.data.length).toBe(2 * MIB);
   });
 
-  it('resolveMaxResponseBytes: blank or junk gives the default, 0 or negative gives 0', () => {
+  it('resolveMaxResponseBytes: only "0" means no cap; a plain positive integer is the cap', () => {
     const at = (v?: string) => resolveMaxResponseBytes({ [MAX_RESPONSE_BYTES_ENV_VAR]: v });
-    expect([at(), at(' '), at('lots')]).toEqual(Array(3).fill(DEFAULT_MAX_RESPONSE_BYTES));
-    expect([at('0'), at('-5'), at('1048576')]).toEqual([0, 0, MIB]);
+    expect([at('0'), at(' 0 '), at('1048576')]).toEqual([0, 0, MIB]);
   });
 
-  it('resolveMaxResponseBytes: a positive value below 1 byte gives the default, not "no cap"', () => {
-    const at = (v: string) => resolveMaxResponseBytes({ [MAX_RESPONSE_BYTES_ENV_VAR]: v });
-    expect([at('0.5'), at('0.999')]).toEqual([DEFAULT_MAX_RESPONSE_BYTES, DEFAULT_MAX_RESPONSE_BYTES]);
-    expect(at('1.5')).toBe(1);
-  });
+  it.each([undefined, ' ', 'lots', '-0', '0e1', '0.0', '00', '-5', '-1048576', '0.5', '0.999', '1.5', '1e6'])(
+    'resolveMaxResponseBytes(%j): not a plain non-negative integer, so the default',
+    (v) => {
+      expect(resolveMaxResponseBytes({ [MAX_RESPONSE_BYTES_ENV_VAR]: v })).toBe(DEFAULT_MAX_RESPONSE_BYTES);
+    },
+  );
 });

@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 fix wave 2: the search and response limits accept only plain digits
+
+**Change.** `EVER_JOBS_MAX_CONCURRENT_SEARCHES` and `EVER_JOBS_HTTP_MAX_RESPONSE_BYTES` went through `Number()`, so `-0`, `0e1`, `0.0` and `00` read as `0` and turned the limit off, a negative response cap did the same, and `1e1` or `1.5` set an odd limit. Both now parse as `apps/api/src/config/graphql-security.ts` does (`/^(0|[1-9]\d*)$/`): only the literal `0` means no limit, and anything that is not a plain non-negative integer falls back to the default (8 searches; 67108864 bytes). The response-cap test that pinned "negative means no cap" now pins the default.
+
 ### Spec 10002 fix wave 2: the docs gate matches the canonical request path
 
 **Change.** The docs gate listed the URLs it expected Swagger, Scalar and Apollo to serve for a configured path, and the list was one spelling short twice: with `SWAGGER_PATH=api//docs` Swagger collapsed the inner `//`, and `/api/docs`, `/api/docs-json`, `/api/docs-yaml` and `/api/docs/swagger-ui-init.js` answered 200 with auth on and no key. `docsGate` is now mounted on every request with no path list. It drops empty segments and lower-cases both the request path and each configured path, and gates a request whose path equals a configured path, sits under it, or is Swagger's `-json` or `-yaml`. Any other request passes untouched. With auth on, a docs path whose canonical form is `/` stops the boot with an error naming the variable. A generated test boots each surface under nine configured spellings, finds every URL served with auth off, and checks each answers 403 without a key and 200 with one. Measured: the router matches percent-encoded paths raw and never resolves dot segments, and Node refuses a raw non-ASCII request path, so none of these is a spelling the gate needs to fold.
