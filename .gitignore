@@ -23,3 +23,7 @@ dist/
 
 # Scratch workspace for scheduled-run discovery/enrichment (never committed)
 tmp/
+
+.codegraph/
+private/
+.remember/
