@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002: security and correctness fixes
+
+**Change.** New `.specify/specs/10002-security-correctness/` (spec, plan, tasks), indexed in `docs/index.md` §7, for plan 2 (`docs/plans/2026-12-03-plan-2-security-correctness.md`). The spec lists SEC-1 to SEC-19 from the audit register, the plan's non-goals, the nine environment variables plan 3 sets, the response changes of Tasks 2, 3, 7 and 9, and each task's test file. `tasks.md` has one box per task, T1 ticked.
+
 ### Host baseline for Spec 10001
 
 **Change.** `.specify/specs/10001-fork-foundations/notes.md` gains the host baseline that plans 2 to 4 compare against: one row per check (install, the three type checks, docs lint, script tests, core tests, feature plugins, MCP tests, hook scripts) with result, wall time and peak memory, each from one run at `2d3275c6` on Node 26.14.0. Every check passes. The feature-plugin row has 19 suites against the register's 17 because the command runs eight plugins and the register ran six. `tasks.md` ticks T0 to T7 and `spec.md` is `done`.
