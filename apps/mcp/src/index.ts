@@ -32,6 +32,7 @@ import {
   ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import { searchJobs, getJobDetails, listSources, searchRemoteJobs, getSalaryInsights, compareSources, JobSearchParams, CRAWL_POLICY_INPUT_SCHEMA, normalizeMcpCrawl } from './tools';
+import { loadMcpHttpGuard } from './http-guard';
 
 const SERVER_NAME = 'ever-jobs';
 const SERVER_VERSION = '0.1.0';
@@ -445,6 +446,7 @@ Use compare_sources to see all available sources grouped by type.
  * CLI/desktop use.
  */
 async function startHttp(): Promise<void> {
+  const guard = loadMcpHttpGuard(process.env);
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
@@ -452,6 +454,7 @@ async function startHttp(): Promise<void> {
     res.json({ status: 'healthy', transport: 'http', server: SERVER_NAME, version: SERVER_VERSION });
   });
 
+  app.use('/mcp', guard.middleware);
   app.post('/mcp', async (req, res) => {
     const server = createServer();
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
@@ -477,8 +480,8 @@ async function startHttp(): Promise<void> {
   app.delete('/mcp', notAllowed);
 
   const port = Number(process.env.PORT ?? 3002);
-  app.listen(port, () => {
-    console.error(`Ever Jobs MCP Server v${SERVER_VERSION} started (HTTP/streamable mode) on :${port}`);
+  app.listen(port, guard.host, () => {
+    console.error(`Ever Jobs MCP Server v${SERVER_VERSION} started (HTTP/streamable mode) on ${guard.host}:${port}`);
   });
 }
 

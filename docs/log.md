@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 T4: MCP HTTP mode requires a token and checks Host and Origin (SEC-3)
+
+**Change.** `MCP_TRANSPORT=http` used to serve `/mcp` to anyone on every interface. The server now binds `MCP_HTTP_HOST` (default `127.0.0.1`) and runs a guard on `/mcp` from the new `apps/mcp/src/http-guard.ts`: a `Host` whose name is not in `MCP_ALLOWED_HOSTS` (default `localhost,127.0.0.1,[::1]`) answers 403, an `Origin` that is present and not in `MCP_ALLOWED_ORIGINS` answers 403, and a missing or wrong `Authorization: Bearer` answers 401 with `WWW-Authenticate: Bearer`. The token (`MCP_HTTP_TOKEN`) is compared as SHA-256 digests with `timingSafeEqual`. With no token the server starts on a loopback host with one warning and exits with code 1 on any other host. `GET /health` and stdio mode are unchanged. `.deploy/mcp/Dockerfile` sets no host yet, so an image built now binds `127.0.0.1` until plan 3 sets `MCP_HTTP_HOST=0.0.0.0` and a token. README section "HTTP mode". Deviation row in `docs/upstream-review/deviations.md`.
+
 ### Spec 10002 T3: API key auth fails closed (SEC-2, SEC-13)
 
 **Change.** With `ENABLE_API_KEY_AUTH=true` and an empty `API_KEYS`, `ApiKeyGuard` used to admit every request. A standard route now answers 503 (`API key auth is enabled but no API_KEYS are configured`). Probe routes still answer, so the pod stays up, and boot logs one error line instead of refusing to start. A missing or wrong key still answers 403. Keys in the guard and in `assertAdminApiKey` are compared with `keyListIncludes` (SHA-256 digests and `timingSafeEqual`), which moved from `include-raw-access.ts` to the new `apps/api/src/auth/auth-state.ts` to avoid an import cycle; `include-raw-access.ts` re-exports it. One existing test that asserted the old allow-all now expects 503. Deviation row in `docs/upstream-review/deviations.md`.

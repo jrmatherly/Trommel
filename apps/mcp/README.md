@@ -158,6 +158,28 @@ Posting time: every job from `search_jobs`, `search_remote_jobs` and `get_job_de
 `date_posted_basis` (`timestamp | date | relative`, where `relative` means estimated from an age
 label such as "3 hours ago" at fetch time). A job without that detail has none of the three keys.
 
+## HTTP mode
+
+`MCP_TRANSPORT=http` serves the MCP at `POST /mcp` on `PORT` (default `3002`). `GET /health` runs
+no check.
+
+| Variable              | Default                     | Description                                                                                                                       |
+| --------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `MCP_HTTP_TOKEN`      | _(unset)_                   | Bearer token every `/mcp` request must send as `Authorization: Bearer <token>`. Required unless `MCP_HTTP_HOST` is loopback. Pass it as a secret |
+| `MCP_HTTP_HOST`       | `127.0.0.1`                 | Address to bind. Any non-loopback address (such as `0.0.0.0`) with no token makes the server exit with code 1                    |
+| `MCP_ALLOWED_HOSTS`   | `localhost,127.0.0.1,[::1]` | Host names (port ignored) a request's `Host` header may carry                                                                     |
+| `MCP_ALLOWED_ORIGINS` | _(empty)_                   | Exact origins a browser client may send. A request with no `Origin` header passes                                                |
+
+A request to `/mcp` is checked in this order: a `Host` not in `MCP_ALLOWED_HOSTS` answers 403, an
+`Origin` not in `MCP_ALLOWED_ORIGINS` answers 403, and a missing or wrong token answers 401 with
+`WWW-Authenticate: Bearer`. With no token on a loopback host the server logs one warning and checks
+no token.
+
+An in-cluster client that calls `http://<service-name>:3002/mcp` gets 403 until
+`MCP_ALLOWED_HOSTS` names the service, for example
+`MCP_ALLOWED_HOSTS=localhost,127.0.0.1,[::1],ever-jobs-mcp`. A container must also set
+`MCP_HTTP_HOST=0.0.0.0` and a token to be reachable from outside it.
+
 ## Source Coverage
 
 - **21** Job Boards (LinkedIn, Indeed, Glassdoor, Dice, Monster, Upwork, Exa, BuiltIn, Snagajob, Dribbble, ...)

@@ -8,7 +8,7 @@
 - [x] T1 Spec folder 10002. Check: `npm run lint:docs` passes.
 - [x] T2 Dedup keeps the jobs its engine rejects (SEC-1). Check: `jobs.aggregator.unclustered.spec.ts` passes.
 - [x] T3 API key auth fails closed (SEC-2, SEC-13). Check: `api-key.guard.fail-closed.spec.ts` passes.
-- [ ] T4 MCP HTTP mode gets a token, a bind host and Host and Origin checks (SEC-3). Check: `http-guard.spec.ts` passes.
+- [x] T4 MCP HTTP mode gets a token, a bind host and Host and Origin checks (SEC-3). Check: `http-guard.spec.ts` passes.
 - [ ] T5 `EVER_JOBS_CRAWL_CALLER_OVERRIDES` defaults to `stricter` (SEC-10). Check: `crawl-env.spec.ts` and `crawl-options.spec.ts` pass.
 - [ ] T6 Outbound responses have a size cap (SEC-8). Check: `http-client-response-cap.spec.ts` passes.
 - [ ] T7 A process-wide limit on concurrent searches (SEC-9). Check: `jobs.service.search-gate.spec.ts` passes.
