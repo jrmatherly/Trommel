@@ -2012,6 +2012,8 @@ module.exports = {
     '^@ever-jobs/source-company-gravitonresearchcapital$': '<rootDir>/packages/plugins/source-company-gravitonresearchcapital/src/index.ts',
     '^@ever-jobs/source-tesla$': '<rootDir>/packages/plugins/source-tesla/src/index.ts',
     '^@ever-jobs/source-tesla-playwright$': '<rootDir>/packages/plugins/source-tesla-playwright/src/index.ts',
+    '^@ever-jobs/source-jobsdb$': '<rootDir>/packages/plugins/source-jobsdb/src/index.ts',
+    '^@ever-jobs/source-techcareers$': '<rootDir>/packages/plugins/source-techcareers/src/index.ts',
   },
   transform: {
     // `swc` by default; `JEST_TRANSFORMER=ts-jest` for type-checked runs (see top).

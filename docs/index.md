@@ -21,6 +21,7 @@
 | [`index.md`](./index.md)         | This index.                                |
 | [`log.md`](./log.md)             | Append-only changelog of doc/spec edits.   |
 | [`questions.md`](./questions.md) | Open questions ledger w/ defaults.         |
+| [`upstream-review/deviations.md`](./upstream-review/deviations.md) | Fork: standing differences from upstream and the open fork decisions. Review logs land in `upstream-review/reviews/`. |
 
 ## 2. Architecture & Reference
 
@@ -66,7 +67,7 @@
 
 | File | Purpose |
 | ---- | ------- |
-| _none yet_ | Operational runbooks will land here. |
+| [`scheduled-run.md`](./runbooks/scheduled-run.md) | Procedure for upstream's hourly unattended run (moved out of `CLAUDE.md`). |
 
 ## 7. Specs (`.specify/specs/`)
 

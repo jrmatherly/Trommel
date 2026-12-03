@@ -248,7 +248,8 @@ CI gating order: lint → typecheck → unit → integration → e2e → smoke.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`).
 - Scope is the package or app: `feat(plugin/source-foo): add Foo scraper`.
 - Each commit must leave the repo in a green-CI state.
-- After every successful run, *commit and push* (per scheduled-task instructions).
+- In the scheduled unattended run only, *commit and push* after every successful run
+  ([`docs/runbooks/scheduled-run.md`](docs/runbooks/scheduled-run.md)). In an interactive session, commit or push when asked.
 - Never `git push --force` to `develop` or `main`.
 
 ---
@@ -281,4 +282,20 @@ Before opening a commit, verify:
 
 ---
 
-_Last revised: 2026-09-25 (Spec 1690: crawl policy — rules 8 and 10, §6)_
+## 11. Fork
+
+This repository is a fork of `ever-co/ever-jobs`. It ports upstream changes one at a time and
+never merges upstream.
+
+- The fork point, the last reviewed upstream commit and every review's verdicts are under
+  [`docs/upstream-review/`](docs/upstream-review/deviations.md).
+- [`docs/upstream-review/deviations.md`](docs/upstream-review/deviations.md) lists where this
+  fork differs on purpose. Check it before changing anything it names, and add a row when you
+  introduce a new standing difference from upstream.
+- A commit that brings an upstream change in ends with `Ported from upstream <full sha>`.
+- Claude Code: run the `upstream-review` skill. Other agents: follow
+  `.claude/skills/upstream-review/SKILL.md` by hand; the driver script it names is plain bash.
+
+---
+
+_Last revised: 2026-12-03 (fork: §11, and §8 scopes "commit and push" to the scheduled run)_

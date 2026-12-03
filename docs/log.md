@@ -5,6 +5,26 @@
 
 ---
 
+## 2026-12-03 — Fork: agent configuration and upstream tracking
+
+### This repository becomes a fork that ports from upstream
+
+**Change.** The clone's `origin` remote was renamed `upstream`; the fork point is upstream `develop` at `6702b0bb`. New `docs/upstream-review/` (`watermark.json`, `deviations.md`, `reviews/`) and the `upstream-review` skill with its driver, adapted from the one in the `llm-router` fork, record what was reviewed and why each upstream commit was adopted, adapted or skipped. `AGENTS.md` gains §11 "Fork", and §8 scopes "commit and push after every run" to the scheduled run.
+
+### Agent configuration that loads and is enforced
+
+**Symptom.** `CLAUDE.md` pointed at `AGENTS.md` in prose, and with both files present Claude Code reads only `CLAUDE.md`, so the authoritative rules never loaded. It also told every session that no user was present. The generated `.claude/skills/ever-jobs/SKILL.md` had no frontmatter and stated file names are camelCase.
+
+**Change.** `CLAUDE.md` now starts with `@AGENTS.md` and describes interactive work; the unattended procedure moved to `docs/runbooks/scheduled-run.md`. New `.claude/rules/plugins.md` and `.claude/rules/docs-and-specs.md` (path-scoped), `.claude/hooks/guard-source-files.sh` with `.claude/settings.json` (blocks non-TypeScript source under `apps/` and `packages/` outside `__tests__/fixtures/`; denies force-push), the `new-source-plugin` skill and the `plugin-reviewer` subagent. Removed the generated `.claude/ecc-tools.json`, `.claude/identity.json`, `.claude/homunculus/` and the `ever-jobs` skill.
+
+### Test: every source plugin is registered in the shared files
+
+**Symptom.** The four-place registration rule (`AGENTS.md` §5) was a checklist. `source-jobsdb` and `source-techcareers` had no `moduleNameMapper` entry in `jest.config.js`.
+
+**Change.** New `scripts/__tests__/plugin-registration.spec.ts` reads the real `tsconfig.base.json`, `jest.config.js`, `packages/plugins/index.ts` and `site.enum.ts` and fails for a `packages/plugins/source-*` directory that is missing a line. `source-tesla-playwright` is on its opt-in list (not in `ALL_SOURCE_MODULES` by design). The two missing `jest.config.js` entries were added.
+
+**Files:** `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `docs/upstream-review/**`, `docs/runbooks/scheduled-run.md`, `docs/index.md`, `scripts/__tests__/plugin-registration.spec.ts`, `jest.config.js`.
+
 ## 2026-12-01 — Lead-lane review follow-up (T-3019)
 
 ### Test: the Spec 1689 linear-time tests of seven company plugins check growth, not milliseconds (T-3019)
