@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10002 |
-| Status       | in progress |
+| Status       | done |
 | Area         | API, HTTP client, MCP server, plugins |
 | Last updated | 2026-12-03 |
 
@@ -33,7 +33,7 @@ Findings from the [audit register](../../../docs/plans/2026-12-03-audit-findings
 
 ## 2. Scope
 
-The fourteen tasks of [the plan](../../../docs/plans/2026-12-03-plan-2-security-correctness.md): this spec folder, then one task per fix (SEC-1; SEC-2 and SEC-13; SEC-3; SEC-10; SEC-8; SEC-9; SEC-4; SEC-5; SEC-6; SEC-7; SEC-14; SEC-11, SEC-12 and SEC-17; SEC-15, SEC-16, SEC-18 and SEC-19). Each fix lives in a new fork-only file where it can, each changed upstream file gets a row in `docs/upstream-review/deviations.md`, and each fix starts from a failing test in the repo.
+The fourteen tasks of [the plan](../../../docs/plans/completed/2026-12-03-plan-2-security-correctness.md): this spec folder, then one task per fix (SEC-1; SEC-2 and SEC-13; SEC-3; SEC-10; SEC-8; SEC-9; SEC-4; SEC-5; SEC-6; SEC-7; SEC-14; SEC-11, SEC-12 and SEC-17; SEC-15, SEC-16, SEC-18 and SEC-19). Each fix lives in a new fork-only file where it can, each changed upstream file gets a row in `docs/upstream-review/deviations.md`, and each fix starts from a failing test in the repo.
 
 ## 3. Non-goals
 

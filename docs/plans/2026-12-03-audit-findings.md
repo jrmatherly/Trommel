@@ -7,7 +7,7 @@ This is the evidence the four plans in this folder argue from. It records what a
 | Audited commit | `441f629d` on `develop` (4 commits ahead of upstream `6702b0bb`) |
 | Method | Six read-only auditors by area, then five follow-up agents: proof runs, a baseline, the unread areas, web research and fork mechanics |
 | Status of a finding | `confirmed` (a run showed it), `read` (the cited lines were re-read, nothing was run), `reported` (an auditor's claim, not re-checked), `refuted` |
-| Plans | [foundations](./completed/2026-12-03-plan-1-foundations.md), [security and correctness](./2026-12-03-plan-2-security-correctness.md), [dependencies and container](./2026-12-03-plan-3-dependencies-container.md), [docs and rule checks](./2026-12-03-plan-4-docs-rule-checks.md) |
+| Plans | [foundations](./completed/2026-12-03-plan-1-foundations.md), [security and correctness](./completed/2026-12-03-plan-2-security-correctness.md), [dependencies and container](./2026-12-03-plan-3-dependencies-container.md), [docs and rule checks](./2026-12-03-plan-4-docs-rule-checks.md) |
 
 Almost every finding is in code upstream wrote. The fork's own commits touch nothing under `apps/` or `packages/`.
 

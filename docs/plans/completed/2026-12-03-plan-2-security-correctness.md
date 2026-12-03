@@ -8,7 +8,7 @@
 
 **Tech Stack:** NestJS 11, Apollo Server 5, `graphql` 16, axios, class-validator, express 4 (MCP), `tldts` 7 (already a dependency), Jest, supertest.
 
-**Spec:** `.specify/specs/10002-security-correctness/` (Task 1 creates it). Evidence: [the findings register](./2026-12-03-audit-findings.md). Deviations: [deviations.md](../upstream-review/deviations.md).
+**Spec:** `.specify/specs/10002-security-correctness/` (Task 1 creates it). Evidence: [the findings register](../2026-12-03-audit-findings.md). Deviations: [deviations.md](../../upstream-review/deviations.md).
 
 ## What changes, in landing order
 

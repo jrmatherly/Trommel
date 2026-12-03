@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 done, and plan 2 moved to `docs/plans/completed/`
+
+**Change.** All fourteen tasks of plan 2 (security and correctness, SEC-1 to SEC-19) are implemented and reviewed, so Spec 10002's status is `done` and `docs/plans/2026-12-03-plan-2-security-correctness.md` moved to `docs/plans/completed/`. The links in `docs/index.md`, the audit register and the spec folder point at the new path. **Checked on the final tree.** `npm run test:core`: 187 suites pass, 1 skipped; 6,582 tests pass, 4 skipped. The type check exits 0. A full Jest run over every app, package and plugin (end-to-end specs excluded), taken before the last docs-gate change: 2,029 suites pass; the one failing suite was the docs-gate spec mid-edit, and it passes now (19 tests). **Left open.** The register's "Found while fixing" section lists what these fixes uncovered and did not fix.
+
 ### Spec 10002 fix wave 2: deviation rows and the audit note name what they left out
 
 **Change.** In `docs/upstream-review/deviations.md` the `ApiKeyGuard` row also names `include-raw-access.ts`, which re-exports `keyListIncludes` after it moved to `auth-state.ts`, and the caller-overrides row also names `crawl/resolve.ts`, whose `globalCallerOverridesSource` reports `default` when the variable is unset. The dated note in `docs/plans/2026-12-03-audit-findings.md` now lists all five parts plan 2 left out on purpose, adding GraphQL depth, cost and alias limits (SEC-7) and a size cap on browser-pool pages (SEC-8). The PEM-content cases of `http-client-ca-cert.spec.ts` moved out of the suite that skips without OpenSSL's `req -CA`, so they run everywhere.
