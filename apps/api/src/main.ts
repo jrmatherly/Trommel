@@ -5,7 +5,7 @@ import { apiReference } from '@scalar/nestjs-api-reference';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
 import { authBootLine } from './auth/auth-state';
-import { docsGate, docsPaths } from './auth/docs-gate';
+import { docsGate } from './auth/docs-gate';
 import { buildOpenApiConfig } from './openapi';
 import { requestContextMiddleware } from './middleware/request-context.middleware';
 import { createGlobalValidationPipe } from './pipes/global-validation.pipe';
@@ -67,7 +67,7 @@ async function bootstrap() {
   const swaggerPath = config.get<string>('swagger.path', 'swg');
   const scalarEnabled = config.get<boolean>('scalar.enabled', true);
   const scalarPath = config.get<string>('scalar.path', 'docs');
-  app.use(docsPaths(config), docsGate(config));
+  app.use(docsGate(config));
 
   if (swaggerEnabled || scalarEnabled) {
     const openApiConfig = buildOpenApiConfig(config);

@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 fix wave 2: the docs gate matches the canonical request path
+
+**Change.** The docs gate listed the URLs it expected Swagger, Scalar and Apollo to serve for a configured path, and the list was one spelling short twice: with `SWAGGER_PATH=api//docs` Swagger collapsed the inner `//`, and `/api/docs`, `/api/docs-json`, `/api/docs-yaml` and `/api/docs/swagger-ui-init.js` answered 200 with auth on and no key. `docsGate` is now mounted on every request with no path list. It drops empty segments and lower-cases both the request path and each configured path, and gates a request whose path equals a configured path, sits under it, or is Swagger's `-json` or `-yaml`. Any other request passes untouched. With auth on, a docs path whose canonical form is `/` stops the boot with an error naming the variable. A generated test boots each surface under nine configured spellings, finds every URL served with auth off, and checks each answers 403 without a key and 200 with one. Measured: the router matches percent-encoded paths raw and never resolves dot segments, and Node refuses a raw non-ASCII request path, so none of these is a spelling the gate needs to fold.
+
 ### Spec 10002 fix wave: text the security fixes made false, and what they found
 
 **Change.** Comments, the Swagger description of `caCert`, the README, `docs/CLI.md` and the `--ca-cert` help said `caCert` turns TLS checks off; they now say it names a PEM file trusted in addition to the bundled roots, for direct requests and not through a proxy. Two `jobs.controller.ts` comments said legitimacy folds in liveness's redirect signal, which T13 removed (comments only). The README gives `stricter` as the default of `EVER_JOBS_CRAWL_CALLER_OVERRIDES`. `docs/CRAWL_POLICY.md` §2 describes redirects and proxies under the `stricter` default, and §13 lists T12's public-suffix rule, its error text, the TEST-NET and Teredo ranges, its limit and its recovery. The audit register gains "Found while fixing, 2026-12-03" (14 rows, not fixed in plan 2 but one) and a dated note on what plan 2 fixed.
