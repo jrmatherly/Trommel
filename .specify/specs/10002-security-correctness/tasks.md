@@ -13,7 +13,7 @@
 - [x] T6 Outbound responses have a size cap (SEC-8). Check: `http-client-response-cap.spec.ts` passes.
 - [x] T7 A process-wide limit on concurrent searches (SEC-9). Check: `jobs.service.search-gate.spec.ts` passes.
 - [x] T8 `caCert` loads a certificate and keeps verification on (SEC-4). Check: `http-client-ca-cert.spec.ts` passes.
-- [ ] T9 Error responses stop carrying internal messages (SEC-5). Check: `http-exception.filter.leak.spec.ts` passes.
+- [x] T9 Error responses stop carrying internal messages (SEC-5). Check: `http-exception.filter.leak.spec.ts` passes.
 - [ ] T10 `offset` and `resultsWanted` are checked before a plugin sees them (SEC-6). Check: `scraper-input.bounds.spec.ts` passes.
 - [ ] T11 One GraphQL operation runs at most five searches (SEC-7). Check: `graphql-security.spec.ts` passes.
 - [ ] T12 The egress guard refuses names with no public suffix (SEC-14). Check: `crawl-egress-guard.spec.ts` passes.

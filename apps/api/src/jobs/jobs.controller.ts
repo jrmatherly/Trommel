@@ -91,6 +91,7 @@ import { assertIncludeRawAllowed } from '../auth/include-raw-access';
 import { AnalyticsService } from '@ever-jobs/analytics';
 import { CacheService } from '../cache/cache.service';
 import { searchCacheParams } from './search-cache-params';
+import { publicMessage } from '../filters/public-error';
 
 /**
  * Crawl-policy site key for liveness enrichment (Spec 1690) — defined in
@@ -1010,7 +1011,7 @@ export class JobsController {
       }
       const message = err instanceof Error ? err.message : String(err);
       this.logger.error(`NDJSON stream failed after headers: ${message}`);
-      writer.writeNow({ type: 'error', message });
+      writer.writeNow({ type: 'error', message: publicMessage(err) });
       writer.end();
     }
   }

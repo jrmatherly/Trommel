@@ -1,8 +1,10 @@
 import 'reflect-metadata';
 import { EventEmitter } from 'events';
 import { BadRequestException, StreamableFile } from '@nestjs/common';
+import { runWithRequestId } from '@ever-jobs/common';
 import { JobPostDto, LocationDto, ScraperInputDto } from '@ever-jobs/models';
 import { JobsController } from '../jobs.controller';
+import { SearchBusyException } from '../search-gate';
 import { NDJSON_CONTENT_TYPE, NDJSON_HEARTBEAT_MS } from '../ndjson-writer';
 import type { SearchProgress, SearchRunOptions } from '../search-input';
 import { COMPLETE_SEARCH, type SearchCompleteness } from '../search-completeness';
@@ -330,8 +332,36 @@ describe('JobsController — NDJSON stream (Spec 1721)', () => {
     expect(lines).toEqual([
       { type: 'progress', sourcesDone: 0, sourcesTotal: 0, jobs: 0 },
       { type: 'progress', sourcesDone: 0, sourcesTotal: 5, jobs: 0 },
-      { type: 'error', message: 'fan-out exploded' },
+      { type: 'error', message: 'Internal error' },
     ]);
+  });
+
+  it('an error line carries a request reference, never the internal message (SEC-5)', async () => {
+    const { controller } = createHarness({
+      search: async () => {
+        throw new Error('connect ECONNREFUSED 10.0.3.7:5432 password=hunter2');
+      },
+    });
+
+    const body = await runWithRequestId('req-ndjson-1', async () =>
+      readAll((await callNdjson(controller, new ScraperInputDto({}))).file),
+    );
+    expect(body).not.toContain('hunter2');
+    expect(parseLines(body).pop()).toEqual({ type: 'error', message: 'Internal error (request req-ndjson-1)' });
+  });
+
+  it('a busy 503 keeps its public message on the error line', async () => {
+    const { controller } = createHarness({
+      search: async () => {
+        throw new SearchBusyException();
+      },
+    });
+
+    const lines = parseLines(await readAll((await callNdjson(controller, new ScraperInputDto({}))).file));
+    expect(lines.pop()).toEqual({
+      type: 'error',
+      message: 'Too many searches are running. Retry in a few seconds.',
+    });
   });
 
   it('a failure while serialising a job ends with an error line, not an end line', async () => {

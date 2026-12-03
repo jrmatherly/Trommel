@@ -8,9 +8,11 @@ import {
   Optional,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { getRequestId } from '@ever-jobs/common';
 import { recordHttpRequest } from '../metrics/http-metrics';
 import { MetricsService } from '../metrics/metrics.service';
 import { serializeBodyForLog } from './log-safe-body';
+import { publicErrorFor } from './public-error';
 
 /**
  * Global exception filter returning structured JSON errors.
@@ -74,22 +76,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
           };
         }
       }
-    } else if (exception instanceof Error) {
-      this.logger.error(
-        `Unhandled exception: ${exception.message}`,
-        exception.stack,
-      );
-      errorPayload = {
-        error: 'Internal Server Error',
-        detail: exception.message,
-      };
+    } else {
+      if (exception instanceof Error) {
+        this.logger.error(`Unhandled exception: ${exception.message}`, exception.stack);
+      }
+      ({ status, ...errorPayload } = publicErrorFor(exception)!);
     }
+    const requestId = getRequestId() ?? request.headers?.['x-request-id'];
 
     // Log more detail for validation (Bad Request) errors
     const logLevel = status >= 500 ? 'error' : 'warn';
-    this.logger[logLevel](
-      `✕ ${request.method} ${request.url} ${Date.now()}ms [${request.headers?.['x-request-id'] ?? 'no-id'}] ${errorPayload.error}`,
-    );
+    this.logger[logLevel](`✕ ${request.method} ${request.url} ${status} [${requestId ?? '-'}] ${errorPayload.error}`);
     if (status === 400 && errorPayload.validationErrors) {
       this.logger.warn(
         `Validation errors: ${JSON.stringify(errorPayload.validationErrors)}`,
@@ -114,6 +111,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     response.status(status).json({
       ...errorPayload,
+      requestId,
       statusCode: status,
       path: request.url,
       timestamp: new Date().toISOString(),

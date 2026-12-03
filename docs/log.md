@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 T9: error responses stop carrying internal messages (SEC-5)
+
+**Change.** `HttpExceptionFilter` returned an unhandled error's message in `detail`, and the NDJSON stream sent it in its error line, so a database address or a password in an exception reached the caller. An error that is not an `HttpException` now answers 500 with `detail: "An unexpected error occurred"` and a `requestId` (`apps/api/src/filters/public-error.ts`); the full message and stack stay in the server log. An error flagged `expose` with a 4xx `status` keeps its status and sends Node's status text, so a body over the parser's limit answers 413 instead of 500. Malformed JSON was already a 400: Nest maps body-parser's `SyntaxError` to a `BadRequestException` before the filter sees it. The NDJSON error line keeps `type: "error"` and a string `message`: an `HttpException`'s own message (the busy 503 is unchanged), otherwise `Internal error (request <id>)`. The filter's summary line prints the status and the request id from the request context, where it printed `Date.now()` as a duration and `no-id`. Every error body now carries `requestId`. Deviation row in `docs/upstream-review/deviations.md`.
+
 ### Spec 10002 T8: `caCert` loads a certificate and keeps verification on (SEC-4)
 
 **Change.** `caCert` read no file: any value built agents with `rejectUnauthorized: false`, and a missing path raised no error. `HttpClient` now reads the path once per process (`packages/common/src/http/ca-cert.ts`), trusts that PEM in addition to Node's bundled roots (`ca: [...tls.rootCertificates, pem]`) and keeps verification on, for its default agent and for the shared guarded agents (`getGuardedAgents` gains `ca`, keyed by a SHA-256 of the PEM). An unreadable path throws `caCert: cannot read <path>` from the constructor. The CLI `--ca-cert` description says what it does now. A request sent through a proxy agent does not get the CA; it verifies against the bundled roots only. Deviation row in `docs/upstream-review/deviations.md`.
