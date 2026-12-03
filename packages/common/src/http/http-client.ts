@@ -20,6 +20,7 @@ import {
 const RETRYABLE_STATUSES = [429, 500, 502, 503, 504];
 
 import { describeUrlForLog, pinUrlToHosts } from '../utils/url-guard';
+import { caBundle, readCaCert } from './ca-cert';
 import { memoisedRequest } from './http-memo';
 import { resolveMaxResponseBytes } from './response-cap';
 import {
@@ -1081,6 +1082,8 @@ export class HttpClient {
   private readonly timeoutFromCaller: boolean;
   private readonly cookieJar?: CookieJar;
   private readonly caCert?: string;
+  /** The PEM read from `caCert`, trusted in addition to the bundled roots (SEC-4). */
+  private readonly caPem?: string;
   private readonly site?: string;
   /** Plugin-layer override built from the options (Spec 1690 §4.1). */
   private readonly explicit: CrawlPolicyOverride;
@@ -1136,10 +1139,11 @@ export class HttpClient {
     // No User-Agent in the instance defaults: the request interceptor below sets
     // it on every request (Spec 1690 §4.2). Top-level defaults used to beat
     // `setHeaders()`, silently discarding every UA a plugin declared.
-    // Accept self-signed certs if caCert is configured. `transportFor` swaps this
-    // default for the guarded insecure agent whenever the egress guard is on, so
-    // a call through `getAxiosInstance()` is DNS-guarded too.
-    this.defaultHttpsAgent = opts.caCert ? new (require('https').Agent)({ rejectUnauthorized: false }) : undefined;
+    // Trust the caCert PEM on top of the bundled roots, verification on. `transportFor`
+    // swaps this default for the guarded agent with the same CA whenever the egress
+    // guard is on, so a call through `getAxiosInstance()` is DNS-guarded too.
+    this.caPem = opts.caCert ? readCaCert(opts.caCert) : undefined;
+    this.defaultHttpsAgent = this.caPem ? new (require('https').Agent)({ ca: caBundle(this.caPem) }) : undefined;
     this.redirectPin =
       opts.allowedRedirectHosts?.length && redirectPinningEnabled()
         ? redirectPinGuard(opts.allowedRedirectHosts)
@@ -1271,7 +1275,7 @@ export class HttpClient {
    * the request (method, URL, query, body, headers) plus everything that decides
    * whether that request may be sent and what comes back (`memoKeyExtra`: the
    * wire identity, the per-request `crawl`, the robots and egress regime, the
-   * redirect pin, insecure TLS, `maxRedirects`), so a hit can never hand a
+   * redirect pin, CA certificate, `maxRedirects`), so a hit can never hand a
    * response to a request that the guards would have refused. A memo hit skips
    * the response interceptors, so its Set-Cookie headers are replayed into this
    * client's jar here (a no-op without a jar).
@@ -1358,7 +1362,7 @@ export class HttpClient {
    * Memo key material beyond the request itself (Spec 1700 × Spec 1690): two
    * requests share a memo entry only when they would go out with the same
    * identity and under the same refusal regime (robots.txt mode, egress guard
-   * and its allow-list, redirect pin, insecure TLS, redirect limit, per-request
+   * and its allow-list, redirect pin, CA certificate, redirect limit, per-request
    * `crawl` override).
    */
   private memoKeyExtra(config: AxiosRequestConfig, plan: RequestPlan, requestCrawl: CrawlPolicyOverride | undefined): unknown {
@@ -1370,7 +1374,7 @@ export class HttpClient {
       blockPrivateNetworks: plan.policy.blockPrivateNetworks,
       egressAllowHosts: this.egressOptions.allowHosts ?? [],
       redirectPin: this.redirectPin ? [...(this.allowedRedirectHosts ?? [])] : null,
-      insecureTls: Boolean(this.caCert),
+      caCert: this.caCert ?? null,
       maxRedirects: config.maxRedirects ?? null,
       crawl: requestCrawl && typeof requestCrawl === 'object' ? requestCrawl : null,
     };
@@ -2014,7 +2018,7 @@ export class HttpClient {
    *   lookup refuses private answers (unless the request brings its own agents,
    *   an axios `proxy`, or an `HTTP(S)_PROXY` that applies to this URL — a URL
    *   `NO_PROXY` exempts goes direct, so it is guarded). A `caCert` client's
-   *   instance-default agent is not "its own": it becomes the guarded insecure one.
+   *   instance-default agent is not "its own": it becomes the guarded one with its CA.
    *   A target on the client's `egressAllowHosts` gets the unguarded shared agents;
    * - `blockPrivateNetworks: false`: nothing — the pre-1690 agents.
    * With `blockPrivateNetworks`, every redirect target is checked too (a literal
@@ -2048,7 +2052,7 @@ export class HttpClient {
       if (!proxy && !config.httpAgent && !ownHttpsAgent && !config.proxy && this.goesDirect(target)) {
         const allowListed =
           !!target && !!this.egressOptions.allowHosts?.length && isEgressAllowListed(target.hostname, this.egressOptions);
-        const agents = getGuardedAgents({ insecureTls: Boolean(this.caCert), guard: !allowListed });
+        const agents = getGuardedAgents({ insecureTls: false, ca: this.caPem, guard: !allowListed });
         transport.httpAgent = agents.httpAgent;
         transport.httpsAgent = agents.httpsAgent;
       }

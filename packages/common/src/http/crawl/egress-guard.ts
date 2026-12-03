@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import type * as dns from 'dns';
 import * as http from 'http';
 import type { Agent as HttpAgent } from 'http';
@@ -7,6 +8,7 @@ import { isIP, isIPv4, isIPv6 } from 'net';
 import type { LookupFunction } from 'net';
 import { Logger } from '@nestjs/common';
 
+import { caBundle } from '../ca-cert';
 import { EgressBlockedError } from './errors';
 
 /**
@@ -418,8 +420,10 @@ export function assertPublicResolution(
 
 /** Options for `getGuardedAgents`. */
 export interface GuardedAgentOptions {
-  /** `rejectUnauthorized: false` — mirrors the pre-1690 `caCert` behaviour. */
+  /** `rejectUnauthorized: false`. `HttpClient` never sets it: `caCert` passes `ca` instead (SEC-4). */
   insecureTls: boolean;
+  /** A PEM CA trusted in addition to the bundled roots (a `caCert` client). Verification stays on. */
+  ca?: string;
   /**
    * `false` returns shared keep-alive agents WITHOUT the DNS guard (for
    * `blockPrivateNetworks: false`), so connection reuse does not depend on the
@@ -432,15 +436,16 @@ const agentCache = new Map<string, { httpAgent: HttpAgent; httpsAgent: HttpsAgen
 
 /**
  * Shared keep-alive agents whose DNS `lookup` refuses private addresses (defeats
- * DNS rebinding for direct connections). `insecureTls` mirrors the pre-1690
- * `caCert` behaviour (rejectUnauthorized: false). One pair per
- * (`insecureTls`, `guard`) combination, process wide. Keep-alive settings match
+ * DNS rebinding for direct connections). One pair per (`insecureTls`, `guard`,
+ * digest of `ca`) combination, process wide. Keep-alive settings match
  * Node ≥ 20's global agent (LIFO scheduling, idle sockets closed after 5 s).
  */
 export function getGuardedAgents(options: GuardedAgentOptions): { httpAgent: HttpAgent; httpsAgent: HttpsAgent } {
   const insecureTls = options?.insecureTls === true;
   const guard = options?.guard !== false;
-  const key = `${insecureTls ? 'insecure' : 'verify'}|${guard ? 'guarded' : 'open'}`;
+  const ca = options?.ca;
+  const caKey = ca ? createHash('sha256').update(ca).digest('hex') : '';
+  const key = `${insecureTls ? 'insecure' : 'verify'}|${guard ? 'guarded' : 'open'}|${caKey}`;
   let pair = agentCache.get(key);
   if (!pair) {
     const common = {
@@ -451,7 +456,11 @@ export function getGuardedAgents(options: GuardedAgentOptions): { httpAgent: Htt
     };
     pair = {
       httpAgent: new http.Agent(common),
-      httpsAgent: new https.Agent({ ...common, ...(insecureTls ? { rejectUnauthorized: false } : {}) }),
+      httpsAgent: new https.Agent({
+        ...common,
+        ...(insecureTls ? { rejectUnauthorized: false } : {}),
+        ...(ca ? { ca: caBundle(ca) } : {}),
+      }),
     };
     agentCache.set(key, pair);
   }

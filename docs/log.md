@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 T8: `caCert` loads a certificate and keeps verification on (SEC-4)
+
+**Change.** `caCert` read no file: any value built agents with `rejectUnauthorized: false`, and a missing path raised no error. `HttpClient` now reads the path once per process (`packages/common/src/http/ca-cert.ts`), trusts that PEM in addition to Node's bundled roots (`ca: [...tls.rootCertificates, pem]`) and keeps verification on, for its default agent and for the shared guarded agents (`getGuardedAgents` gains `ca`, keyed by a SHA-256 of the PEM). An unreadable path throws `caCert: cannot read <path>` from the constructor. The CLI `--ca-cert` description says what it does now. A request sent through a proxy agent does not get the CA; it verifies against the bundled roots only. Deviation row in `docs/upstream-review/deviations.md`.
+
 ### Spec 10002 T7: a process-wide limit on concurrent searches (SEC-9)
 
 **Change.** Nothing limited how many searches ran at once, and each can run 64 sources for up to 120 s. `JobsService.searchJobsWithDiagnostics`, which REST, NDJSON, GraphQL and the CLI all reach, is now a wrapper that takes one of at most 8 process-wide slots (`apps/api/src/jobs/search-gate.ts`, `EVER_JOBS_MAX_CONCURRENT_SEARCHES`, `0` means no limit) and runs the upstream body, renamed `runSearch`. A search over the limit is refused at once with 503 and `Too many searches are running. Retry in a few seconds.`; it is not queued. A cache hit in the controller takes no slot. The slot is released when the body returns or throws, so a search cut at the deadline frees its slot while an abandoned scrape that ignores its abort signal may still be running. Deviation row in `docs/upstream-review/deviations.md`.

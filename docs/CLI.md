@@ -100,7 +100,7 @@ ever-jobs search -s linkedin -s indeed -q "Backend" --analyze
 | `--enforce-annual-salary`      | —     | —            | false    | Convert all wages to annual equivalent           |
 | `--timeout`                    | —     | `<seconds>`  | 60       | Request timeout per source                       |
 | `--proxy`                      | `-p`  | `[urls...]`  | —        | Proxy URLs for rotation                          |
-| `--ca-cert`                    | —     | `<path>`     | —        | CA certificate path for proxies                  |
+| `--ca-cert`                    | —     | `<path>`     | —        | PEM CA certificate trusted in addition to the system roots |
 | `--user-agent`                 | —     | `<ua>`       | —        | Custom User-Agent string (implies `--user-agent-mode strict` unless one is given) |
 | `--rate-delay-min`             | —     | `<seconds>`  | —        | Minimum delay between requests (per host bucket) |
 | `--rate-delay-max`             | —     | `<seconds>`  | —        | Maximum delay between requests                   |

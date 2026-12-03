@@ -527,7 +527,7 @@ export class SearchCommand extends CommandRunner {
     return (acc ?? []).concat(val);
   }
 
-  @Option({ flags: '--ca-cert <path>', description: 'Path to CA certificate for proxies' })
+  @Option({ flags: '--ca-cert <path>', description: 'Path to a PEM CA certificate to trust in addition to the system roots' })
   parseCaCert(val: string): string { return val; }
 
   @Option({ flags: '--user-agent <ua>', description: 'Custom User-Agent string' })

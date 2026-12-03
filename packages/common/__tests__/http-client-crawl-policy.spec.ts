@@ -1,5 +1,9 @@
 import 'reflect-metadata';
 import type * as dns from 'dns';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { rootCertificates } from 'tls';
 import axios, { AxiosError, AxiosHeaders, CanceledError, InternalAxiosRequestConfig } from 'axios';
 import { MAX_CRAWL_RETRIES, ScraperInputDto, classifyScrapeError } from '@ever-jobs/models';
 
@@ -87,6 +91,12 @@ function hang(signal?: unknown): Promise<never> {
 }
 
 /** Route `client`'s axios instance to a fake adapter answering with `respond`. */
+// Any readable PEM: these tests only check which agent a request gets.
+const CA_PEM = rootCertificates[0];
+const CA_PEM_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'crawl-policy-ca-')), 'ca.pem');
+fs.writeFileSync(CA_PEM_PATH, CA_PEM);
+afterAll(() => fs.rmSync(path.dirname(CA_PEM_PATH), { recursive: true, force: true }));
+
 function attach(client: HttpClient, respond: (config: InternalAxiosRequestConfig, index: number) => Reply = () => ({ status: 200 })): Harness {
   const sent: Sent[] = [];
   let inFlight = 0;
@@ -1270,20 +1280,22 @@ describe('egress guard (Spec 1690 §4.8)', () => {
     expect(h.sent).toHaveLength(0);
   });
 
-  it('direct connections use the DNS-guarded agents; caCert keeps rejectUnauthorized: false', async () => {
+  it('direct connections use the DNS-guarded agents; a caCert client gets the guarded agent with its CA, verification on', async () => {
     const plain = new HttpClient();
     const hp = attach(plain);
-    const selfSigned = new HttpClient({ caCert: '/etc/ssl/custom.pem' });
-    const hs = attach(selfSigned);
+    const withCa = new HttpClient({ caCert: CA_PEM_PATH });
+    const hs = attach(withCa);
 
-    await settle(Promise.all([plain.get(URL_A), selfSigned.get(URL_A)]));
+    await settle(Promise.all([plain.get(URL_A), withCa.get(URL_A)]));
 
     const guarded = getGuardedAgents({ insecureTls: false });
-    const insecure = getGuardedAgents({ insecureTls: true });
+    const caAgents = getGuardedAgents({ insecureTls: false, ca: CA_PEM });
     expect(hp.sent[0].config.httpsAgent).toBe(guarded.httpsAgent);
     expect(hp.sent[0].config.httpAgent).toBe(guarded.httpAgent);
-    expect(hs.sent[0].config.httpsAgent).toBe(insecure.httpsAgent);
-    expect((insecure.httpsAgent as unknown as { options: { rejectUnauthorized?: boolean } }).options.rejectUnauthorized).toBe(false);
+    expect(hs.sent[0].config.httpsAgent).toBe(caAgents.httpsAgent);
+    const options = (caAgents.httpsAgent as unknown as { options: { rejectUnauthorized?: boolean; ca?: string[] } }).options;
+    expect(options.rejectUnauthorized).toBeUndefined();
+    expect(options.ca).toContain(CA_PEM);
   });
 
   it('a proxied request uses the proxy agent', async () => {
@@ -1309,13 +1321,13 @@ describe('egress guard (Spec 1690 §4.8)', () => {
   });
 
   it('a caCert client called through getAxiosInstance() is DNS-guarded too (its default agent is not "its own")', async () => {
-    const client = new HttpClient({ caCert: 'x' });
+    const client = new HttpClient({ caCert: CA_PEM_PATH });
     const h = attach(client);
 
     await settle(client.getAxiosInstance().get('http://acme.example.com/secret'));
 
-    expect(h.sent[0].config.httpAgent).toBe(getGuardedAgents({ insecureTls: true, guard: true }).httpAgent);
-    expect(h.sent[0].config.httpsAgent).toBe(getGuardedAgents({ insecureTls: true, guard: true }).httpsAgent);
+    expect(h.sent[0].config.httpAgent).toBe(getGuardedAgents({ insecureTls: false, ca: CA_PEM, guard: true }).httpAgent);
+    expect(h.sent[0].config.httpsAgent).toBe(getGuardedAgents({ insecureTls: false, ca: CA_PEM, guard: true }).httpsAgent);
   });
 
   it('with HTTPS_PROXY set, a NO_PROXY host goes direct and is DNS-guarded; a proxied one keeps axios defaults', async () => {
