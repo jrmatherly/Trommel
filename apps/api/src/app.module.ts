@@ -7,6 +7,7 @@ import { ConditionalModule, ConfigModule, ConfigService } from '@nestjs/config';
 import { StoreModule } from '@ever-jobs/plugin';
 import { AppConfigModule } from './config/config.module';
 import { resolveGraphqlEnabled } from './config/graphql-config';
+import { graphqlSecurityOptions } from './config/graphql-security';
 import { AppCacheModule } from './cache/cache.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { MetricsInterceptor } from './metrics/metrics.interceptor';
@@ -86,7 +87,7 @@ const ACTIVE_STORE_PROVIDERS = resolveStoreProviders(ACTIVE_STORE.id);
           // explicit landing-page plugin is configured here — adding one throws
           // "Only one plugin can implement renderLandingPage" at startup.
           path: config.get<string>('graphql.path', 'graphql'),
-          introspection: true,
+          ...graphqlSecurityOptions(),
         }),
       }),
       resolveGraphqlEnabled,

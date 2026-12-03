@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 T11: one GraphQL operation runs at most five searches (SEC-7)
+
+**Change.** Apollo ran every aliased `searchJobs` field, so one request with 50 aliases started 50 searches, and a resolver's raw error message reached the client. `apps/api/src/config/graphql-security.ts` adds a validation rule that refuses a document with more than 5 `searchJobs` field nodes (`EVER_JOBS_GRAPHQL_MAX_SEARCHES_PER_OPERATION`, `0` is no cap) with HTTP 400, `GRAPHQL_VALIDATION_FAILED` and `Too many searchJobs fields in one operation: <n> (max 5)`, before any resolver runs. Nodes are counted across every operation, fragment and `@include`/`@skip` branch, an upper bound on what runs. Apollo Server 5 keeps HTTP batching off, so an array of operations is a 400. A resolver error that is not an `HttpException` or a `GraphQLError` now answers `Internal error (request <id>)` with code `INTERNAL_SERVER_ERROR`; `HttpException`s keep their message and code (the busy 503 keeps `extensions.status: 503`). Stack traces are dropped from every error. Deviation row in `docs/upstream-review/deviations.md`.
+
 ### Spec 10002 T10: `offset` and `resultsWanted` are checked before a plugin sees them (SEC-6)
 
 **Change.** `ScraperInputDto` declared `offset` and `resultsWanted` with `@IsNumber()`, so `-100`, `1.5` and `-5` passed the global pipe and reached a plugin. Both are now `@IsInt() @Min(0)`; the GraphQL `SearchJobsInput.resultsWanted`, already `@IsInt()`, gains `@Min(0)`. Zero stays legal. The global pipe has `transform` on and implicit conversion off, so a string such as `"10"` was a 400 before and still is; `null` still counts as absent. Every value the ever-hust sync, the MCP tools and the CLI send is a non-negative integer and still passes (`packages/models/__tests__/scraper-input.bounds.spec.ts`). `retries`, `retryBackoff`, `siteType` length and `linkedinCompanyIds` are unchanged. Deviation row in `docs/upstream-review/deviations.md`.
