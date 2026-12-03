@@ -13,6 +13,6 @@ paths:
 - A settled ambiguity goes in `docs/questions.md` with the options and the answer.
 - Do not delete a doc. Move an outdated one to `docs/_archive/` (create it on first use).
 - A spec lives in `.specify/specs/<NNN>-<slug>/` with `spec.md`, `plan.md` and `tasks.md`. `spec.md` and `plan.md` start with an H1 and a metadata table.
-- `npm run spec:next` does not work in this clone yet. It reads the `origin` remote (or `SPEC_FORK_REPO`) and needs a row for this fork in `.specify/ranges.json`; the fork has neither (see `docs/upstream-review/deviations.md`). Writing a new spec here is blocked on that decision.
+- This fork's spec numbers are 10000 to 19999 (`.specify/ranges.json`, row `jrmatherly`). `npm run spec:next` prints the next one. It finds the row from the `origin` remote, and there is none yet, so run it as `SPEC_FORK_REPO=jrmatherly/ever-jobs npm run --silent spec:next`. Without the variable it exits 1 with "Could not determine the origin repo".
 - A spec ported from upstream keeps upstream's number.
 - Never port `docs/index.md`, `docs/log.md` or `docs/questions.md` hunks from an upstream commit. Write our own entry.

@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec band 10000 to 19999 and Spec 10001
+
+**Change.** `.specify/ranges.json` gains a third row, `{ "fork": "jrmatherly", "repo": "jrmatherly/ever-jobs", "start": 10000, "end": 19999 }`, so the fork can number its own specs (FND-1). The first is the new `.specify/specs/10001-fork-foundations/` (spec, plan, tasks, notes), indexed in `docs/index.md` §7. Two lines that said writing a spec here was blocked were replaced: the `npm run spec:next` bullet in `.claude/rules/docs-and-specs.md`, which now says to run it with `SPEC_FORK_REPO=jrmatherly/ever-jobs` until an `origin` remote exists, and the second sentence of the "Spec numbers" bullet in the `upstream-review` skill. `docs/upstream-review/deviations.md` moves the band question from "Undecided" to a row in the main table.
+
 ### Plan 3: the local stack's settings stay in its env file
 
 **Change.** The owner decided that the workspace compose file hard-codes no API settings. Plan 3 Task 6 Step 5 no longer adds lines to that file's `environment` block. The four values the local stack needs once the image defaults change (`ENABLE_API_KEY_AUTH=true`, `RATE_LIMIT_ENABLED=false`, `ENABLE_SWAGGER=true`, `ENABLE_SCALAR=true`) are set in the workspace template `jobs.env.example`, which is outside this repo, and the owner copied them into `jobs.env`; the recreated container reported all four. The step now checks the running container and names the missing line if one is absent. Its no-key check uses `/api/sources/health`, because `/api/sources` has no route.

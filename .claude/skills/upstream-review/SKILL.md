@@ -98,7 +98,7 @@ A port brings upstream's test with it when upstream wrote one. A patch can pass 
 - **An upstream file under `.claude/`, `AGENTS.md` or `CLAUDE.md` is ADAPT at most.** Ours were restructured (see the deviations table). Read upstream's change for an idea worth having and port the idea.
 - **Upstream's operating mode is not ours.** Upstream is driven by an hourly unattended run that commits and pushes by itself. Changes to that run's instructions are SKIP unless they carry a rule about the code.
 - **`docs/log.md`, `docs/index.md` and `docs/questions.md` are never ported as hunks.** They change in every upstream commit and always conflict. Write our own entry for a port, with the upstream SHA in it.
-- **Spec numbers.** A ported spec keeps upstream's number. A spec written here needs a band of our own in `.specify/ranges.json` first (see the deviations table's undecided list).
+- **Spec numbers.** A ported spec keeps upstream's number. A spec written here takes its number from the fork's band, 10000 to 19999 (`.claude/rules/docs-and-specs.md`).
 - **A dependency bump is its own decision.** Do not take one as a side effect of another port.
 - **Check a fix against what we already did.** ALREADY-HAVE is a valid state, and the better of the two fixes wins.
 - **A watermark advance without a decision log is a lost review.** `--advance` refuses when no log names the SHA.

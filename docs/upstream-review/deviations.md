@@ -16,6 +16,7 @@ This table holds the standing decisions that settle how an upstream change is cl
 | `upstream` was this clone's `origin`, with a working push URL | The remote is named `upstream`, its push URL is dead (`no-push://upstream-is-read-only`), and pushing to it, merging it, pulling from it and rebasing onto it are denied in `.claude/settings.json` and blocked by `.claude/hooks/guard-git.sh` | 2026-12-03 | Fork-only. | `git config remote.upstream.pushurl`, the driver's `ensure_upstream`, `.claude/hooks/test-hooks.sh` |
 | `.gitignore` has no entries for local agent tooling | Adds `.codegraph/`, `private/` and `.remember/` at the end. `.serena/` is tracked (`project.yml` and its own `.gitignore`, which ignores its cache and local config) | 2026-12-03 | ADAPT. Keep our lines at the end on any port that touches `.gitignore`. | `.gitignore`, `.serena/.gitignore` |
 | No record of a fork | `docs/upstream-review/` (watermark, decision logs, this table) and a `Fork` section in `AGENTS.md` | 2026-12-03 | Fork-only. | this directory |
+| `.specify/ranges.json` has two rows: upstream, 1 to 4999, and MakeDeeply, 5001 to 5999 | A third row, `jrmatherly` for `jrmatherly/ever-jobs`, 10000 to 19999. Specs written here are numbered from it. Until an `origin` remote exists, `SPEC_FORK_REPO=jrmatherly/ever-jobs` selects it | 2026-12-03 | ADAPT. Keep our row last on any port that touches the file. If the `origin` gets a different name, change the row's `repo`. If upstream reserves a band that overlaps ours, `npm run lint:docs` fails on the port: stop and ask the owner. | `.specify/ranges.json`, `.specify/specs/10001-fork-foundations/spec.md` |
 
 ## Undecided
 
@@ -25,6 +26,5 @@ These are open. Until one is decided, an upstream change in its area is MONITOR,
 | --- | --- |
 | Does the fork run upstream's hourly unattended task? | It decides whether `docs/runbooks/scheduled-run.md` is live procedure or history, and whether `AGENTS.md` §8 "commit and push after every run" applies. |
 | Does the fork keep upstream's deploy and publish workflows (`.github/workflows/deploy-do-prod.yml`, `docker-build-publish.yml`, `.deploy/k8s/`)? | They target upstream's cluster and registry. If the fork never deploys there, changes to them are SKIP. |
-| Which spec-number band does the fork use? | `.specify/ranges.json` reserves 1 to 4999 for upstream and 5001 to 5999 for another fork. `npm run spec:next` and `npm run lint:docs` both read it. The fork needs its own row before it writes its first spec. |
 | Does the fork keep the name "Ever Jobs" and the `@ever-jobs/*` package scope? | A rename would make every port need a rewrite step. The driver's `fork_paths` function is the place for one. |
 | Does the Spec Kit rule (no code without a spec) apply to fork tooling under `.claude/` and `docs/upstream-review/`? | The agent configuration in this fork was changed without a spec. |
