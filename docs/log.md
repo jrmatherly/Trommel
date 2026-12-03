@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 T6: outbound responses have a size cap (SEC-8)
+
+**Change.** `HttpClient` set no `maxContentLength`, so a site, or a URL a caller chose, could stream an unbounded body into memory. The axios instance now defaults to 64 MiB, read from `EVER_JOBS_HTTP_MAX_RESPONSE_BYTES` (`packages/common/src/http/response-cap.ts`; `0` means no cap). 64 MiB is the largest limit any plugin sets for itself (SimplifyJobs), so nothing a plugin accepts today is refused, and a per-request `maxContentLength` still wins. Measured against a loopback server: axios counts decompressed bytes, so 2 MiB of gzip that is about 2 KB on the wire is refused, and the oversize error (`ERR_BAD_RESPONSE`, no response) is not retried, so the retry loop needed no change. Deviation row in `docs/upstream-review/deviations.md`.
+
 ### Spec 10002 T5: caller crawl overrides default to `stricter` (SEC-10)
 
 **Change.** With `EVER_JOBS_CRAWL_CALLER_OVERRIDES` unset, any API caller could turn off crawl pacing and supply its own proxies for every source without a site-owner lock. The unset default is now `stricter`, so a caller may only make a source more polite, and caller `proxies` default to refused (`EVER_JOBS_CRAWL_CALLER_PROXIES` follows the mode; a hand-built config without `callerOverrides` no longer allows them either). `any` stays an explicit operator choice. The CLI is the operator's own process: `apps/cli/src/main.ts` sets the variable to `any` when it is unset, before any module reads the crawl environment, and `--caller-overrides` still wins. `meta.callerOverridesProvenance` reports `default` for the unset variable; it would have read `env-global` once the default stopped being `any`. Under the new default every source takes the locked branches that key on a mode other than `any`: the base-domain proxy pin, redirect pacing and the locked cool-down order. The owner settled Q-126 (option B). `docs/CRAWL_POLICY.md` §2, §5.2, §7.2, the §17 example and the plugin authoring notes now show the new default. Deviation row in `docs/upstream-review/deviations.md`.

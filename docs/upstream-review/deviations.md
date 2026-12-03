@@ -24,6 +24,7 @@ This table holds the standing decisions that settle how an upstream change is cl
 | `ApiKeyGuard` admits every request when auth is enabled with no keys, and compares keys with `Array.includes` | A standard route answers 503, probes still pass, keys are compared with `keyListIncludes` (in `GqlThrottlerGuard` too, to pick the per-key bucket), boot logs an error line | 2026-12-03 | ADAPT. Keep the fail-closed branch and the constant-time compare on any port of `api-key.guard.ts` or `gql-throttler.guard.ts`. | Spec 10002, `auth-state.ts` |
 | MCP HTTP mode has no authentication, binds every interface and checks neither `Host` nor `Origin` | `apps/mcp/src/http-guard.ts`: bearer token, bind host `127.0.0.1`, Host and Origin allow-lists | 2026-12-03 | ADAPT. Keep the four guard lines in `startHttp`. If upstream adds its own auth, compare and keep the stricter. | Spec 10002, `apps/mcp/README.md` |
 | `EVER_JOBS_CRAWL_CALLER_OVERRIDES` defaults to `any` | Defaults to `stricter`. The CLI sets `any` for itself | 2026-12-03 | ADAPT. Keep the default on any port of `crawl/env.ts`. A new upstream test that assumes `any` sets the variable. | Spec 10002, `docs/questions.md` Q-126 |
+| `HttpClient` sets no response size limit | `maxContentLength` defaults to 64 MiB (`EVER_JOBS_HTTP_MAX_RESPONSE_BYTES`, `0` = no cap); a per-request limit still wins | 2026-12-03 | ADAPT. Keep the one line in `axios.create`. A plugin that needs more sets its own per-request limit. | Spec 10002, `response-cap.ts` |
 
 ## Undecided
 

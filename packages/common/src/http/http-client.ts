@@ -21,6 +21,7 @@ const RETRYABLE_STATUSES = [429, 500, 502, 503, 504];
 
 import { describeUrlForLog, pinUrlToHosts } from '../utils/url-guard';
 import { memoisedRequest } from './http-memo';
+import { resolveMaxResponseBytes } from './response-cap';
 import {
   EgressGuardOptions,
   assertPublicHostname,
@@ -1146,6 +1147,7 @@ export class HttpClient {
     this.allowedRedirectHosts = this.redirectPin ? [...(opts.allowedRedirectHosts ?? [])] : undefined;
     this.client = axios.create({
       timeout: this.timeoutSeconds * 1000,
+      maxContentLength: resolveMaxResponseBytes() || -1,
       ...(this.defaultHttpsAgent ? { httpsAgent: this.defaultHttpsAgent } : {}),
       // Spec 1689: the instance default, so a call straight through
       // `getAxiosInstance()` is pinned too. A per-request `beforeRedirect`
