@@ -123,7 +123,7 @@ a sleep or a retry loop in a plugin.
 | E2E          | `apps/api/__tests__/e2e/` (collocated)         | Jest+Supertest |
 | Smoke        | `apps/api/__tests__/health/`                   | Jest      |
 | Docs lint    | `npm run lint:docs`                            | `scripts/docs-lint.ts` |
-| Type check   | `npx tsc --project tsconfig.typecheck.json --noEmit` | tsc |
+| Type check   | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc --project tsconfig.typecheck.json --noEmit` | tsc |
 
 CI (`.github/workflows/ci.yml`) runs the docs lint, the script tests, the type check, the builds
 and the Jest suites. There is no ESLint configuration in the repository, so `npm run lint` checks
@@ -191,4 +191,4 @@ never merges upstream.
 
 ---
 
-_Last revised: 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`)_
+_Last revised: 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check needs a 4 GB heap)_

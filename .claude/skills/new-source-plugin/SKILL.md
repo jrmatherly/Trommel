@@ -57,7 +57,7 @@ If the `Site` token is not what the company's domain derives to, add `companyDom
 ```bash
 npm run test:scripts                                    # plugin-registration.spec.ts must pass
 npx jest --testPathPatterns 'packages/plugins/<plugin-id>/' --testPathIgnorePatterns e2e-spec
-npx tsc --project tsconfig.typecheck.json --noEmit
+NODE_OPTIONS=--max-old-space-size=4096 npx tsc --project tsconfig.typecheck.json --noEmit
 ```
 
 Then prove it against the running API, not only the unit test: start the API and `POST /api/jobs/search` with `{"siteType":["<site token>"],"resultsWanted":3}`. A response with jobs, or a diagnostic that names the real reason, is the evidence.

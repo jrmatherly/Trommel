@@ -83,7 +83,7 @@ Most upstream commits add or fix one `packages/plugins/source-*` package. A new 
 ### Validating a port
 
 ```bash
-npx tsc --project tsconfig.typecheck.json --noEmit
+NODE_OPTIONS=--max-old-space-size=4096 npx tsc --project tsconfig.typecheck.json --noEmit
 npm run test:scripts
 npx jest --testPathPatterns 'packages/plugins/<plugin-id>/' --testPathIgnorePatterns e2e-spec   # or the suite for the package touched
 npm run lint:docs                                            # when docs/ or .specify/ changed

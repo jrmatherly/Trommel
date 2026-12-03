@@ -28,7 +28,7 @@ cannot drift from them.
 ## Checks
 
 ```bash
-npx tsc --project tsconfig.typecheck.json --noEmit
+NODE_OPTIONS=--max-old-space-size=4096 npx tsc --project tsconfig.typecheck.json --noEmit
 npm run test:scripts
 npx jest --testPathPatterns 'packages/plugins/<id>/' --testPathIgnorePatterns e2e-spec
 npm run lint:docs
