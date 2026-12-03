@@ -96,4 +96,10 @@ describe('HttpClient response size cap (SEC-8)', () => {
     expect([at(), at(' '), at('lots')]).toEqual(Array(3).fill(DEFAULT_MAX_RESPONSE_BYTES));
     expect([at('0'), at('-5'), at('1048576')]).toEqual([0, 0, MIB]);
   });
+
+  it('resolveMaxResponseBytes: a positive value below 1 byte gives the default, not "no cap"', () => {
+    const at = (v: string) => resolveMaxResponseBytes({ [MAX_RESPONSE_BYTES_ENV_VAR]: v });
+    expect([at('0.5'), at('0.999')]).toEqual([DEFAULT_MAX_RESPONSE_BYTES, DEFAULT_MAX_RESPONSE_BYTES]);
+    expect(at('1.5')).toBe(1);
+  });
 });

@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 fix wave: two fail-open inputs in `@ever-jobs/common`, and a portable CA test
+
+**Change.** `EVER_JOBS_HTTP_MAX_RESPONSE_BYTES=0.5` floored to 0 and turned the response cap off; a positive value below one byte now gives the 64 MiB default, and only `0` or a negative value means no cap. A `caCert` file that holds no `-----BEGIN CERTIFICATE-----` (an empty file, a key) was trusted as nothing; it now throws `caCert: <path> is not a PEM certificate`. `http-client-ca-cert.spec.ts` signs its server certificate with `openssl req -CA`, which LibreSSL (macOS `/usr/bin/openssl`) lacks: the suite now skips with that reason when the `openssl` on `PATH` cannot do it, shows `openssl`'s own error otherwise, and always removes its temp directory.
+
 ### Spec 10002 fix wave: the MCP HTTP guard's scheme, loopback and bind checks
 
 **Change.** `apps/mcp/src/http-guard.ts` matches `Bearer` in any case (RFC 7235). A host counts as loopback by the `127.` prefix only when it is an IPv4 literal, so `MCP_HTTP_HOST=127.attacker.example.com` no longer starts without a token. `MCP_HTTP_HOST=[::1]` is bound as `::1`, which `listen` accepts. The MCP README says what counts as loopback and that an allow-list entry is a host name without a port, IPv6 in brackets.

@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { execFileSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as https from 'https';
 import type { AddressInfo } from 'net';
@@ -15,11 +15,17 @@ import { getGuardedAgents, resetGuardedAgents } from '../src/http/crawl/egress-g
 let dir: string;
 let caPath: string;
 let otherCaPath: string;
-let server: https.Server;
+let server: https.Server | undefined;
 let port: number;
 
+// LibreSSL (macOS /usr/bin/openssl) has no `req -CA`, which signs the server certificate below.
+const probe = spawnSync('openssl', ['req', '-help'], { encoding: 'utf8' });
+const opensslSignsWithCa = /^\s*-CA\s/m.test(`${probe.stdout ?? ''}${probe.stderr ?? ''}`);
+const describeWithOpenssl = opensslSignsWithCa ? describe : describe.skip;
+const SKIPPED = ' skipped: the openssl on PATH has no "req -CA" (LibreSSL?); put OpenSSL 3 or later first on PATH';
+
 function openssl(...args: string[]): void {
-  execFileSync('openssl', args, { cwd: dir, stdio: 'ignore' });
+  execFileSync('openssl', args, { cwd: dir, stdio: ['ignore', 'ignore', 'pipe'] });
 }
 
 function makeCa(name: string): void {
@@ -48,6 +54,7 @@ function handshake(agent: https.Agent): Promise<string> {
 }
 
 beforeAll(async () => {
+  if (!opensslSignsWithCa) return;
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ca-cert-spec-'));
   makeCa('ca');
   makeCa('other-ca');
@@ -56,17 +63,19 @@ beforeAll(async () => {
     '-addext', 'subjectAltName=IP:127.0.0.1', '-addext', 'basicConstraints=CA:FALSE');
   caPath = path.join(dir, 'ca.pem');
   otherCaPath = path.join(dir, 'other-ca.pem');
-  server = https.createServer(
+  const listening = https.createServer(
     { key: fs.readFileSync(path.join(dir, 'server.key')), cert: fs.readFileSync(path.join(dir, 'server.pem')) },
     (_req, res) => res.end('hi'),
   );
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  port = (server.address() as AddressInfo).port;
+  server = listening;
+  await new Promise<void>((resolve) => listening.listen(0, '127.0.0.1', resolve));
+  port = (listening.address() as AddressInfo).port;
 });
 
 afterAll(async () => {
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  fs.rmSync(dir, { recursive: true, force: true });
+  const open = server;
+  if (open) await new Promise<void>((resolve) => open.close(() => resolve()));
+  if (dir) fs.rmSync(dir, { recursive: true, force: true });
 });
 
 afterEach(() => {
@@ -74,10 +83,20 @@ afterEach(() => {
   resetGuardedAgents();
 });
 
-describe('caCert (SEC-4)', () => {
+describeWithOpenssl(`caCert (SEC-4)${opensslSignsWithCa ? '' : SKIPPED}`, () => {
   it('throws "caCert: cannot read" for a missing file', () => {
     const missing = path.join(dir, 'missing.pem');
     expect(() => new HttpClient({ caCert: missing })).toThrow(`caCert: cannot read ${missing}`);
+  });
+
+  it.each([
+    ['an empty file', ''],
+    ['a file with no PEM certificate', 'not a certificate\n'],
+    ['a PEM private key', '-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n'],
+  ])('throws "caCert: <path> is not a PEM certificate" for %s', (_name, content) => {
+    const file = path.join(dir, `not-a-cert-${content.length}.pem`);
+    fs.writeFileSync(file, content);
+    expect(() => new HttpClient({ caCert: file })).toThrow(`caCert: ${file} is not a PEM certificate`);
   });
 
   it('builds an agent that verifies the peer and whose ca contains the PEM and the bundled roots', async () => {

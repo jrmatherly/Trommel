@@ -3,7 +3,7 @@ import { rootCertificates } from 'tls';
 
 const pemByPath = new Map<string, string>();
 
-/** The PEM at `caCert`, read once per path per process. Throws when the file cannot be read. */
+/** The PEM at `caCert`, read once per path per process. Throws when the file cannot be read or holds no certificate. */
 export function readCaCert(caCert: string): string {
   let pem = pemByPath.get(caCert);
   if (pem === undefined) {
@@ -12,6 +12,7 @@ export function readCaCert(caCert: string): string {
     } catch {
       throw new Error(`caCert: cannot read ${caCert}`);
     }
+    if (!pem.includes('-----BEGIN CERTIFICATE-----')) throw new Error(`caCert: ${caCert} is not a PEM certificate`);
     pemByPath.set(caCert, pem);
   }
   return pem;
