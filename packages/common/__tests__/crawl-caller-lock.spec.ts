@@ -333,7 +333,7 @@ describe('isPolicyOwnedHost — a redirect hop to it is paced on its own (Spec 1
   });
 });
 
-describe('the Softy manifest lock under the default global "any" (Spec 1714 FR-1/FR-2, gaps G0 G3 G5 G9 G12 G22)', () => {
+describe('the Softy manifest lock under a global "any" set by this suite (Spec 1714 FR-1/FR-2, gaps G0 G3 G5 G9 G12 G22)', () => {
   // No host: only the plugin lock applies (the builtin host layer is tested above).
   const input = (caller: CrawlPolicyOverride): CrawlPolicyResolveInput => ({ site: 'softy', plugin: SOFTY_MANIFEST, caller });
 

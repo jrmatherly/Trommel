@@ -216,9 +216,11 @@ describe('SoftyService discovery through the real crawl policy (Specs 1690, 1691
         [['EVER_JOBS_CRAWL_DISCOVERY', 'auto']],
         [['EVER_JOBS_CRAWL_POLICIES', JSON.stringify({ sites: { softy: { discovery: 'auto' } } })]],
         [['EVER_JOBS_CRAWL_POLICIES', LIFT_LOCK]],
+        // With no lock layer, the `stricter` default (Spec 10002) is itself a lock, so it is set to `any`.
         [
           ['EVER_JOBS_CRAWL_PLUGIN_MANIFESTS', 'false'],
           ['EVER_JOBS_CRAWL_BUILTIN_HOSTS', 'false'],
+          ['EVER_JOBS_CRAWL_CALLER_OVERRIDES', 'any'],
         ],
       ];
       for (const vars of operatorChoices) {
@@ -229,6 +231,16 @@ describe('SoftyService discovery through the real crawl policy (Specs 1690, 1691
         await scrape(shortBudget);
         expect({ vars, first: calls[0] }).toEqual({ vars, first: PAGE1 });
       }
+    });
+
+    it("with no lock layer and EVER_JOBS_CRAWL_CALLER_OVERRIDES unset, the 'stricter' default keeps the sitemap", async () => {
+      for (const key of ENV_KEYS) delete process.env[key];
+      setEnv('EVER_JOBS_CRAWL_PLUGIN_MANIFESTS', 'false');
+      setEnv('EVER_JOBS_CRAWL_BUILTIN_HOSTS', 'false');
+      resetEffectiveCrawlPolicyCache();
+      calls = [];
+      await scrape(shortBudget);
+      expect(calls[0]).toBe(SITEMAP);
     });
 
     it('SOFTY_LEGACY=caller-listing reads the listing under the lock (red control)', async () => {

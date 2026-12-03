@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 fix wave: tests follow the `stricter` caller-override default
+
+**Change.** A Softy policy test failed since T5: with plugin manifests and builtin hosts off it expected no lock, but the `stricter` default is itself a lock, so Softy read the sitemap. That case now sets `EVER_JOBS_CRAWL_CALLER_OVERRIDES=any`, and a new case shows the default keeps the sitemap. The CLI spec checks that an exported `stricter` or `none` survives the CLI's `??= 'any'`. A `crawl-caller-lock.spec.ts` title no longer calls the `any` it sets a default. Tests only.
+
 ### Spec 10002 fix wave: a refused search is logged, and `--verbose` stops printing option values
 
 **Change.** A search refused by the concurrency gate (`apps/api/src/jobs/search-gate.ts`) threw with no log line; each refusal now logs one `warn` under the `SearchGate` context with the running count and the limit, and nothing from the request. The CLI's `search --verbose` without `--stdin` printed `JSON.stringify(options)`, which carries `--upwork-auth-json` and `--proxy` credentials; it now prints the option keys only, as T14 made the `--stdin` path do.
