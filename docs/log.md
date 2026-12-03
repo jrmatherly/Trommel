@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### How a fork-only fix is recorded
+
+**Change.** The `upstream-review` skill gains a section, "A fix that starts here" (FND-5): a fix to upstream's code that begins in the fork gets one row in `docs/upstream-review/deviations.md`, no `Ported from upstream` trailer, no marker comment in the changed file, and a log entry for the row. It prefers the fix that touches the fewest upstream lines. `AGENTS.md` §11 points at the section in one bullet.
+
 ### Type check runs with a 4 GB heap
 
 **Change.** The `build` job in `.github/workflows/ci.yml` sets `NODE_OPTIONS: --max-old-space-size=4096` at job level, so both `tsc` steps and the build run with it and no upstream line changes (FND-3). `CLAUDE.md`, `AGENTS.md` §7 and the skills `upstream-review`, `new-source-plugin` and `.agents/skills/ever-jobs` give the type check with the same setting. `.specify/specs/10001-fork-foundations/notes.md` records the measurements: on this host the check passes at the default heap (22 s, 1.69 GB peak) because Node's default limit here is already 4192 MB, and with the setting it exits 0 in 20 s at 1.95 GB. `docs/upstream-review/deviations.md` gains a row.

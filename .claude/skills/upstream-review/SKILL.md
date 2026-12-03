@@ -103,6 +103,17 @@ A port brings upstream's test with it when upstream wrote one. A patch can pass 
 - **Check a fix against what we already did.** ALREADY-HAVE is a valid state, and the better of the two fixes wins.
 - **A watermark advance without a decision log is a lost review.** `--advance` refuses when no log names the SHA.
 
+## A fix that starts here
+
+The fork fixes defects in upstream's code itself and does not propose them upstream. Such a fix is a standing deviation:
+
+- **One row per fix in `docs/upstream-review/deviations.md`**, in the existing five columns. "Verdict for an upstream change" says what a reviewer does when upstream touches the same code, for example "ALREADY-HAVE check, the better fix wins" or "ADAPT, keep our value". "Recorded in" names the file, and the test where one exists.
+- **No commit trailer.** `Ported from upstream <full sha>` is for ports only and never appears on a fork fix. Conventional Commits with the package or app as scope is enough.
+- **No marker comment in the changed file.** `--stat` already marks a file the fork changed as `~`, and `--diverged` lists it. A marker is one more hunk for a later port to conflict on.
+- **The row is a docs change**, so it gets a `docs/log.md` entry and `npm run lint:docs`.
+
+Prefer the fix that touches the fewest upstream lines: a new file and one registration line, a default behind an environment variable, a fork-only test.
+
 ## Decision log template
 
 ```markdown

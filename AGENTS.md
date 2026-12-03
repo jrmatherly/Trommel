@@ -183,6 +183,8 @@ never merges upstream.
 - [`docs/upstream-review/deviations.md`](docs/upstream-review/deviations.md) lists where this
   fork differs on purpose. Check it before changing anything it names, and add a row when you
   introduce a new standing difference from upstream.
+- A fix that starts in this fork gets a row in that table and no commit trailer. The
+  `upstream-review` skill's section "A fix that starts here" has the rule.
 - A commit that brings an upstream change in ends with `Ported from upstream <full sha>`.
 - Never `git merge` or `git pull` from `upstream`, and never push to it. There is no push target
   until an `origin` remote exists.
