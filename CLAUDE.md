@@ -14,6 +14,8 @@ Upstream drives the repo with an hourly unattended run that never asks and alway
 
 ## Checks
 
+Node is pinned in `.node-version` (26.14.0). mise reads that file when its `idiomatic_version_file_enable_tools` setting includes `node`. Install once on the host with `mise exec node@26 -- npm ci`, and prefix a command with `mise exec node@26 --` in any shell where `node -v` prints something else. Do not install inside the Docker image for development: it sets `NODE_ENV=production`, so `npm ci` there leaves out ts-node, Jest and every other dev dependency.
+
 ```bash
 npx tsc --project tsconfig.typecheck.json --noEmit      # typecheck everything
 npm run test:scripts                                    # script tests, includes the plugin registration check

@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Node 26.14.0 pinned for host work
+
+**Change.** New `.node-version` holds `26.14.0`, which mise reads on this machine, so `node`, `npm` and `npx` in the repo resolve to it without `mise exec` (FND-2). The Checks section of `CLAUDE.md` says how to install on the host (`mise exec node@26 -- npm ci`) and why not inside the Docker image, which sets `NODE_ENV=production` and skips dev dependencies. `docs/upstream-review/deviations.md` gains a row for the file.
+
 ### Spec band 10000 to 19999 and Spec 10001
 
 **Change.** `.specify/ranges.json` gains a third row, `{ "fork": "jrmatherly", "repo": "jrmatherly/ever-jobs", "start": 10000, "end": 19999 }`, so the fork can number its own specs (FND-1). The first is the new `.specify/specs/10001-fork-foundations/` (spec, plan, tasks, notes), indexed in `docs/index.md` §7. Two lines that said writing a spec here was blocked were replaced: the `npm run spec:next` bullet in `.claude/rules/docs-and-specs.md`, which now says to run it with `SPEC_FORK_REPO=jrmatherly/ever-jobs` until an `origin` remote exists, and the second sentence of the "Spec numbers" bullet in the `upstream-review` skill. `docs/upstream-review/deviations.md` moves the band question from "Undecided" to a row in the main table.
