@@ -18,18 +18,23 @@ Almost every finding is in code upstream wrote. The fork's own commits touch not
 3. Dependencies are fixed locally now. Upstream's open pull request 161 (a Dependabot bump of 14 packages) is judged by `upstream-review` when it lands.
 4. `EVER_JOBS_CRAWL_CALLER_OVERRIDES` defaults to `stricter` in this fork. This settles `docs/questions.md` Q-126.
 5. All four plans are wanted.
+6. The fork's spec-number band is 10000 to 19999, in a row with `fork` `jrmatherly` and `repo` `jrmatherly/ever-jobs`. The owner deferred to the recommendation. The name follows the owner's other fork on this machine (`jrmatherly/llm-router`); if the future `origin` is named differently, the one row changes with it.
+7. The three choices under "Landing order and review" below are confirmed.
+8. The image defaults in plan 3 are confirmed: auth on, rate limiting on, the docs pages off. The local workspace stack keeps today's behaviour through explicit lines in its own compose file, so no private env file has to be edited.
+9. The timeout rule is corrected to match the code (60 s, no connect timeout). The behaviour does not change now. It is revisited once the concurrent-search limit (SEC-9) is in place and measured.
+10. The plans are executed subagent-driven: a fresh agent implements each task and a fresh reviewer checks it before the next starts. Plan 2 has 14 tasks in upstream-owned files, where a wrong fix costs a conflict on every later port.
 
 ## Landing order and review
 
 The plans land in this order: 1, 2, 3, 4. Plan 1 gates the rest. Plan 3's image defaults need plan 2's auth fix, plan 3's MCP image follows plan 2's MCP guard, and plan 4's offender baselines follow the tests plan 2 adds to seven plugins. Each plan names the tasks that depend across plans.
 
-Three independent reviewers on different models tried to break the plans against the code on 2026-12-03. Every finding that was re-checked and held was applied, and each plan lists them under "Review record". Three choices made while applying them are the owner's to confirm:
+Three independent reviewers on different models tried to break the plans against the code on 2026-12-03. Every finding that was re-checked and held was applied, and each plan lists them under "Review record". Three choices were made while applying them. The owner confirmed all three on 2026-12-03:
 
 1. Auth turned on with an empty key list has one behaviour, in the app: a 503 on every request that is not a probe, and an error line at boot. The image does not refuse to start. Plan 3 drops the entrypoint script it first proposed.
 2. Plan 3 sets or documents every environment variable that plan 2 introduces, because plan 3 owns `.env.example`, the Dockerfiles and the compose files.
 3. A missing or wrong API key answers 403 everywhere, as the existing guard does. That includes the gated docs paths. The MCP server is the one exception: a missing bearer token answers 401 with `WWW-Authenticate: Bearer`, which is what bearer authentication calls for.
 
-Still open, and assumed for the plans: the fork's spec-number band is 10000 to 19999 (FND-1). The owner asked whether a band matters when nothing goes upstream. It matters only locally: `AGENTS.md` §2 and §4 require a numbered spec before code, and `scripts/docs-lint.ts` fails a spec number that is in no band.
+The band matters only locally. Nothing about it goes upstream. `AGENTS.md` §2 and §4 require a numbered spec before code, and `scripts/docs-lint.ts` fails a spec number that is in no band.
 
 ## Baseline
 

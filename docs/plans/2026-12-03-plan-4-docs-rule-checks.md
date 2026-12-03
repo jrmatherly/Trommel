@@ -1,6 +1,6 @@
 # Docs and Rule Checks Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. The owner chose subagent-driven execution on 2026-12-03. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Make the documents say what the code does, and turn four plugin rules that are only prose into tests that fail.
 
@@ -252,7 +252,7 @@ In every case below the document is wrong and the code is right. Re-run each che
 - [ ] **Step 6: `docs/REPO_LAYOUT.md:35-42`.** Replace the feature-plugin lines of the tree with what `ls packages/plugins | grep -v '^source-'` prints: `dedup-*/`, `merge-*/`, `store-*/  # persistence (memory, SQLite via Drizzle, Postgres via Prisma)`, `liveness-*/`, `legitimacy-*/`, `career-level-*/`. Remove the `export-*/` line. Keep `ai-*/` and `ui-*/` only if still marked `(future)`. Change the `models/` comment to `# DTOs (class-validator), enums, interfaces`.
 - [ ] **Step 7: `AGENTS.md`.** Line 41: `under \`docs/specs/\` (or \`.specify/specs/\`)` becomes `under \`.specify/specs/\``. Line 93 becomes "There is no `docs/specs/` mirror. `.specify/specs/` is the only location." Line 124: the Smoke row's location becomes `apps/api/__tests__/health.e2e-spec.ts` (check with `ls apps/api/__tests__`). Update the `_Last revised_` line.
 - [ ] **Step 8: `CLAUDE.md`, "Enforced, not advised".** Replace the last bullet with: "`scripts/__tests__/plugin-registration.spec.ts` fails on an unregistered source plugin, a plugin that imports another plugin or its own HTTP client, a `console.log` in plugin source, an incomplete package layout, a `companyDomains` host claimed twice, and, for any plugin not in `scripts/__tests__/fixtures/plugin-rules-baseline.json`, a sleep or private delay, a missing service spec, or a service spec with no diagnostic assertion."
-- [ ] **Step 9: Record the open decision.** Add to `docs/questions.md` the next free `Q-` number: "HTTP timeout: the rule said 3 s connect and 12 s total, the code uses 60 s total and no connect timeout (`packages/common/src/http/http-client.ts:1122,1148`). A search runs 64 sources at a time under a 120 s deadline (SEC-9), so one slow host can hold a slot for half the deadline. Options: A keep 60 s and the corrected rule (default, no behaviour change). B lower the default to 12 s in `HttpClient`, a deviation that changes every plugin. C keep 60 s and set `timeout` per plugin where a site is known to be fast." Mark A `(default — proceeding)` pending the owner.
+- [ ] **Step 9: Record the decision.** Add to `docs/questions.md` the next free `Q-` number: "HTTP timeout: the rule said 3 s connect and 12 s total, the code uses 60 s total and no connect timeout (`packages/common/src/http/http-client.ts:1122,1148`). A search runs 64 sources at a time under a 120 s deadline (SEC-9), so one slow host can hold a slot for half the deadline. Options: A keep 60 s and the corrected rule (default, no behaviour change). B lower the default to 12 s in `HttpClient`, a deviation that changes every plugin. C keep 60 s and set `timeout` per plugin where a site is known to be fast." Record A as the answer, decided by the owner on 2026-12-03 (register, "Owner decisions", item 9), to be revisited once the concurrent-search limit of plan 2 Task 7 is in place and measured.
 - [ ] **Step 10: Deviation rows.** Extend the existing row 15 (`plugin-registration.spec.ts`) in place with: "Since <date> it also fails on package layout, a duplicate `companyDomains` host, and, against a shrinking baseline (`scripts/__tests__/fixtures/plugin-rules-baseline.json`), a new sleep, a missing service spec and a spec with no diagnostic assertion. A ported plugin that fails one is fixed in the port, not baselined." Add one row:
 
 `| \`AGENTS.md\` names \`docs/specs/\` (absent) and a \`health/\` test directory (a file) | Both corrected | <date> | Keep ours when a port touches §2, §4 or §7. | \`AGENTS.md\` |`
@@ -400,7 +400,7 @@ Unit: the five tests. Live: this checks the local run only. With the API running
 
 - RULE-3 and RULE-6: deferred, reasons at the top.
 - Fixing any baselined plugin (at `441f629d`, 65 pacing, 246 without a spec, 69 without a diagnostic assertion). The baseline makes the debt visible and stops it growing. Paying it down is per-plugin work that conflicts with upstream ports.
-- Changing the HTTP timeout. Recorded as an open question in Task 6 Step 9.
+- Changing the HTTP timeout. The owner decided to keep 60 s for now. Task 6 Step 9 records that answer.
 - Hand-written retry loops in ashby, adp, tesla and google (part of RULE-1). Not detectable by pattern.
 - `performance.md` lines on retries and the circuit breaker ("max 3 retries", "5 consecutive failures"). Not in the register and not checked here.
 - Response schemas in OpenAPI and wiring more than 158 sources into the CLI and MCP server: features, deferred in the register.

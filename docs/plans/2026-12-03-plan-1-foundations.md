@@ -1,6 +1,6 @@
 # Fork Foundations Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. The owner chose subagent-driven execution on 2026-12-03. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Give the fork what every later plan needs before code can change: a spec-number band, a working Node 26 toolchain on the host, a type check that fits in memory, a live docs hook, a stated way to record a fork-only fix, and a measured baseline.
 
@@ -14,7 +14,7 @@
 
 | Task | Result | Depends on | Tracked files it may touch |
 | --- | --- | --- | --- |
-| 0 | The owner confirms the band and its `repo` value | none | none |
+| 0 | The band and its `repo` value, confirmed 2026-12-03 | none | none |
 | 1 | `node_modules` exists on the host, built with Node 26.14.0 | none | none (`node_modules/` is git-ignored) |
 | 2 | Band row, spec folder 10001, `npm run spec:next` works | 0, 1 | `.specify/ranges.json`, `.specify/specs/10001-fork-foundations/*`, `.claude/rules/docs-and-specs.md`, `.claude/skills/upstream-review/SKILL.md`, `docs/upstream-review/deviations.md`, `docs/index.md`, `docs/log.md` |
 | 3 | Node pinned for the repo, install documented | 2 | `.node-version`, `CLAUDE.md`, `docs/upstream-review/deviations.md`, `docs/log.md` |
@@ -50,12 +50,12 @@ Conditions the spec implies that no automated test covers. Each has a step that 
 
 ---
 
-### Task 0: Decision to confirm
+### Task 0: Decisions, confirmed 2026-12-03
 
-No one has confirmed two values. Everything else in this plan is settled by a run or by the code.
+The owner deferred to the recommendation on both values, so nothing here waits. The register records it under "Owner decisions", item 6.
 
-- [ ] **Step 1: The owner confirms the band `10000` to `19999`.** It overlaps neither existing row. Upstream uses 1 to 1761 of its 4999, so a clash needs upstream to hand out a new band above 9999.
-- [ ] **Step 2: The owner confirms the row's identity: `fork` `jrmatherly`, `repo` `jrmatherly/ever-jobs`.** `repo` should be the `owner/name` the future `origin` will have, because `scripts/next-spec-number.ts` matches the row against `git remote get-url origin`. The value here is a guess from the owner's GitHub handle on another repository on this machine. If the future `origin` differs, change the two values in Task 2 and in every command below that sets `SPEC_FORK_REPO`.
+- **The band is `10000` to `19999`.** It overlaps neither existing row. Upstream uses 1 to 1761 of its 4999, so a clash needs upstream to hand out a new band above 9999.
+- **The row's identity is `fork` `jrmatherly`, `repo` `jrmatherly/ever-jobs`.** `scripts/next-spec-number.ts` matches the row against `git remote get-url origin`, and against `SPEC_FORK_REPO` while there is no `origin`. `jrmatherly` is the owner's GitHub login (`gh api user --jq .login`), and the owner's other fork on this machine is `jrmatherly/llm-router`. If the future `origin` gets a different name, change `repo` in the one row and the `SPEC_FORK_REPO` value in `.claude/rules/docs-and-specs.md` in the same commit that adds the remote.
 
 ---
 
@@ -407,7 +407,7 @@ git commit -m "docs(specify): record the host baseline for spec 10001"
 
 ## Unproven
 
-- The owner has not confirmed the band or the `repo` value `jrmatherly/ever-jobs` (Task 0).
+- The `repo` value `jrmatherly/ever-jobs` is confirmed as the name to use, and no `origin` exists yet to check it against (Task 0).
 - The type check has not been run on this host. Both figures come from one container run on Node 26.12.1. Task 4 measures them.
 - Whether `apps/api/tsconfig.build.json` also runs out of memory at the default heap. Task 7 records its result with the heap set. The job-level setting covers it either way.
 - `spec:next` printing `10002` was shown by importing `scripts/spec-ranges.ts` into a scratch script with the row added in memory, not by `npm run spec:next`. Task 2 step 7 runs the real command.

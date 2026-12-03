@@ -1,6 +1,6 @@
 # Security and Correctness Fixes Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. The owner chose subagent-driven execution on 2026-12-03. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Fix the nineteen security and correctness defects (SEC-1 to SEC-19) that the 2026-12-03 audit found in the API, the shared HTTP client, the MCP server and a few plugins.
 

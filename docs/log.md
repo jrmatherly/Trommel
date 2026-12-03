@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Plan decisions confirmed
+
+**Change.** The owner deferred to the recommendations on every open choice in the four plans, and `docs/plans/2026-12-03-audit-findings.md` now records them under "Owner decisions", items 6 to 10: the spec band 10000 to 19999 in a row for `jrmatherly/ever-jobs`; one behaviour for auth with an empty key list, in the app; plan 3's image defaults, with the local workspace stack kept as it is through its own compose file; the timeout rule corrected to the code's 60 s with no behaviour change; and subagent-driven execution. The plans no longer wait on a confirmation. Nothing has been executed.
+
 ### Project audit and four plans
 
 **Change.** New `docs/plans/` with `2026-12-03-audit-findings.md`, the register of a project-wide audit of this fork (commit `441f629d`): each finding with its evidence and whether a run confirmed it, the owner's decisions, and what was deferred. Four plans argue from it: foundations, security and correctness, dependencies and container, docs and rule checks. They are proposals. No code changed, and nothing in them runs until the owner approves it. The register settles `docs/questions.md` Q-126: `EVER_JOBS_CRAWL_CALLER_OVERRIDES` will default to `stricter` in this fork, and the change itself is in plan 2.
