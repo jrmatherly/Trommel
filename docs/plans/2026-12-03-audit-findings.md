@@ -85,7 +85,7 @@ One run each, in a container on Node 26.12.1 with no network, against `441f629d`
 | SEC-19 | low | Six plugins report a failed request as an empty board: CareerBuilder, Monster and SimplyHired never call `classifyScrapeError`; Dice's HTML path, eploy and skeeled drop the reason. | reported | `packages/plugins/source-careerbuilder/src/careerbuilder.service.ts:83`; `source-ats-eploy/src/eploy.service.ts:138`; `source-ats-skeeled/src/skeeled.service.ts:154` |
 | — | — | Refuted: the in-memory cache does not leak one request's enrichment into another. The store returns a copy. | refuted | proof `f3-cache-aliasing.spec.ts` passes today |
 
-Note, 2026-12-03, after plan 2: the rows above describe the code at `441f629d`. Spec 10002 fixed SEC-1 to SEC-19 except three parts it left out on purpose: the real `sourceCount` of SEC-17, a redirect from an `egressAllowHosts` host to a private address (SEC-14), and a DNS check of a proxied request's target (SEC-14). What the fixes turned up is under "Found while fixing" below.
+Note, 2026-12-03, after plan 2: the rows above describe the code at `441f629d`. Spec 10002 fixed SEC-1 to SEC-19 except five parts it left out on purpose: the real `sourceCount` of SEC-17, a redirect from an `egressAllowHosts` host to a private address (SEC-14), a DNS check of a proxied request's target (SEC-14), GraphQL depth, cost and alias limits beyond the cap on `searchJobs` fields (SEC-7), and a size cap on pages fetched through the browser pool, which is outside `HttpClient` (SEC-8). What the fixes turned up is under "Found while fixing" below.
 
 ## Dependencies and container
 
