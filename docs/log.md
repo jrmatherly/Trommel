@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 T3: API key auth fails closed (SEC-2, SEC-13)
+
+**Change.** With `ENABLE_API_KEY_AUTH=true` and an empty `API_KEYS`, `ApiKeyGuard` used to admit every request. A standard route now answers 503 (`API key auth is enabled but no API_KEYS are configured`). Probe routes still answer, so the pod stays up, and boot logs one error line instead of refusing to start. A missing or wrong key still answers 403. Keys in the guard and in `assertAdminApiKey` are compared with `keyListIncludes` (SHA-256 digests and `timingSafeEqual`), which moved from `include-raw-access.ts` to the new `apps/api/src/auth/auth-state.ts` to avoid an import cycle; `include-raw-access.ts` re-exports it. One existing test that asserted the old allow-all now expects 503. Deviation row in `docs/upstream-review/deviations.md`.
+
 ### Spec 10002 T2: dedup keeps the jobs its engine rejects (SEC-1)
 
 **Change.** `JobsAggregator` used to drop every job the dedup engine rejects, which is any job with no title or no company (CareerJet builds `companyName: null`). Each rejected job is now kept as a singleton whose representative id is `unclustered:` plus the first 16 hex of `sha256(site|id|jobUrl)` (`apps/api/src/jobs/unclustered-id.ts`). That id becomes the `dedupKey` only when two representatives would share a key, so two no-company jobs with the same title stay two jobs. A rejected job that an exclusion matches is dropped and counted as an excluded cluster. `dedup_metrics.outputCount` adds the kept singletons. The engine contract is unchanged. Three existing tests that asserted the drop now assert the kept job. Deviation row in `docs/upstream-review/deviations.md`.

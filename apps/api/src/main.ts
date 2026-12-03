@@ -4,6 +4,7 @@ import { SwaggerModule } from '@nestjs/swagger';
 import { apiReference } from '@scalar/nestjs-api-reference';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
+import { authBootLine } from './auth/auth-state';
 import { buildOpenApiConfig } from './openapi';
 import { requestContextMiddleware } from './middleware/request-context.middleware';
 import { createGlobalValidationPipe } from './pipes/global-validation.pipe';
@@ -99,7 +100,8 @@ async function bootstrap() {
   const graphqlPath = config.get<string>('graphql.path', 'graphql');
 
   logger.log(`🚀 Ever Jobs API is running on: http://localhost:${port}`);
-  logger.log(`🔑 API key auth: ${authEnabled ? 'ENABLED' : 'disabled'}`);
+  const authLine = authBootLine(authEnabled, config.get<string[]>('auth.apiKeys', []).length);
+  logger[authLine.level](authLine.message);
   logger.log(`⏱️  Rate limiting: ${rateLimitEnabled ? 'ENABLED' : 'disabled'}`);
   logger.log(`📦 Caching: ${cacheEnabled ? `ENABLED (${redisUrl ? 'Redis' : 'in-memory'})` : 'disabled'}`);
   logger.log(`🔮 GraphQL: ${graphqlEnabled ? `ENABLED → http://localhost:${port}/${graphqlPath}` : 'disabled'}`);

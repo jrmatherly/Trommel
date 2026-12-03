@@ -104,13 +104,13 @@ describe('ApiKeyGuard — Spec 005 / T07 / Q-017', () => {
       expect(guard.canActivate(ctx)).toBe(true);
     });
 
-    it('allows the request when auth.enabled=true but apiKeys=[]', () => {
+    it('throws ServiceUnavailableException when auth.enabled=true but apiKeys=[]', () => {
       const { ctx } = makeContext();
       const guard = new ApiKeyGuard(
         makeConfig({ 'auth.enabled': true, 'auth.apiKeys': [] }),
         makeReflector(new Set()),
       );
-      expect(guard.canActivate(ctx)).toBe(true);
+      expect(() => guard.canActivate(ctx)).toThrow(ServiceUnavailableException);
     });
 
     it('throws 403 ForbiddenException for missing key when enabled+keys configured', () => {

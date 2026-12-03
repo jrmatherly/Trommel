@@ -11,6 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
 import { ADMIN_AUTH_METADATA_KEY } from './admin-auth.decorator';
+import { keyListIncludes } from './auth-state';
 import { getRequestFromContext } from './context-request';
 import { PROBE_ROUTE_METADATA_KEY } from './probe-route.decorator';
 
@@ -63,7 +64,7 @@ export function assertAdminApiKey(
     throw new UnauthorizedException('Missing API Key');
   }
 
-  if (!apiKeys.includes(providedKey)) {
+  if (!keyListIncludes(apiKeys, providedKey)) {
     logger.warn(`Invalid API key provided (${what.toLowerCase()})`);
     throw new UnauthorizedException('Invalid API Key');
   }
@@ -75,8 +76,8 @@ export function assertAdminApiKey(
  * Two tiers, dispatched by `Reflector` metadata (Spec 005 / T07 / Q-017):
  *
  *  - **Standard routes** (no `@AdminAuth()` decorator):
- *      - `auth.enabled=false` or `apiKeys=[]` → allow all (unchanged
- *        legacy behaviour for the read-mostly API).
+ *      - `auth.enabled=false` allows all, and `auth.enabled=true` with
+ *        `apiKeys=[]` answers 503.
  *      - Otherwise require a valid key; throw `ForbiddenException` (403)
  *        on missing/invalid.
  *
@@ -116,11 +117,9 @@ export class ApiKeyGuard implements CanActivate {
 
     const enabled: boolean = this.config.get<boolean>('auth.enabled', false);
 
-    // Standard route fast-path: skip when auth disabled or no keys configured
-    if (!isAdmin && (!enabled || apiKeys.length === 0)) {
-      this.logger.debug(
-        'API key validation skipped — auth disabled or no keys configured',
-      );
+    // Standard route fast-path: skip when auth disabled
+    if (!isAdmin && !enabled) {
+      this.logger.debug('API key validation skipped — auth disabled');
       return true;
     }
 
@@ -142,6 +141,13 @@ export class ApiKeyGuard implements CanActivate {
       return true;
     }
 
+    if (apiKeys.length === 0) {
+      this.logger.warn('API key auth is enabled but no API_KEYS are configured — refusing');
+      throw new ServiceUnavailableException(
+        'API key auth is enabled but no API_KEYS are configured',
+      );
+    }
+
     const providedKey = readApiKey(this.config, getRequestFromContext(context));
 
     if (!providedKey) {
@@ -149,7 +155,7 @@ export class ApiKeyGuard implements CanActivate {
       throw new ForbiddenException('Missing API Key');
     }
 
-    if (!apiKeys.includes(providedKey)) {
+    if (!keyListIncludes(apiKeys, providedKey)) {
       this.logger.warn('Invalid API key provided');
       throw new ForbiddenException('Invalid API Key');
     }

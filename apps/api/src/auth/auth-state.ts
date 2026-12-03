@@ -1,0 +1,31 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+
+/**
+ * Membership test that takes the same time wherever (and whether) the key
+ * matches: every entry is compared, as fixed-length SHA-256 digests.
+ */
+export function keyListIncludes(keys: readonly string[], candidate: string): boolean {
+  const wanted = createHash('sha256').update(candidate, 'utf8').digest();
+  let found = false;
+  for (const key of keys) {
+    const digest = createHash('sha256').update(key, 'utf8').digest();
+    if (timingSafeEqual(digest, wanted)) found = true;
+  }
+  return found;
+}
+
+/** The boot log line for API key auth; auth on with no keys is an error (Spec 10002). */
+export function authBootLine(
+  enabled: boolean,
+  keyCount: number,
+): { level: 'log' | 'error'; message: string } {
+  if (!enabled) return { level: 'log', message: '🔑 API key auth: disabled' };
+  if (keyCount === 0) {
+    return {
+      level: 'error',
+      message:
+        '🔑 API key auth: ENABLED but API_KEYS is empty. Every /api request answers 503 until a key is set.',
+    };
+  }
+  return { level: 'log', message: `🔑 API key auth: ENABLED (${keyCount} keys)` };
+}

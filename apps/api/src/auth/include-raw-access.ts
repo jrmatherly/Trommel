@@ -1,4 +1,3 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   ForbiddenException,
   Logger,
@@ -12,6 +11,9 @@ import {
   includeRawApiKeys,
 } from '../config/include-raw-config';
 import { assertAdminApiKey, readApiKey } from './api-key.guard';
+import { keyListIncludes } from './auth-state';
+
+export { keyListIncludes };
 
 /**
  * Access rule for `POST /api/jobs/search?include_raw=true` (Spec 5161),
@@ -77,16 +79,3 @@ export function assertIncludeRawAllowed(
   }
 }
 
-/**
- * Membership test that takes the same time wherever (and whether) the key
- * matches: every entry is compared, as fixed-length SHA-256 digests.
- */
-export function keyListIncludes(keys: readonly string[], candidate: string): boolean {
-  const wanted = createHash('sha256').update(candidate, 'utf8').digest();
-  let found = false;
-  for (const key of keys) {
-    const digest = createHash('sha256').update(key, 'utf8').digest();
-    if (timingSafeEqual(digest, wanted)) found = true;
-  }
-  return found;
-}
