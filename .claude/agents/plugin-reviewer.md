@@ -12,7 +12,7 @@ Start by reading `AGENTS.md` §2, §5 and §6 and `.claude/rules/plugins.md`. Th
 Check, in this order, and stop at correctness problems before style:
 
 1. **Registration.** A new or renamed source plugin appears in all four shared files. Run `git diff --stat` and compare with the plugin directories touched. `scripts/__tests__/plugin-registration.spec.ts` is the mechanical check; say whether it was run.
-2. **Boundaries.** No import of another plugin package. No direct `axios`, `fetch` or `got`. No source list hardcoded in `apps/`.
+2. **Boundaries.** No import of another plugin package. No import of `axios`, `got`, `node-fetch` or `undici`, and no Node `fetch` (an in-page `fetch` inside a browser session is allowed). No source list hardcoded in `apps/`.
 3. **Crawl policy.** No `setTimeout`, sleep or hand-rolled retry for politeness. No browser User-Agent without `userAgentMode: 'plugin'` and a `userAgentReason`. Detail pages of a fragile site fetched sequentially.
 4. **Failure reporting.** A `catch` returns `new JobResponseDto(jobs, classifyScrapeError(err))`. A failed request must not look like an empty board.
 5. **Bounds.** `resultsWanted` is honoured. Pagination has a page cap.

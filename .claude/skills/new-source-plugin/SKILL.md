@@ -19,7 +19,9 @@ Check first that it does not exist: `ls packages/plugins | grep -i <name>` and `
 
 ## 2. Spec first
 
-`AGENTS.md` requires `spec.md`, `plan.md` and `tasks.md` under `.specify/specs/<NNN>-<slug>/` before code. Get the number with `npm run spec:next`. A batch of delegating company plugins shares one batch spec.
+`AGENTS.md` requires `spec.md`, `plan.md` and `tasks.md` under `.specify/specs/<NNN>-<slug>/` before code. A batch of delegating company plugins shares one batch spec.
+
+The number comes from `npm run spec:next`, which does not work in this clone yet: it needs an `origin` remote (or `SPEC_FORK_REPO`) and a row for this fork in `.specify/ranges.json`. Until the fork has a band (`docs/upstream-review/deviations.md`, Undecided), stop here and ask which number to use. A plugin ported from upstream keeps upstream's spec and number.
 
 ## 3. Generate
 
@@ -46,7 +48,7 @@ The scaffolders only create files. They never touch the four shared files.
 $TS scripts/wire-company-source-tail.ts <seeds.json> [key,...]
 ```
 
-It appends the `Site` member, the `index.ts` import and module entry, the `tsconfig.base.json` alias and the `jest.config.js` mapping at the tail of each block, skips what is already there, and fails before writing if an enum key or value is taken. For a hand-built plugin, add the same four lines at the tail of each block.
+This script is for company plugins. It appends the `Site` member, the `index.ts` import and module entry, the `tsconfig.base.json` alias and the `jest.config.js` mapping at the tail of each block, skips what is already there, and fails before writing if an enum key or value is taken. For a hand-built plugin, add the same four lines at the tail of each block.
 
 If the `Site` token is not what the company's domain derives to, add `companyDomains` to `@SourcePlugin` (`AGENTS.md` §5).
 
@@ -54,7 +56,7 @@ If the `Site` token is not what the company's domain derives to, add `companyDom
 
 ```bash
 npm run test:scripts                                    # plugin-registration.spec.ts must pass
-npx jest --testPathPatterns 'packages/plugins/<plugin-id>'
+npx jest --testPathPatterns 'packages/plugins/<plugin-id>/' --testPathIgnorePatterns e2e-spec
 npx tsc --project tsconfig.typecheck.json --noEmit
 ```
 

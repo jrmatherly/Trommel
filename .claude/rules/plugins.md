@@ -12,15 +12,15 @@ The contract and the package layout are in `AGENTS.md` §5. These are the points
 ## Registration
 
 - A source plugin is wired in four shared files: `packages/models/src/enums/site.enum.ts`, `packages/plugins/index.ts`, `tsconfig.base.json` (`paths`) and `jest.config.js` (`moduleNameMapper`). A feature plugin (dedup, merge, store, liveness, legitimacy, career level) needs only the last two.
-- `scripts/wire-company-source-tail.ts` adds the four lines at the tail of each block. Use it instead of editing by hand, so parallel branches rebase as keep-both.
-- `scripts/__tests__/plugin-registration.spec.ts` fails when a plugin directory is missing a line. Run `npm run test:scripts` after adding or removing a plugin.
+- For a company plugin (`source-company-*`), `scripts/wire-company-source-tail.ts` adds the four lines at the tail of each block. Use it instead of editing by hand, so parallel branches rebase as keep-both. For any other source plugin, add the lines by hand at the tail.
+- `scripts/__tests__/plugin-registration.spec.ts` fails when a plugin directory is missing a line. Run `npm run test:scripts` after adding a plugin. It does not look for stale lines left behind by a removed plugin; the type check catches a stale import in `index.ts`, and the alias and mapping lines must be removed by hand.
 - When a company plugin's `Site` token is not what its domain derives to (strip `www.`, strip a trailing `.com`, dots to underscores), declare `companyDomains` in `@SourcePlugin`.
 
 ## Boundaries
 
 - A plugin imports from `@ever-jobs/models`, `@ever-jobs/common` and `@ever-jobs/plugin`. It never imports another plugin package.
 - The core (`apps/api`, `apps/cli`) discovers sources through `PluginRegistry`. Never hardcode a source list there.
-- All HTTP goes through the `@ever-jobs/common` HTTP client. No direct `axios`, `fetch` or `got` in a plugin.
+- All HTTP goes through the `@ever-jobs/common` HTTP client. A plugin does not import `axios`, `got`, `node-fetch` or `undici`, and does not call Node's `fetch`. The one exception is `fetch` run inside a browser page through the shared browser pool, as `source-tesla` does.
 
 ## Crawl policy (Spec 1690)
 

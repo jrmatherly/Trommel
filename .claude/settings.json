@@ -4,7 +4,10 @@
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git push * --force*)",
-      "Bash(git push * -f*)"
+      "Bash(git push * -f*)",
+      "Bash(git push upstream*)",
+      "Bash(git merge upstream*)",
+      "Bash(git pull upstream*)"
     ]
   },
   "hooks": {

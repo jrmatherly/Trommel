@@ -45,7 +45,7 @@ $S --advance <end>    # after the log names <end>; refuses to move backward or w
 
 Upstream has no release tags today, so the window always ends at the branch tip. If upstream starts tagging `v*`, the driver ends the window at the newest tag past the watermark (`--tip` forces the tip) and keeps those tags under `refs/upstream-review/upstream/tags/`, never `refs/tags/`.
 
-The driver sets `remote.upstream.tagOpt --no-tags` and `remote.upstream.pruneTags false` on every run. This clone has `fetch.prune` set, and without those two settings a plain `git fetch upstream` could mirror upstream's tags over ours.
+The driver sets `remote.upstream.tagOpt --no-tags`, `remote.upstream.pruneTags false` and a dead `remote.upstream.pushurl` on every run, so a push can never reach upstream. This clone has `fetch.prune` set, and without those two settings a plain `git fetch upstream` could mirror upstream's tags over ours.
 
 Tags on a listed commit: `[merge]` (classify its parents, not the merge) and `[release vX]`. Markers in `--stat` compare the fork's copy at `HEAD` with the commit's parent:
 
@@ -72,8 +72,9 @@ Tags on a listed commit: `[merge]` (classify its parents, not the merge) and `[r
    - `MONITOR`: an upstream feature that overlaps one of ours or one we may want later. Record what it does better.
 6. Run `--port-check <sha>` for every ADOPT and ADAPT and put the result in the log. It sizes the port.
 7. Write every verdict with file-level evidence and the commit URL to the dated decision log (template below). Rank the ADOPT and ADAPT rows by value to this fork.
-8. `$S --advance <end>` and commit `docs/upstream-review/`. `--advance` needs the log's `Window:` line to end with the full END SHA, as the template has it.
-9. The owner picks which rows to port. Record each port's commit in the log's "Landed" section.
+8. Add a row for the new log to `docs/index.md` (the docs lint fails on an unlinked file under `docs/`) and an entry to `docs/log.md`, then run `npm run lint:docs`.
+9. `$S --advance <end>` and commit `docs/upstream-review/` with the index and log changes. `--advance` needs the log's `Window:` line to end with the full END SHA, as the template has it.
+10. The owner picks which rows to port. Record each port's commit in the log's "Landed" section.
 
 ### Source plugins are the bulk of the volume
 
@@ -84,9 +85,11 @@ Most upstream commits add or fix one `packages/plugins/source-*` package. A new 
 ```bash
 npx tsc --project tsconfig.typecheck.json --noEmit
 npm run test:scripts
-npx jest --testPathPatterns 'packages/plugins/<plugin-id>'   # or the suite for the package touched
+npx jest --testPathPatterns 'packages/plugins/<plugin-id>/' --testPathIgnorePatterns e2e-spec   # or the suite for the package touched
 npm run lint:docs                                            # when docs/ or .specify/ changed
 ```
+
+`*.e2e-spec.ts` files make live requests to the job site. Leave them out of a routine check, as the commands above do.
 
 A port brings upstream's test with it when upstream wrote one. A patch can pass `git apply` and still be wrong, so the tests decide.
 

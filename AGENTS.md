@@ -236,10 +236,12 @@ and they are imported by the consumer module directly, not via
 | Integration  | `apps/api/__tests__/integration/`              | Jest      |
 | E2E          | `apps/api/__tests__/e2e/` (collocated)         | Jest+Supertest |
 | Smoke        | `apps/api/__tests__/health/`                   | Jest      |
-| Lint         | `npm run lint`                                 | ESLint    |
-| Type check   | `npm run build` (tsc via nx)                   | tsc       |
+| Docs lint    | `npm run lint:docs`                            | `scripts/docs-lint.ts` |
+| Type check   | `npx tsc --project tsconfig.typecheck.json --noEmit` | tsc |
 
-CI gating order: lint → typecheck → unit → integration → e2e → smoke.
+CI (`.github/workflows/ci.yml`) runs the docs lint, the script tests, the type check, the builds
+and the Jest suites. There is no ESLint configuration in the repository, so `npm run lint` checks
+nothing.
 
 ---
 
@@ -256,13 +258,16 @@ CI gating order: lint → typecheck → unit → integration → e2e → smoke.
 
 ## 9. The "questions.md" Loop
 
-Whenever you encounter an ambiguity:
+In the scheduled unattended run, whenever you encounter an ambiguity:
 
 1. Add it to `docs/questions.md` with **Options A/B/C**.
 2. Pick the most defensible default and mark it **`(default — proceeding)`**.
 3. Continue with the default; the human owner will revise later.
 
 This keeps the schedule unblocked while preserving an audit trail.
+
+In an interactive session, ask the person instead, and record the answer in `docs/questions.md`
+when it settles a standing question.
 
 ---
 
@@ -293,9 +298,11 @@ never merges upstream.
   fork differs on purpose. Check it before changing anything it names, and add a row when you
   introduce a new standing difference from upstream.
 - A commit that brings an upstream change in ends with `Ported from upstream <full sha>`.
+- Never `git merge` or `git pull` from `upstream`, and never push to it. There is no push target
+  until an `origin` remote exists.
 - Claude Code: run the `upstream-review` skill. Other agents: follow
   `.claude/skills/upstream-review/SKILL.md` by hand; the driver script it names is plain bash.
 
 ---
 
-_Last revised: 2026-12-03 (fork: §11, and §8 scopes "commit and push" to the scheduled run)_
+_Last revised: 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs)_

@@ -25,6 +25,10 @@
 
 **Files:** `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `docs/upstream-review/**`, `docs/runbooks/scheduled-run.md`, `docs/index.md`, `scripts/__tests__/plugin-registration.spec.ts`, `jest.config.js`.
 
+### Review follow-up
+
+**Change.** The documented one-plugin test command ran the plugin's live `*.e2e-spec.ts`; it now passes `--testPathIgnorePatterns e2e-spec`. `upstream` gets a dead push URL and deny rules for push, merge and pull, since `git push` on `develop` targeted `ever-co/ever-jobs`. `AGENTS.md` §7 named an ESLint gate that does not exist and now lists the checks CI runs; §9 is scoped to the scheduled run. The source-file hook fails closed and matches relative, upper-case and worktree paths. `plugin-registration.spec.ts` also checks `ALL_SOURCE_MODULES` membership, cross-plugin imports, HTTP client imports and `console.log`. The `upstream-review` skill adds the index and log step the docs lint needs, and `new-source-plugin` says that `npm run spec:next` cannot run until the fork has an `origin` and a band in `.specify/ranges.json`.
+
 ## 2026-12-01 — Lead-lane review follow-up (T-3019)
 
 ### Test: the Spec 1689 linear-time tests of seven company plugins check growth, not milliseconds (T-3019)

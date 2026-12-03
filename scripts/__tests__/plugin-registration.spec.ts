@@ -28,15 +28,30 @@ const siteKeys = new Set(
   [...read('packages', 'models', 'src', 'enums', 'site.enum.ts').matchAll(/^\s*([A-Z0-9_]+)\s*=/gm)].map((m) => m[1]),
 );
 
-function siteKeysNamedBy(pluginId: string): string[] {
-  const src = path.join(PLUGINS, pluginId, 'src');
+/** Every `src/*.ts` file of every source plugin, read once. */
+const sources: { id: string; file: string; text: string }[] = pluginIds.flatMap((id) => {
+  const src = path.join(PLUGINS, id, 'src');
   if (!fs.existsSync(src)) return [];
   return fs
     .readdirSync(src)
     .filter((file) => file.endsWith('.ts'))
-    .flatMap((file) => [...fs.readFileSync(path.join(src, file), 'utf8').matchAll(/\bSite\.([A-Z0-9_]+)\b/g)])
-    .map((m) => m[1]);
-}
+    .map((file) => ({ id, file, text: fs.readFileSync(path.join(src, file), 'utf8') }));
+});
+
+const offenders = (pattern: RegExp): string[] =>
+  sources.filter(({ text }) => pattern.test(text)).map(({ id, file }) => `${id}/src/${file}`);
+
+/** The module classes imported from `./<id>` and the entries of the ALL_SOURCE_MODULES array. */
+const importedModules = new Map(
+  [...pluginsIndex.matchAll(/^import\s*\{\s*(\w+)\s*\}\s*from\s*'\.\/(source-[^']+)';/gm)].map((m) => [m[2], m[1]]),
+);
+const registeredModules = new Set(
+  pluginsIndex
+    .slice(pluginsIndex.indexOf('export const ALL_SOURCE_MODULES'))
+    .split('\n')
+    .map((line) => /^\s*(\w+),?\s*$/.exec(line)?.[1])
+    .filter((name): name is string => Boolean(name)),
+);
 
 describe('source plugin registration', () => {
   it('finds the plugin directories', () => {
@@ -53,20 +68,39 @@ describe('source plugin registration', () => {
   });
 
   it('imports every source plugin in packages/plugins/index.ts, except the opt-in ones', () => {
-    const missing = pluginIds.filter((id) => !NOT_IN_INDEX.has(id) && !pluginsIndex.includes(`'./${id}'`));
-    expect(missing).toEqual([]);
+    expect(pluginIds.filter((id) => !NOT_IN_INDEX.has(id) && !importedModules.has(id))).toEqual([]);
+  });
+
+  it('lists every imported module in ALL_SOURCE_MODULES', () => {
+    expect(registeredModules.size).toBeGreaterThan(1000);
+    const unlisted = [...importedModules].filter(([, name]) => !registeredModules.has(name)).map(([id]) => id);
+    expect(unlisted).toEqual([]);
   });
 
   it('keeps the opt-in list honest', () => {
-    expect([...NOT_IN_INDEX].filter((id) => pluginsIndex.includes(`'./${id}'`))).toEqual([]);
+    expect([...NOT_IN_INDEX].filter((id) => importedModules.has(id))).toEqual([]);
   });
 
   it('only names Site members that exist in site.enum.ts', () => {
-    const unknown = pluginIds.flatMap((id) =>
-      siteKeysNamedBy(id)
-        .filter((key) => !siteKeys.has(key))
-        .map((key) => `${id}: Site.${key}`),
+    const unknown = sources.flatMap(({ id, text }) =>
+      [...text.matchAll(/\bSite\.([A-Z0-9_]+)\b/g)].filter((m) => !siteKeys.has(m[1])).map((m) => `${id}: Site.${m[1]}`),
     );
     expect(unknown).toEqual([]);
+  });
+});
+
+/** AGENTS.md rules 4 and 10 and the cross-check list, which were prose only. */
+describe('source plugin boundaries', () => {
+  it('never imports another plugin package', () => {
+    expect(offenders(/from\s+['"]@ever-jobs\/(source|store|dedup|merge|liveness|legitimacy|career)-/)).toEqual([]);
+  });
+
+  // A bare `fetch(` is not checked: the Tesla plugins call it inside a browser page, which is allowed.
+  it('imports no HTTP client other than the @ever-jobs/common one', () => {
+    expect(offenders(/from\s+['"](axios|got|node-fetch|undici)['"]/)).toEqual([]);
+  });
+
+  it('does not use console.log', () => {
+    expect(offenders(/\bconsole\.log\(/)).toEqual([]);
   });
 });
