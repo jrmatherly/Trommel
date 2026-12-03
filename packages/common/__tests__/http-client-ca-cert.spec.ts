@@ -83,20 +83,28 @@ afterEach(() => {
   resetGuardedAgents();
 });
 
-describeWithOpenssl(`caCert (SEC-4)${opensslSignsWithCa ? '' : SKIPPED}`, () => {
-  it('throws "caCert: cannot read" for a missing file', () => {
-    const missing = path.join(dir, 'missing.pem');
-    expect(() => new HttpClient({ caCert: missing })).toThrow(`caCert: cannot read ${missing}`);
+describe('caCert (SEC-4) without openssl', () => {
+  let tmp: string;
+  beforeAll(() => {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ca-cert-pem-spec-'));
   });
+  afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
   it.each([
     ['an empty file', ''],
     ['a file with no PEM certificate', 'not a certificate\n'],
     ['a PEM private key', '-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n'],
   ])('throws "caCert: <path> is not a PEM certificate" for %s', (_name, content) => {
-    const file = path.join(dir, `not-a-cert-${content.length}.pem`);
+    const file = path.join(tmp, `not-a-cert-${content.length}.pem`);
     fs.writeFileSync(file, content);
     expect(() => new HttpClient({ caCert: file })).toThrow(`caCert: ${file} is not a PEM certificate`);
+  });
+});
+
+describeWithOpenssl(`caCert (SEC-4)${opensslSignsWithCa ? '' : SKIPPED}`, () => {
+  it('throws "caCert: cannot read" for a missing file', () => {
+    const missing = path.join(dir, 'missing.pem');
+    expect(() => new HttpClient({ caCert: missing })).toThrow(`caCert: cannot read ${missing}`);
   });
 
   it('builds an agent that verifies the peer and whose ca contains the PEM and the bundled roots', async () => {
