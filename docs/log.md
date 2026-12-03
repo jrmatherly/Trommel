@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 T3 follow-up: the throttler compares keys in constant time
+
+**Change.** `GqlThrottlerGuard.getTracker` checked a presented key against `API_KEYS` with `Array.includes` to choose the per-key bucket. It now uses `keyListIncludes`; a request lands in the same bucket as before. `keyListIncludes` returns `false` for a non-string candidate instead of throwing a `TypeError`, so a key header that arrives as an array answers 403 (401 on admin routes) rather than 500. The new `apps/api/src/auth/__tests__/key-compare.spec.ts` spies on `keyListIncludes` and fails if the admin path, the standard path or the throttler goes back to `Array.includes`. Deviation row D-3 in `docs/upstream-review/deviations.md` now names `gql-throttler.guard.ts`.
+
 ### Spec 10002 T4: MCP HTTP mode requires a token and checks Host and Origin (SEC-3)
 
 **Change.** `MCP_TRANSPORT=http` used to serve `/mcp` to anyone on every interface. The server now binds `MCP_HTTP_HOST` (default `127.0.0.1`) and runs a guard on `/mcp` from the new `apps/mcp/src/http-guard.ts`: a `Host` whose name is not in `MCP_ALLOWED_HOSTS` (default `localhost,127.0.0.1,[::1]`) answers 403, an `Origin` that is present and not in `MCP_ALLOWED_ORIGINS` answers 403, and a missing or wrong `Authorization: Bearer` answers 401 with `WWW-Authenticate: Bearer`. The token (`MCP_HTTP_TOKEN`) is compared as SHA-256 digests with `timingSafeEqual`. With no token the server starts on a loopback host with one warning and exits with code 1 on any other host. `GET /health` and stdio mode are unchanged. `.deploy/mcp/Dockerfile` sets no host yet, so an image built now binds `127.0.0.1` until plan 3 sets `MCP_HTTP_HOST=0.0.0.0` and a token. README section "HTTP mode". Deviation row in `docs/upstream-review/deviations.md`.

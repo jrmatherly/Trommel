@@ -9,6 +9,7 @@ import {
   ThrottlerModuleOptions,
   ThrottlerStorage,
 } from '@nestjs/throttler';
+import { keyListIncludes } from './auth-state';
 import { getRequestFromContext } from './context-request';
 
 /**
@@ -43,7 +44,7 @@ export class GqlThrottlerGuard extends ThrottlerGuard {
       const apiKeys = this.config.get<string[]>('auth.apiKeys', []);
       const headerName = this.config.get<string>('auth.headerName', 'x-api-key');
       const key = req.headers?.[headerName.toLowerCase()];
-      if (typeof key === 'string' && apiKeys.includes(key)) {
+      if (typeof key === 'string' && keyListIncludes(apiKeys, key)) {
         return `key:${createHash('sha256').update(key).digest('hex')}`;
       }
     }

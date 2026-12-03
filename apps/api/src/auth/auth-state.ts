@@ -2,9 +2,11 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 
 /**
  * Membership test that takes the same time wherever (and whether) the key
- * matches: every entry is compared, as fixed-length SHA-256 digests.
+ * matches: every entry is compared, as fixed-length SHA-256 digests. A
+ * non-string candidate (a repeated header can arrive as an array) never matches.
  */
-export function keyListIncludes(keys: readonly string[], candidate: string): boolean {
+export function keyListIncludes(keys: readonly string[], candidate: unknown): boolean {
+  if (typeof candidate !== 'string') return false;
   const wanted = createHash('sha256').update(candidate, 'utf8').digest();
   let found = false;
   for (const key of keys) {
