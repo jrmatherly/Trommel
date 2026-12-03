@@ -1,6 +1,7 @@
-import { HttpException } from '@nestjs/common';
+import { HttpException, Logger } from '@nestjs/common';
 import { unwrapResolverError } from '@apollo/server/errors';
 import { GraphQLError, GraphQLFormattedError, ValidationRule } from 'graphql';
+import { getRequestId } from '@ever-jobs/common';
 import { publicMessage } from '../filters/public-error';
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -33,26 +34,32 @@ export function maxSearchFieldsRule(max: number): ValidationRule {
   };
 }
 
-/** `0` means no cap; anything that is not a non-negative integer falls back to the default. */
+const logger = new Logger('GraphQL');
+
+/** `0` means no cap; anything but plain decimal digits (`00`, `1e1`, `-1`) falls back to the default. */
 function maxSearchesPerOperation(env: Env): number {
-  const raw = env[MAX_SEARCHES_PER_OPERATION_ENV_VAR]?.trim();
-  const value = raw ? Number(raw) : NaN;
-  return Number.isInteger(value) && value >= 0 ? value : DEFAULT_MAX_SEARCHES_PER_OPERATION;
+  const raw = env[MAX_SEARCHES_PER_OPERATION_ENV_VAR]?.trim() ?? '';
+  return /^(0|[1-9]\d*)$/.test(raw) ? Number(raw) : DEFAULT_MAX_SEARCHES_PER_OPERATION;
 }
 
 /**
- * Keeps a deliberate error (an `HttpException`, a parse or validation error) as Nest
- * and Apollo shaped it, and replaces any other resolver error with a reference to the log.
+ * Keeps a deliberate error (an `HttpException`, or a parse, validation or variable error
+ * raised before any resolver ran) as Nest and Apollo shaped it. Anything else a resolver
+ * threw, a `GraphQLError` included, is logged and replaced with a reference to the log.
  */
 function formatError(formatted: GraphQLFormattedError, error?: unknown): GraphQLFormattedError {
   const original = unwrapResolverError(error);
   // The stack trace repeats the raw message and names source files.
   const { stacktrace: _stack, ...extensions } = formatted.extensions ?? {};
-  if (original instanceof HttpException || original instanceof GraphQLError) {
+  const beforeExecution = original === error && error instanceof GraphQLError;
+  if (original instanceof HttpException || beforeExecution) {
     return { ...formatted, extensions };
   }
+  const requestId = getRequestId();
+  const { message, stack } = original instanceof Error ? original : { message: String(original), stack: undefined };
+  logger.error(`Unhandled exception [${requestId ?? '-'}] at ${formatted.path?.join('.') ?? '-'}: ${message}`, stack);
   return {
-    message: publicMessage(original),
+    message: publicMessage(original, requestId),
     locations: formatted.locations,
     path: formatted.path,
     extensions: { code: 'INTERNAL_SERVER_ERROR' },

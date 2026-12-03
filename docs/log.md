@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 T11 follow-up: a masked GraphQL error is logged, and a resolver's `GraphQLError` is masked too
+
+**Change.** A masked GraphQL error was logged nowhere: the exception filter rethrows in GraphQL context and Apollo does not log execution errors, so `Internal error (request <id>)` pointed at no log line. `formatError` in `apps/api/src/config/graphql-security.ts` now logs the original once at error level (Nest logger context `GraphQL`) with the request id, the field path, the message and the stack. An `HttpException` is not logged there. A `GraphQLError` thrown by a resolver is now masked and logged like any other internal error, which corrects T11's entry above; only errors raised before execution (parse, validation, variable coercion) keep their message. `EVER_JOBS_GRAPHQL_MAX_SEARCHES_PER_OPERATION` accepts only plain decimal digits without a leading zero, so `00` and `1e1` fall back to 5 instead of meaning no cap and 10.
+
 ### Spec 10002 T12: the egress guard refuses names with no public suffix (SEC-14)
 
 **Change.** `egressBlockReason` passed any dotted name outside its suffix list, so `kubernetes.default`, `api.corp` and `api.test` reached the DNS step, and a proxied request, whose target is never resolved locally, reached them unchecked. A host that is not an IP literal is now refused when `tldts` does not report an ICANN public suffix (`no public suffix (not an ICANN top-level domain)`). IP literals keep the range checks alone. `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` (TEST-NET) and `2001::/32` (Teredo) join the private ranges. Private-section suffixes such as `github.io` and `herokuapp.com` sit under ICANN TLDs and still pass. The limit: a `<service>.<namespace>` name under a real TLD (`redis.prod`, `api.dev`, `web.app`) passes; a test pins it. `EVER_JOBS_CRAWL_EGRESS_ALLOW_HOSTS` allows an internal name on purpose. Tests in `packages/common` that used made-up names now use `.example.net` or allow-list them. Deviation row in `docs/upstream-review/deviations.md`.

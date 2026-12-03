@@ -1,11 +1,12 @@
 import 'reflect-metadata';
 import { performance } from 'node:perf_hooks';
-import { ForbiddenException, INestApplication, ServiceUnavailableException } from '@nestjs/common';
+import { ForbiddenException, INestApplication, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { Test } from '@nestjs/testing';
-import { buildSchema, parse, specifiedRules, validate } from 'graphql';
+import { buildSchema, GraphQLError, parse, specifiedRules, validate } from 'graphql';
+import { runWithRequestId } from '@ever-jobs/common';
 import { JobPostDto } from '@ever-jobs/models';
 
 import { CacheService } from '../../cache/cache.service';
@@ -22,7 +23,7 @@ const request = require('supertest');
 const fields = (n: number) =>
   Array.from({ length: n }, (_, i) => `s${i}: searchJobs(input: { searchTerm: "t${i}" }) { count }`).join('\n');
 
-async function boot(env: Record<string, string | undefined>) {
+async function boot(env: Record<string, string | undefined>, requestId?: string) {
   const jobsService = { searchJobs: jest.fn(), searchJobsWithDiagnostics: jest.fn() };
   const aggregator = {
     aggregateRaw: jest.fn(async (jobs: JobPostDto[]) => ({
@@ -50,6 +51,7 @@ async function boot(env: Record<string, string | undefined>) {
     ],
   }).compile();
   const app = moduleRef.createNestApplication({ logger: false });
+  if (requestId) app.use((_req: unknown, _res: unknown, next: () => void) => runWithRequestId(requestId, next));
   app.useGlobalPipes(createGlobalValidationPipe());
   await app.init();
   jobsService.searchJobsWithDiagnostics.mockImplementation(async () => ({ jobs: [], perSource: [] }));
@@ -211,6 +213,89 @@ describe('graphqlSecurityOptions: searchJobs cap (SEC-7)', () => {
   });
 });
 
+describe('graphqlSecurityOptions: a masked error is logged once', () => {
+  let ctx: Awaited<ReturnType<typeof boot>>;
+  let logError: jest.SpyInstance;
+  beforeAll(async () => {
+    ctx = await boot({}, 'req-graphql-1');
+  });
+  afterAll(() => ctx.app.close());
+  beforeEach(() => {
+    ctx.search.mockClear();
+    logError = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  });
+  afterEach(() => logError.mockRestore());
+
+  const markerCalls = (marker: string) =>
+    logError.mock.calls.filter((args) => args.some((a: unknown) => typeof a === 'string' && a.includes(marker)));
+
+  it('an internal error is hidden from the client and logged with its stack and request id', async () => {
+    ctx.search.mockRejectedValueOnce(new Error('MARKER-internal-db-host'));
+    const res = await ctx.send({ query: `{ ${fields(1)} }` });
+    expect(JSON.stringify(res.body)).not.toContain('MARKER');
+    expect(res.body.errors[0].message).toBe('Internal error (request req-graphql-1)');
+    const calls = markerCalls('MARKER-internal-db-host');
+    expect(calls).toHaveLength(1);
+    const [message, stack] = calls[0];
+    expect(message).toContain('req-graphql-1');
+    expect(stack).toEqual(expect.stringContaining('at '));
+  });
+
+  it('a GraphQLError thrown by a resolver is masked and logged like any internal error', async () => {
+    ctx.search.mockRejectedValueOnce(new GraphQLError('MARKER-gql'));
+    const res = await ctx.send({ query: `{ ${fields(1)} }` });
+    expect(JSON.stringify(res.body)).not.toContain('MARKER');
+    expect(res.body.errors).toEqual([
+      {
+        message: 'Internal error (request req-graphql-1)',
+        locations: expect.any(Array),
+        path: ['s0'],
+        extensions: { code: 'INTERNAL_SERVER_ERROR' },
+      },
+    ]);
+    expect(markerCalls('MARKER-gql')).toHaveLength(1);
+  });
+
+  it.each([
+    ['the busy 503', new ServiceUnavailableException('Too many searches are running. Retry in a few seconds.')],
+    ['a 403', new ForbiddenException('nope')],
+  ])('does not log %s at error level', async (_name, err) => {
+    ctx.search.mockRejectedValueOnce(err);
+    const res = await ctx.send({ query: `{ ${fields(1)} }` });
+    expect(res.body.errors[0].message).toBe(err.message);
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  it('does not log a validation 400 at error level', async () => {
+    const res = await ctx.send({ query: `{ searchJobs(input: { resultsWanted: -1 }) { count } }` });
+    expect(res.body.errors[0].extensions.code).toBe('BAD_REQUEST');
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  it('keeps syntax, unknown-field and variable errors as GraphQL wrote them, unlogged', async () => {
+    const syntax = await ctx.send({ query: '{ searchJobs(' });
+    expect(syntax.body.errors[0]).toMatchObject({
+      message: expect.stringContaining('Syntax Error'),
+      extensions: { code: 'GRAPHQL_PARSE_FAILED' },
+    });
+    const unknown = await ctx.send({ query: '{ noSuchField }' });
+    expect(unknown.body.errors[0]).toMatchObject({
+      message: 'Cannot query field "noSuchField" on type "Query".',
+      extensions: { code: 'GRAPHQL_VALIDATION_FAILED' },
+    });
+    const variable = await ctx.send({
+      query: 'query($n: Int) { searchJobs(input: { resultsWanted: $n }) { count } }',
+      variables: { n: 'abc' },
+    });
+    expect(variable.body.errors[0]).toMatchObject({
+      message: expect.stringContaining('Int cannot represent non-integer value'),
+      extensions: { code: 'BAD_USER_INPUT' },
+    });
+    expect(logError).not.toHaveBeenCalled();
+    expect(ctx.search).not.toHaveBeenCalled();
+  });
+});
+
 describe('graphqlSecurityOptions with the cap set to 0', () => {
   it('the cap 0 lets 50 through', async () => {
     const ctx = await boot({ EVER_JOBS_GRAPHQL_MAX_SEARCHES_PER_OPERATION: '0' });
@@ -231,6 +316,21 @@ describe('graphqlSecurityOptions env parse', () => {
     expect(ruleCount({ EVER_JOBS_GRAPHQL_MAX_SEARCHES_PER_OPERATION: 'abc' })).toBe(1);
     expect(ruleCount({ EVER_JOBS_GRAPHQL_MAX_SEARCHES_PER_OPERATION: '0' })).toBe(0);
     expect(graphqlSecurityOptions({}).introspection).toBe(true);
+  });
+
+  it('accepts only plain digits: 00, 1e1, -1, 2.0 and 0x5 fall back to 5', () => {
+    const schema = buildSchema('type R { count: Int } input I { searchTerm: String } type Query { searchJobs(input: I): R }');
+    const capFor = (raw: string) => {
+      const { validationRules } = graphqlSecurityOptions({ EVER_JOBS_GRAPHQL_MAX_SEARCHES_PER_OPERATION: raw });
+      if (validationRules.length === 0) return 0;
+      for (let n = 1; n <= 20; n++) {
+        if (validate(schema, parse(`{ ${fields(n)} }`), validationRules).length > 0) return n - 1;
+      }
+      return Infinity;
+    };
+    for (const raw of ['00', '1e1', '-1', '2.0', '0x5', ' ']) expect([raw, capFor(raw)]).toEqual([raw, 5]);
+    expect(capFor('7')).toBe(7);
+    expect(capFor(' 12 ')).toBe(12);
   });
 });
 
