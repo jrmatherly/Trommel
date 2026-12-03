@@ -1,5 +1,5 @@
 import {
-  IsOptional, IsString, IsBoolean, IsNumber, IsArray, IsEnum, IsIn, ValidateNested, ArrayMaxSize, MaxLength,
+  IsOptional, IsString, IsBoolean, IsNumber, IsInt, Min, IsArray, IsEnum, IsIn, ValidateNested, ArrayMaxSize, MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
@@ -137,7 +137,8 @@ export class ScraperInputDto {
     default: 15,
   })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(0)
   resultsWanted?: number;
 
   @ApiPropertyOptional({
@@ -145,7 +146,8 @@ export class ScraperInputDto {
     default: 0,
   })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(0)
   offset?: number;
 
   @ApiPropertyOptional({ description: 'Max age of listings in hours' })

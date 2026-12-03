@@ -1,6 +1,6 @@
 import { ObjectType, Field, InputType, Int, Float, ID, registerEnumType } from '@nestjs/graphql';
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsOptional, IsString, MaxLength, ValidateNested,
+  ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsOptional, IsString, MaxLength, Min, ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
@@ -239,6 +239,7 @@ export class SearchJobsInput {
   @Field(() => Int, { nullable: true, defaultValue: 20, description: 'Number of results wanted per source' })
   @IsOptional()
   @IsInt()
+  @Min(0)
   resultsWanted?: number;
 
   @Field({

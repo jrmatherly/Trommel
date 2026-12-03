@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10002 T10: `offset` and `resultsWanted` are checked before a plugin sees them (SEC-6)
+
+**Change.** `ScraperInputDto` declared `offset` and `resultsWanted` with `@IsNumber()`, so `-100`, `1.5` and `-5` passed the global pipe and reached a plugin. Both are now `@IsInt() @Min(0)`; the GraphQL `SearchJobsInput.resultsWanted`, already `@IsInt()`, gains `@Min(0)`. Zero stays legal. The global pipe has `transform` on and implicit conversion off, so a string such as `"10"` was a 400 before and still is; `null` still counts as absent. Every value the ever-hust sync, the MCP tools and the CLI send is a non-negative integer and still passes (`packages/models/__tests__/scraper-input.bounds.spec.ts`). `retries`, `retryBackoff`, `siteType` length and `linkedinCompanyIds` are unchanged. Deviation row in `docs/upstream-review/deviations.md`.
+
 ### Spec 10002 T9: error responses stop carrying internal messages (SEC-5)
 
 **Change.** `HttpExceptionFilter` returned an unhandled error's message in `detail`, and the NDJSON stream sent it in its error line, so a database address or a password in an exception reached the caller. An error that is not an `HttpException` now answers 500 with `detail: "An unexpected error occurred"` and a `requestId` (`apps/api/src/filters/public-error.ts`); the full message and stack stay in the server log. An error flagged `expose` with a 4xx `status` keeps its status and sends Node's status text, so a body over the parser's limit answers 413 instead of 500. Malformed JSON was already a 400: Nest maps body-parser's `SyntaxError` to a `BadRequestException` before the filter sees it. The NDJSON error line keeps `type: "error"` and a string `message`: an `HttpException`'s own message (the busy 503 is unchanged), otherwise `Internal error (request <id>)`. The filter's summary line prints the status and the request id from the request context, where it printed `Date.now()` as a duration and `no-id`. Every error body now carries `requestId`. Deviation row in `docs/upstream-review/deviations.md`.

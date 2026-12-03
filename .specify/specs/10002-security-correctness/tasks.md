@@ -14,7 +14,7 @@
 - [x] T7 A process-wide limit on concurrent searches (SEC-9). Check: `jobs.service.search-gate.spec.ts` passes.
 - [x] T8 `caCert` loads a certificate and keeps verification on (SEC-4). Check: `http-client-ca-cert.spec.ts` passes.
 - [x] T9 Error responses stop carrying internal messages (SEC-5). Check: `http-exception.filter.leak.spec.ts` passes.
-- [ ] T10 `offset` and `resultsWanted` are checked before a plugin sees them (SEC-6). Check: `scraper-input.bounds.spec.ts` passes.
+- [x] T10 `offset` and `resultsWanted` are checked before a plugin sees them (SEC-6). Check: `scraper-input.bounds.spec.ts` passes.
 - [ ] T11 One GraphQL operation runs at most five searches (SEC-7). Check: `graphql-security.spec.ts` passes.
 - [ ] T12 The egress guard refuses names with no public suffix (SEC-14). Check: `crawl-egress-guard.spec.ts` passes.
 - [ ] T13 API lows (SEC-11, SEC-12, SEC-17). Check: `docs-gate.spec.ts` passes.
