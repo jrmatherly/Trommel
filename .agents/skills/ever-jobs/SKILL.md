@@ -1,80 +1,42 @@
-```markdown
-# ever-jobs Development Patterns
+---
+name: ever-jobs
+description: Conventions for the ever-jobs monorepo (a NestJS job-scraping API built from source plugins). Use before writing or reviewing any code, test, doc or spec in this repository.
+---
 
-> Auto-generated skill from repository analysis
+# ever-jobs conventions
 
-## Overview
-This skill outlines the core development patterns and conventions used in the `ever-jobs` TypeScript repository. It covers file naming, import/export styles, commit message conventions, and testing practices. The guide is intended to help contributors maintain consistency and quality across the codebase.
+`AGENTS.md` at the repo root is the rule set. This skill only says where each rule lives, so it
+cannot drift from them.
 
-## Coding Conventions
+| Before you touch | Read |
+| --- | --- |
+| Anything | `AGENTS.md` §2 (hard rules), §4 (spec before code), §10 (checklist before a commit) |
+| `packages/plugins/`, `packages/plugin/`, `packages/models/src/enums/site.enum.ts` | `.claude/rules/plugins.md` |
+| `apps/`, `packages/` | `.claude/rules/performance.md` |
+| `docs/`, `.specify/` | `.claude/rules/docs-and-specs.md` |
+| A new source plugin | `.claude/skills/new-source-plugin/SKILL.md` |
+| Anything that came from upstream | `AGENTS.md` §11 and `docs/upstream-review/deviations.md` |
 
-### File Naming
-- Use **camelCase** for file names.
-  - Example: `jobService.ts`, `userProfile.ts`
+## House style
 
-### Import Style
-- Use **relative imports** for internal modules.
-  ```typescript
-  import { fetchJobs } from './jobService';
-  ```
+- TypeScript only under `apps/`, `packages/` and `scripts/`. `__tests__/fixtures/` is the one place a `.js` file may live.
+- File names are `kebab-case.ts`, classes `PascalCase`, methods `camelCase`.
+- Import order: external packages, then `@ever-jobs/*` aliases, then relative paths. A plugin never imports another plugin.
+- `async`/`await`, not `.then`.
+- Commits follow Conventional Commits with the package or app as scope: `fix(plugin/source-foo): ...`.
 
-### Export Style
-- Use **named exports** for functions, classes, and constants.
-  ```typescript
-  // In jobService.ts
-  export function fetchJobs() { ... }
-  export const JOB_STATUS = { ... };
-  ```
+## Checks
 
-### Commit Messages
-- Use **Conventional Commits** with the `feat` prefix for new features.
-  - Example: `feat: add job filtering by location`
-
-## Workflows
-
-### Feature Development
-**Trigger:** When adding a new feature  
-**Command:** `/feature-development`
-
-1. Create a new branch for your feature.
-2. Implement the feature using camelCase file naming and relative imports.
-3. Use named exports for all new modules.
-4. Write or update tests in a corresponding `.spec.ts` file.
-5. Commit changes with a `feat:` prefix and a clear message.
-6. Open a pull request for review.
-
-### Testing
-**Trigger:** Before merging or releasing code  
-**Command:** `/run-tests`
-
-1. Ensure all `.spec.ts` files are up-to-date.
-2. Run tests using Jest:
-   ```bash
-   npx jest
-   ```
-3. Check that all tests pass before proceeding.
-
-## Testing Patterns
-
-- Tests are written using **Jest**.
-- Test files follow the pattern: `*.spec.ts`.
-- Place test files alongside the modules they test or in a dedicated `__tests__` directory.
-- Example test file:
-  ```typescript
-  // jobService.spec.ts
-  import { fetchJobs } from './jobService';
-
-  describe('fetchJobs', () => {
-    it('returns a list of jobs', () => {
-      const jobs = fetchJobs();
-      expect(Array.isArray(jobs)).toBe(true);
-    });
-  });
-  ```
-
-## Commands
-| Command              | Purpose                                 |
-|----------------------|-----------------------------------------|
-| /feature-development | Start the feature development workflow  |
-| /run-tests           | Run all Jest tests                      |
+```bash
+npx tsc --project tsconfig.typecheck.json --noEmit
+npm run test:scripts
+npx jest --testPathPatterns 'packages/plugins/<id>/' --testPathIgnorePatterns e2e-spec
+npm run lint:docs
 ```
+
+`npm run lint` has no ESLint config behind it. `*.e2e-spec.ts` files make live requests.
+
+## Fork
+
+This repository is a fork. The `upstream` remote is read-only for us: port its commits one at a
+time, never merge it, and commit only when asked.

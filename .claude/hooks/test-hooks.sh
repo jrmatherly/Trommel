@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Self-check for the hook scripts in this folder. Run it after changing one:
+#   .claude/hooks/test-hooks.sh
+# Each case pipes a tool input to a hook and compares the exit code (2 = blocked, 0 = allowed).
+cd "$(dirname "$0")" || exit 1
+export CLAUDE_PROJECT_DIR="$(cd ../.. && pwd)"
+fail=0
+
+check() { # hook, expected exit, JSON input
+  printf '%s' "$3" | "./$1" >/dev/null 2>&1
+  got=$?
+  [ "$got" = "$2" ] && return
+  echo "FAIL $1: expected $2, got $got for $3"
+  fail=1
+}
+file() { check guard-source-files.sh "$1" "{\"tool_input\":{\"file_path\":\"$2\"}}"; }
+git_()  { check guard-git.sh "$1" "$(jq -n --arg c "$2" '{tool_input:{command:$c}}')"; }
+ro()    { check readonly-bash.sh "$1" "$(jq -n --arg c "$2" '{tool_input:{command:$c}}')"; }
+
+file 2 "$CLAUDE_PROJECT_DIR/packages/common/src/a.js"
+file 2 "apps/api/src/a.py"
+file 2 "$CLAUDE_PROJECT_DIR/scripts/a.js"
+file 2 "scripts/tools/a.mjs"
+file 2 "packages/x/../a.js"
+file 0 "packages/plugins/source-x/__tests__/fixtures/a.js"
+file 0 "$CLAUDE_PROJECT_DIR/apps/api/src/a.ts"
+file 0 "$CLAUDE_PROJECT_DIR/jest.config.js"
+file 0 "$CLAUDE_PROJECT_DIR/.claude/skills/x/scripts/a.py"
+check guard-source-files.sh 2 'not json'
+src_() { check guard-source-files.sh "$1" "$(jq -n --arg c "$2" '{tool_input:{command:$c}}')"; }
+src_ 2 'echo x > packages/common/src/a.js'
+src_ 2 'node gen.js >> "apps/api/src/a.mjs"'
+src_ 2 'curl -s example.com | tee scripts/a.py'
+src_ 2 'cat a | tee -a ./scripts/b.js'
+src_ 0 'curl -s example.com > packages/plugins/source-x/__tests__/fixtures/a.js'
+src_ 0 'npx jest packages/common 2>&1 | head -5'
+src_ 0 'echo x > packages/common/src/a.ts'
+src_ 0 'node scripts/a.js > /dev/null'
+
+git_ 2 'git push upstream develop'
+git_ 2 'git -C . push upstream develop'
+git_ 2 'git push -u upstream x'
+git_ 2 "bash -c 'git merge upstream/develop'"
+git_ 2 'git pull --rebase upstream develop'
+git_ 2 'git rebase upstream/develop'
+git_ 2 'git fetch upstream && git merge FETCH_HEAD'
+git_ 2 'git pull'
+git_ 2 'cd x && git pull --ff-only'
+git_ 2 'git push --force origin develop'
+git_ 2 'git push origin develop --force-with-lease'
+git_ 2 'git push -uf origin x'
+git_ 2 'git push origin +develop'
+git_ 0 'git fetch upstream'
+git_ 0 'git log --merges upstream/develop'
+git_ 0 'git diff upstream/develop...HEAD'
+git_ 0 'git cherry-pick -x 6702b0bb'
+git_ 0 'git push origin develop'
+git_ 0 'git pull origin develop'
+git_ 0 'git merge feature/x'
+git_ 0 'git commit -m "docs: note the upstream review"'
+git_ 0 'npm run test:scripts'
+
+ro 2 'echo x > notes.txt'
+ro 2 'git diff | tee out.txt'
+ro 2 'sed -i "" s/a/b/ file.ts'
+ro 2 'rm -rf dist'
+ro 2 'git commit -am x'
+ro 2 'git -C . checkout -- file.ts'
+ro 2 'npm install left-pad'
+ro 0 'git diff --stat'
+ro 0 'git diff --cached 2>&1 | head -50'
+ro 0 'npm run test:scripts 2>/dev/null'
+ro 0 'npx jest --testPathPatterns packages/plugins/source-x/ >/dev/null 2>&1'
+ro 0 'grep -rn "console.log" packages/plugins/source-x/src'
+ro 0 'sed -n 1,20p AGENTS.md'
+
+out="$(./after-compact.sh)"
+for rule in ../rules/*.md; do
+  grep -q '^paths:' "$rule" || continue
+  printf '%s' "$out" | grep -q ".claude/rules/$(basename "$rule")" || { echo "FAIL after-compact.sh: $(basename "$rule") is missing"; fail=1; }
+done
+printf '%s' "$out" | grep -q 'packages/plugins/\*\*' || { echo "FAIL after-compact.sh: no paths printed"; fail=1; }
+
+check check-docs.sh 0 '{"stop_hook_active":true}'
+
+[ "$fail" = 0 ] && echo "all hook checks pass"
+exit "$fail"

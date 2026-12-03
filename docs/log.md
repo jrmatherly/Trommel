@@ -7,6 +7,12 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Agent rules checked against the Claude Code docs
+
+**Symptom.** `AGENTS.md` was 308 lines and loads whole in every session; the Claude Code docs put the target under 200 and say imports do not lower the cost. The TypeScript-only hook let a write through if the script could not start, and did not cover `scripts/` or a shell redirect. The git deny rules match from the start of a command, so `git -C . push upstream` passed, and nothing stopped a rebase onto `upstream` or a pull with no remote named (`develop` tracks `upstream`). Path-scoped rules are dropped at compaction. `plugin-reviewer` could write through its shell. `.agents/skills/ever-jobs/SKILL.md` told Codex to use camelCase file names and relative imports.
+
+**Change.** `AGENTS.md` §3, §5 and §6 are now pointers; their text moved unchanged to the new `docs/REPO_LAYOUT.md`, to `.claude/rules/plugins.md` (Contract) and to the new `.claude/rules/performance.md`. `guard-source-files.sh` now also covers `scripts/` and the target of a shell `>`, `>>` or `tee`. `.claude/settings.json` gains `onFailure: block` and three hooks: `guard-git.sh` (reads the whole command), `after-compact.sh` (lists the path-scoped rules after compaction) and `check-docs.sh` (runs `npm run lint:docs` at the end of a turn that changed `docs/` or `.specify/`, when dependencies are installed). `plugin-reviewer` declares `readonly-bash.sh` in its frontmatter. `.claude/hooks/test-hooks.sh` checks every hook script. The Codex skill was rewritten to point at the rule files, and `.codex/AGENTS.md` names the ones Codex must open by hand.
+
 ### This repository becomes a fork that ports from upstream
 
 **Change.** The clone's `origin` remote was renamed `upstream`; the fork point is upstream `develop` at `6702b0bb`. New `docs/upstream-review/` (`watermark.json`, `deviations.md`, `reviews/`) and the `upstream-review` skill with its driver, adapted from the one in the `llm-router` fork, record what was reviewed and why each upstream commit was adopted, adapted or skipped. `AGENTS.md` gains §11 "Fork", and §8 scopes "commit and push after every run" to the scheduled run.

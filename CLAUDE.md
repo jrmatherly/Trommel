@@ -26,8 +26,10 @@ npm run lint:docs                                       # after any change under
 
 ## Enforced, not advised
 
-- A hook blocks writing `.js`, `.cjs`, `.mjs`, `.jsx` and `.py` files under `apps/` and `packages/`, except in `__tests__/fixtures/`. It covers the Edit and Write tools, not a shell redirect.
-- Deny rules cover the usual force-push forms and any push to, merge of or pull from `upstream`. They match command text, so they are a guard, not a boundary.
+- A hook blocks writing `.js`, `.cjs`, `.mjs`, `.jsx` and `.py` files under `apps/`, `packages/` and `scripts/`, except in `__tests__/fixtures/`. It covers the Edit and Write tools and the target of a shell `>`, `>>` or `tee`. A file written by a program (`cp`, `mv`, a script) is not covered.
+- Deny rules and `.claude/hooks/guard-git.sh` block a force-push and any push to, merge of, pull from or rebase onto `upstream`, including through `git -C` or `bash -c`, and a pull that names no remote (`develop` tracks `upstream`). They read command text: a script file that runs git is not covered, and a command whose text only mentions one of these is blocked too.
+- After compaction a hook lists the path-scoped rules to re-read. A Stop hook runs `npm run lint:docs` when `docs/` or `.specify/` changed, if dependencies are installed.
+- `.claude/hooks/test-hooks.sh` checks the hook scripts. Run it after changing one.
 - `scripts/__tests__/plugin-registration.spec.ts` fails on an unregistered source plugin, a plugin that imports another plugin or its own HTTP client, and a `console.log` in plugin source.
 
 ## Skills and agents

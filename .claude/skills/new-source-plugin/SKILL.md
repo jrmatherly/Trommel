@@ -50,7 +50,7 @@ $TS scripts/wire-company-source-tail.ts <seeds.json> [key,...]
 
 This script is for company plugins. It appends the `Site` member, the `index.ts` import and module entry, the `tsconfig.base.json` alias and the `jest.config.js` mapping at the tail of each block, skips what is already there, and fails before writing if an enum key or value is taken. For a hand-built plugin, add the same four lines at the tail of each block.
 
-If the `Site` token is not what the company's domain derives to, add `companyDomains` to `@SourcePlugin` (`AGENTS.md` §5).
+If the `Site` token is not what the company's domain derives to, add `companyDomains` to `@SourcePlugin` (`.claude/rules/plugins.md`, Contract).
 
 ## 5. Verify
 

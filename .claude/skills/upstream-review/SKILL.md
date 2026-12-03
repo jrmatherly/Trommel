@@ -28,7 +28,7 @@ Upstream lands about 90 commits a month. A merge would bring all of them in unre
 | Deviations table (tracked) | `docs/upstream-review/deviations.md` |
 
 ```bash
-S=.claude/skills/upstream-review/scripts/upstream-review.sh
+S="$(git rev-parse --show-toplevel)/.claude/skills/upstream-review/scripts/upstream-review.sh"  # absolute, so it survives a cd
 $S                    # fetch, list un-reviewed commits oldest first, window end, merge-base
 $S --stat             # + each touched file with a divergence marker
 $S --urls             # + github commit URL per commit (for the log)

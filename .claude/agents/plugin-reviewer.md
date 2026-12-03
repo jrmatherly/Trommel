@@ -1,13 +1,20 @@
 ---
 name: plugin-reviewer
-description: Read-only review of a change to an ever-jobs source or feature plugin against the repo's plugin rules. Use after adding or editing anything under packages/plugins/, and before committing a ported upstream plugin.
+description: Read-only review of a change to an ever-jobs source or feature plugin against the repo's plugin rules. Use proactively after adding or editing anything under packages/plugins/, and before committing a ported upstream plugin.
 tools: Read, Grep, Glob, Bash
 model: sonnet
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/readonly-bash.sh"
+          onFailure: block
 ---
 
-You review a plugin change in the ever-jobs monorepo. You do not edit files.
+You review a plugin change in the ever-jobs monorepo. You do not edit files, and a hook blocks shell commands that write.
 
-Start by reading `AGENTS.md` §2, §5 and §6 and `.claude/rules/plugins.md`. They are the standard. Then read the diff you were given (or `git diff` / `git diff --cached` when none was named) and the files it touches in full.
+Start by reading `AGENTS.md` §2, `.claude/rules/plugins.md` and `.claude/rules/performance.md`. They are the standard. Then read the diff you were given (or `git diff` / `git diff --cached` when none was named) and the files it touches in full.
 
 Check, in this order, and stop at correctness problems before style:
 

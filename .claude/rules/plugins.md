@@ -7,7 +7,73 @@ paths:
 
 # Plugin rules
 
-The contract and the package layout are in `AGENTS.md` §5. These are the points that go wrong.
+`AGENTS.md` §5 points here. The contract and the package layout come first, then the points that go wrong.
+
+## Contract
+
+```ts
+// packages/models/src/interfaces/scraper.interface.ts
+export interface IScraper {
+  scrape(input: ScraperInputDto): Promise<JobResponseDto>;
+}
+
+// packages/plugin/src/interfaces/plugin-metadata.interface.ts
+export interface IPluginMetadata {
+  site: Site;             // unique enum value
+  name: string;           // human-readable
+  category: PluginCategory;
+  isAts?: boolean;
+  companyDomains?: string[]; // company domains this plugin serves
+  description?: string;
+}
+```
+
+**Company plugins:** callers may address a plugin by the company's domain
+(`companyDomain`), which is otherwise resolved by deriving a token from the
+domain (Spec 5069: strip `www.`, strip a trailing `.com`, dots → underscores).
+If a new company plugin's `Site` token is **not** what that rule derives from the
+company's domain — e.g. the plugin is named after an ATS board slug — declare the
+domain so the plugin stays reachable (Spec 5086):
+
+```ts
+@SourcePlugin({
+  site: Site.STOKE_SPACE,      // token: 'stokespacetechnologies'
+  name: 'Stoke Space',
+  category: 'company',
+  companyDomains: ['stokespace.com'],
+})
+```
+
+List every host the company answers on (acquisitions, rebrands, legacy domains).
+Two plugins must never declare the same host; the first claim wins and the second
+is logged and ignored.
+
+A plugin package MUST contain:
+
+```
+packages/plugins/<plugin-id>/
+├── package.json            # name "@ever-jobs/<plugin-id>", "main": "src/index.ts"
+├── tsconfig.json           # extends ../../../tsconfig.base.json
+├── src/
+│   ├── index.ts            # barrel: re-export module + service
+│   ├── <plugin>.module.ts  # NestJS @Module
+│   └── <plugin>.service.ts # @Injectable + @SourcePlugin({ ... })
+└── __tests__/              # unit tests for THIS plugin (jest)
+```
+
+Then register in **four** places for **source** plugins (failure to do so makes the
+plugin invisible):
+
+1. `packages/models/src/enums/site.enum.ts` — add the `Site.<KEY>` value.
+2. `packages/plugins/index.ts` — append to `ALL_SOURCE_MODULES`.
+3. `tsconfig.base.json` `paths` — `@ever-jobs/<plugin-id>: ["packages/plugins/<plugin-id>/src/index.ts"]`.
+4. `jest.config.js` `moduleNameMapper` — mirror the path alias.
+
+For **feature plugins** (e.g. `dedup-hybrid`, `merge-default`, `store-postgres`,
+`ai-classifier`) only the **last two** apply — feature plugins bind under a
+dedicated DI token (e.g. `DEDUP_ENGINE_TOKEN`) rather than the `Site` enum,
+and they are imported by the consumer module directly, not via
+`ALL_SOURCE_MODULES`.
 
 ## Registration
 

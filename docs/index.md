@@ -29,6 +29,7 @@
 | ---------------------------------------------- | ---------------------------------------- |
 | [`ARCHITECTURE_OVERVIEW.md`](./ARCHITECTURE_OVERVIEW.md) | High-level system architecture. |
 | [`PLUGIN_ARCHITECTURE.md`](./PLUGIN_ARCHITECTURE.md)     | Plugin discovery & registry model. |
+| [`REPO_LAYOUT.md`](./REPO_LAYOUT.md)                     | Canonical repository tree (`AGENTS.md` §3). |
 | [`API_CHANGELOG.md`](./API_CHANGELOG.md)                 | API endpoint history.            |
 | [`ATS_INTEGRATIONS.md`](./ATS_INTEGRATIONS.md)           | ATS plugin coverage.             |
 | [`COMPANY_SLUG_DIRECTORY.md`](./COMPANY_SLUG_DIRECTORY.md) | Slug catalogue for ATS.        |
