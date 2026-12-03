@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10001 |
-| Status       | in progress |
+| Status       | done |
 | Area         | Fork tooling |
 | Last updated | 2026-12-03 |
 

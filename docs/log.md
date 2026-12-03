@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Host baseline for Spec 10001
+
+**Change.** `.specify/specs/10001-fork-foundations/notes.md` gains the host baseline that plans 2 to 4 compare against: one row per check (install, the three type checks, docs lint, script tests, core tests, feature plugins, MCP tests, hook scripts) with result, wall time and peak memory, each from one run at `2d3275c6` on Node 26.14.0. Every check passes. The feature-plugin row has 19 suites against the register's 17 because the command runs eight plugins and the register ran six. `tasks.md` ticks T0 to T7 and `spec.md` is `done`.
+
 ### How a fork-only fix is recorded
 
 **Change.** The `upstream-review` skill gains a section, "A fix that starts here" (FND-5): a fix to upstream's code that begins in the fork gets one row in `docs/upstream-review/deviations.md`, no `Ported from upstream` trailer, no marker comment in the changed file, and a log entry for the row. It prefers the fix that touches the fewest upstream lines. `AGENTS.md` §11 points at the section in one bullet.
