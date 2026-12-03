@@ -13,7 +13,7 @@
 
 ### Type check runs with a 4 GB heap
 
-**Change.** The `build` job in `.github/workflows/ci.yml` sets `NODE_OPTIONS: --max-old-space-size=4096` at job level, so both `tsc` steps and the build run with it and no upstream line changes (FND-3). `CLAUDE.md`, `AGENTS.md` §7 and the skills `upstream-review`, `new-source-plugin` and `.agents/skills/ever-jobs` give the type check with the same setting. `.specify/specs/10001-fork-foundations/notes.md` records the measurements: on this host the check passes at the default heap (22 s, 1.69 GB peak) because Node's default limit here is already 4192 MB, and with the setting it exits 0 in 20 s at 1.95 GB. `docs/upstream-review/deviations.md` gains a row.
+**Change.** The `build` job in `.github/workflows/ci.yml` sets `NODE_OPTIONS: --max-old-space-size=4096` at job level, so both `tsc` steps and the build run with it and no upstream line changes (FND-3). `CLAUDE.md`, `AGENTS.md` §7 and the skills `upstream-review`, `new-source-plugin` and `.agents/skills/ever-jobs` give the type check with the same setting. `.specify/specs/10001-fork-foundations/notes.md` records the measurements: on this host the check passes at the default heap (22 s, 1.69 GB peak) because Node's default limit here is already 4192 MB (exit 134 was not reproduced on the host; the 9 GB container, where it was seen, has a default of 2144 MB), and with the setting it exits 0 in 20 s at 1.95 GB. `docs/upstream-review/deviations.md` gains a row.
 
 ### Node 26.14.0 pinned for host work
 

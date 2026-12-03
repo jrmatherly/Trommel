@@ -193,4 +193,4 @@ never merges upstream.
 
 ---
 
-_Last revised: 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check needs a 4 GB heap)_
+_Last revised: 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check sets a 4 GB heap)_

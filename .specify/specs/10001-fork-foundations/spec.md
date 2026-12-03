@@ -13,7 +13,7 @@ Findings from the [audit register](../../../docs/plans/2026-12-03-audit-findings
 
 - **FND-1.** The fork has no row in `.specify/ranges.json`, so `npm run spec:next` cannot mint a number and no spec can be written here.
 - **FND-2.** Dependencies were not installed on the host and no file pins the Node version for host work, so no check could run outside the container.
-- **FND-3.** The type check over `tsconfig.typecheck.json` runs out of memory at Node's default heap (exit 134).
+- **FND-3.** The type check over `tsconfig.typecheck.json` runs out of memory (exit 134) where Node's default heap is about 2 GB, as in the 9 GB container the register used. It passes on a host whose default is about 4 GB.
 - **FND-5.** Nothing says how a fix that starts in the fork, rather than a port from upstream, is recorded.
 
 ## 2. Scope
@@ -48,7 +48,7 @@ Findings from the [audit register](../../../docs/plans/2026-12-03-audit-findings
 - Task 1: `ts-node`, `jest` and `tsc` exist in `node_modules/.bin`, and `git status` is unchanged by the install.
 - Task 2: `npm run lint:docs` fails on the band check before the row exists and passes after. `SPEC_FORK_REPO=jrmatherly/ever-jobs npm run --silent spec:next` prints `10002`; without the variable it exits 1. The `spec-ranges` Jest suite passes.
 - Task 3: `node -v` in the repo prints `v26.14.0` with no `mise exec`.
-- Task 4: the type check exits 134 at the default heap and 0 with 4096.
+- Task 4: the type check exits 0 with 4096. At the default heap it exits 134 in the 9 GB container and 0 on an 18 GB host.
 - Task 5: `.claude/hooks/check-docs.sh` exits 2 on a broken link and 0 once it is fixed; `.claude/hooks/test-hooks.sh` passes.
 - Task 6: `upstream-review.sh --diverged` lists `.specify/ranges.json` and `.github/workflows/ci.yml`.
 - Task 7: each check run once and recorded in `notes.md`.
