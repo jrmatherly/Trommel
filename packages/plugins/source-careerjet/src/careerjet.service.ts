@@ -1,5 +1,6 @@
 ﻿import { SourcePlugin } from '@ever-jobs/plugin';
 
+import { createHash } from 'crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   classifyScrapeError,
@@ -169,7 +170,7 @@ export class CareerJetService implements IScraper {
     }
 
     return new JobPostDto({
-      id: null,
+      id: `careerjet-${createHash('sha256').update(job.url).digest('hex').slice(0, 16)}`,
       title: job.title,
       companyName: job.company ?? null,
       companyUrl: null,

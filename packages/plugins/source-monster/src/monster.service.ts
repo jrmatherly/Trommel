@@ -4,7 +4,9 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import * as cheerio from 'cheerio';
 import {
+  classifyScrapeError,
   IScraper,
+  ScrapeDiagnostics,
   ScraperInputDto,
   JobResponseDto,
   JobPostDto,
@@ -48,7 +50,13 @@ export class MonsterService implements IScraper, OnModuleDestroy {
     const resultsWanted = input.resultsWanted ?? 15;
 
     // Try Monster JSON API first (lower anti-bot protection)
-    const apiJobs = await this.scrapeWithApi(input, resultsWanted);
+    let failure: ScrapeDiagnostics | undefined;
+    let apiJobs: JobPostDto[] = [];
+    try {
+      apiJobs = await this.scrapeWithApi(input, resultsWanted);
+    } catch (err) {
+      failure = classifyScrapeError(err);
+    }
     if (apiJobs.length > 0) {
       return new JobResponseDto(apiJobs);
     }
@@ -56,7 +64,7 @@ export class MonsterService implements IScraper, OnModuleDestroy {
     // Fallback to Playwright if API returned nothing (likely DataDome block)
     this.logger.log('Monster: API returned zero results, falling back to Playwright');
     const playwrightJobs = await this.scrapeWithPlaywright(input, resultsWanted);
-    return new JobResponseDto(playwrightJobs);
+    return new JobResponseDto(playwrightJobs, playwrightJobs.length ? undefined : failure);
   }
 
   /**
@@ -117,6 +125,7 @@ export class MonsterService implements IScraper, OnModuleDestroy {
         }
       } catch (err: any) {
         this.logger.error(`Monster API scrape error at offset ${offset}: ${err.message}`);
+        if (allJobs.length === 0) throw err;
         break;
       }
     }

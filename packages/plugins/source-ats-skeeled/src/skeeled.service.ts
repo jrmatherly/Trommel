@@ -153,7 +153,7 @@ export class SkeeledService implements IScraper {
       return new JobResponseDto(trimmed);
     } catch (err: any) {
       this.logger.error(`Skeeled scrape error for ${boardId}: ${err.message}`);
-      return new JobResponseDto(jobPosts.slice(0, resultsWanted)); // partial results
+      return new JobResponseDto(jobPosts.slice(0, resultsWanted), classifyScrapeError(err)); // partial results
     }
   }
 

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { activeSalaryGrammar, convertToAnnual, hasSalaryAmount } from '@ever-jobs/common';
 import {
   CompensationDto, JobPostDto, JobSummaryDto, CompanyInsightDto,
-  SiteComparisonDto, JobAnalysisDto, SalarySource,
+  SiteComparisonDto, JobAnalysisDto, SalarySource, getCompensationInterval,
 } from '@ever-jobs/models';
 
 /** Currency assumed when a compensation does not name one (the `CompensationDto` default). */
@@ -20,6 +20,10 @@ export interface AnalyzeOptions {
 /** A bound counts only when it is a finite number above zero, as in `hasSalaryAmount`. */
 function isUsableAmount(value: number | null | undefined): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+function hasKnownInterval(compensation: CompensationDto): boolean {
+  return !!compensation.interval && getCompensationInterval(compensation.interval) !== null;
 }
 
 /** Upper-cased ISO code of a compensation, or the default when it names none. */
@@ -96,7 +100,8 @@ export class AnalyticsService {
    * Each amount is annualised on a copy, and `minSalary`, `maxSalary` and
    * `avgSalary` (the mean of the low ends) are taken over the jobs in the most
    * common currency only, which `currency` reports. A compensation whose
-   * interval is missing or unknown is used as given.
+   * interval is missing or unknown counts in the figures only when no job in
+   * that currency has a known interval, and is then used as given (SEC-16).
    *
    * T-2605 — with `EVER_JOBS_SALARY_GRAMMAR=legacy` and
    * `options.enforceAnnualSalary`, a salary parsed from the description
@@ -116,8 +121,10 @@ export class AnalyticsService {
       const currency = mostCommonCurrency(compensations);
       const legacyAnnualised =
         (options.enforceAnnualSalary ?? false) && activeSalaryGrammar() === 'legacy';
-      const ranges = withSalary
-        .filter((j) => currencyOf(j.compensation!) === currency)
+      const inCurrency = withSalary.filter((j) => currencyOf(j.compensation!) === currency);
+      // An amount with no interval cannot be annualised, so it is used only when no job has one.
+      const withInterval = inCurrency.filter((j) => hasKnownInterval(j.compensation!));
+      const ranges = (withInterval.length > 0 ? withInterval : inCurrency)
         .map((j) =>
           annualRange(
             j.compensation!,
@@ -128,8 +135,8 @@ export class AnalyticsService {
       const highs = ranges.map((r) => r.high);
 
       salaryStats = {
-        minSalary: Math.min(...lows),
-        maxSalary: Math.max(...highs),
+        minSalary: lows.reduce((a, b) => Math.min(a, b)),
+        maxSalary: highs.reduce((a, b) => Math.max(a, b)),
         avgSalary: Math.round(lows.reduce((a, b) => a + b, 0) / lows.length),
         currency,
       };

@@ -4,7 +4,9 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import * as cheerio from 'cheerio';
 import {
+  classifyScrapeError,
   IScraper,
+  ScrapeDiagnostics,
   ScraperInputDto,
   JobResponseDto,
   JobPostDto,
@@ -34,7 +36,13 @@ export class CareerBuilderService implements IScraper, OnModuleDestroy {
     const resultsWanted = input.resultsWanted ?? 15;
 
     // Try cheerio-based HTTP scraping first
-    const cheerioJobs = await this.scrapeWithCheerio(input, resultsWanted);
+    let failure: ScrapeDiagnostics | undefined;
+    let cheerioJobs: JobPostDto[] = [];
+    try {
+      cheerioJobs = await this.scrapeWithCheerio(input, resultsWanted);
+    } catch (err) {
+      failure = classifyScrapeError(err);
+    }
     if (cheerioJobs.length > 0) {
       return new JobResponseDto(cheerioJobs);
     }
@@ -42,7 +50,7 @@ export class CareerBuilderService implements IScraper, OnModuleDestroy {
     // Fallback to Playwright if cheerio returned nothing (likely Cloudflare block)
     this.logger.log('CareerBuilder: cheerio returned zero results, falling back to Playwright');
     const playwrightJobs = await this.scrapeWithPlaywright(input, resultsWanted);
-    return new JobResponseDto(playwrightJobs);
+    return new JobResponseDto(playwrightJobs, playwrightJobs.length ? undefined : failure);
   }
 
   private async scrapeWithCheerio(
@@ -82,6 +90,7 @@ export class CareerBuilderService implements IScraper, OnModuleDestroy {
         }
       } catch (err: any) {
         this.logger.error(`CareerBuilder cheerio scrape error page ${page}: ${err.message}`);
+        if (allJobs.length === 0) throw err;
         break;
       }
     }

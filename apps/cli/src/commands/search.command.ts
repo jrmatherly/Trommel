@@ -160,7 +160,8 @@ export class SearchCommand extends CommandRunner {
    */
   private async runWithJson(jsonInput: Record<string, any>, options: SearchOptions): Promise<void> {
     if (options.verbose) {
-      console.error('JSON stdin input:', JSON.stringify(jsonInput, null, 2));
+      // Keys only: the JSON can carry source credentials (`auth`, proxy URLs).
+      console.error('JSON stdin input keys:', Object.keys(jsonInput).join(', '));
     }
 
     // Crawl flags (Spec 1690) merge into the JSON's `crawl`, flags winning.

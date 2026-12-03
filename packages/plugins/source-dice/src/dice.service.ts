@@ -50,10 +50,10 @@ export class DiceService implements IScraper, OnModuleDestroy {
 
   async scrape(input: ScraperInputDto): Promise<JobResponseDto> {
     const resultsWanted = input.resultsWanted ?? 15;
-    // The API failure is a ROUTING SIGNAL towards the fallbacks, not an
+    // A failed request (API, then HTML) is a ROUTING SIGNAL towards the fallbacks, not an
     // outcome. Only the last surface tried decides the result, so this is
     // reported solely when every fallback also comes back empty.
-    let apiFailure: ScrapeDiagnostics | undefined;
+    let failure: ScrapeDiagnostics | undefined;
 
     // Primary: JSON API
     try {
@@ -64,11 +64,16 @@ export class DiceService implements IScraper, OnModuleDestroy {
       this.logger.log('Dice API returned zero results, trying HTML fallback');
     } catch (err: any) {
       this.logger.warn(`Dice API failed: ${err.message}, trying HTML fallback`);
-      apiFailure = classifyScrapeError(err);
+      failure = classifyScrapeError(err);
     }
 
     // Fallback 1: cheerio HTML scraping
-    const cheerioJobs = await this.scrapeWithCheerio(input, resultsWanted);
+    let cheerioJobs: JobPostDto[] = [];
+    try {
+      cheerioJobs = await this.scrapeWithCheerio(input, resultsWanted);
+    } catch (err) {
+      failure = classifyScrapeError(err);
+    }
     if (cheerioJobs.length > 0) {
       return new JobResponseDto(cheerioJobs);
     }
@@ -78,7 +83,7 @@ export class DiceService implements IScraper, OnModuleDestroy {
     const playwrightJobs = await this.scrapeWithPlaywright(input, resultsWanted);
     return new JobResponseDto(
       playwrightJobs,
-      playwrightJobs.length ? undefined : apiFailure,
+      playwrightJobs.length ? undefined : failure,
     );
   }
 
@@ -127,6 +132,7 @@ export class DiceService implements IScraper, OnModuleDestroy {
         }
       } catch (err: any) {
         this.logger.error(`Dice API error page ${page}: ${err.message}`);
+        if (allJobs.length === 0) throw err;
         break;
       }
     }
@@ -242,6 +248,7 @@ export class DiceService implements IScraper, OnModuleDestroy {
         }
       } catch (err: any) {
         this.logger.error(`Dice HTML error page ${page}: ${err.message}`);
+        if (allJobs.length === 0) throw err;
         break;
       }
     }

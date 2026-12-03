@@ -5,7 +5,9 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import * as cheerio from 'cheerio';
 import {
+  classifyScrapeError,
   IScraper,
+  ScrapeDiagnostics,
   ScraperInputDto,
   JobResponseDto,
   JobPostDto,
@@ -48,7 +50,13 @@ export class SimplyHiredService implements IScraper, OnModuleDestroy {
     const resultsWanted = input.resultsWanted ?? 15;
 
     // Try cheerio first
-    const cheerioJobs = await this.scrapeWithCheerio(input, resultsWanted);
+    let failure: ScrapeDiagnostics | undefined;
+    let cheerioJobs: JobPostDto[] = [];
+    try {
+      cheerioJobs = await this.scrapeWithCheerio(input, resultsWanted);
+    } catch (err) {
+      failure = classifyScrapeError(err);
+    }
     if (cheerioJobs.length > 0) {
       return new JobResponseDto(cheerioJobs);
     }
@@ -56,7 +64,7 @@ export class SimplyHiredService implements IScraper, OnModuleDestroy {
     // Fallback to Playwright if cheerio failed (likely anti-bot block)
     this.logger.log('SimplyHired: cheerio returned zero results, falling back to Playwright');
     const playwrightJobs = await this.scrapeWithPlaywright(input, resultsWanted);
-    return new JobResponseDto(playwrightJobs);
+    return new JobResponseDto(playwrightJobs, playwrightJobs.length ? undefined : failure);
   }
 
   private async scrapeWithCheerio(
@@ -96,6 +104,7 @@ export class SimplyHiredService implements IScraper, OnModuleDestroy {
         }
       } catch (err: any) {
         this.logger.error(`SimplyHired cheerio error page ${page}: ${err.message}`);
+        if (allJobs.length === 0) throw err;
         break;
       }
     }

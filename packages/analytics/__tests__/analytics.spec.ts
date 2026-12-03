@@ -153,6 +153,37 @@ describe('AnalyticsService', () => {
       });
     });
 
+    // SEC-16: spreading a large array into Math.min/Math.max overflows the call stack.
+    it('analytics: summarize does not throw on 200,000 jobs with salaries', () => {
+      const jobs = Array.from({ length: 200_000 }, (_, i) =>
+        makeJob({ compensation: new CompensationDto({ interval: CompensationInterval.YEARLY, minAmount: 50_000 + i, maxAmount: 90_000 + i, currency: 'USD' }) }),
+      );
+      const started = Date.now();
+      const result = service.summarize(jobs);
+      expect(Date.now() - started).toBeLessThan(2000);
+      expect(result.salaryStats).toMatchObject({ minSalary: 50_000, maxSalary: 289_999 });
+    });
+
+    // SEC-16: with no interval an amount cannot be annualised, so it is not compared with yearly ones.
+    it('analytics: an hourly 50 with no interval does not become minSalary when yearly salaries are present', () => {
+      const jobs = [
+        makeJob({ compensation: new CompensationDto({ minAmount: 50, maxAmount: 60, currency: 'USD' }) }),
+        makeJob({ compensation: new CompensationDto({ interval: CompensationInterval.YEARLY, minAmount: 80000, maxAmount: 120000, currency: 'USD' }) }),
+      ];
+      const result = service.summarize(jobs);
+      expect(result.withSalaryCount).toBe(2);
+      expect(result.salaryStats).toEqual({ minSalary: 80000, maxSalary: 120000, avgSalary: 80000, currency: 'USD' });
+    });
+
+    it('analytics: uses interval-less salaries when no job has an interval', () => {
+      const jobs = [
+        makeJob({ compensation: new CompensationDto({ minAmount: 50000, maxAmount: 60000, currency: 'USD' }) }),
+        makeJob({ compensation: new CompensationDto({ minAmount: 70000, maxAmount: 90000, currency: 'USD' }) }),
+      ];
+      const result = service.summarize(jobs);
+      expect(result.salaryStats).toEqual({ minSalary: 50000, maxSalary: 90000, avgSalary: 60000, currency: 'USD' });
+    });
+
     it('should break down by site', () => {
       const jobs = [
         makeJob({ site: 'linkedin' }),

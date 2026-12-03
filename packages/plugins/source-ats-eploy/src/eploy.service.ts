@@ -137,7 +137,7 @@ export class EployService implements IScraper {
       return new JobResponseDto(trimmed);
     } catch (err: any) {
       this.logger.error(`Eploy scrape error for ${tenantUrl}: ${err.message}`);
-      return new JobResponseDto(jobPosts.slice(0, resultsWanted));
+      return new JobResponseDto(jobPosts.slice(0, resultsWanted), classifyScrapeError(err));
     }
   }
 
