@@ -186,8 +186,8 @@ never merges upstream.
 - A fix that starts in this fork gets a row in that table and no commit trailer. The
   `upstream-review` skill's section "A fix that starts here" has the rule.
 - A commit that brings an upstream change in ends with `Ported from upstream <full sha>`.
-- Never `git merge` or `git pull` from `upstream`, and never push to it. There is no push target
-  until an `origin` remote exists.
+- Never `git merge` or `git pull` from `upstream`, and never push to it. The fork's own remote is
+  `origin` (`jrmatherly/Trommel`, public). Nothing has been pushed there; push only when the owner asks.
 - Claude Code: run the `upstream-review` skill. Other agents: follow
   `.claude/skills/upstream-review/SKILL.md` by hand; the driver script it names is plain bash.
 

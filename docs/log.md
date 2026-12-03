@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Fork named Trommel, `origin` added
+
+**Change.** The owner named the fork Trommel and added the `origin` remote `git@github.com:jrmatherly/Trommel.git`. Nothing has been pushed, the repository is public, and `develop` still tracks `upstream/develop`. `npm run spec:next` then failed (`No reserved range for "jrmatherly/trommel"`), because the band row said `jrmatherly/ever-jobs`. The row's `repo` in `.specify/ranges.json` is now `jrmatherly/Trommel`, and the command works with no `SPEC_FORK_REPO`. Statements the remote made false were corrected: `AGENTS.md` §11, `CLAUDE.md` Working mode and Enforced, `.claude/rules/docs-and-specs.md`, the `new-source-plugin` skill, the band row in `docs/upstream-review/deviations.md`, and plan 3's CI steps. The "Undecided" question about the fork's name became a row in the main table: the name is decided, the code rename has not landed. Spec 10001 (spec and notes), plan 1 and the audit register get a dated note instead of a rewrite. No identifier, package or file was renamed.
+
 ### Spec 10002 T3 follow-up: the throttler compares keys in constant time
 
 **Change.** `GqlThrottlerGuard.getTracker` checked a presented key against `API_KEYS` with `Array.includes` to choose the per-key bucket. It now uses `keyListIncludes`; a request lands in the same bucket as before. `keyListIncludes` returns `false` for a non-string candidate instead of throwing a `TypeError`, so a key header that arrives as an array answers 403 (401 on admin routes) rather than 500. The new `apps/api/src/auth/__tests__/key-compare.spec.ts` spies on `keyListIncludes` and fails if the admin path, the standard path or the throttler goes back to `Array.includes`. Deviation row D-3 in `docs/upstream-review/deviations.md` now names `gql-throttler.guard.ts`.

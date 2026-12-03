@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. The owner chose subagent-driven execution on 2026-12-03. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Note, 2026-12-03, after this plan ran.** The owner named the fork Trommel and added `origin` (`jrmatherly/Trommel`). The band row's `repo` is now `jrmatherly/Trommel`, and `npm run --silent spec:next` works with no `SPEC_FORK_REPO`. The steps below that set the variable or say there is no `origin` are the history of the run. Nothing has been pushed, so CI has still never run.
+
 **Goal:** Give the fork what every later plan needs before code can change: a spec-number band, a working Node 26 toolchain on the host, a type check that fits in memory, a live docs hook, a stated way to record a fork-only fix, and a measured baseline.
 
 **Architecture:** Configuration and documents only. Nothing under `apps/` or `packages/` changes. Two upstream-owned files gain lines (`.specify/ranges.json`, `.github/workflows/ci.yml`), four lines in total, and each gets a row in the deviations table.

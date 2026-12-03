@@ -42,4 +42,6 @@ No run reached a real job site and no `*.e2e-spec.ts` ran. The one `ECONNREFUSED
 
 The register measured exit 134 (heap out of memory) after 73 s at Node's default heap, in a container on Node 26.12.1. On this host (macOS, 18 GB, Node 26.14.0) the same check passes without the setting, because Node sizes its default heap from the machine's memory: `v8.getHeapStatistics().heap_size_limit` is 4192 MB here, about the 4096 the fix sets. The container the register used has 9 GB, and Node's default limit there is 2144 MB (`docker run --rm --entrypoint node ever-local-jobs-api -e ...`, measured 2026-12-03), below the 2.5 GB the check used there. A CI runner's memory is not measured: there is no `origin` to run one. The setting stays because it makes the heap the same on every machine.
 
+2026-12-03, later: an `origin` now exists (`jrmatherly/Trommel`), but nothing has been pushed to it, so CI has still never run and the runner's memory is still not measured.
+
 The three type-check rows in the baseline table come from Task 4's runs on 2026-12-03. The peak stays under the 3.5 GB line at which the next plan should raise the value.

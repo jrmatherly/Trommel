@@ -21,7 +21,7 @@ Check first that it does not exist: `ls packages/plugins | grep -i <name>` and `
 
 `AGENTS.md` requires `spec.md`, `plan.md` and `tasks.md` under `.specify/specs/<NNN>-<slug>/` before code. A batch of delegating company plugins shares one batch spec.
 
-The number comes from `npm run spec:next`, which does not work in this clone yet: it needs an `origin` remote (or `SPEC_FORK_REPO`) and a row for this fork in `.specify/ranges.json`. Until the fork has a band (`docs/upstream-review/deviations.md`, Undecided), stop here and ask which number to use. A plugin ported from upstream keeps upstream's spec and number.
+The number comes from `npm run --silent spec:next`, which prints the next free number in the fork's band, 10000 to 19999 (`.claude/rules/docs-and-specs.md`). A plugin ported from upstream keeps upstream's spec and number.
 
 ## 3. Generate
 

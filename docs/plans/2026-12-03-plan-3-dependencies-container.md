@@ -158,7 +158,7 @@ Upstream lines touched: 9 in `package.json`, plus the generated lockfile.
 | Node 26.12.1 in `Dockerfile`, `.deploy/mcp/Dockerfile` and `ci.yml` | 26.14.0, the same as `.node-version` (Spec 10003; 26.13.1 was a security release) | <date> | ADOPT an upstream bump to a newer 26.x and move `.node-version` with it. ADAPT a bump to an older one | `.node-version`, `Dockerfile` |
 ```
 
-- [ ] **Step 6: Commit** `chore(docker): move Node to 26.14.0`. The `ci.yml` part is unverified until an `origin` exists.
+- [ ] **Step 6: Commit** `chore(docker): move Node to 26.14.0`. The `ci.yml` part is unverified until a push to `origin` runs CI.
 
 Upstream lines touched: 5 in `Dockerfile`, 2 in `.deploy/mcp/Dockerfile`, 8 in `ci.yml`.
 
@@ -323,11 +323,11 @@ Upstream lines touched: 0 changed, 7 appended.
 
 - [ ] **Step 1: Add** a top-level block `permissions:` with `contents: read`, followed by a blank line, directly above `jobs:`. No job in the file uses `GITHUB_TOKEN`, uploads an artifact or writes a comment (checked with `grep`), so no job needs more.
 - [ ] **Step 2: Check the syntax.** `mise exec node@26 -- node -e "const y=require('js-yaml');const d=y.load(require('fs').readFileSync('.github/workflows/ci.yml','utf8'));if(d.permissions.contents!=='read')process.exit(1)"`. Expected: exit 0. If `actionlint` is on the PATH (`command -v actionlint`), run it too.
-- [ ] **Step 3: Unit, live and perf boxes.** All three are n/a. The fork has no remote, so no workflow can run. This edit is unverified until an `origin` exists. The first run there is the live check.
+- [ ] **Step 3: Unit, live and perf boxes.** All three are n/a. Nothing has been pushed to `origin`, so no workflow can run. This edit is unverified until a push to `origin` runs CI. That first run is the live check.
 - [ ] **Step 4: Deviations row.**
 
 ```markdown
-| `ci.yml` has no `permissions` block, so jobs get the repository default token scope | Top-level `permissions: contents: read` (Spec 10003). Unverified until the fork has a remote | <date> | ADAPT. A new upstream job that needs a write scope gets a job-level `permissions` block, not a wider top-level one | `.github/workflows/ci.yml` |
+| `ci.yml` has no `permissions` block, so jobs get the repository default token scope | Top-level `permissions: contents: read` (Spec 10003). Unverified until a push to `origin` runs CI | <date> | ADAPT. A new upstream job that needs a write scope gets a job-level `permissions` block, not a wider top-level one | `.github/workflows/ci.yml` |
 ```
 
 - [ ] **Step 5: Commit** `ci: restrict the workflow token to read access`.
@@ -367,7 +367,7 @@ Upstream lines touched: 4 changed and 1 added.
 - **Dropping the `body-parser` pin** so Express 5 gets the 2.x line it declares. A behaviour change for the API. It belongs with plan 2's SEC-5 work on body-size errors or with DEP-3.
 - **An ESLint config.** `make lint` now runs the checks that exist (Task 10). `npm run lint` still runs `nx run-many --target=lint` with no config behind it, as `CLAUDE.md` already warns. Plan 4 defers RULE-6.
 - **DEP-10.** npm 11.21.3 (shipped with Node 26.14.0) only warns about install scripts outside the allow list, and the build needs several of them (`better-sqlite3`, Prisma, `@swc/core`). Approve them when an npm release turns the warning into an error. The peer conflict (the GraphQL playground plugin wants `@apollo/server` 4) comes from `@nestjs/apollo` 13 and goes away with DEP-3.
-- **Pinning every action to a commit SHA, and the weekly live test (DEP-8).** The third-party action is already pinned by SHA. GitHub workflow lockfiles (GA 2026-10-28) are the simpler route for the first-party ones. Both wait for a remote.
+- **Pinning every action to a commit SHA, and the weekly live test (DEP-8).** The third-party action is already pinned by SHA. GitHub workflow lockfiles (GA 2026-10-28) are the simpler route for the first-party ones. Both wait for the first push to `origin`.
 - **CORS (`*` with credentials).** Plan 2, SEC-12. This plan only deletes the image line that repeats the app default.
 - **The MCP server's open HTTP mode.** Plan 2, SEC-3. Task 7 only sets the image's bind host and the manifest's two `env` entries.
 - **`deploy-do-prod.yml`, `docker-build-publish.yml` and the rest of `.deploy/k8s/`.** Whether the fork keeps them is undecided in `deviations.md`. Task 7 touches only the MCP container's `env`. The k8s manifest sets `ENABLE_API_KEY_AUTH` itself (line 85).

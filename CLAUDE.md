@@ -8,7 +8,7 @@
 
 Sessions here are interactive. Ask when a requirement is unclear, record the answer in `docs/questions.md` when it settles a standing question, and commit only when asked.
 
-There is nowhere to push yet. `upstream` is someone else's repository: its push URL is disabled in this clone, and pushing to it, merging it and pulling from it are denied. Pushing waits for an `origin` remote.
+This fork is named Trommel. Its `origin` remote is `git@github.com:jrmatherly/Trommel.git`, and nothing has been pushed to it. The repository is public, so a push publishes the full history. Push only when the owner asks. `upstream` is someone else's repository: its push URL is disabled in this clone, and pushing to it, merging it and pulling from it are denied.
 
 Upstream drives the repo with an hourly unattended run that never asks and always pushes. That procedure is kept in [`docs/runbooks/scheduled-run.md`](docs/runbooks/scheduled-run.md) and applies only to a session started for that run.
 
@@ -29,7 +29,7 @@ npm run lint:docs                                       # after any change under
 ## Enforced, not advised
 
 - A hook blocks writing `.js`, `.cjs`, `.mjs`, `.jsx` and `.py` files under `apps/`, `packages/` and `scripts/`, except in `__tests__/fixtures/`. It covers the Edit and Write tools and the target of a shell `>`, `>>` or `tee`. A file written by a program (`cp`, `mv`, a script) is not covered.
-- Deny rules and `.claude/hooks/guard-git.sh` block a force-push and any push to, merge of, pull from or rebase onto `upstream`, including through `git -C` or `bash -c`, and a pull that names no remote (`develop` tracks `upstream`). They read command text: a script file that runs git is not covered, and a command whose text only mentions one of these is blocked too.
+- Deny rules and `.claude/hooks/guard-git.sh` block a force-push and any push to, merge of, pull from or rebase onto `upstream`, including through `git -C` or `bash -c`, and a pull that names no remote (`develop` tracks `upstream`). They read command text: a script file that runs git is not covered, and a command whose text only mentions one of these is blocked too. A push to `origin` that is not a force-push is not blocked: waiting for the owner is the rule, not a guard.
 - After compaction a hook lists the path-scoped rules to re-read. A Stop hook runs `npm run lint:docs` when `docs/` or `.specify/` changed, if dependencies are installed.
 - `.claude/hooks/test-hooks.sh` checks the hook scripts. Run it after changing one.
 - `scripts/__tests__/plugin-registration.spec.ts` fails on an unregistered source plugin, a plugin that imports another plugin or its own HTTP client, and a `console.log` in plugin source.

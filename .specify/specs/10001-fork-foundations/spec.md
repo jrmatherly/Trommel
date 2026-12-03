@@ -39,6 +39,7 @@ Findings from the [audit register](../../../docs/plans/2026-12-03-audit-findings
 ## 4. Contracts
 
 - **Band row** in `.specify/ranges.json`: `{ "fork": "jrmatherly", "repo": "jrmatherly/ever-jobs", "start": 10000, "end": 19999 }`. Until an `origin` exists, `SPEC_FORK_REPO=jrmatherly/ever-jobs` selects it.
+  - 2026-12-03, after this spec was done: the owner named the fork Trommel and added `origin` (`jrmatherly/Trommel`). The row's `repo` is now `jrmatherly/Trommel`, and `npm run --silent spec:next` finds it with no variable set.
 - **`.node-version`** holds the single line `26.14.0`.
 - **Type check:** `NODE_OPTIONS=--max-old-space-size=4096 mise exec node@26 -- npx tsc --project tsconfig.typecheck.json --noEmit`.
 - **A fork-only fix** gets one row in `docs/upstream-review/deviations.md`, no commit trailer, no marker comment in the changed file, and a `docs/log.md` entry with `npm run lint:docs`.
