@@ -5,6 +5,20 @@
 
 ---
 
+## 2026-12-04 — Spec 10005: release
+
+### Spec 10005 drafted and accepted
+
+**Added.** `.specify/specs/10005-release/` (`spec.md`, `plan.md`, `tasks.md`). It covers a release workflow for the two images, the removal of upstream's publish and deploy workflows, `ci.yml` without upstream's `configure-registry` action, the API key accepted as `Authorization: Bearer`, three MCP server fixes (timeout, readiness, source list) and the deployment contract. No code changed.
+
+**Decided by the owner today.** The images are `<repository>-api` and `<repository>-mcp` (Q-134). The MCP server is deployed with a route on the cluster's internal gateway (Q-135). The MCP timeout, readiness and source list are fixed in this spec (Q-136).
+
+**Accepted.** The owner accepted the spec the same day, with `ci.yml` losing the `configure-registry` action and every action pinned to a commit SHA (Q-137).
+
+**Plan.** `docs/plans/2026-12-04-plan-5-release.md` holds the thirteen tasks. `tool_manifest.json` has no section on the server's own key, so the spec asks the OpenAPI document and the README to describe both headers and leaves the manifest alone.
+
+**Found by reading.** The `configure-registry` action exits 0 with the fork's unset variables, so `ci.yml` can run on the fork as it stands (read from the action's source at the pinned commit, not run). `ci.yml` names the action 8 times.
+
 ## 2026-12-04 — Spec 10004: docs and rule checks
 
 ### `source-ats-adp` stays in the pacing baseline

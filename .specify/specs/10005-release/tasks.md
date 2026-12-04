@@ -1,0 +1,23 @@
+# Tasks: 10005 — Release
+
+| Field        | Value |
+| ------------ | ----- |
+| Spec ID      | 10005 |
+| Status       | accepted |
+| Last updated | 2026-12-04 |
+
+Acceptance for each task is its row in the test plan of [the spec](spec.md), §5.
+
+- [x] Task 1: Spec folder 10005
+- [ ] Task 2: One key resolver, `Authorization: Bearer` accepted, both headers refused with 400 (§4.2)
+- [ ] Task 3: Both ways to send the key in the OpenAPI document and the README
+- [ ] Task 4: MCP timeout to the API, `EVER_JOBS_MCP_API_TIMEOUT_MS` (§4.3)
+- [ ] Task 5: MCP `GET /ready` reflects the API (§4.3)
+- [ ] Task 6: MCP source list matches the `Site` enum, with a drift test (§4.3)
+- [ ] Task 7: `ci.yml` without `configure-registry`, every action pinned to a SHA
+- [ ] Task 8: `release-image.yml` and `check-release.sh` (§4.1)
+- [ ] Task 9: Remove `docker-build-publish.yml` and `deploy-do-prod.yml`
+- [ ] Task 10: Measure the Redis URL form, a read-only root on each image, header logging and cache key size
+- [ ] Task 11: Fill in the deployment contract (§4.4) and `docs/DEPLOYMENT.md`
+- [ ] Task 12: Owner steps: repository settings, first push, tag `v0.1.0`, packages public, published images measured (§6)
+- [ ] Task 13: Spec 10005 done, plan moved to `docs/plans/completed/`

@@ -10,6 +10,70 @@
 
 ---
 
+## Q-137 — What `ci.yml` does with upstream's `configure-registry` action (Spec 10005)
+
+**Context:** `ci.yml` calls `ever-co/ever-gauzy/.github/actions/configure-registry` in 8 jobs. It points `npm ci` at upstream's internal Verdaccio cache when a job runs on upstream's self-hosted runners. On the fork `VERDACCIO_REGISTRY` is unset, so each use resets three files, prints one line and exits 0 (read from the action's source at the pinned commit, not run). The owner asked on 2026-12-04 whether the fork should run its own Verdaccio instead.
+
+**Options:**
+
+- **A. Delete the 8 steps and pin every remaining action in `ci.yml` to a commit SHA.** CI then depends on no upstream repository.
+- **B. Delete the 8 steps only.** The tag pins stay for a later spec.
+- **C. Leave `ci.yml` alone.** The upstream repository stays on the allowed-actions list.
+- **D. Run a Verdaccio of the fork's own and keep a registry step.** The fork's jobs run on GitHub's hosted runners, which cannot reach a registry inside the owner's cluster. Using one means either self-hosted runners for a public repository, where a pull request from a fork runs its code on them, or a registry exposed to the internet. Each job already restores npm's cache through `setup-node` (`cache: npm`).
+
+**Default:** A.
+
+**Resolution:** A. The owner decided on 2026-12-04. A Verdaccio of the fork's own (D) is not part of this release.
+
+---
+
+## Q-136 — Which MCP server fixes go in the release spec (Spec 10005)
+
+**Context:** Research for the deployment found defects in `apps/mcp`: a 60 s timeout to the API against the API's 120 s search deadline, a `/health` that does not check the API, a hand-copied source list that says "166+" against about 1,771 in the `Site` enum, no rate limit of its own, and an SDK one protocol revision behind.
+
+**Options:**
+
+- **A. Fix the timeout only**, and record the rest in the audit register.
+- **B. Fix the timeout, readiness and the source list.**
+- **C. Fix nothing** and record all of it.
+
+**Default:** A.
+
+**Resolution:** B. The owner decided on 2026-12-04. The rate limit and the SDK revision stay out of Spec 10005.
+
+---
+
+## Q-135 — How the MCP server is deployed (Spec 10005)
+
+**Context:** The owner decided on 2026-12-04 that the MCP image is published and deployed. It has no caller inside the cluster. The only caller today is an MCP client on the owner's network, which needs a route.
+
+**Options:**
+
+- **A. Internal only.** A ClusterIP Service, and a NetworkPolicy that admits no namespace until a caller is named.
+- **B. A route on the cluster's internal gateway**, guarded by the server's own bearer token.
+- **C. A public route.** One static token would guard a tool that can start a search across every source.
+
+**Default:** A.
+
+**Resolution:** B. The owner decided on 2026-12-04.
+
+---
+
+## Q-134 — The names of the two images (Spec 10005)
+
+**Context:** The fork publishes the API image and the MCP image to its own GHCR path (owner, 2026-12-03). The names were not chosen.
+
+**Options:**
+
+- **A. `<repository>-api` and `<repository>-mcp`**, derived from the repository name in the workflow: `ghcr.io/jrmatherly/trommel-api` and `ghcr.io/jrmatherly/trommel-mcp`.
+- **B. `<repository>` for the API and `<repository>-mcp`.**
+
+**Default:** A.
+
+**Resolution:** A. The owner decided on 2026-12-04.
+
+---
+
 ## Q-133 — The default HTTP timeout (Spec 10004)
 
 **Context:** HTTP timeout: the rule said 3 s connect and 12 s total, the code uses 60 s total and no connect timeout (`packages/common/src/http/http-client.ts:1126,1153`). A search runs 64 sources at a time under a 120 s deadline (SEC-9), so one slow host can hold a slot for half the deadline.
