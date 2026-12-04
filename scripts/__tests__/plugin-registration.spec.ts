@@ -152,3 +152,58 @@ describe('companyDomains', () => {
     expect(declaredHosts.length).toBeGreaterThan(100);
   });
 });
+
+type Rule = 'pacing' | 'noServiceSpec' | 'noDiagnostic';
+const BASELINE_FILE = path.join(__dirname, 'fixtures', 'plugin-rules-baseline.json');
+const UPDATE = process.env.UPDATE_PLUGIN_RULES_BASELINE === '1';
+
+/** Reads the rule's list. In update mode it first drops ids no longer in `now`; it never adds one to an existing list. */
+function baselineFor(rule: Rule, now: string[]): string[] {
+  const all = (readJson(BASELINE_FILE) ?? {}) as Partial<Record<Rule, string[]>>;
+  if (UPDATE) {
+    all[rule] = (all[rule] ?? now).filter((id) => now.includes(id)).sort();
+    fs.mkdirSync(path.dirname(BASELINE_FILE), { recursive: true });
+    fs.writeFileSync(BASELINE_FILE, JSON.stringify(all, null, 2) + '\n');
+  }
+  return all[rule] ?? [];
+}
+
+const expectNone = (ids: string[], hint: string): void => {
+  try {
+    expect(ids).toEqual([]);
+  } catch (err) {
+    throw new Error(`${hint}\n\n${(err as Error).message}`);
+  }
+};
+
+function describeBaselinedRule(rule: Rule, title: string, now: string[]): void {
+  const baseline = baselineFor(rule, now);
+  it(`${title}: no new offender`, () => {
+    expectNone(
+      now.filter((id) => !baseline.includes(id)),
+      'New offender. Fix the plugin. If this is an allowlisted plugin that upstream renamed, rename its line in scripts/__tests__/fixtures/plugin-rules-baseline.json by hand.',
+    );
+  });
+  it(`${title}: the baseline lists no plugin that has stopped offending`, () => {
+    expectNone(
+      baseline.filter((id) => !now.includes(id)),
+      'Remove these lines: UPDATE_PLUGIN_RULES_BASELINE=1 npx jest --testPathPatterns scripts/__tests__/plugin-registration',
+    );
+  });
+}
+
+/** Since Spec 1690 pacing lives in HttpClient. A port that needs a fixed browser wait is listed here with its reason. */
+const PACING = /\brandomSleep\b|setTimeout\(\s*resolve\b|\.waitForTimeout\(/;
+const PACING_ALLOWED: Record<string, string> = {};
+const pacingNow = [...new Set(sources.filter(({ text }) => PACING.test(text)).map(({ id }) => id))].sort();
+
+describe('plugin rules with a baseline', () => {
+  describeBaselinedRule(
+    'pacing',
+    'no sleep, private delay or fixed browser wait in plugin source',
+    pacingNow.filter((id) => !(id in PACING_ALLOWED)),
+  );
+  it('keeps PACING_ALLOWED honest', () => {
+    expect(Object.keys(PACING_ALLOWED).filter((id) => !pacingNow.includes(id))).toEqual([]);
+  });
+});

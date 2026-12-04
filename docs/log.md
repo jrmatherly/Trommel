@@ -7,6 +7,10 @@
 
 ## 2026-12-04 — Spec 10004: docs and rule checks
 
+### Pacing check with a shrinking baseline (RULE-1)
+
+`scripts/__tests__/plugin-registration.spec.ts` gains a test that fails a source plugin whose `src/*.ts` names `randomSleep`, calls `setTimeout(resolve, …)` or calls `.waitForTimeout(`. The 65 plugins that do so today are listed in `scripts/__tests__/fixtures/plugin-rules-baseline.json`; a second test fails when a listed plugin no longer offends. `UPDATE_PLUGIN_RULES_BASELINE=1` only removes ids from the baseline, so a new offender is a hand edit that shows in review. A port that needs a fixed browser wait goes in `PACING_ALLOWED` in the spec file, with its reason.
+
 ### Duplicate `companyDomains` host check (RULE-4)
 
 `scripts/__tests__/plugin-registration.spec.ts` gains a test that fails when two source plugins declare the same company host in `companyDomains`. Each declared string goes through `normalizeCompanyHost`, as `PluginRegistry` does, so `WWW.Acme.com` and `acme.com` clash. Today it reads 127 declarations, 133 strings and 132 distinct hosts, with no clash. Only inline array literals are read; `company-domains-inline.spec.ts` keeps `source-company-*` declarations inline.
