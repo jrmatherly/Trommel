@@ -13,9 +13,9 @@ Findings from the [audit register](../../../docs/plans/2026-12-03-audit-findings
 
 - **DOC-1.** `CONTRIBUTING.md` and the README's contributing section describe a procedure that fails the repo's checks: `packages/source-<name>/`, a `scraperMap` that does not exist, no `@SourcePlugin`, camelCase file names, a "rate-delay".
 - **DOC-2.** Docs say "160+" sources and `tool_manifest.json` says "65+". The `Site` enum has 1,961.
-- **DOC-3.** `tool_manifest.json` lists 65 sites and one endpoint, points at `/api/docs`, and lacks 17 input fields and the pagination and dedup output fields.
+- **DOC-3.** `tool_manifest.json` lists 65 sites and one endpoint, and lacks 16 input fields (its docs link was `/api/docs` until plan 3 pointed it at `/docs`) and the pagination and dedup output fields.
 - **DOC-4.** The rule files repeat false upstream claims: Zod-validated models, `export-*`, `ai-classifier` and `store-postgres` plugins, a `getCacheTTL()`, a 5-minute cache TTL, and 3 s connect and 12 s total timeouts. The code defaults the cache TTL to 3,600 s and uses a 60 s timeout with no connect timeout.
-- **DOC-5.** `AGENTS.md` names a `health/` directory that is a file and a `docs/specs/` directory that does not exist. The README names `npm run start:prod`, typechecks with `tsconfig.base.json` and asks for Node 18.
+- **DOC-5.** `AGENTS.md` names a `health/` directory that is a file and a `docs/specs/` directory that does not exist. The README names `npm run start:prod`, and typechecks with `tsconfig.base.json` (its Node 18 line was corrected by plan 3).
 - **RULE-1.** Source plugins pause with `randomSleep`, `setTimeout(resolve` and private `delay()` helpers on top of the crawl limiter, and no test stops a new one.
 - **RULE-2.** Many source plugins have no `__tests__/*.service.spec.ts`, and many specs never assert a diagnostic, and no test stops a new one.
 - **RULE-4.** No test fails on a duplicate `companyDomains` host.
@@ -35,7 +35,7 @@ Tasks 2 to 8 of [the plan](../../../docs/plans/2026-12-03-plan-4-docs-rule-check
 
 ## 3. Non-goals
 
-- **RULE-3.** 258 plugins set a browser User-Agent the client replaces. Removing it edits 258 upstream files.
+- **RULE-3.** About 260 plugins set a browser User-Agent the client replaces (258 in the register). Removing it edits that many upstream files.
 - **RULE-6.** No linter. It needs its own spec.
 - Changing the HTTP timeout. The owner keeps 60 s for now.
 - Fixing any baselined plugin. The baseline makes the debt visible and stops it growing.
