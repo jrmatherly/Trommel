@@ -7,7 +7,7 @@
 | Last updated | 2026-12-03 |
 
 - [x] Task 1: Spec folder 10003
-- [ ] Task 2: In-range update (DEP-1)
+- [x] Task 2: In-range update (DEP-1)
 - [ ] Task 3: Raise the override pins, one commit each (DEP-2)
 - [ ] Task 4: Node 26.14.0 (FND-4)
 - [ ] Task 5: API image runs as `node`, under tini, without dev dependencies (DEP-4)
