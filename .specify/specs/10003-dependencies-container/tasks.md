@@ -16,4 +16,4 @@
 - [x] Task 8: `.dockerignore` (DEP-7)
 - [x] Task 9: CI token permissions (DEP-8)
 - [ ] Task 10: Broken local entry points and `make lint` (DEP-9)
-- [ ] Task 11: `npm run cli` starts
+- [x] Task 11: `npm run cli` starts
