@@ -15,7 +15,7 @@ Findings from the [audit register](../../../docs/plans/2026-12-03-audit-findings
 - **DEP-1** (high). `npm audit` on the lockfile reports 67 advisories: 3 critical, 27 high, 37 moderate. An update inside the declared ranges closes many of them.
 - **DEP-2** (high). The repo's own `overrides` pin six flagged versions: `multer`, `ws`, `body-parser`, `qs`, `undici` under `testcontainers`, and `js-yaml`. An in-range update cannot move them.
 - **DEP-4** (medium). The API image runs as root and carries dev dependencies. `node_modules` is 762 MB and the image is 1.29 GB.
-- **DEP-5** (medium). The image, `.env.example` and `docker-compose.yml` default to auth off, rate limiting off, CORS `*` and Swagger on.
+- **DEP-5** (medium). The image, `.env.example` and `docker-compose.yml` default to auth off, CORS `*` and Swagger on. The image and `.env.example` default rate limiting off; `docker-compose.yml` defaults it on.
 - **DEP-6** (medium). The MCP image installs with `npm install` and no lockfile, so its versions float and the root `overrides` do not apply.
 - **DEP-7** (low). `.dockerignore` does not exclude `.codegraph`, `.serena`, `.remember`, `.specify` or `.claude`, about 700 MB of build context.
 - **DEP-8** (low). `ci.yml` has no `permissions:` block.
@@ -74,7 +74,7 @@ An operator turns each default back with one variable. `docker-compose.yml` defa
 ### Both images
 
 - The process runs as `node` (uid 1000) with tini as PID 1.
-- In the API image only `/app/data` and `/app/logs` are writable. A volume mounted at `/app/data` that root owns needs one `chown` to `node:node`.
+- In the API image only `/app/data` and `/app/logs` are writable under `/app`. A volume mounted at `/app/data` that root owns needs one `chown` to `node:node`.
 - The MCP image sets `MCP_HTTP_HOST=0.0.0.0`, so a run with no `MCP_HTTP_TOKEN` exits 1. The token is never set in the image.
 
 ### `.env.example` fork block (Task 6)
@@ -107,7 +107,7 @@ The release spec carries these into `home-cluster`.
 | --- | --- | --- |
 | API | `API_KEYS`, from a secret | Without it every `/api` request answers 503 |
 | API | A rate limit that fits one Assay sync, or `RATE_LIMIT_ENABLED=false` | The image allows 100 requests an hour. The sync's request count is not measured |
-| API | `ENABLE_SWAGGER=true` and `ENABLE_SCALAR=true`, if the docs pages are wanted | The image turns both off. With auth on they need the key |
+| API | `ENABLE_SWAGGER=true` and `ENABLE_SCALAR=true`, if the docs pages are wanted | The image turns both off. With auth on they need the key unless `EVER_JOBS_PUBLIC_DOCS=true` |
 | MCP | `MCP_HTTP_TOKEN`, from a secret | The image binds `0.0.0.0`, and the server exits 1 off loopback with no token |
 | MCP | `MCP_ALLOWED_HOSTS`, set to the deployment's Service names | The default `localhost,127.0.0.1,[::1]` refuses a request addressed to a Service name |
 
