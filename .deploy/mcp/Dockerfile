@@ -13,7 +13,7 @@ WORKDIR /app/apps/mcp
 COPY apps/mcp/tsconfig.json ./tsconfig.json
 COPY apps/mcp/src ./src
 RUN npm run build
-RUN npm prune --omit=dev --workspace @ever-jobs/mcp --include-workspace-root=false
+RUN npm prune --omit=dev --omit=optional --workspace @ever-jobs/mcp --include-workspace-root=false
 
 # ── Runtime ────────────────────────────────────────────
 FROM node:26.14.0-alpine AS runtime

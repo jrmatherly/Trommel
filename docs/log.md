@@ -25,7 +25,7 @@
 
 **Task 6 (DEP-5).** The API image now defaults to API-key auth on, rate limiting on and both docs pages off, and drops the `ENV` lines that only repeated app defaults (`SWAGGER_PATH` falls back to the app's `swg`). With no `API_KEYS` it logs an error at boot and answers 503 on every `/api` request while `/health` stays open; `docker-compose.yml` defaults auth to on, and `.env.example` ends with a `Fork settings` block that overrides the lines above it.
 
-**Task 7 (DEP-6).** The MCP image now installs with `npm ci --workspace @ever-jobs/mcp --ignore-scripts` from the root lockfile, prunes dev dependencies (`typescript` stays, because the lockfile marks it `devOptional`) and runs as `node` (uid 1000) under tini, at 331 MB against 335 MB before. It binds `0.0.0.0`, so it answers `/health` and `tools/list` through a published port when `MCP_HTTP_TOKEN` is set at run time and exits 1 when it is not.
+**Task 7 (DEP-6).** The MCP image now installs with `npm ci --workspace @ever-jobs/mcp --ignore-scripts` from the root lockfile, prunes dev dependencies (`typescript`, `@types/node` and `undici-types`, about 25.6 MB, stayed; the fix wave below drops `typescript`) and runs as `node` (uid 1000) under tini, at 331 MB against 335 MB before. It binds `0.0.0.0`, so it answers `/health` and `tools/list` through a published port when `MCP_HTTP_TOKEN` is set at run time and exits 1 when it is not.
 
 **Task 8 (DEP-7).** `.dockerignore` now leaves out `.codegraph`, `.serena`, `.remember`, `.specify`, `.claude`, `.superpowers`, `docs` and `private`, which took the build context from 940,496 KB to 94,724 KB as measured with `du` inside a probe image. Both images still build and pass their live checks; nothing either build or the app reads lives in those folders.
 
@@ -37,7 +37,7 @@
 
 **SQLite path hint.** The `EVER_JOBS_STORE=sqlite` boot error and the README store section now suggest `/app/data/jobs.db` in the Docker image instead of `/var/lib/ever-jobs/jobs.db`, which the `node` user cannot create. Booted with no network, the image wrote `/app/data/jobs.db` as uid 1000, in its own directory and on a fresh named volume.
 
-**Fix wave.** The API image's `pruned` stage now runs `npm prune --omit=dev --workspaces=false`, so it no longer installs `apps/mcp`'s production dependencies (`@modelcontextprotocol/sdk`, `hono`, `jose` and others) or leaves five dangling `@ever-jobs/*` links; the image went from 946 MB to 934 MB and `node_modules` from 498 MB to 488 MB, and the bundle's 59 runtime imports still resolve.
+**Fix wave.** The API image's `pruned` stage now runs `npm prune --omit=dev --workspaces=false`, so it no longer installs `apps/mcp`'s production dependencies (`@modelcontextprotocol/sdk`, `hono`, `jose` and others) or leaves five dangling `@ever-jobs/*` links; the image went from 946 MB to 934 MB and `node_modules` from 498 MB to 488 MB, and the bundle's 59 runtime imports still resolve. The MCP image's prune adds `--omit=optional`, which drops `typescript` (marked `devOptional` in the lockfile, so `--omit=dev` alone kept it) and took the image from 331 MB to 303 MB and `/app/node_modules` from 54 MB to 31 MB; `@types/node` and `undici-types` (about 3 MB) stay, because the root project's production tree reaches `@types/node` through `nest-commander`'s peer `@types/inquirer` and no `--omit` value drops it.
 
 **Accepted residue.** After Task 3, `npm audit` reports 32 entries (9 high, 23 moderate). Each is accepted until the major upgrade named with it:
 
