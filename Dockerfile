@@ -82,36 +82,18 @@ ENV NODE_ENV=production
 ENV PORT=3001
 
 # API Security
-ENV ENABLE_API_KEY_AUTH=false
-ENV API_KEYS=""
-ENV API_KEY_HEADER_NAME=x-api-key
+ENV ENABLE_API_KEY_AUTH=true
 
 # Rate Limiting
-ENV RATE_LIMIT_ENABLED=false
-ENV RATE_LIMIT_REQUESTS=100
-ENV RATE_LIMIT_TIMEFRAME=3600
+ENV RATE_LIMIT_ENABLED=true
 
 # Caching — off by default, like the app default (configuration.ts); set
 # ENABLE_CACHE=true to cache raw search results for CACHE_EXPIRY seconds.
 ENV ENABLE_CACHE=false
-ENV CACHE_EXPIRY=3600
-
-# Logging
-ENV LOG_LEVEL=info
-
-# CORS
-ENV CORS_ORIGINS=*
-
-# Search Defaults
-ENV DEFAULT_SITE_NAMES=linkedin,indeed,zip_recruiter,glassdoor,google,bayt,naukri,bdjobs,internshala,exa,upwork
-ENV DEFAULT_RESULTS_WANTED=20
-ENV DEFAULT_DISTANCE=50
-ENV DEFAULT_DESCRIPTION_FORMAT=markdown
-ENV DEFAULT_COUNTRY=USA
 
 # Swagger
-ENV ENABLE_SWAGGER=true
-ENV SWAGGER_PATH=api/docs
+ENV ENABLE_SWAGGER=false
+ENV ENABLE_SCALAR=false
 
 EXPOSE ${PORT}
 

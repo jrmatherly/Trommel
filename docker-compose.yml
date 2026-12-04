@@ -17,7 +17,7 @@ services:
       PORT: 3001
 
       # API Security
-      ENABLE_API_KEY_AUTH: ${ENABLE_API_KEY_AUTH:-false}
+      ENABLE_API_KEY_AUTH: ${ENABLE_API_KEY_AUTH:-true}
       API_KEYS: ${API_KEYS:-}
       API_KEY_HEADER_NAME: ${API_KEY_HEADER_NAME:-x-api-key}
 
