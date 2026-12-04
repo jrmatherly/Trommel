@@ -7,6 +7,18 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### The MCP server finds any source by name (Plan 5, Task 6)
+
+**Changed.** `list_sources` takes a `query`. Without one it returns the curated rows of `SOURCES`, as before, with a `note` that they are a subset. With one it matches part of any source id, and the name of a curated row, without regard to case, and returns at most 50 rows with `total`, `returned` and `truncated`; curated rows come first, and any other source is `{ id, category }`. The full id list is `apps/mcp/src/source-ids.generated.ts`, written by `npm run generate:mcp-sources` (`scripts/generate-mcp-source-ids.ts`) from the `Site` enum and each plugin's declared category, because the MCP image does not carry the enum. The `source` descriptions on `search_jobs` and `search_remote_jobs` ask the caller to name a source and say that omitting it takes much longer. `compare_sources` and `everjobs://sources` stay on the curated rows and say so. Source counts are gone from `apps/mcp/src` and `apps/mcp/README.md`, and the header of `index.ts` no longer says the server is stdio only.
+
+**After review.** A source whose id is the query comes first. With a query, `type: job_board` also covers the plugin categories `niche`, `regional`, `government` and `freelance`, as the curated rows do; no generated row is an `aggregator`. `everjobs://sources` keeps its old body, `{ total, sources }`. The drift test also fails on a stale category, and its count pattern allows two words between the number and the noun. The root `README.md` tool table and two lines of `apps/mcp/README.md` no longer state a count, "all available" sources or stdio only.
+
+**Why.** The tool listed 158 of 1,961 sources, so a caller could not find most ids and was told to omit the source, which searches every one (Q-138).
+
+**Tested.** `scripts/__tests__/mcp-sources.spec.ts` fails when the generated list and the enum differ, when a curated id is not in the enum, and on a source count written as a literal. `apps/mcp/__tests__/tools-list-sources.spec.ts`: the curated default, a match by id and by name, the 50-row cut, `type` with `query`, and no match.
+
+**Measured.** The generator gives every one of the 1,961 ids a category (three plugins name their site through a constant, which it follows). On the compiled tools, the response the tool sends (pretty-printed JSON) is 28,981 bytes for `listSources('all')` and 9,084 bytes for `listSources('all', 'a')`, which matches 1,210 ids. The plan's 21 KB was the compact JSON, 21,057 bytes.
+
 ### The MCP server has a readiness route that reflects the API (Plan 5, Task 5)
 
 **Changed.** `GET /ready` in the MCP server's HTTP mode answers 200 when the API's `GET /health` answers 200 within 5 s, and 503 with a `reason` of `unreachable`, `timeout` or `status <code>` otherwise. The check, `checkApiReady()` in `apps/mcp/src/tools.ts`, goes through the tools' own HTTP client, so it works when `EVER_JOBS_API_URL` carries credentials. The handler is `apps/mcp/src/ready.ts`. `GET /health` is unchanged and stays the liveness route.

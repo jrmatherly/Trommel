@@ -24,6 +24,7 @@
     "test:scripts": "jest --testPathPatterns scripts/__tests__ --verbose",
     "lint:docs": "ts-node --project tsconfig.base.json -r tsconfig-paths/register scripts/docs-lint.ts",
     "spec:next": "ts-node --project tsconfig.base.json -r tsconfig-paths/register scripts/next-spec-number.ts",
+    "generate:mcp-sources": "ts-node --project tsconfig.base.json -r tsconfig-paths/register scripts/generate-mcp-source-ids.ts",
     "store:postgres:generate": "ts-node --project tsconfig.base.json -r tsconfig-paths/register scripts/store-postgres.ts generate",
     "store:postgres:migrate": "ts-node --project tsconfig.base.json -r tsconfig-paths/register scripts/store-postgres.ts migrate",
     "store:postgres:status": "ts-node --project tsconfig.base.json -r tsconfig-paths/register scripts/store-postgres.ts status",

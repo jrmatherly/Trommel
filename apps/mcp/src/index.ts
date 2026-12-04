@@ -3,21 +3,22 @@
  * Ever Jobs MCP Server
  *
  * Model Context Protocol server that allows AI assistants (ChatGPT, Claude,
- * Copilot, etc.) to search for jobs across 166+ sources via the Ever Jobs API.
+ * Copilot, etc.) to search for jobs through the Ever Jobs API.
  *
- * Transport: stdio (standard input/output)
+ * Transport: stdio by default; streamable HTTP with MCP_TRANSPORT=http
  * Protocol: MCP v1.0
  *
  * Tools:
  *   - search_jobs: Search for jobs across all sources
  *   - get_job_details: Full details of a job a recent search returned
- *   - list_sources: List all available job sources
+ *   - list_sources: List curated sources, or find any source by id or name
  *   - search_remote_jobs: Convenience tool for remote job search
  *   - get_salary_insights: Salary analysis for a given role
  *   - compare_sources: Compare available source types
  *
  * Usage:
  *   npx @ever-jobs/mcp                      # stdio mode
+ *   MCP_TRANSPORT=http                      # HTTP mode on PORT (3002)
  *   EVER_JOBS_API_URL=http://localhost:3001  # custom API endpoint
  */
 
@@ -51,14 +52,14 @@ function createServer(): Server {
       {
         name: 'search_jobs',
         description:
-          'Search for jobs across 166+ sources including LinkedIn, Indeed, Glassdoor, ' +
+          'Search for jobs across sources including LinkedIn, Indeed, Glassdoor, ' +
           'Google Careers, Meta, Netflix, Stripe, OpenAI, IBM, Boeing, Zoom, BuiltIn, ' +
           'HeadHunter (Russia/CIS), Djinni (Ukraine), Habr Career, MyCareersFuture (Singapore), ' +
           'Duunitori (Finland), Jobs.ch (Switzerland), Jobs in Japan, ' +
           'Guardian Jobs (UK), AndroidJobs, iOS Dev Jobs, ' +
           'DevOpsJobs, Functional Works, PowerToFly, Clojure Jobs, EcoJobs, ' +
           'TechCareers, JobsDB (Asia-Pacific), Sercanto (Europe), ' +
-          'remote job boards, and 28+ ATS platforms (Greenhouse, Lever, Workday, Manatal, ' +
+          'remote job boards, and ATS platforms (Greenhouse, Lever, Workday, Manatal, ' +
           'Phenom, Bullhorn, Deel, etc.). Returns titles, companies, locations, and descriptions.',
         inputSchema: {
           type: 'object' as const,
@@ -83,8 +84,9 @@ function createServer(): Server {
             source: {
               type: 'string',
               description:
-                'Specific source to search (e.g. "linkedin", "indeed", "google_careers"). ' +
-                'Use list_sources to see all available sources. Omit to search all sources.',
+                'Source id to search (e.g. "linkedin", "indeed", "google_careers"). Name a source whenever ' +
+                'you know one; find its id with list_sources and a query. Omitting it searches every source ' +
+                'and takes much longer.',
             },
             company: {
               type: 'string',
@@ -156,9 +158,10 @@ function createServer(): Server {
       {
         name: 'list_sources',
         description:
-          'List all available job sources that can be searched. Returns source names, ' +
-          'types (job board, ATS, company-specific, remote board), and whether they ' +
-          'require a company slug.',
+          'Without query, lists a curated subset of the sources with names, types (job board, ATS, ' +
+          'company-specific, remote board) and whether they require a company slug. With query, finds ' +
+          'any source by id or name: at most 50 rows, with how many matched. Sources outside the curated ' +
+          'subset return their id and category only.',
         inputSchema: {
           type: 'object' as const,
           properties: {
@@ -166,6 +169,10 @@ function createServer(): Server {
               type: 'string',
               enum: ['all', 'job_board', 'ats', 'company', 'remote', 'aggregator'],
               description: 'Filter sources by type (default: "all")',
+            },
+            query: {
+              type: 'string',
+              description: 'Part of a source id or name to search for, without regard to case (e.g. "stripe", "greenhouse")',
             },
           },
         },
@@ -185,7 +192,9 @@ function createServer(): Server {
             },
             source: {
               type: 'string',
-              description: 'Specific remote job board (e.g. "remoteok", "weworkremotely")',
+              description:
+                'Remote job board id (e.g. "remoteok", "weworkremotely"). Name one whenever you know it; ' +
+                'list_sources with type "remote" lists them. Omitting it searches every remote board and takes longer.',
             },
             limit: {
               type: 'number',
@@ -224,7 +233,7 @@ function createServer(): Server {
       {
         name: 'compare_sources',
         description:
-          'Compare and analyze all available job sources. Shows total count, ' +
+          'Compare the curated job sources that list_sources returns without a query. Shows their count, ' +
           'breakdown by type, and which sources require a company slug for ATS searches.',
         inputSchema: {
           type: 'object' as const,
@@ -270,8 +279,10 @@ function createServer(): Server {
         }
 
         case 'list_sources': {
-          const type = (args as any)?.type ?? 'all';
-          const result = listSources(type);
+          const rawType = (args as any)?.type;
+          const type = typeof rawType === 'string' ? rawType : 'all';
+          const query = (args as any)?.query;
+          const result = listSources(type, typeof query === 'string' ? query : undefined);
           return {
             content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
           };
@@ -326,7 +337,7 @@ function createServer(): Server {
       {
         uri: 'everjobs://sources',
         name: 'Available Job Sources',
-        description: 'List of all 163+ job sources available for searching',
+        description: 'The curated job sources (list_sources finds the others by query)',
         mimeType: 'application/json',
       },
       {
@@ -342,16 +353,19 @@ function createServer(): Server {
     const { uri } = request.params;
 
     switch (uri) {
-      case 'everjobs://sources':
+      case 'everjobs://sources': {
+        // The body it has always had: a reader of a resource cannot pass the `query` the tool's note offers.
+        const { total, sources } = listSources('all');
         return {
           contents: [
             {
               uri,
               mimeType: 'application/json',
-              text: JSON.stringify(listSources('all'), null, 2),
+              text: JSON.stringify({ total, sources }, null, 2),
             },
           ],
         };
+      }
 
       case 'everjobs://guide':
         return {
@@ -430,7 +444,8 @@ Use search_remote_jobs for dedicated remote search:
   search_remote_jobs(query: "full stack developer")
 
 ## Source Comparison
-Use compare_sources to see all available sources grouped by type.
+Use compare_sources to see the curated sources grouped by type.
+Use list_sources(query: "stripe") to find any source's id by name.
 
 ## Tips
 1. Start broad, then narrow with location or source filters

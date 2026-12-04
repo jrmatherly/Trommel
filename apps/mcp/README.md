@@ -1,6 +1,6 @@
 # Ever Jobs MCP Server
 
-A [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that lets AI assistants like **ChatGPT**, **Claude**, **GitHub Copilot**, and others search for jobs across **the 158 sources in its catalogue** — including LinkedIn, Indeed, Glassdoor, company career pages, and ATS platforms.
+A [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that lets AI assistants like **ChatGPT**, **Claude**, **GitHub Copilot**, and others search for jobs across every source plugin of the Ever Jobs API — including LinkedIn, Indeed, Glassdoor, company career pages, and ATS platforms.
 
 ## Quick Start
 
@@ -34,7 +34,7 @@ Add to your Claude Desktop config (`~/.claude/claude_desktop_config.json`):
 
 ### Connect to ChatGPT / Other Clients
 
-Use any MCP-compatible client. The server communicates via **stdio** (standard input/output).
+Use any MCP-compatible client. The server communicates via **stdio** (standard input/output) by default, and over HTTP with `MCP_TRANSPORT=http`.
 
 ## Tools
 
@@ -46,7 +46,7 @@ Search for jobs across all sources.
 | ------------- | ------- | -------- | -------------------------------------------------- |
 | `query`       | string  | ✅       | Job search query (e.g. "software engineer")        |
 | `location`    | string  | ❌       | Location filter (e.g. "San Francisco", "Remote")   |
-| `source`      | string  | ❌       | Specific source id (use `list_sources` to see all) |
+| `source`      | string  | ❌       | Source id. Name one whenever you know it (find it with `list_sources` and a `query`); omitting it searches every source and takes much longer |
 | `company`     | string  | ❌       | Company slug for ATS sources (e.g. "stripe")       |
 | `limit`       | number  | ❌       | Most jobs returned in total (default: 20, max: 100; a value that is not a number counts as 20). The API applies it to each source and location, and the server then returns at most this many, after `remote_only` |
 | `remote_only` | boolean | ❌       | Filter to remote positions only                    |
@@ -89,11 +89,21 @@ reach a replica that did not run the search and get that error.
 
 ### `list_sources`
 
-List all available job sources.
+Without `query`, lists a curated subset of the sources, with names, types and whether a company
+slug is needed; `note` says it is a subset. With `query`, finds any source the code has by part of
+its id, or of a curated row's name, without regard to case. A query returns at most 50 rows, curated
+rows first; `total` is how many matched and `truncated` says whether the list was cut. A source
+outside the curated subset returns its `id` and `category` only.
 
 | Parameter | Type   | Required | Description                                                          |
 | --------- | ------ | -------- | -------------------------------------------------------------------- |
-| `type`    | string | ❌       | Filter: `all`, `job_board`, `ats`, `company`, `remote`, `aggregator` |
+| `type`    | string | ❌       | Filter: `all`, `job_board`, `ats`, `company`, `remote`, `aggregator`. Outside the curated subset, `job_board` covers niche, regional, government and freelance boards, and no source is an `aggregator` |
+| `query`   | string | ❌       | Part of a source id or name (e.g. `stripe`)                          |
+
+The full id list is `src/source-ids.generated.ts`, written by `npm run generate:mcp-sources` from
+the `Site` enum and each plugin's declared category. `scripts/__tests__/mcp-sources.spec.ts` fails
+when it drifts from the enum. `compare_sources` and the `everjobs://sources` resource cover the
+curated subset only.
 
 ### `search_remote_jobs`
 
@@ -104,7 +114,7 @@ Without `source`, or with a `source` that is not a remote board, every board tha
 | Parameter | Type   | Required | Description                      |
 | --------- | ------ | -------- | -------------------------------- |
 | `query`   | string | ✅       | Job search query                 |
-| `source`  | string | ❌       | Specific remote source to target |
+| `source`  | string | ❌       | Remote board id; omitting it searches every remote board and takes longer |
 | `limit`   | number | ❌       | Most jobs returned (default: 25, max: 100) |
 
 ### `get_salary_insights`
@@ -121,7 +131,7 @@ The statistics are yearly amounts (hourly pay × 2080, daily × 260, weekly × 5
 
 ### `compare_sources`
 
-Compare all available job sources by type. Returns a breakdown of sources grouped by category (job board, ATS, company, remote, aggregator) with counts.
+Compare the curated job sources by type. Returns a breakdown of those sources grouped by category (job board, ATS, company, remote, aggregator) with counts.
 
 _No parameters required._
 
@@ -189,10 +199,10 @@ An in-cluster client that calls `http://<service-name>:3002/mcp` gets 403 until
 
 ## Source Coverage
 
-- **21** Job Boards (LinkedIn, Indeed, Glassdoor, Dice, Monster, Upwork, Exa, BuiltIn, Snagajob, Dribbble, ...)
-- **13** Remote Job Boards (RemoteOK, Remotive, We Work Remotely, Jobicy, Himalayas, Arbeitnow, 4 Day Week, ...)
-- **4** Aggregator APIs (Adzuna, Reed, Jooble, CareerJet)
-- **22** ATS Platforms (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Rippling, Workday, ...)
-- **12** Company Career Pages (Google, Meta, Netflix, Stripe, OpenAI, Amazon, Apple, Microsoft, NVIDIA, TikTok, Uber, Cursor)
+- Job Boards (LinkedIn, Indeed, Glassdoor, Dice, Monster, Upwork, Exa, BuiltIn, Snagajob, Dribbble, ...)
+- Remote Job Boards (RemoteOK, Remotive, We Work Remotely, Jobicy, Himalayas, Arbeitnow, 4 Day Week, ...)
+- Aggregator APIs (Adzuna, Reed, Jooble, CareerJet)
+- ATS Platforms (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Rippling, Workday, ...)
+- Company Career Pages (Google, Meta, Netflix, Stripe, OpenAI, Amazon, Apple, Microsoft, NVIDIA, TikTok, Uber, Cursor)
 
-**Total: 65 sources**
+`list_sources` with a `query` finds any of them, and every other source the API has, by id.

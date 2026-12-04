@@ -328,9 +328,9 @@ cd apps/mcp && npm start
 
 | Tool                  | Description                      |
 | --------------------- | -------------------------------- |
-| `search_jobs`         | Search the 158 sources in the MCP catalogue with filters |
+| `search_jobs`         | Search one source, or every source, with filters |
 | `get_job_details`     | Get full job descriptions        |
-| `list_sources`        | Browse sources by type           |
+| `list_sources`        | List curated sources, or find any by id or name |
 | `search_remote_jobs`  | Convenience tool for remote jobs |
 | `get_salary_insights` | Salary market data for a role    |
 | `compare_sources`     | Source catalog breakdown by type |

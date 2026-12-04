@@ -2,10 +2,12 @@
  * Ever Jobs MCP Server — Tool implementations
  *
  * These functions connect to the Ever Jobs REST API (or can be used standalone)
- * to search for jobs across 166+ sources.
+ * to search for jobs across every source plugin it has.
  */
 
 import axios, { AxiosInstance } from 'axios';
+
+import { ALL_SOURCE_IDS } from './source-ids.generated';
 
 // ── Configuration ──────────────────────────────────────────────────────
 
@@ -779,20 +781,68 @@ export async function getJobDetails(params: {
   };
 }
 
-/**
- * List available job sources, optionally filtered by type.
- */
-export function listSources(
-  type: string = 'all',
-): { total: number; sources: SourceInfo[] } {
-  const filtered =
-    type === 'all'
-      ? SOURCES
-      : SOURCES.filter((s) => s.type === type);
+/** A source found only in {@link ALL_SOURCE_IDS}: no name or description is known for it. */
+export interface SourceIdRow {
+  id: string;
+  category: string;
+}
 
+export interface ListSourcesResult<Row> {
+  total: number;
+  returned: number;
+  truncated: boolean;
+  note: string;
+  sources: Row[];
+}
+
+export const LIST_SOURCES_MAX_ROWS = 50;
+
+/** The plugin categories the curated rows file under `job_board`, so a generated row follows them. */
+const JOB_BOARD_CATEGORIES = new Set(['job-board', 'niche', 'regional', 'government', 'freelance']);
+
+/**
+ * List job sources (Spec 10005 §4.3). With no `query`, the curated rows of
+ * {@link SOURCES}, filtered by type. With one, every source id the code has
+ * ({@link ALL_SOURCE_IDS}) and the curated names, matched without regard to
+ * case, at most {@link LIST_SOURCES_MAX_ROWS} rows, curated rows first.
+ */
+export function listSources(type?: string): ListSourcesResult<SourceInfo>;
+export function listSources(type: string | undefined, query: string | undefined): ListSourcesResult<SourceInfo | SourceIdRow>;
+export function listSources(type: string = 'all', query?: string): ListSourcesResult<SourceInfo | SourceIdRow> {
+  const curated = type === 'all' ? SOURCES : SOURCES.filter((s) => s.type === type);
+  const q = query?.trim().toLowerCase();
+  if (!q) {
+    return {
+      total: curated.length,
+      returned: curated.length,
+      truncated: false,
+      note: 'A curated subset of the sources. Pass `query` to search every source by id or name.',
+      sources: curated,
+    };
+  }
+
+  const curatedIds = new Set(SOURCES.map((s) => s.id));
+  const inType = (category: string) =>
+    type === 'all' || (type === 'job_board' ? JOB_BOARD_CATEGORIES.has(category) : category === type);
+  const matches: (SourceInfo | SourceIdRow)[] = [
+    ...curated.filter((s) => s.id.toLowerCase().includes(q) || s.name.toLowerCase().includes(q)),
+    ...ALL_SOURCE_IDS.filter((s) => !curatedIds.has(s.id) && inType(s.category) && s.id.includes(q)),
+  ];
+  // The sort is stable: a source whose id is the query leads, ahead of curated rows that only contain it.
+  matches.sort((a, b) => Number(b.id === q) - Number(a.id === q));
+  const sources = matches.slice(0, LIST_SOURCES_MAX_ROWS);
+  const truncated = matches.length > sources.length;
   return {
-    total: filtered.length,
-    sources: filtered,
+    total: matches.length,
+    returned: sources.length,
+    truncated,
+    note:
+      matches.length === 0
+        ? `No source matches "${query}".`
+        : truncated
+          ? `${matches.length - sources.length} more sources match; narrow the query to see them.`
+          : 'Every matching source.',
+    sources,
   };
 }
 
@@ -918,6 +968,7 @@ export interface SalaryInsightsResponse {
  */
 export function compareSources(): {
   total: number;
+  note: string;
   byType: Record<string, number>;
   types: {
     type: string;
@@ -945,6 +996,7 @@ export function compareSources(): {
 
   return {
     total: SOURCES.length,
+    note: 'Counts the curated subset that list_sources returns with no query, not every source.',
     byType: typeCounts,
     types,
   };
