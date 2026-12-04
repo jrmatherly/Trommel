@@ -20,7 +20,6 @@ ever-jobs/
 │   ├── questions.md         # open questions for the human owner
 │   ├── adr/                 # architectural decision records
 │   ├── plans/               # implementation plans (one per feature)
-│   ├── specs/               # functional specs (mirror or alias of .specify/specs/)
 │   ├── runbooks/            # operational guides
 │   └── *.md                 # legacy / reference docs (keep, never delete)
 ├── apps/
@@ -34,12 +33,16 @@ ever-jobs/
 │   │   ├── source-*/        # search-source plugins
 │   │   ├── source-ats-*/    # ATS plugins
 │   │   ├── source-company-*# company-page plugins
+│   │   ├── dedup-*/         # deduplication engines
+│   │   ├── merge-*/         # merge strategies
+│   │   ├── store-*/         # persistence (memory, SQLite via Drizzle, Postgres via Prisma)
+│   │   ├── liveness-*/      # job liveness checks
+│   │   ├── legitimacy-*/    # job legitimacy checks
+│   │   ├── career-level-*/  # career-level classifiers
 │   │   ├── ai-*/            # AI/LLM enrichment plugins (future)
-│   │   ├── export-*/        # exporters (CSV, JSON, Parquet, …)
-│   │   ├── store-*/         # persistence adaptors (Redis, Postgres, S3)
 │   │   └── ui-*/            # frontend-feature plugins (future)
 │   ├── common/              # shared HTTP client + utils
-│   ├── models/              # DTOs, enums, interfaces (Zod-validated)
+│   ├── models/              # DTOs (class-validator), enums, interfaces
 │   └── analytics/           # job-data analytics core
 └── scripts/                 # build/devops scripts (TS or Bash; never required at runtime)
 ```

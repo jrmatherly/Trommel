@@ -32,7 +32,7 @@ npm run lint:docs                                       # after any change under
 - Deny rules and `.claude/hooks/guard-git.sh` block a force-push and any push to, merge of, pull from or rebase onto `upstream`, including through `git -C` or `bash -c`, and a pull that names no remote (`develop` tracks `upstream`). They read command text: a script file that runs git is not covered, and a command whose text only mentions one of these is blocked too. A push to `origin` that is not a force-push is not blocked: waiting for the owner is the rule, not a guard.
 - After compaction a hook lists the path-scoped rules to re-read. A Stop hook runs `npm run lint:docs` when `docs/` or `.specify/` changed, if dependencies are installed.
 - `.claude/hooks/test-hooks.sh` checks the hook scripts. Run it after changing one.
-- `scripts/__tests__/plugin-registration.spec.ts` fails on an unregistered source plugin, a plugin that imports another plugin or its own HTTP client, and a `console.log` in plugin source.
+- `scripts/__tests__/plugin-registration.spec.ts` fails on an unregistered source plugin, a plugin that imports another plugin or its own HTTP client, a `console.log` in plugin source, an incomplete package layout, a `companyDomains` host claimed twice, and, for any plugin not in `scripts/__tests__/fixtures/plugin-rules-baseline.json`, a sleep or private delay, a missing service spec, or a service spec with no diagnostic assertion.
 
 ## Skills and agents
 

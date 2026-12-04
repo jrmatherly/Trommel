@@ -7,6 +7,10 @@
 
 ## 2026-12-04 — Spec 10004: docs and rule checks
 
+### Rule files and `AGENTS.md` corrected (DOC-4, DOC-5)
+
+`.claude/rules/performance.md` now states what the code does: one 60 s total timeout in `HttpClient` with no connect timeout, one cache TTL (`cache.expirySec`, 3600 s) with no per-source override, and `class-validator` for DTOs with `zod` only for the canonical job schema. Q-133 records the owner's decision to keep the 60 s timeout. `.claude/rules/plugins.md` and `CLAUDE.md` name the new `plugin-registration.spec.ts` checks and the baseline update command. `docs/REPO_LAYOUT.md` lists the feature plugin families that exist and drops the absent `docs/specs/`. `AGENTS.md` names `.specify/specs/` as the only spec location and points the Smoke row at `apps/api/__tests__/health.e2e-spec.ts`. `docs/upstream-review/deviations.md` extends the registration test row and adds an `AGENTS.md` row.
+
 ### Service spec and diagnostic check (RULE-2)
 
 `scripts/__tests__/plugin-registration.spec.ts` gains two baselined tests. One fails a source plugin that has a `src/*.service.ts` but no `__tests__/*.service.spec.ts`; 240 do so today, 22 of them with no `__tests__` directory. The other fails a plugin whose service specs never mention a diagnostic once comments and test titles are stripped (`stripNonCode`), and an `expect(…diagnostics).toBeUndefined()` alone does not count; 68 do so today, `source-jobicy`, `source-ats-dover` and `source-ats-clearcompany` among them. Both lists are in `scripts/__tests__/fixtures/plugin-rules-baseline.json`. Whether a spec asserts the diagnostic's reason stays a `plugin-reviewer` item.

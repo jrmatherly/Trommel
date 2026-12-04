@@ -10,6 +10,22 @@
 
 ---
 
+## Q-133 — The default HTTP timeout (Spec 10004)
+
+**Context:** HTTP timeout: the rule said 3 s connect and 12 s total, the code uses 60 s total and no connect timeout (`packages/common/src/http/http-client.ts:1126,1153`). A search runs 64 sources at a time under a 120 s deadline (SEC-9), so one slow host can hold a slot for half the deadline.
+
+**Options:**
+
+- **A. Keep 60 s and the corrected rule.** No behaviour change.
+- **B. Lower the default to 12 s in `HttpClient`.** A deviation that changes every plugin.
+- **C. Keep 60 s and set `timeout` per plugin** where a site is known to be fast.
+
+**Default:** A.
+
+**Resolution:** A. The owner decided on 2026-12-03 (register, "Owner decisions", item 9). `.claude/rules/performance.md` now states the 60 s total timeout. Revisit once the concurrent-search limit of plan 2 Task 7 is in place and measured.
+
+---
+
 ## Q-132 — The dev compose file: a key and a Compose version (Spec 10003)
 
 **Context:** `docker-compose.dev.yml` fell back to `API_KEYS=dev-api-key-12345`, a key that is in the repo, whenever `.env` left `API_KEYS` empty, and `.env.example` ships it empty. Its loopback bind uses `ports: !override`, which Docker Compose knows from 2.24.4; an older Compose v2 drops the tag without an error and publishes port 3001 on every interface.

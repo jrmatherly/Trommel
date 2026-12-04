@@ -69,8 +69,8 @@ plugin invisible):
 3. `tsconfig.base.json` `paths` — `@ever-jobs/<plugin-id>: ["packages/plugins/<plugin-id>/src/index.ts"]`.
 4. `jest.config.js` `moduleNameMapper` — mirror the path alias.
 
-For **feature plugins** (e.g. `dedup-hybrid`, `merge-default`, `store-postgres`,
-`ai-classifier`) only the **last two** apply — feature plugins bind under a
+For **feature plugins** (e.g. `dedup-hybrid`, `merge-default`, `store-postgres-prisma`,
+`career-level-classifier`) only the **last two** apply — feature plugins bind under a
 dedicated DI token (e.g. `DEDUP_ENGINE_TOKEN`) rather than the `Site` enum,
 and they are imported by the consumer module directly, not via
 `ALL_SOURCE_MODULES`.
@@ -79,7 +79,7 @@ and they are imported by the consumer module directly, not via
 
 - A source plugin is wired in four shared files: `packages/models/src/enums/site.enum.ts`, `packages/plugins/index.ts`, `tsconfig.base.json` (`paths`) and `jest.config.js` (`moduleNameMapper`). A feature plugin (dedup, merge, store, liveness, legitimacy, career level) needs only the last two.
 - For a company plugin (`source-company-*`), `scripts/wire-company-source-tail.ts` adds the four lines at the tail of each block. Use it instead of editing by hand, so parallel branches rebase as keep-both. For any other source plugin, add the lines by hand at the tail.
-- `scripts/__tests__/plugin-registration.spec.ts` fails when a plugin directory is missing a line. Run `npm run test:scripts` after adding a plugin. It does not look for stale lines left behind by a removed plugin; the type check catches a stale import in `index.ts`, and the alias and mapping lines must be removed by hand.
+- `scripts/__tests__/plugin-registration.spec.ts` fails when a plugin directory is missing a line. It also fails on an incomplete package layout and on two plugins claiming one `companyDomains` host. Run `npm run test:scripts` after adding a plugin. It does not look for stale lines left behind by a removed plugin; the type check catches a stale import in `index.ts`, and the alias and mapping lines must be removed by hand.
 - When a company plugin's `Site` token is not what its domain derives to (strip `www.`, strip a trailing `.com`, dots to underscores), declare `companyDomains` in `@SourcePlugin`.
 
 ## Boundaries
@@ -91,6 +91,7 @@ and they are imported by the consumer module directly, not via
 ## Crawl policy (Spec 1690)
 
 - Do not add sleeps, delays or retry loops for politeness. The per-host limiter and the retries live in `HttpClient`. Declare a site's needs in `@SourcePlugin({ crawl })`.
+- A new `randomSleep`, `setTimeout(resolve` pause or `waitForTimeout` in plugin source fails `npm run test:scripts`. The plugins that already have one are listed in `scripts/__tests__/fixtures/plugin-rules-baseline.json`, which only shrinks. A hand-written retry loop is not detected.
 - Never re-request a 429 sooner than the client would.
 - Fetch detail pages of a fragile site sequentially (`for ... await`), not as a fan-out.
 - Do not set a browser User-Agent. A plugin's own UA needs `userAgentMode: 'plugin'` and a `userAgentReason`.
@@ -107,5 +108,6 @@ and they are imported by the consumer module directly, not via
 ## Tests
 
 - Each plugin has `__tests__/<plugin>.service.spec.ts` with at least one happy-path test and one failure test that asserts the diagnostic reason, not only `jobs: []`.
+- A new plugin without `__tests__/*.service.spec.ts`, or whose spec never asserts on `diagnostics`, fails the same suite. When you fix a baselined plugin, run `UPDATE_PLUGIN_RULES_BASELINE=1 npx jest --testPathPatterns scripts/__tests__/plugin-registration` to remove its line.
 - Captured upstream payloads go in `__tests__/fixtures/`. That directory is the only place a `.js` file may live.
 - Live tests are `*.e2e-spec.ts`. Jest skips them unless `EVER_JOBS_E2E=1`, and the CI shard runs only with the `EVER_JOBS_LIVE_E2E` variable.

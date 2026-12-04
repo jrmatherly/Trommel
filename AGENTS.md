@@ -38,7 +38,7 @@ job scraping & analysis. It must be:
 
 1. **TypeScript only.** No JavaScript runtime sources, no Python, no shell-pipeline logic
    beyond build/devops scripts. Tests, CLI commands, plugins → all `.ts`.
-2. **Spec-Kit-first.** No coding without a written spec under `docs/specs/` (or `.specify/specs/`)
+2. **Spec-Kit-first.** No coding without a written spec under `.specify/specs/`
    that includes: problem statement, scope, non-goals, contracts, test plan.
 3. **Plugin-by-default.** New features = new package under `packages/plugin/` or
    `packages/plugins/<plugin-id>/`. The core (`apps/api`, `apps/cli`) only orchestrates.
@@ -90,7 +90,7 @@ Spec Kit. The four artefacts live in `.specify/specs/<NNN>-<slug>/`:
 | `tasks.md`     | agent     | Ordered task list (each ≤ 1 day, with acceptance criteria).|
 | `notes.md`     | optional  | Free-form research, links, dead-ends.                      |
 
-A doc-mirror in `docs/specs/<NNN>-<slug>.md` may summarize the spec for human readers.
+There is no `docs/specs/` mirror. `.specify/specs/` is the only location.
 
 **Rule:** if a feature lacks at least `spec.md` + `plan.md` + `tasks.md`, do not write code for it.
 
@@ -121,7 +121,7 @@ a sleep or a retry loop in a plugin.
 | Unit         | `packages/<pkg>/__tests__/` *(self-contained)* | Jest      |
 | Integration  | `apps/api/__tests__/integration/`              | Jest      |
 | E2E          | `apps/api/__tests__/e2e/` (collocated)         | Jest+Supertest |
-| Smoke        | `apps/api/__tests__/health/`                   | Jest      |
+| Smoke        | `apps/api/__tests__/health.e2e-spec.ts`        | Jest      |
 | Docs lint    | `npm run lint:docs`                            | `scripts/docs-lint.ts` |
 | Type check   | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc --project tsconfig.typecheck.json --noEmit` | tsc |
 
@@ -193,4 +193,4 @@ never merges upstream.
 
 ---
 
-_Last revised: 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check sets a 4 GB heap)_
+_Last revised: 2026-12-04 (§2 and §4 name `.specify/specs/` as the only spec location; §7 Smoke row points at `health.e2e-spec.ts`). Earlier, 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check sets a 4 GB heap)_
