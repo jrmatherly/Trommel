@@ -16,8 +16,9 @@ build:           ## Compile TypeScript
 test:            ## Run tests
 	npx jest --forceExit
 
-lint:            ## Lint code
-	npx eslint "apps/**/*.ts" "packages/**/*.ts"
+lint:            ## Docs lint and type check (no ESLint config in this repo)
+	npm run lint:docs
+	NODE_OPTIONS=--max-old-space-size=4096 npx tsc --project tsconfig.typecheck.json --noEmit
 
 clean:           ## Remove dist and node_modules
 	rm -rf dist node_modules .nx
@@ -50,7 +51,7 @@ clean-start:     ## Full clean rebuild
 	rm -rf dist node_modules .nx
 	npm install
 	npm run build
-	npm run start
+	npm run start:dev
 
 # ── Help ──────────────────────────────────
 help:            ## Show this help

@@ -31,6 +31,8 @@
 
 **Task 9 (DEP-8).** `ci.yml` now sets a top-level `permissions: contents: read`, so every job's token can only read the repository; no job uses the token, uploads an artifact or writes a comment. It parses and `npm run test:scripts` passes, but it is unverified until a push to `origin` runs CI.
 
+**Task 10 (DEP-9).** `docker-compose.dev.yml` and `make clean-start` now run `npm run start:dev`, where they named `ts-node-dev` (not a dependency) and a `start` script that does not exist; in the builder image `npm run start:dev` compiled in watch mode and answered `/health` with 200 after 19 s. `make lint` now runs the docs lint and the type check in place of ESLint, which has no config in this repo.
+
 **Task 11.** `npm run cli -- --help` exits 0 and lists `search` and `compare`, where it exited 1 for three stacked causes: the script ran `ts-node` without `--project tsconfig.base.json`, `CliModule` provided `JobsService` without importing `AppConfigModule`, `MetricsModule` and `PluginModule` (the same three lines as upstream pull request 127), and `main.ts`'s error handler turned commander's help exit into exit 1. `apps/cli/__tests__/cli-module.spec.ts` compiles `CliModule` offline and fails on the dependency error.
 
 **SQLite path hint.** The `EVER_JOBS_STORE=sqlite` boot error and the README store section now suggest `/app/data/jobs.db` in the Docker image instead of `/var/lib/ever-jobs/jobs.db`, which the `node` user cannot create. Booted with no network, the image wrote `/app/data/jobs.db` as uid 1000, in its own directory and on a fresh named volume.

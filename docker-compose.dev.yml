@@ -30,5 +30,5 @@ services:
       # Mount source for hot-reload
       - .:/app
       - /app/node_modules
-    command: ["npx", "ts-node-dev", "--respawn", "--transpile-only", "apps/api/src/main.ts"]
+    command: ["npm", "run", "start:dev"]
     restart: unless-stopped
