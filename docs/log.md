@@ -7,6 +7,16 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### CI depends on no upstream repository (Plan 5, Task 7)
+
+**Changed.** The 8 `Configure Registry` steps are deleted from `.github/workflows/ci.yml`, with the `VERDACCIO_*` variables and secret they read. `actions/checkout` is pinned to `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1) in 9 places and `actions/setup-node` to `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` (v7.2.0) in 8, each with the release in a trailing comment. The `vars.RUNNER_*` labels are unchanged.
+
+**Why.** The step called an action in upstream's `ever-gauzy` repository to reach upstream's internal npm cache. On the fork it did nothing, and it kept that repository on the list of actions the fork must allow (Q-137). A tag can be moved to another commit; a SHA cannot.
+
+**Tested.** `scripts/__tests__/ci-workflow.spec.ts`: every `uses:` value is `actions/<name>@<40 hex characters>`, no live line names `ever-co/` or `VERDACCIO`, and the Test (Core) job reads no secret. The `expect-vip` assertion went with the step it described. The three changed assertions failed before the workflow edit.
+
+**Measured.** Both tags resolved to a commit object through the GitHub API on 2026-12-04. The workflow still parses as YAML, with 3 to 8 steps per job. Unverified: the workflow has never run on GitHub, and the first push to `origin` is its first run.
+
 ### The MCP server finds any source by name (Plan 5, Task 6)
 
 **Changed.** `list_sources` takes a `query`. Without one it returns the curated rows of `SOURCES`, as before, with a `note` that they are a subset. With one it matches part of any source id, and the name of a curated row, without regard to case, and returns at most 50 rows with `total`, `returned` and `truncated`; curated rows come first, and any other source is `{ id, category }`. The full id list is `apps/mcp/src/source-ids.generated.ts`, written by `npm run generate:mcp-sources` (`scripts/generate-mcp-source-ids.ts`) from the `Site` enum and each plugin's declared category, because the MCP image does not carry the enum. The `source` descriptions on `search_jobs` and `search_remote_jobs` ask the caller to name a source and say that omitting it takes much longer. `compare_sources` and `everjobs://sources` stay on the curated rows and say so. Source counts are gone from `apps/mcp/src` and `apps/mcp/README.md`, and the header of `index.ts` no longer says the server is stdio only.

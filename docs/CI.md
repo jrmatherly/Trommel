@@ -6,6 +6,13 @@ This page says which jobs can turn a run red and which only report.
 In this fork the two live jobs run only when the repository variable
 `EVER_JOBS_LIVE_E2E` is `1`; otherwise they show as skipped.
 
+In this fork every action in the workflow is GitHub's own and is pinned to a
+full commit SHA, with the release in a trailing comment (`# v7.0.1`). No step
+calls an action from another repository. `scripts/__tests__/ci-workflow.spec.ts`
+fails on a tag pin, on an action from any other owner, and on a live line (one
+that is not only a comment) that names upstream's organisation or its package
+registry.
+
 Pull requests and branch pushes run in-cluster: the `ci-builds` runner executes
 the unchanged workflow with `act` and reports one
 commit status, `ci-builds/ci.yml`. It is red when any job fails. act does **not**

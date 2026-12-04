@@ -76,10 +76,22 @@ describe('ci.yml jest sizing (Spec 1689)', () => {
     expect(block).toContain(
       "--maxWorkers=${{ vars.JEST_SOURCE_UNIT_MAX_WORKERS || '5' }}",
     );
-    // The Verdaccio VIP is expected exactly when a self-hosted runner is used.
-    expect(block).toContain(
-      "expect-vip: ${{ (vars.RUNNER_SOURCE_UNIT || vars.RUNNER_LINUX_X64_8) != '' }}",
-    );
+  });
+});
+
+describe('ci.yml depends on no upstream repository (Spec 10005)', () => {
+  it('every action is GitHub-owned and pinned to a full commit SHA', () => {
+    // `\S+` stops before the trailing `# v7.x.y` comment. YAML also accepts `uses :` and `"uses":`.
+    const uses = [...ciConfigOnly.matchAll(/uses["']?\s*:\s*(\S+)/g)].map((m) => m[1]);
+    expect(uses.length).toBeGreaterThan(0); // control: the workflow uses actions
+    expect(uses.filter((u) => !/^actions\/[\w.-]+@[0-9a-f]{40}$/.test(u))).toEqual([]);
+  });
+
+  it('names neither the upstream organisation nor its registry in a live line', () => {
+    // GitHub matches owner, variable and secret names without regard to case.
+    const live = ciConfigOnly.toLowerCase();
+    expect(live).not.toContain('ever-co/');
+    expect(live).not.toContain('verdaccio');
   });
 });
 
@@ -98,16 +110,16 @@ describe('ci.yml Test (Core) job (Spec 1689)', () => {
     );
   });
 
-  it('uses the same checkout / node / registry / install steps as the other test jobs', () => {
+  it('uses the same checkout / node / install steps as the other test jobs', () => {
     expect(setupSteps(core)).toBe(setupSteps(jobs.get('test-fast') ?? ''));
     expect(setupSteps(core)).toBe(
       setupSteps(jobs.get('test-feature-plugins') ?? ''),
     );
   });
 
-  it('receives no secrets beyond the registry token', () => {
+  it('receives no secrets', () => {
     const secrets = core.match(/secrets\.[A-Z_]+/g) ?? [];
-    expect([...new Set(secrets)]).toEqual(['secrets.VERDACCIO_TOKEN']);
+    expect([...new Set(secrets)]).toEqual([]);
   });
 });
 
