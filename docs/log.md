@@ -37,6 +37,8 @@
 
 **SQLite path hint.** The `EVER_JOBS_STORE=sqlite` boot error and the README store section now suggest `/app/data/jobs.db` in the Docker image instead of `/var/lib/ever-jobs/jobs.db`, which the `node` user cannot create. Booted with no network, the image wrote `/app/data/jobs.db` as uid 1000, in its own directory and on a fresh named volume.
 
+**Fix wave.** The API image's `pruned` stage now runs `npm prune --omit=dev --workspaces=false`, so it no longer installs `apps/mcp`'s production dependencies (`@modelcontextprotocol/sdk`, `hono`, `jose` and others) or leaves five dangling `@ever-jobs/*` links; the image went from 946 MB to 934 MB and `node_modules` from 498 MB to 488 MB, and the bundle's 59 runtime imports still resolve.
+
 **Accepted residue.** After Task 3, `npm audit` reports 32 entries (9 high, 23 moderate). Each is accepted until the major upgrade named with it:
 
 - `@graphql-tools/utils` 12.0.0 under `@nestjs/graphql` 13 (GHSA-7mx3-vvmw-hjmv, GHSA-c4qx-w738-7hr3), listed again as `@nestjs/graphql` and `@nestjs/apollo`. Needs `@nestjs/graphql` 14 and NestJS 12.

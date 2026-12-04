@@ -54,7 +54,8 @@ RUN DATABASE_URL=postgresql://placeholder@localhost:5432/placeholder \
 RUN npx nest build
 
 FROM builder AS pruned
-RUN npm prune --omit=dev
+# --workspaces=false keeps apps/mcp's deps and the @ever-jobs/* links (dangling here) out
+RUN npm prune --omit=dev --workspaces=false
 
 # ── Runtime stage ──────────────────────────
 FROM node:26.14.0-alpine AS runtime
@@ -65,14 +66,14 @@ WORKDIR /app
 # engine links against when EVER_JOBS_STORE=postgres (Spec 1722).
 RUN apk add --no-cache curl openssl tini
 
-# Copy production deps from builder
+# Copy production deps from the pruned stage
 COPY --from=pruned /app/node_modules ./node_modules
 COPY --from=builder /app/package*.json ./
 
 # Copy built output
 COPY --from=builder /app/dist ./dist
 
-# Create logs directory
+# Create the logs and data directories, writable by the node user
 RUN mkdir -p /app/logs /app/data && chown node:node /app/logs /app/data
 USER node
 
