@@ -13,6 +13,8 @@
 
 **Task 2 (DEP-1).** `npm audit fix` (no `--force`) regenerated `package-lock.json` inside the declared ranges, which took `npm audit` from 67 findings (3 critical, 27 high, 37 moderate) to 39 (13 high, 26 moderate) and gave `apps/mcp` the `array-flatten` its `express` 4 needs. `package.json` is unchanged; `docs/upstream-review/deviations.md` has a row for the lockfile.
 
+**Task 3 (DEP-2).** Six stale `overrides` pins are raised one commit each. `multer` 2.5.0 matches what `@nestjs/platform-express` 11.2.12 asks for, which took `npm audit` from 39 findings to 38 (1 low, 11 high, 26 moderate).
+
 ### The fork publishes its own images and deploys from `home-cluster`
 
 **Change.** `docs/upstream-review/deviations.md` moves the deploy question out of "Undecided" into a row: the owner decided the fork publishes the API and MCP images on a version tag to its own GHCR path and never deploys to upstream's cluster, so a change to `deploy-do-prod.yml`, `docker-build-publish.yml` or `.deploy/k8s/` is SKIP. Plan 3's Task 7 no longer edits the k8s manifest, its Task 6 keeps `ENV ENABLE_CACHE=false` (a script test requires it) and expects 403, not 404, from a docs path with no key, and Tasks 4, 6, 9 and 10 run `npm run test:scripts`. `.serena/project.yml` names the project `trommel`.
