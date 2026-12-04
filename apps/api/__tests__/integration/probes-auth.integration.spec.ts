@@ -3,7 +3,7 @@
  * under API key auth and rate limiting.
  *
  * Boots the real `AppModule` (both global guards: `ApiKeyGuard` and
- * `GqlThrottlerGuard`) with `ENABLE_API_KEY_AUTH=true`, `API_KEYS=k`,
+ * `GqlThrottlerGuard`) with `ENABLE_API_KEY_AUTH=true`, `API_KEYS=probe-key`,
  * `RATE_LIMIT_ENABLED=true` and `RATE_LIMIT_REQUESTS=2`, and sends real HTTP
  * requests:
  *
@@ -24,7 +24,7 @@ import { createTestApp } from '../helpers/create-app';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const request = require('supertest');
 
-const KEY = 'k';
+const KEY = 'probe-key';
 const LIMIT = 2;
 const TIMES = 5;
 

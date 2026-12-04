@@ -10,6 +10,21 @@
 
 ---
 
+## Q-139 — Whether the boot check enforces a minimum API key length (Spec 10005)
+
+**Context:** Spec 10005 §4.4 said each `API_KEYS` entry is "at least 8 characters" and named the Spec 10003 boot check as the source. The boot check enforces the character set only (`apps/api/src/config/env-check.ts`), so a one-character key boots. The 8 comes from `RAW_CAPTURE_MIN_SECRET_LENGTH` (`packages/common/src/http/raw-capture.ts`): a registered secret shorter than that is not scrubbed from raw capture.
+
+**Options:**
+
+- **A. The boot check refuses an `API_KEYS` entry shorter than 8 characters.** The spec row becomes true, and no key that boots can escape raw-capture redaction by its length.
+- **B. Correct the spec's wording only.** A short key still boots and is not scrubbed.
+
+**Default:** A.
+
+**Resolution:** A. The owner decided on 2026-12-04. It lands as its own change after Task 2 of the release plan.
+
+---
+
 ## Q-138 — What the MCP server's `list_sources` returns (Spec 10005)
 
 **Context:** The accepted spec said `list_sources` reports every value in the `Site` enum. The plan review measured the enum at 1,961 values; a full list is about 259 KB per call, estimated from today's 158 rows. 1,663 plugins are company sources and the tool lists 15 of them. Anthropic's guidance on writing tools for agents says to prefer a search tool to a list-everything tool and to filter or truncate with sensible defaults. Claude Code limits an MCP tool result to 25,000 tokens by default (read from a summary of its documentation). The MCP specification's pagination covers list operations such as `tools/list`, not tool results.

@@ -7,6 +7,14 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### The boot check refuses an API key under 8 characters (Q-139)
+
+**Changed.** `assertEnv` in `apps/api/src/config/env-check.ts` adds a problem for an `API_KEYS` entry shorter than `RAW_CAPTURE_MIN_SECRET_LENGTH` (8). The message gives the entry's position and never the key. Spec 10005 §4.4 named the boot check as the source of an 8-character minimum it did not enforce; the row now says what the check does.
+
+**Why.** Raw capture scrubs a registered secret only from that length up, so a shorter key booted and was then left in captured responses.
+
+**Effect on a deployment.** An API that boots today with a key under 8 characters stops at its next start with one line naming the entry.
+
 ### API key accepted as a Bearer credential (Plan 5, Task 2)
 
 **Changed.** `apps/api/src/auth/request-key.ts` resolves the key a request carries, from the key header or `Authorization: Bearer` (scheme in any case). The key guard, the admin check, the include_raw gate, the docs gate and the rate-limit tracker all call it, and `readApiKey` is deleted. A request with both headers answers 400 with a message that names both and holds neither key; probe routes and auth off ignore the conflict. The tracker gives one key the same bucket through either header and counts a request with both by address. `API_KEY_HEADER_NAME=authorization` stops the boot. Spec 10005 §4.2; a row in `docs/upstream-review/deviations.md`.

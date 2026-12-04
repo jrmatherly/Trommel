@@ -51,7 +51,18 @@ describe('assertEnv', () => {
     },
   );
 
-  it.each(['a, b,', 'abc+/def==', '3f2b6c1e-8d4a-4f0e-9c3b-2a1d5e6f7a8b', 'dev-api-key-12345', 'sk_live_x.y.z', ''])(
+  it.each(['a', 'short77', 'dev-api-key-12345, b'])('refuses a key under 8 characters in API_KEYS=%j without printing it', (value) => {
+    let message = '';
+    try {
+      assertEnv({ API_KEYS: value });
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toMatch(/API_KEYS entry \d of \d is shorter than 8 characters/);
+    expect(message).not.toContain('short77');
+  });
+
+  it.each(['abcdefgh, 12345678,', 'abc+/def==', '3f2b6c1e-8d4a-4f0e-9c3b-2a1d5e6f7a8b', 'dev-api-key-12345', 'sk_live_x.y.z', ''])(
     'accepts API_KEYS=%j',
     (value) => {
       expect(() => assertEnv({ API_KEYS: value })).not.toThrow();

@@ -8,7 +8,9 @@
  * variable and never prints an API key. An unset flag still means the default.
  */
 
-type Env = Readonly<Record<string, string | undefined>>;
+import { RAW_CAPTURE_MIN_SECRET_LENGTH } from '@ever-jobs/common';
+
+type Env =Readonly<Record<string, string | undefined>>;
 
 /** Every flag `configuration.ts` passes to `parseBool`, plus `ENABLE_GRAPHQL` (graphql-config.ts). */
 export const BOOLEAN_ENV_VARS = [
@@ -55,6 +57,11 @@ export function assertEnv(env: Env): void {
     if (!API_KEY.test(key)) {
       problems.push(
         `API_KEYS entry ${i + 1} of ${keys.length} holds a space, #, quote or non-printable character (a pasted comment?)`,
+      );
+    } else if (key.length < RAW_CAPTURE_MIN_SECRET_LENGTH) {
+      // A shorter key is not scrubbed from raw capture.
+      problems.push(
+        `API_KEYS entry ${i + 1} of ${keys.length} is shorter than ${RAW_CAPTURE_MIN_SECRET_LENGTH} characters`,
       );
     }
   });

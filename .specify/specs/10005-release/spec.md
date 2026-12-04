@@ -134,7 +134,7 @@ Measured values in this table come from Task 10 and are re-measured on the publi
 | User | uid 1000, tini as PID 1 | measured, Spec 10003 |
 | Writable paths | `/app/data`, `/app/logs`, `/tmp` | measured, Spec 10003 |
 | Read-only root filesystem | to be measured | Task 10 |
-| `API_KEYS` | From a secret. Bare values, comma-separated, each at least 8 characters, printable ASCII with no `#`, quote or inner whitespace | Spec 10003 boot check |
+| `API_KEYS` | From a secret. Bare values, comma-separated, each at least 8 characters, printable ASCII with no `#`, quote or inner whitespace. The boot stops on an entry that breaks either rule | Boot check: the character set since Spec 10003, the length since Q-139 |
 | `ENABLE_API_KEY_AUTH`, `RATE_LIMIT_ENABLED` | Unset, so the image defaults (on) apply. Never rendered as an empty string: a blank flag stops the boot | Spec 10003 |
 | Rate limit | 100 requests an hour per key by default. Sized to one Assay sync, or raised | Spec 10003 |
 | `ENABLE_CACHE`, `REDIS_URL` | `true` and the URL of the namespace's own Redis. The accepted URL form is to be measured. The API connects on the first cached search, not at boot, so a wrong URL or password does not show in the boot log or in `/health` | Task 10; read from `apps/api/src/cache/cache.module.ts` |
