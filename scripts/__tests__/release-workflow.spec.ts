@@ -1,7 +1,7 @@
 /**
  * Spec 10005 §4.1 — guards on `.github/workflows/release-image.yml`, its gate
- * script `.github/scripts/check-release.sh`, and the three version literals a
- * release bumps by hand.
+ * script `.github/scripts/check-release.sh`, the three version literals a
+ * release bumps by hand, and (§2) the list of workflows the fork has.
  *
  * String-level parsing on purpose, as in `ci-workflow.spec.ts`: no YAML parser
  * is a declared dependency.
@@ -260,6 +260,20 @@ describe('check-release.sh (Spec 10005 §4.1)', () => {
     expect(run.stdout).toBe('');
     expect(run.stderr).toContain('0.2.0');
     expect(run.stderr).toContain('0.1.0');
+  });
+});
+
+describe("upstream's publish and deploy workflows (Spec 10005 §2)", () => {
+  const WORKFLOWS = ['ci.yml', 'release-image.yml'];
+
+  // An upstream port can bring either removed file back under any name, so the whole
+  // directory is held. A workflow the fork adds on purpose is added to the list.
+  it('the fork has exactly its two workflows', () => {
+    expect(fs.readdirSync(path.join(REPO_ROOT, '.github', 'workflows')).sort()).toEqual(WORKFLOWS);
+  });
+
+  it.each(WORKFLOWS)("%s names neither upstream's registry path nor its deploy switch", (name) => {
+    expect(read('.github', 'workflows', name)).not.toMatch(/ghcr\.io\/ever-jobs|DO_ENABLED/);
   });
 });
 

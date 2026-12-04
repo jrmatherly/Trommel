@@ -86,6 +86,13 @@ separate from the `CI` workflow and runs no tests of its own. Its gate asks
 GitHub whether `ci.yml` passed on the tagged commit, and publishes nothing when
 it did not.
 
+It replaces upstream's `docker-build-publish.yml`, which pushed to upstream's
+registry path. Upstream's `deploy-do-prod.yml`, which deployed to upstream's
+cluster, is removed too and has no counterpart here: deployment is outside this
+repository. `ci.yml` and `release-image.yml` are the fork's only workflows, and
+`scripts/__tests__/release-workflow.spec.ts` fails when the directory holds any
+other file.
+
 **To cut a release:**
 
 1. For any release after the first, bump the version in its three places (the

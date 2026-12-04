@@ -7,6 +7,14 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### Upstream's publish and deploy workflows removed (Plan 5, Task 9)
+
+**Removed.** `.github/workflows/docker-build-publish.yml` and `.github/workflows/deploy-do-prod.yml`. Both are upstream's and neither could run here: the publish jobs ran only in upstream's repositories and pushed to `ghcr.io/ever-jobs/*`, and the deploy job needed upstream's `DO_ENABLED` variable and its cluster. The owner decided on 2026-12-03 that the fork drops them; `release-image.yml` (Task 8) is the fork's release path. Git keeps both files. `.deploy/k8s/k8s-manifest.prod.yaml` stays, because `scripts/__tests__/shipped-defaults.spec.ts` reads it; its header comment still names the removed publish workflow and is left as upstream wrote it.
+
+**Changed.** The deviations row on the two workflows says what was built in their place and tells a port to skip either file. `docs/CI.md` says the fork has two workflows. `docs/DEPLOYMENT.md` never named either workflow and is unchanged.
+
+**Tested.** `scripts/__tests__/release-workflow.spec.ts` holds the list of files under `.github/workflows/` to `ci.yml` and `release-image.yml`, so a removed workflow fails the test under any name, and fails when either of the two contains `ghcr.io/ever-jobs` or `DO_ENABLED`. The list test failed before the removal and passes after it. A workflow the fork adds on purpose is added to the list. Found in review: the first version checked the two names and the two markers only, so a file brought back under a new name with its markers changed would have passed.
+
 ### The release refuses a commit CI has not passed (Plan 5, Task 8, Q-140)
 
 **Changed.** `check-release.sh` has two more conditions. The ref must be a tag (`REF_TYPE`), because a branch can be named like a version and a manual run from it would publish the branch. And `ci.yml` must have a successful run for the tagged commit: the script asks GitHub with the runner's `gh` (`actions/workflows/ci.yml/runs?head_sha=<sha>&event=push&status=success`) and stops when the count is not at least 1 or the call fails. It refuses a `GITHUB_SHA` that is not 40 hex characters before it asks: GitHub ignores an empty `head_sha` and would count every successful run (measured: 9 on the sibling repository). The workflow passes `GH_TOKEN` to the gate step and the job gains `actions: read`. Spec §4.1 (Gate and Permissions rows), §5 row 8 and §6 are updated: §6 gains item 4, a tag ruleset on `v*` that restricts creating, updating and deleting a release tag, and a branch ruleset that forbids a branch named like a release, and the later items move down one. `docs/CI.md` and plan Task 12 say to tag the commit that was pushed last.
