@@ -13,7 +13,7 @@ Acceptance for each task is its row in the test plan of [the spec](spec.md), §5
 - [ ] Task 3: Both ways to send the key in the OpenAPI document and the README
 - [ ] Task 4: MCP timeout to the API, `EVER_JOBS_MCP_API_TIMEOUT_MS` (§4.3)
 - [ ] Task 5: MCP `GET /ready` reflects the API (§4.3)
-- [ ] Task 6: MCP source list matches the `Site` enum, with a drift test (§4.3)
+- [ ] Task 6: MCP source search over every source id, with a drift test against the `Site` enum (§4.3)
 - [ ] Task 7: `ci.yml` without `configure-registry`, every action pinned to a SHA
 - [ ] Task 8: `release-image.yml` and `check-release.sh` (§4.1)
 - [ ] Task 9: Remove `docker-build-publish.yml` and `deploy-do-prod.yml`

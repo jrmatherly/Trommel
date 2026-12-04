@@ -7,6 +7,14 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### Plan 5 reviewed before it runs
+
+**Reviewed.** Three reviewers read `docs/plans/2026-12-04-plan-5-release.md` against the code, and each finding was re-checked before it was applied. The plan's "Review record" lists what changed and what was rejected.
+
+**Changed in the spec.** The MCP source contract is now the curated rows plus a search over every source id (Q-138): the `Site` enum has 1,961 values, not "about 1,771", and a full list is about 259 KB per call. `API_KEY_HEADER_NAME=authorization` stops the boot. The release gate checks the tag against `package.json`. The owner steps name Dependabot, the default branch and the exact Actions settings.
+
+**Changed in the plan.** Four steps could not be done as written and were rewritten: the Redis measurement (the API connects on first use, not at boot), the MCP timeout test (axios ignores `timeout` under a stub adapter), the readiness test (importing `index.ts` starts the server) and the pin check in `ci-workflow.spec.ts` (its pattern rejected the trailing version comment). The tasks are stated as serial, because they share files.
+
 ### Spec 10005 drafted and accepted
 
 **Added.** `.specify/specs/10005-release/` (`spec.md`, `plan.md`, `tasks.md`). It covers a release workflow for the two images, the removal of upstream's publish and deploy workflows, `ci.yml` without upstream's `configure-registry` action, the API key accepted as `Authorization: Bearer`, three MCP server fixes (timeout, readiness, source list) and the deployment contract. No code changed.

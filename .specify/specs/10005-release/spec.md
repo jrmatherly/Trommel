@@ -17,7 +17,7 @@ The fork cannot be released or deployed as it stands.
 - **The MCP server is not fit to deploy.** The owner decided on 2026-12-04 that it is published and deployed, with a route on the cluster's internal gateway. Three defects stand in the way, each confirmed in code:
   - Its HTTP timeout to the API is 60 s (`apps/mcp/src/tools.ts:117`) and the API's search deadline is 120 s (`apps/api/src/config/search-config.ts:11`). A wide search fails in the MCP server at 60 s while the API keeps scraping, and a caller that retries starts a second search.
   - `GET /health` checks nothing, so the pod reports ready when the API is unreachable.
-  - `list_sources` and `compare_sources` answer from a hand-copied list in `tools.ts`. The file says "166+" sources; the `Site` enum holds about 1,771.
+  - `list_sources` and `compare_sources` answer from a hand-copied list in `tools.ts`. The file lists 158 sources and says "166+"; the `Site` enum holds 1,961 (measured). 1,663 plugins are company sources and the list has 15 of them, so a caller cannot find most source ids, and the tool text tells it to omit the source, which starts a search across every source.
 - **The deployment has no written contract.** The cluster repository needs each image's port, health path, user, writable paths and required settings, measured on the image that is published.
 
 ## 2. Scope
@@ -26,7 +26,7 @@ The fork cannot be released or deployed as it stands.
 2. **Upstream's publish and deploy workflows are removed**: `docker-build-publish.yml` and `deploy-do-prod.yml`. `.deploy/k8s/k8s-manifest.prod.yaml` stays, because `scripts/__tests__/shipped-defaults.spec.ts` reads it.
 3. **`ci.yml` depends on no upstream repository.** The 8 `configure-registry` steps are deleted, and every remaining action in `ci.yml` is pinned to a commit SHA with the version in a trailing comment.
 4. **Bearer support in the API** (§4.2): one function resolves the key, and the guard, the admin check, the include-raw gate, the docs gate and the rate-limit tracker all use it.
-5. **Three MCP server fixes** (§4.3): a timeout that outlasts the API's deadline, a readiness route that reflects the API, and a source list that matches the code.
+5. **Three MCP server fixes** (§4.3): a timeout that outlasts the API's deadline, a readiness route that reflects the API, and a source search that reaches every source the code has.
 6. **Four measurements** the deployment waits on (§5, Task 10): the Redis URL form against a password-protected Redis 8, a read-only root filesystem on each image, whether any logger prints request headers, and the size of a cache key.
 7. **The deployment contract** (§4.4), filled in from those measurements and re-measured on the published images.
 8. **The owner's steps** (§6): repository settings, the first push, the first tag, and making the two packages public.
@@ -41,6 +41,8 @@ Every changed upstream file gets a row in `docs/upstream-review/deviations.md`.
 - **The MCP SDK's protocol revision.** The lockfile's SDK speaks 2025-11-25; the current specification is 2026-07-28. A dependency bump of its own.
 - **The cluster's manifests.** They live in the owner's cluster repository. This spec states what they must set and writes none of them.
 - **The `vars.RUNNER_*` runner labels in `ci.yml`.** Unset, each resolves to `ubuntu-latest`.
+- **Release notes, a changelog, and a script that bumps the version.** The version is a literal in `package.json`, `apps/api/src/openapi.ts` and `apps/mcp/src/index.ts`; a test holds the three together and a release bumps them by hand.
+- **Names and descriptions for the sources outside the curated list.** The search returns their id and category.
 - **`:latest`, `linux/arm64`, and a release on every push.** The cluster pins a version and its digest.
 - **The code rename to Trommel**, RULE-3 (dead User-Agent configuration) and RULE-6 (no linter).
 - **A caller for the MCP server inside the cluster.** None exists. The NetworkPolicy admits the gateway only.
@@ -52,19 +54,21 @@ Every changed upstream file gets a row in `docs/upstream-review/deviations.md`.
 | Item | Value |
 | --- | --- |
 | Trigger | A pushed tag matching `v[0-9]+.[0-9]+.[0-9]+`, and `workflow_dispatch` |
-| Gate | `.github/scripts/check-release.sh` exits 1 unless the ref is exactly `v<major>.<minor>.<patch>`. The tag filter is a glob and a manual run can start from any ref, so the script is the gate |
+| Gate | `.github/scripts/check-release.sh` exits 1 unless the ref is exactly `v<major>.<minor>.<patch>` and that version equals the one in `package.json`. The tag filter is a glob and a manual run can start from any ref, so the script is the gate |
 | API image | `ghcr.io/<owner>/<repo>-api`, built from `Dockerfile`, target `runtime`. For this repository: `ghcr.io/jrmatherly/trommel-api` |
-| MCP image | `ghcr.io/<owner>/<repo>-mcp`, built from `.deploy/mcp/Dockerfile`. For this repository: `ghcr.io/jrmatherly/trommel-mcp` |
+| MCP image | `ghcr.io/<owner>/<repo>-mcp`, built from `.deploy/mcp/Dockerfile`, target `runtime`, with the repository root as context. For this repository: `ghcr.io/jrmatherly/trommel-mcp` |
 | Naming | Derived in the workflow from `GITHUB_REPOSITORY`, lower-cased. No registry path is written in the file |
 | Tags | `<version>` and the commit SHA. No `latest` |
 | Platform | `linux/amd64` |
 | Attestations | BuildKit provenance (`mode=max`) and an SBOM on each image |
-| Permissions | Top-level `contents: read`. The job adds `packages: write` and nothing else |
+| Permissions | Top-level `contents: read`. The job lists exactly `contents: read` and `packages: write`: a job-level block replaces the top-level one |
+| Runner | `ubuntu-26.04`, a fixed label |
+| Labels | Each image carries `org.opencontainers.image.source`, `.revision` and `.version` |
 | Checkout | `persist-credentials: false` |
 | Concurrency | One run per ref, never cancelled, so a half-pushed pair is not left behind |
 | Actions | Every action pinned to a commit SHA |
-| Output | The job summary prints `name:version@digest` for both images |
-| Order | The API image is pushed first. If the MCP build fails the run fails, and the tag is re-run or replaced by the next patch version |
+| Output | The job summary prints `name:version@digest` for both images. With provenance and an SBOM attached the digest is expected to name an image index; Task 12 measures it, and that digest is what a deployment pins |
+| Order | The API image is pushed first. If the MCP build fails the run fails and is re-run: a re-run pushes the same tag names again, and a deployment pins by digest. A release that must not be reused is replaced by the next patch version |
 
 The first release is `v0.1.0`, the version in `package.json`.
 
@@ -82,6 +86,7 @@ The first release is `v0.1.0`, the version in `package.json`.
 | `Authorization: Bearer` with an empty token | Treated as a credential that is present and invalid: 403 or 401 |
 | `Authorization` with another scheme (`Basic`, `Digest`) | Ignored. Not a credential and not a conflict |
 | Neither | 403 or 401, as today |
+| The key header present and empty | Treated as absent, as today |
 
 Rules:
 
@@ -89,9 +94,10 @@ Rules:
 2. The scheme name `Bearer` is matched without regard to case.
 3. The same key reaches the same rate-limit bucket through either header. The bucket is a SHA-256 of the key today, and stays one.
 4. The conflict is refused only where a key is required. A probe route (`/health`, `/ping`, `/ready`) never answers 400 for it, and with `ENABLE_API_KEY_AUTH=false` both headers are ignored as today.
-5. The rate-limit tracker never throws. A request with both headers is counted by client address.
+5. The rate-limit tracker never throws. A request with both headers is counted by client address. The key guard runs before the tracker today, so the tracker does not see such a request; the rule holds if that order changes.
 6. The comparison stays what it is: SHA-256 digests compared with `timingSafeEqual`, every configured key compared.
-7. The OpenAPI document and the README describe both ways to send the key. `tool_manifest.json` has no section on the server's own key and gains none.
+7. `API_KEY_HEADER_NAME=authorization` stops the boot with one error line. The key header and the Bearer header would be the same header, and every Bearer request a conflict.
+8. The OpenAPI document and the README describe both ways to send the key. `tool_manifest.json` has no section on the server's own key and gains none.
 
 Constraint that comes with rule "both is 400": the API must not sit behind a proxy, gateway or mesh that adds its own `Authorization: Bearer` header. Every correct `x-api-key` request would then answer 400.
 
@@ -104,11 +110,16 @@ Callers today: Assay sends the key header only, and so does the MCP server. Neit
 | Timeout to the API | `EVER_JOBS_MCP_API_TIMEOUT_MS`, default 150000. A value that is not a positive integer stops the start with one error line |
 | Rule for the deployment | The MCP timeout is larger than the API's `EVER_JOBS_FANOUT_DEADLINE_MS`, so the API answers before the MCP server gives up |
 | `GET /health` | Unchanged. Liveness: 200 while the process serves, outside the guard |
-| `GET /ready` | New, outside the guard. 200 when the API's `GET /health` answers 200 within 5 s. Otherwise 503 with a body that names the cause and prints no key, token or URL credential |
-| `list_sources`, `compare_sources` | Every source id they report exists in the `Site` enum, and every enum value is reported. A script test fails when the two differ. No source count is written as a literal in `apps/mcp` |
+| `GET /ready` | New, outside the guard. 200 when the API's `GET /health` answers 200 within 5 s. Otherwise 503 with a body that names the cause (`unreachable`, `timeout` or `status <code>`) and prints no key, token or URL credential. The check uses the same HTTP client as the tools, so it works when `EVER_JOBS_API_URL` carries credentials |
+| `list_sources`, no `query` | The curated rows, as today (158, about 21 KB), with a note that the list is a curated subset |
+| `list_sources`, with `query` | Searches every source id the code has, and the names of the curated rows, without regard to case. At most 50 rows, with the number matched and whether the result was cut |
+| The full id list | A generated file committed under `apps/mcp/src`, one entry per `Site` value with its category. The image does not carry the `Site` enum, so the server cannot import it. A script test fails when the file and the enum differ, and when a curated id is not in the enum |
+| Source counts | None is written as a literal in `apps/mcp/src` or `apps/mcp/README.md`. The same test fails on one |
+| The `source` argument | Its description says to name a source where one is known and that omitting it searches every source and takes much longer |
+| `compare_sources`, the `everjobs://sources` resource | Unchanged: the curated rows |
 | Comments | `apps/mcp/src/index.ts` no longer says the server is stdio only |
 
-How the source list is produced (generated at build time from the enum, or read from the API) is decided in the plan by prototype. The contract is the test.
+The owner chose this over a full list on every call (`docs/questions.md`, Q-138). All 1,961 rows are about 259 KB, estimated from today's rows; Anthropic's guidance on tools for agents says to prefer a search tool to a list-everything tool; and Claude Code limits an MCP tool result to 25,000 tokens by default (read from a summary of its documentation).
 
 ### 4.4 What the deployment must set
 
@@ -126,7 +137,7 @@ Measured values in this table come from Task 10 and are re-measured on the publi
 | `API_KEYS` | From a secret. Bare values, comma-separated, each at least 8 characters, printable ASCII with no `#`, quote or inner whitespace | Spec 10003 boot check |
 | `ENABLE_API_KEY_AUTH`, `RATE_LIMIT_ENABLED` | Unset, so the image defaults (on) apply. Never rendered as an empty string: a blank flag stops the boot | Spec 10003 |
 | Rate limit | 100 requests an hour per key by default. Sized to one Assay sync, or raised | Spec 10003 |
-| `ENABLE_CACHE`, `REDIS_URL` | `true` and the URL of the namespace's own Redis. The accepted URL form is to be measured | Task 10 |
+| `ENABLE_CACHE`, `REDIS_URL` | `true` and the URL of the namespace's own Redis. The accepted URL form is to be measured. The API connects on the first cached search, not at boot, so a wrong URL or password does not show in the boot log or in `/health` | Task 10; read from `apps/api/src/cache/cache.module.ts` |
 | `/metrics` | On 3001, not under `/api`. Scraped with `Authorization: Bearer <key>` and nothing else | §4.2 |
 | Ingress | No route. The NetworkPolicy admits Assay's namespace, the metrics scraper's namespace and the MCP server | owner, 2026-12-04 |
 | In front of it | Nothing that adds an `Authorization` header | §4.2 |
@@ -161,15 +172,15 @@ No task runs a `*.e2e-spec.ts` or sends a request to a real job site. A containe
 | Task | Unit box | Live box |
 | --- | --- | --- |
 | 1 Spec folder | `npm run lint:docs` passes | n/a |
-| 2 Key resolver and Bearer | One spec file for the resolver with a case per row of the §4.2 table. The existing guard, docs-gate, include-raw and throttler specs pass, and each gains a Bearer case. A test proves a valid key gets the same tracker through either header, and that a conflicted request is tracked by address without a throw | On an image built from the commit, auth on with one key: `/metrics` with Bearer answers 200; a search POST with body `{"resultsWanted":"x"}` answers 400 with Bearer alone, 400 with both headers and a message that names both, 403 with neither; `/health` with both headers answers 200. With auth off, both headers answer as neither does |
+| 2 Key resolver and Bearer | One spec file for the resolver with a case per row of the §4.2 table. A test that `API_KEY_HEADER_NAME=authorization` fails the boot check. The existing guard, docs-gate, include-raw and throttler specs pass, and each gains a Bearer case. A test proves a valid key gets the same tracker through either header, and that a conflicted request is tracked by address without a throw | On an image built from the commit, auth on with one key: `/metrics` with Bearer answers 200; a search POST with body `{"resultsWanted":"x"}` answers 400 with Bearer alone, 400 with both headers and a message that names both, 403 with neither; `/health` with both headers answers 200. With auth off, both headers answer as neither does |
 | 3 Bearer in the docs | A test builds the OpenAPI document and finds both security schemes, each required as an alternative and not together | n/a |
-| 4 MCP timeout | Jest on `apps/mcp`: against a stub API that answers after a delay longer than the old 60 s limit under fake timers, the tool call succeeds; with the variable set below the delay it fails with a timeout message; a malformed value stops the start | n/a |
-| 5 MCP readiness | Jest: `/ready` answers 200 with a stub API up, 503 with it down or slow, and the 503 body holds no key or token. `/health` still answers 200 with the API down | In the image with `--network none`: `/health` 200 and `/ready` 503 |
-| 6 MCP source list | A script test fails when `list_sources` and the `Site` enum differ, and when a count literal appears in `apps/mcp/src` | `tools/list` with the token returns six tools |
-| 7 `ci.yml` | `scripts/__tests__/ci-workflow.spec.ts` passes with its two registry assertions replaced by: no `uses:` names a repository outside an allow-list, and every `uses:` ends in a 40-character SHA | Unverified until a push to `origin` runs CI |
-| 8 Release workflow | A script test reads `release-image.yml`: the trigger, the permissions, both image names derived from the repository, `linux/amd64`, no `latest`, every action pinned. `check-release.sh` is run against good and bad refs | Both images build locally with the workflow's arguments. Unverified until a tag is pushed |
+| 4 MCP timeout | Jest on `apps/mcp`: the parser returns the default and a set value and throws on a malformed one; a tool call hands the HTTP client `timeout: 150000` by default and the variable's value when set. The wait itself is not tested: axios does not apply `timeout` under a stub adapter (measured) | In the image, a malformed value exits 1 with one line that names the variable |
+| 5 MCP readiness | Jest: the check answers ready on 200, and `status <code>`, `unreachable` or `timeout` otherwise, and calls the client with a 5 s limit. The handler answers 200 or 503, and the 503 body holds no key or token | In the image with `--network none`: `/health` 200 and `/ready` 503 |
+| 6 MCP source search | A script test fails when the generated id list and the `Site` enum differ, when a curated id is not in the enum, and when a count literal appears in `apps/mcp/src` or its README. Jest on `apps/mcp`: no query returns the curated rows; a query finds a source outside them; a broad query returns 50 rows and says it was cut. `tools-remote-sources.spec.ts` still passes | The image builds with the generated file. `tools/list` returns six tools, and a `list_sources` call with a query returns rows |
+| 7 `ci.yml` | `scripts/__tests__/ci-workflow.spec.ts` passes with its two registry assertions replaced by: every `uses:` value is a GitHub-owned action pinned to a 40-character SHA, and neither `ever-co/` nor `VERDACCIO` appears in a live line | Unverified until a push to `origin` runs CI |
+| 8 Release workflow | A script test reads `release-image.yml`: the trigger, the permissions, both image names derived from the repository, `linux/amd64`, no `latest`, every action pinned. `check-release.sh` is run against good and bad refs and a tag that differs from `package.json`. The three version literals agree | Both images build locally with the workflow's arguments. Unverified until a tag is pushed |
 | 9 Upstream workflows removed | `shipped-defaults.spec.ts` and `ci-workflow.spec.ts` pass. A test fails if either removed file comes back | n/a |
-| 10 Measurements | n/a | Redis 8 with a password and the API image on an `--internal` network: the boot log shows the cache connected for each URL form tried, and a wrong password is reported without printing it. Each image with `--read-only` and its writable paths as tmpfs: the health route answers. The logger and cache-key answers are read from code and say so |
+| 10 Measurements | n/a | Redis 8 with a password and the API image on an `--internal` network: for each URL form, a set and a get through the image's own Redis client, run inside the API container, succeeds or prints its error; a wrong password is reported without the password in the text. Each image with `--read-only`, and the API with and without each tmpfs: the health route answers. The logger and cache-key answers are read from code and say so |
 | 11 Deployment contract | `npm run lint:docs` passes | n/a |
 | 12 Owner steps | n/a | CI is green on `origin`. The workflow summary shows two `name:version@digest` lines. Each published image is pulled and its row of §4.4 re-measured |
 
@@ -179,11 +190,13 @@ Each task that changes docs runs `npm run lint:docs`.
 
 Each push and each tag needs its own yes.
 
-1. Before the first push, in the repository's settings: restrict the allowed actions to GitHub's own and the ones the two workflows name, require approval for workflow runs from outside contributors, and leave the repository variable `EVER_JOBS_LIVE_E2E` unset.
-2. Push `develop`. The first push publishes the full history.
-3. When CI is green, push the tag `v0.1.0`.
-4. Make the two GHCR packages public. The cluster uses no pull secret.
-5. Hand the two pinned references and §4.4 to the cluster repository's session.
+1. **Actions settings, before the first push.** Today the repository allows all actions and does not require pinning (measured through the GitHub API on 2026-12-04). Set: allow actions created by GitHub; allow `docker/setup-buildx-action@*`, `docker/login-action@*` and `docker/build-push-action@*`; require actions to be pinned to a full-length commit SHA; require approval for all external contributors.
+2. **Variables.** Leave the repository variable `EVER_JOBS_LIVE_E2E` unset, so the two live jobs never run.
+3. **Dependabot.** `.github/dependabot.yml` is upstream's: monthly npm updates (up to 10 open pull requests) and action updates (up to 5). Each pull request runs the whole of CI. Decide before the push whether to keep it, trim it or turn version updates off.
+4. **Push `develop`**: `git push origin develop`, with no `-u`. The first push publishes the full history. Then confirm which branch GitHub made the default: the weekly schedule and Dependabot both act on the default branch.
+5. **When CI is green, tag**: `git tag v0.1.0` and `git push origin v0.1.0`.
+6. **Make the two GHCR packages public.** A first publish is private, and the cluster uses no pull secret.
+7. **Hand the two pinned references and §4.4** to the cluster repository's session.
 
 ## 7. Risks
 

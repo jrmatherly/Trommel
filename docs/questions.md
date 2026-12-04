@@ -10,6 +10,22 @@
 
 ---
 
+## Q-138 — What the MCP server's `list_sources` returns (Spec 10005)
+
+**Context:** The accepted spec said `list_sources` reports every value in the `Site` enum. The plan review measured the enum at 1,961 values; a full list is about 259 KB per call, estimated from today's 158 rows. 1,663 plugins are company sources and the tool lists 15 of them. Anthropic's guidance on writing tools for agents says to prefer a search tool to a list-everything tool and to filter or truncate with sensible defaults. Claude Code limits an MCP tool result to 25,000 tokens by default (read from a summary of its documentation). The MCP specification's pagination covers list operations such as `tools/list`, not tool results.
+
+**Options:**
+
+- **A. The curated rows by default, plus a `query` argument** that searches every source id, capped at 50 rows with the number matched. A generated, committed file holds the full id list, and a test fails when it drifts from the enum.
+- **B. The curated rows only, labelled as a subset.** The other 1,800 ids stay out of reach through the MCP server.
+- **C. Every row on every call.** Over Claude Code's default limit.
+
+**Default:** A.
+
+**Resolution:** A. The owner decided on 2026-12-04.
+
+---
+
 ## Q-137 — What `ci.yml` does with upstream's `configure-registry` action (Spec 10005)
 
 **Context:** `ci.yml` calls `ever-co/ever-gauzy/.github/actions/configure-registry` in 8 jobs. It points `npm ci` at upstream's internal Verdaccio cache when a job runs on upstream's self-hosted runners. On the fork `VERDACCIO_REGISTRY` is unset, so each use resets three files, prints one line and exits 0 (read from the action's source at the pinned commit, not run). The owner asked on 2026-12-04 whether the fork should run its own Verdaccio instead.
@@ -29,7 +45,7 @@
 
 ## Q-136 — Which MCP server fixes go in the release spec (Spec 10005)
 
-**Context:** Research for the deployment found defects in `apps/mcp`: a 60 s timeout to the API against the API's 120 s search deadline, a `/health` that does not check the API, a hand-copied source list that says "166+" against about 1,771 in the `Site` enum, no rate limit of its own, and an SDK one protocol revision behind.
+**Context:** Research for the deployment found defects in `apps/mcp`: a 60 s timeout to the API against the API's 120 s search deadline, a `/health` that does not check the API, a hand-copied source list that says "166+" against 1,961 in the `Site` enum (first written here as "about 1,771", which is the number of scrapers a default search starts), no rate limit of its own, and an SDK one protocol revision behind.
 
 **Options:**
 

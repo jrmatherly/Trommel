@@ -19,7 +19,7 @@ The implementation plan is [`docs/plans/2026-12-04-plan-5-release.md`](../../../
 | D. Release | 12 | The repository pushed, `v0.1.0` published, the published images measured | yes, each step |
 | E. Close-out | 13 | The spec marked done and the plan moved to `docs/plans/completed/` | no |
 
-Phases A and B are independent of each other. C needs A, because the images it measures must carry the Bearer and MCP changes. D needs everything before it.
+The tasks land one at a time, in order. Phase B does not need Phase A's code, but tasks in both edit the same records (`docs/upstream-review/deviations.md`, `docs/log.md`, `docs/CI.md`), and Tasks 4 to 6 edit the same two MCP files. C needs A, because the images it measures must carry the Bearer and MCP changes. D needs everything before it.
 
 ## Files touched
 
@@ -33,11 +33,6 @@ Phases A and B are independent of each other. C needs A, because the images it m
 | Records | `docs/upstream-review/deviations.md`, `docs/CI.md`, `docs/log.md`, `docs/index.md`, `docs/questions.md`, `docs/plans/2026-12-03-audit-findings.md` |
 
 All of the API auth and MCP files are upstream's, so each change is a deviation row.
-
-## Decisions left to the plan
-
-- **Where the MCP source list comes from.** Generated at build time from the `Site` enum, or read from the API at call time. Settled by prototyping both against the drift test in the spec's §4.3.
-- **Which URL forms the Redis measurement tries.** At least `redis://default:<password>@host:6379` and `redis://:<password>@host:6379`.
 
 ## How it is run
 
