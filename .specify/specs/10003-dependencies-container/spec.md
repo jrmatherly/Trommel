@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10003 |
-| Status       | Draft |
+| Status       | done |
 | Area         | Dependencies, Docker images, CI, local entry points |
 | Last updated | 2026-12-04 |
 
@@ -28,7 +28,7 @@ Two rows from the register's "Found while fixing" section are also in scope:
 
 ## 2. Scope
 
-The eleven tasks of [the plan](../../../docs/plans/2026-12-03-plan-3-dependencies-container.md), in landing order:
+The eleven tasks of [the plan](../../../docs/plans/completed/2026-12-03-plan-3-dependencies-container.md), in landing order:
 
 1. This spec folder.
 2. An update of the lockfile inside the declared ranges (DEP-1). `package.json` does not change.

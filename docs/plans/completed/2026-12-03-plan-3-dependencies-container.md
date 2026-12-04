@@ -8,7 +8,7 @@
 
 **Tech Stack:** npm 11 workspaces and `overrides`, Docker multi-stage on `node:26.14.0-alpine`, tini, Jest (`npm run test:scripts`).
 
-**Spec:** `.specify/specs/10003-dependencies-container/` (Task 1 creates it). Evidence is in the [findings register](./2026-12-03-audit-findings.md): FND-4 and DEP-1 to DEP-10.
+**Spec:** `.specify/specs/10003-dependencies-container/` (Task 1 creates it). Evidence is in the [findings register](../2026-12-03-audit-findings.md): FND-4 and DEP-1 to DEP-10.
 
 ## What changes, in landing order
 
@@ -428,3 +428,24 @@ Upstream lines touched: 1 changed in `package.json`.
 - 2026-12-03, owner decision. The fork publishes the API and MCP images itself and deploys from `home-cluster`. Task 7 lost its k8s manifest step (it was Step 3a, added by P3-5 below), and "Not in this plan" names the release spec and what the cluster must set.
 - 2026-12-03, third pass. Fixed: Task 6 deleted `ENV ENABLE_CACHE=false`, which `shipped-defaults.spec.ts` requires, so the line stays. Tasks 4, 6, 9 and 10 now run `npm run test:scripts`, because two script tests read `ci.yml`, the Dockerfile, both compose files and the k8s manifest.
 - 2026-12-03, second pass, each item checked by a run or a read of the code. Fixed: Task 6 Step 4 expected `404` from the docs paths with no key, and the docs gate answers `403` there, so the check now sends the key. Changed: Task 2 Step 5 runs every suite, not the source plugins alone; Task 8 measures the context with a two-line Dockerfile (836 MB today) and also ignores `.superpowers`; Task 6 Step 5 says it starts `redis` and waits for the owner; the `.env.example` block drops its plan 2 task markers. Held as written: the boot and 503 text in Task 6 Step 4 matches `auth-state.ts` and `api-key.guard.ts`; the nine variables match Spec 10002's Contracts table; `/health` skips the key and the rate limit, so the image healthcheck survives `RATE_LIMIT_ENABLED=true`; the MCP `/health` sits outside its guard; `node` is uid 1000 and tini is `/sbin/tini` on `node:26.14.0-alpine`; `apps/mcp` carries its own `typescript`; the line numbers in Tasks 4, 5, 6, 9 and 10; dotenv keeps the later assignment and strips a trailing comment.
+
+## Corrections found when run (2026-12-04)
+
+The task text above is left as written. These statements in it were wrong when the tasks ran:
+
+- **Task 11.** "With the flag added, `--help` exited 0" was never true. Three causes were stacked: the script line; `CliModule` provided `JobsService` without importing `AppConfigModule`, `MetricsModule` and `PluginModule`; and `apps/cli/src/main.ts` turned commander's help exit into exit 1. All three are fixed in `b2ea7068`. Upstream pull request 127 is not a different change: its `cli.module.ts` is what `b2ea7068` carries, byte for byte, and it is still open.
+- **Task 6.** "Repeats 14 app defaults" fits no reading. 17 of upstream's 19 runtime `ENV` lines repeat an app default; the commit removed 12 of those repeats plus `SWAGGER_PATH`.
+- **Task 8.** The `transferring context` probe cannot measure the build context on a warm builder, because BuildKit reports only the bytes it sends that time. `du` inside a probe image was used instead: 940,496 KB before and 94,724 KB after, about 940 MB to 95 MB.
+- **Task 2.** The installed-tree audit baseline of 56 did not hold. Both forms gave 67.
+- **Task 2.** A full Jest run takes 30 to 45 minutes (`maxWorkers` 1), not about 10.
+- **Task 4.** The build log never shows `gyp info ok`, because `npm ci` hides install-script output. Loading `better-sqlite3` in the image proved the native binding instead.
+- **Global Constraints.** Containers published on `127.0.0.1:3901` were replaced, from 23:30 on 2026-12-03, by containers with `--network none` and no published port, probed from inside with `docker exec`. During Task 6 one search with body `{}` and no key, sent to a container with auth off on a normal network, dispatched at least 1,678 sources to real job sites (`docs/log.md`, 2026-12-04).
+
+Work added beyond the eleven tasks:
+
+- The Prisma CLI family held at `@prisma/client`'s version (6.19.3), with `scripts/__tests__/prisma-versions.spec.ts` to keep it there.
+- The SQLite path hint: the boot error and the README suggest `/app/data/jobs.db` in the image.
+- Task 11 widened to the `CliModule` imports and the two `main.ts` lines.
+- Fix wave A: both images' prune fixes, the stale Dockerfile comments and records, and the CLI `--help` exit-code test.
+- Fix wave B: `.env.example` comments on their own lines, the boot-time check of the security settings, live e2e specs on opt-in, and `.agents` and `.codex` out of the build context.
+- The final fix pass: a blank flag stops the boot, the dev compose file requires a key, and the records match what landed.

@@ -5,6 +5,27 @@
 
 ---
 
+## 2026-12-04 — Spec 10003 done: dependencies and container
+
+### Plan 3 finished and moved to `docs/plans/completed/`
+
+**Delivered.** `npm audit` went from 67 entries to 32 (9 high, 23 moderate, none critical), and the 32 are accepted until the major upgrades named in the residue list under 2026-12-03. Node is 26.14.0 in both Dockerfiles and `ci.yml`. Both images run as `node` (uid 1000) under tini. The API image defaults to auth on, rate limiting on and both docs pages off. A boot-time check stops the API and the CLI on a malformed or blank security flag, a malformed `API_KEYS` entry or an out-of-range rate-limit number. Live e2e specs run only with `EVER_JOBS_E2E=1`, and in CI only when the repository variable `EVER_JOBS_LIVE_E2E` is `1`. `.env.example` reads the same under dotenv, Compose and `docker run --env-file`. `npm run cli` starts. Spec 10003's spec, plan and tasks say `done`, and `docs/plans/2026-12-03-plan-3-dependencies-container.md` moved to `docs/plans/completed/`, with the links in `docs/index.md`, the register, the spec folder and the deviations table pointing at the new path.
+
+**Checked.** The final whole-change review of the 28 commits to `804bbc8f` found no Critical issue and two Important ones: the incident below was in no tracked file, and a blank security flag turned its control off. This pass closed both. The full unit run at `804bbc8f` passed: 2,036 suites and 28,750 tests, 0 failed, no e2e spec run. After the final fix pass, `npm run test:core` passed 190 suites and 6,883 tests, `npm run test:scripts` 25 suites and 369 tests, and the type check exited 0.
+
+**The incident.** On 2026-12-03, during Task 6's live checks, an agent's script sent one `POST /api/jobs/search` with body `{}` and no key to a container started with auth off. With no site named, the search selects every non-ATS source: 1,771, 64 at a time, with a 120 s deadline (measured later on the same image in a container with no network). At least 1,678 were dispatched, inferred from the fixed dispatch order and the timing of two plugins in the saved log tail, from the owner's machine, with the `EverJobs/1.0` User-Agent, per-host pacing, robots.txt off, and no keys or cookies. The exact hosts and request counts were lost with the container. It broke the standing rule against requests to real job sites. Since then every container in this program runs with `--network none` and is probed with `docker exec`, and live e2e specs are opt-in.
+
+**Corrected records.** Statements in the plan and the register were wrong when run. The register's `npm run cli` row said the `--project` flag alone made `--help` exit 0, and three stacked causes are now named there; it listed upstream pull request 127 as not checked, and its "Not covered by the audit" list said no request reached a real job site, which now carries a dated note. The plan keeps its task text and ends with a section "Corrections found when run (2026-12-04)".
+
+**Left for the owner.**
+
+- Rebuild the workspace stack with the four `jobs.env` lines from Task 6 (auth on, rate limit off, Swagger and Scalar on). If the SQLite store is used, a data volume written by a root-run image needs a one-time `chown -R 1000:1000`, or recreating.
+- Run `docker compose -f docker-compose.yml -f docker-compose.dev.yml config` with his `.env`.
+- Before any push to `origin`: restrict allowed GitHub Actions to GitHub-owned plus `docker/*` and `ever-co/ever-gauzy/*`, require approval for outside contributors' pull requests, and leave the repository variable `EVER_JOBS_LIVE_E2E` unset. `ci.yml` has never run on GitHub; the first push is its first check.
+- The request count of one full Assay sync against the 100-an-hour default is unmeasured.
+
+---
+
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
 ### Spec 10003: dependencies and container

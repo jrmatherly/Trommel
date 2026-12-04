@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10003 |
-| Status       | Draft |
+| Status       | done |
 | Last updated | 2026-12-04 |
 
 - [x] Task 1: Spec folder 10003
@@ -24,3 +24,4 @@
 - [x] Final fix pass 1: a security flag that is set but blank stops the boot
 - [x] Final fix pass 2: the dev compose file needs a key, and its loopback bind is guarded
 - [x] Final fix pass 3: the spec, questions and deviation rows match what landed
+- [x] Final fix pass 4: Spec 10003 done, and plan 3 moved to `docs/plans/completed/`

@@ -7,7 +7,7 @@ This is the evidence the four plans in this folder argue from. It records what a
 | Audited commit | `441f629d` on `develop` (4 commits ahead of upstream `6702b0bb`) |
 | Method | Six read-only auditors by area, then five follow-up agents: proof runs, a baseline, the unread areas, web research and fork mechanics |
 | Status of a finding | `confirmed` (a run showed it), `read` (the cited lines were re-read, nothing was run), `reported` (an auditor's claim, not re-checked), `refuted` |
-| Plans | [foundations](./completed/2026-12-03-plan-1-foundations.md), [security and correctness](./completed/2026-12-03-plan-2-security-correctness.md), [dependencies and container](./2026-12-03-plan-3-dependencies-container.md), [docs and rule checks](./2026-12-03-plan-4-docs-rule-checks.md) |
+| Plans | [foundations](./completed/2026-12-03-plan-1-foundations.md), [security and correctness](./completed/2026-12-03-plan-2-security-correctness.md), [dependencies and container](./completed/2026-12-03-plan-3-dependencies-container.md), [docs and rule checks](./2026-12-03-plan-4-docs-rule-checks.md) |
 
 Almost every finding is in code upstream wrote. The fork's own commits touch nothing under `apps/` or `packages/`.
 
@@ -102,6 +102,8 @@ Note, 2026-12-03, after plan 2: the rows above describe the code at `441f629d`. 
 | DEP-9 | low | Local entry points are broken: `docker-compose.dev.yml:33` runs `ts-node-dev`, which is not installed; the Makefile's `clean-start` calls a `start` script that does not exist; `make lint` runs eslint with no config. | reported | the files named |
 | DEP-10 | low | Six install scripts are outside npm's `allowScripts` and a newer npm may refuse them. A peer conflict is overridden: the GraphQL playground plugin wants `@apollo/server` 4 and gets 5. | reported | `npm ci` warnings |
 
+Note, 2026-12-04, after plan 3: the rows above describe the code at `441f629d`. Spec 10003 is done. It fixed FND-4, DEP-1, DEP-2 and DEP-4 to DEP-9. `npm audit` went from 67 entries to 32 (9 high, 23 moderate, 0 critical), and the 32 are accepted in `docs/log.md` until the major upgrades of DEP-3. DEP-3 and DEP-10 are non-goals, and the pinning of actions to a commit SHA and the weekly live test (the rest of DEP-8) wait for the first push to `origin`. What the fixes turned up is under "Found while fixing" below.
+
 ## Docs and rule checks
 
 | ID | Finding | Status | Evidence |
@@ -124,8 +126,8 @@ Both sit in client code nothing calls yet, and both were read in each repo. The 
 
 | ID | Finding | Evidence |
 | --- | --- | --- |
-| HUST-1 | The client's site enum has `ziprecruiter`; this API's value is `zip_recruiter`. | `ever-hust/packages/jobs-api/src/types.ts:7`; `packages/models/src/enums/site.enum.ts:4` |
-| HUST-2 | The client sends `jobType` as an array; this API takes one value. | `ever-hust/packages/jobs-api/src/types.ts:70`; `packages/models/src/dtos/scraper-input.dto.ts:123-126` |
+| HUST-1 | The client's site enum has `ziprecruiter`; this API's value is `zip_recruiter`. Fixed in Assay at `a94c8d0` on 2026-12-03: the client sends `zip_recruiter`. | `ever-hust/packages/jobs-api/src/types.ts:7`; `packages/models/src/enums/site.enum.ts:4` |
+| HUST-2 | The client sends `jobType` as an array; this API takes one value. Fixed in Assay at `a94c8d0` on 2026-12-03: the request carries one value. | `ever-hust/packages/jobs-api/src/types.ts:70`; `packages/models/src/dtos/scraper-input.dto.ts:123-126` |
 
 ## Deferred, with the reason
 
@@ -139,17 +141,17 @@ Both sit in client code nothing calls yet, and both were read in each repo. The 
 | One wildcard to replace 1,975 per-plugin lines in `tsconfig.base.json` and `jest.config.js` | Upstream changed those files 47 and 48 times in 90 days. Untested. |
 | 85 questions in `docs/questions.md` answered by default | Owner review. Q-126 is settled above. The four that most affect users are Q-094, Q-125, Q-093 and Q-099. |
 | 767 `tasks.md` files with unchecked boxes for shipped code | Upstream's records. No user is harmed. |
-| Upstream pull request 127, "import JobsService dependencies so the CLI boots" | A lead that the CLI may not start. Not checked. |
+| Upstream pull request 127, "import JobsService dependencies so the CLI boots" | Checked in plan 3. Its `apps/cli/src/cli.module.ts` is what `b2ea7068` carries, byte for byte, and the pull request is still open upstream (2026-12-04). |
 
 ## Found while fixing, 2026-12-03
 
-Found while plan 2 was implemented and reviewed. None is fixed in plan 2 unless its status says so.
+Found while plans 2 and 3 were implemented and reviewed. None is fixed unless its status says so. The rows marked "Plan 3" are open.
 
 | Finding | Status | Evidence |
 | --- | --- | --- |
 | `express` 4.22.2 under `apps/mcp/node_modules` cannot load on the host because the lockfile has no `array-flatten` for it, so MCP HTTP mode cannot start. Plan 3 Task 2: a lockfile-only trial of the in-range update added `array-flatten` 1.1.1. | confirmed | `cd apps/mcp && node -e 'require("express")'` gives `Cannot find module 'array-flatten'` |
 | Refuted: `parseInt(process.env.PORT, 3001)` does not pass 3001 as a radix. `parseInt` there is a local `(val, fallback)` helper, and `PORT` chooses the port. | refuted | `apps/api/src/config/configuration.ts:43-47`; a run of the config factory on 2026-12-03 gave 3001 unset, 4000 for `4000`, 3001 for `abc` |
-| `npm run cli` fails before any command runs with `Cannot find module apps/cli/src/cli.module`, because the script gives `ts-node` no `--project` and the repo has no root `tsconfig.json`. Upstream pull request 127 is a different change. Plan 3 Task 11. | confirmed | `package.json` script `cli`; with `--project tsconfig.base.json`, `--help` exits 0 |
+| `npm run cli` fails before any command runs with `Cannot find module apps/cli/src/cli.module`, because the script gives `ts-node` no `--project` and the repo has no root `tsconfig.json`. Plan 3 Task 11. | confirmed, fixed in `b2ea7068` | `package.json` script `cli`. Corrected 2026-12-04: with `--project tsconfig.base.json` alone, `--help` still exited 1. It was never true that the flag was enough. Three causes were stacked: the script line; `CliModule` provided `JobsService` without importing `AppConfigModule`, `MetricsModule` and `PluginModule` (upstream pull request 127's change); and `apps/cli/src/main.ts` turned commander's help exit into exit 1 |
 | With `?diagnostics=`, each source's `detail` is the raw thrown message cut to 300 characters, not scrubbed, and `exclusion_error.message` is the raw text of the exception the exclusion filter threw. | read | `packages/models/src/dtos/scrape-diagnostics.dto.ts:230`; `apps/api/src/jobs/jobs.aggregator.ts:698-702`; `apps/api/src/jobs/jobs.controller.ts:662-663` |
 | `null` for `offset` or `resultsWanted` passes validation and reaches plugins as `null`, `offset` has no ceiling, and `distance`, `hoursOld`, `requestTimeout`, `rateDelayMin`, `rateDelayMax`, `maxConcurrentCompanies`, `retryDelay` and `retryMaxDelay` are `@IsNumber()` with no bounds. | read | `packages/models/src/dtos/scraper-input.dto.ts` |
 | A proxied request from a `caCert` client verifies against the bundled roots only, because `createAgent` builds the proxy agents with no `ca`. | read | `packages/common/src/http/http-client.ts:1238-1248` |
@@ -161,10 +163,21 @@ Found while plan 2 was implemented and reviewed. None is fixed in plan 2 unless 
 | A plugin that emitted both `id: null` and an empty `jobUrl` would give all its rejected jobs one `unclustered:` id. None was found; not every plugin was checked. | read | `apps/api/src/jobs/jobs.aggregator.ts` |
 | `EVER_JOBS_ALLOW_CALLER_INSECURE_TLS=true` now lets a REST caller name a server-side file to be read and trusted as a CA. | read | `apps/api/src/jobs/search-input.ts` |
 | `apps/api/src/auth/gql-throttler.guard.ts` compared keys with `Array.includes`. Fixed in plan 2 with SEC-13: it now uses `keyListIncludes`. | read | `apps/api/src/auth/gql-throttler.guard.ts:47` |
+| Plan 3: with auth off, a search that names no site fans out to every non-ATS source, through the REST search, `/api/jobs/analyze` and GraphQL. No setting narrows it: `DEFAULT_SITE_NAMES`, the other `defaults.*` config keys and `LOG_LEVEL` are read by nothing. | open, measured | Seen during the Task 6 investigation: the API image with no network logged "Running 1771 scrapers (concurrency 64, deadline 120000ms, list mode)" for `{}`; `apps/api/src/config/configuration.ts` (`defaults`, `logLevel`) has no reader |
+| Plan 3: a JSON search runs to its deadline after the client disconnects. Only the NDJSON stream stops on close. | open, measured | Seen during the Task 6 investigation: client gone at 20 s, server ran 120 s |
+| Plan 3: a CLI command that throws goes to nest-commander's default error handler, which sets no exit code, so a failed command may exit 0. | open, read | Seen in the Task 11 review; `apps/cli/src/main.ts` |
+| Plan 3: the dev compose service runs as root (the builder stage and `docker-compose.dev.yml` set no user), inherits the base file's `curl` health check although the builder image has no `curl`, and a dev `up --build` tags the builder image as `ever-jobs-api:latest`. | open, read | Seen in the Task 10 review; `Dockerfile` (`apk add` of `curl` only in `runtime`), `docker-compose.yml` `image:` and `healthcheck` |
+| Plan 3: `docker-compose.yml` has no data volume, so a SQLite file under `/app/data` does not survive a recreated container, and it still defaults Swagger on at `api/docs` while the image defaults it off. | open, read | Seen in the SQLite hint review and the Task 10 review; `docker-compose.yml` |
+| Plan 3: the upstream Kubernetes manifest turns auth and the rate limit off. Left unedited by owner decision; `docs/DEPLOYMENT.md` warns. | open, read | `.deploy/k8s/k8s-manifest.prod.yaml` (`ENABLE_API_KEY_AUTH`, `RATE_LIMIT_ENABLED`) |
+| Plan 3: `@types/node` and `undici-types` (about 3 MB) stay in the MCP image, because the root project's production tree reaches `@types/node` through `nest-commander`'s peer `@types/inquirer`. | open, measured | Seen in fix wave A; `.deploy/mcp/Dockerfile` |
+| Plan 3: `--omit=optional` in the MCP image's prune would also drop an optional runtime dependency that `apps/mcp` adds later. | open, read | Seen in the fix wave A review; `.deploy/mcp/Dockerfile` |
+| Plan 3: two specs each failed once in a full Jest run under load and passed alone and in the quiet full run at `804bbc8f`: `apps/api/__tests__/integration/graphql-disabled.integration.spec.ts` and `packages/plugins/dedup-hybrid/__tests__/dedup-perf.spec.ts`. Cause not found. | open, measured | Seen in Tasks 2 and 3 |
+| Plan 3: the release spec, a later spec in the 10000 band, is to cover image names, a release workflow, accepting the API key as an `Authorization: Bearer` header, a metrics-only key, and Redis sizing for the cluster cache, as the owner decided on 2026-12-04. | open | Owner decision |
 
 ## Not covered by the audit
 
 - No request was sent to a real job site, so no search ran end to end against live sources.
+  - Note, 2026-12-04: on 2026-12-03, during plan 3, one search reached real job sites. See the Spec 10003 entry of 2026-12-04 in `docs/log.md`.
 - No `*.e2e-spec.ts` was run.
 - SEC-8, SEC-9 and SEC-10 were read from code and not driven with load.
 - Proxy credentials were not traced through every error path.
