@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-04 — Spec 10004: docs and rule checks
+
+### Spec 10004: docs and rule checks
+
+Added `.specify/specs/10004-docs-rule-checks/` (spec, plan, tasks), status Approved, for plan 4 (`docs/plans/2026-12-03-plan-4-docs-rule-checks.md`). It covers DOC-1 to DOC-5, RULE-1, RULE-2, RULE-4 and RULE-5 from the audit register, defers RULE-3 and RULE-6, and adds the row to `docs/index.md`.
+
 ## 2026-12-04 — Spec 10003 done: dependencies and container
 
 ### Plan 3 finished and moved to `docs/plans/completed/`
