@@ -29,6 +29,8 @@
 
 **Task 8 (DEP-7).** `.dockerignore` now leaves out `.codegraph`, `.serena`, `.remember`, `.specify`, `.claude`, `.superpowers`, `docs` and `private`, which took the build context from 940,496 KB to 94,724 KB as measured with `du` inside a probe image. Both images still build and pass their live checks; nothing either build or the app reads lives in those folders.
 
+**Task 9 (DEP-8).** `ci.yml` now sets a top-level `permissions: contents: read`, so every job's token can only read the repository; no job uses the token, uploads an artifact or writes a comment. It parses and `npm run test:scripts` passes, but it is unverified until a push to `origin` runs CI.
+
 **Accepted residue.** After Task 3, `npm audit` reports 32 entries (9 high, 23 moderate). Each is accepted until the major upgrade named with it:
 
 - `@graphql-tools/utils` 12.0.0 under `@nestjs/graphql` 13 (GHSA-7mx3-vvmw-hjmv, GHSA-c4qx-w738-7hr3), listed again as `@nestjs/graphql` and `@nestjs/apollo`. Needs `@nestjs/graphql` 14 and NestJS 12.
