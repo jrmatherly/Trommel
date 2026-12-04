@@ -45,6 +45,8 @@
 
 **Fix wave B, live e2e opt-in.** `make test`, `npm test` and a plain `npx jest` each matched 267 `*.e2e-spec.ts` files, most of which scrape real job sites; Jest now matches them only with `EVER_JOBS_E2E=1` (a plain listing went from 2,303 suites to 2,036 with 0 e2e, and the `test:core` listing is unchanged at 191), `make test` runs `test:core`, and in `ci.yml` the variable is set per job while `test-e2e` and `test-source-e2e` run only when the repository variable `EVER_JOBS_LIVE_E2E` is `1`. CONTRIBUTING, README, `docs/CI.md` and `.claude/rules/plugins.md` give the opt-in.
 
+**Fix wave B, build context.** `.dockerignore` also leaves out `.agents` and `.codex`, the two tracked agent-tooling folders Task 8 missed; neither Dockerfile copies or reads anything under them, both images still build, and the rebuilt API image passes the live check (`/health` 200, 403 without a key, 400 with one).
+
 **Accepted residue.** After Task 3, `npm audit` reports 32 entries (9 high, 23 moderate). Each is accepted until the major upgrade named with it:
 
 - `@graphql-tools/utils` 12.0.0 under `@nestjs/graphql` 13 (GHSA-7mx3-vvmw-hjmv, GHSA-c4qx-w738-7hr3), listed again as `@nestjs/graphql` and `@nestjs/apollo`. Needs `@nestjs/graphql` 14 and NestJS 12.

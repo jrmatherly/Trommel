@@ -24,3 +24,5 @@ coverage
 .superpowers
 docs
 private
+.agents
+.codex
