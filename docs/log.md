@@ -7,6 +7,10 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### Spec 10003: dependencies and container
+
+**Change.** `.specify/specs/10003-dependencies-container/` holds the spec, a pointer to plan 3 and the eleven tasks. The spec lists the findings (FND-4, DEP-1, DEP-2, DEP-4 to DEP-9), the API image's `ENV` defaults, the `.env.example` fork block, what a deployment must set, and each task's unit, live and perf checks. No code changed.
+
 ### The fork publishes its own images and deploys from `home-cluster`
 
 **Change.** `docs/upstream-review/deviations.md` moves the deploy question out of "Undecided" into a row: the owner decided the fork publishes the API and MCP images on a version tag to its own GHCR path and never deploys to upstream's cluster, so a change to `deploy-do-prod.yml`, `docker-build-publish.yml` or `.deploy/k8s/` is SKIP. Plan 3's Task 7 no longer edits the k8s manifest, its Task 6 keeps `ENV ENABLE_CACHE=false` (a script test requires it) and expects 403, not 404, from a docs path with no key, and Tasks 4, 6, 9 and 10 run `npm run test:scripts`. `.serena/project.yml` names the project `trommel`.
