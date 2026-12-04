@@ -31,6 +31,8 @@
 
 **Task 9 (DEP-8).** `ci.yml` now sets a top-level `permissions: contents: read`, so every job's token can only read the repository; no job uses the token, uploads an artifact or writes a comment. It parses and `npm run test:scripts` passes, but it is unverified until a push to `origin` runs CI.
 
+**SQLite path hint.** The `EVER_JOBS_STORE=sqlite` boot error and the README store section now suggest `/app/data/jobs.db` in the Docker image instead of `/var/lib/ever-jobs/jobs.db`, which the `node` user cannot create. Booted with no network, the image wrote `/app/data/jobs.db` as uid 1000, in its own directory and on a fresh named volume.
+
 **Accepted residue.** After Task 3, `npm audit` reports 32 entries (9 high, 23 moderate). Each is accepted until the major upgrade named with it:
 
 - `@graphql-tools/utils` 12.0.0 under `@nestjs/graphql` 13 (GHSA-7mx3-vvmw-hjmv, GHSA-c4qx-w738-7hr3), listed again as `@nestjs/graphql` and `@nestjs/apollo`. Needs `@nestjs/graphql` 14 and NestJS 12.

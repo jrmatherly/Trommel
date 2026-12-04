@@ -199,7 +199,7 @@ export function resolveSqlitePath(env: Env): string {
   if (path === undefined) {
     throw new StoreConfigError(
       `${EVER_JOBS_STORE_ENV_VAR}=sqlite requires ${STORE_SQLITE_PATH_ENV_VAR} ` +
-        `(a database file path, e.g. /var/lib/ever-jobs/jobs.db; ${LEGACY_SQLITE_PATH_ENV_VAR} is also read). ` +
+        `(a database file path, e.g. /app/data/jobs.db in the Docker image; ${LEGACY_SQLITE_PATH_ENV_VAR} is also read). ` +
         `Refusing to fall back to an in-memory database for a backend selected for durability.`,
       ERR_STORE_CONFIG_MISSING,
     );

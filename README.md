@@ -503,8 +503,8 @@ npm run start:dev                        # log: "Postgres store connected: postg
 `CREATE EXTENSION IF NOT EXISTS "pg_trgm"`, so the migrating role needs that privilege (or a DBA
 creates the extension once). The Docker image runs `prisma generate` during the build.
 
-**SQLite:** `EVER_JOBS_STORE=sqlite` and `EVER_JOBS_STORE_SQLITE_PATH=/var/lib/ever-jobs/jobs.db`
-(the directory is created; the schema is created on first boot).
+**SQLite:** `EVER_JOBS_STORE=sqlite` and `EVER_JOBS_STORE_SQLITE_PATH=/app/data/jobs.db` in the Docker image
+(any path the process can write on a host; a missing directory is created when it can be; the schema is created on first boot).
 
 **Write path at list-mode size.** A list-mode search persists 20–30 k canonical jobs. Both
 durable backends write in chunks of `EVER_JOBS_STORE_BATCH_SIZE` rows (default `500`): Postgres
