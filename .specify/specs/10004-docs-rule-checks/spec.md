@@ -3,9 +3,9 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10004 |
-| Status       | Approved |
+| Status       | done |
 | Last updated | 2026-12-04 |
-| Plan         | [docs/plans/2026-12-03-plan-4-docs-rule-checks.md](../../../docs/plans/2026-12-03-plan-4-docs-rule-checks.md) |
+| Plan         | [docs/plans/completed/2026-12-03-plan-4-docs-rule-checks.md](../../../docs/plans/completed/2026-12-03-plan-4-docs-rule-checks.md) |
 
 ## 1. Problem
 
@@ -23,7 +23,7 @@ Findings from the [audit register](../../../docs/plans/2026-12-03-audit-findings
 
 ## 2. Scope
 
-Tasks 2 to 8 of [the plan](../../../docs/plans/2026-12-03-plan-4-docs-rule-checks.md), after this spec folder (Task 1):
+Tasks 2 to 8 of [the plan](../../../docs/plans/completed/2026-12-03-plan-4-docs-rule-checks.md), after this spec folder (Task 1):
 
 2. A package layout check in `scripts/__tests__/plugin-registration.spec.ts`, and the two missing `tsconfig.json` files (RULE-5).
 3. A duplicate `companyDomains` host check (RULE-4).

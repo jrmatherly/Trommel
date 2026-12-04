@@ -7,7 +7,7 @@ This is the evidence the four plans in this folder argue from. It records what a
 | Audited commit | `441f629d` on `develop` (4 commits ahead of upstream `6702b0bb`) |
 | Method | Six read-only auditors by area, then five follow-up agents: proof runs, a baseline, the unread areas, web research and fork mechanics |
 | Status of a finding | `confirmed` (a run showed it), `read` (the cited lines were re-read, nothing was run), `reported` (an auditor's claim, not re-checked), `refuted` |
-| Plans | [foundations](./completed/2026-12-03-plan-1-foundations.md), [security and correctness](./completed/2026-12-03-plan-2-security-correctness.md), [dependencies and container](./completed/2026-12-03-plan-3-dependencies-container.md), [docs and rule checks](./2026-12-03-plan-4-docs-rule-checks.md) |
+| Plans | [foundations](./completed/2026-12-03-plan-1-foundations.md), [security and correctness](./completed/2026-12-03-plan-2-security-correctness.md), [dependencies and container](./completed/2026-12-03-plan-3-dependencies-container.md), [docs and rule checks](./completed/2026-12-03-plan-4-docs-rule-checks.md) |
 
 Almost every finding is in code upstream wrote. The fork's own commits touch nothing under `apps/` or `packages/`.
 
@@ -120,6 +120,8 @@ Note, 2026-12-04, after plan 3: the rows above describe the code at `441f629d`. 
 | RULE-5 | `source-exa` and `source-upwork` have no `tsconfig.json`. | reported | layout sweep |
 | RULE-6 | There is no linter. A minimal config found 60 unused variables in 46 files of a 1,300-file sample in 6 s. | reported | one run |
 
+Note, 2026-12-04, after plan 4: the rows above describe the code at `441f629d`. Spec 10004 is done. It fixed DOC-1 to DOC-5, RULE-1, RULE-2, RULE-4 and RULE-5. Tests in `scripts/__tests__/plugin-registration.spec.ts` and `scripts/__tests__/tool-manifest.spec.ts` now hold the plugin layout, `companyDomains` hosts, pacing, service specs, diagnostic assertions, the documented source count and the manifest. Pacing, service specs and diagnostic assertions are held against a baseline that only shrinks (`scripts/__tests__/fixtures/plugin-rules-baseline.json`: 66, 240 and 68 plugins). RULE-1 still leaves hand-written retry loops undetected. RULE-3 and RULE-6 stay deferred. What the fixes turned up is under "Found while fixing".
+
 ## Handed to ever-hust
 
 Both sit in client code nothing calls yet, and both were read in each repo. The fix belongs in an ever-hust session, with rows in that repo's own deviations table. One open decision there bears on both: ever-hust's Undecided list asks whether it syncs from upstream's hosted API or from this fork. If it syncs from upstream's, the client must match that API, not this one.
@@ -145,7 +147,7 @@ Both sit in client code nothing calls yet, and both were read in each repo. The 
 
 ## Found while fixing, 2026-12-03
 
-Found while plans 2 and 3 were implemented and reviewed. None is fixed unless its status says so. The rows marked "Plan 3" are open.
+Found while plans 2 to 4 were implemented and reviewed. None is fixed unless its status says so. The rows marked "Plan 3" or "Plan 4" are open, except where the status says otherwise.
 
 | Finding | Status | Evidence |
 | --- | --- | --- |
@@ -173,6 +175,10 @@ Found while plans 2 and 3 were implemented and reviewed. None is fixed unless it
 | Plan 3: `--omit=optional` in the MCP image's prune would also drop an optional runtime dependency that `apps/mcp` adds later. | open, read | Seen in the fix wave A review; `.deploy/mcp/Dockerfile` |
 | Plan 3: two specs each failed once in a full Jest run under load and passed alone and in the quiet full run at `804bbc8f`: `apps/api/__tests__/integration/graphql-disabled.integration.spec.ts` and `packages/plugins/dedup-hybrid/__tests__/dedup-perf.spec.ts`. Cause not found. | open, measured | Seen in Tasks 2 and 3 |
 | Plan 3: the release spec, a later spec in the 10000 band, is to cover image names, a release workflow, accepting the API key as an `Authorization: Bearer` header, a metrics-only key, and Redis sizing for the cluster cache, as the owner decided on 2026-12-04. | open | Owner decision |
+| Plan 4: `source-ats-adp` sleeps through the shared `sleep` helper of `@ever-jobs/common`, which the first pacing pattern missed. The widened pattern catches it, and the plugin joined the pacing baseline. | baselined, measured | Seen in the final review; `packages/plugins/source-ats-adp/src/adp.service.ts`, `scripts/__tests__/fixtures/plugin-rules-baseline.json` |
+| Plan 4: README section headings still carry per-category counts (`Search-Based Job Boards (109)` and others) that no test checks. | open, read | Seen in the Task 7 review; `README.md` |
+| Plan 4: `docs/CLI.md` still says `yarn install`; the repo uses npm. | open, read | Seen in the final review; `docs/CLI.md:11` |
+| Plan 4: the Retry bullet of `.claude/rules/performance.md` still opens with "max 3 retries; circuit-break after 5 consecutive failures", which nobody has checked against the code. | open, not checked | Seen in the final review; `.claude/rules/performance.md` |
 
 ## Not covered by the audit
 

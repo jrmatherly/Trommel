@@ -7,6 +7,18 @@
 
 ## 2026-12-04 — Spec 10004: docs and rule checks
 
+### Plan 4 finished and moved to `docs/plans/completed/`
+
+**Delivered.** The documents now say what the code does: `CONTRIBUTING.md` and the README describe the plugin layout the checks enforce, the source counts state a floor a test holds, the rule files drop upstream's false claims about Zod, missing plugins, the cache TTL and the timeouts, and `tool_manifest.json` lists the real inputs, outputs and routes under a drift test. Four prose plugin rules are now tests in `scripts/__tests__/plugin-registration.spec.ts`: the package layout, one plugin per `companyDomains` host, no new pause in plugin source, and a service spec that asserts on a diagnostic, the last two against a baseline that only shrinks (66 pacing, 240 with no service spec, 68 with no diagnostic assertion). Spec 10004 is done; the register marks DOC-1 to DOC-5, RULE-1, RULE-2, RULE-4 and RULE-5 fixed, and RULE-3 and RULE-6 stay deferred.
+
+**Checked.** The controller at `24645c99`: type check exit 0; `test:core` 190 suites and 6,884 tests passed; `test:scripts` 26 suites and 388 tests; CLI and MCP 19 suites and 240 tests; docs lint passed; no e2e spec run. After the final fix wave (`9c0b4e02`): type check exit 0, `test:scripts` 26 suites and 388 tests in about 6 s, the two changed suites 29 tests, docs lint passed.
+
+**Left for the owner.**
+
+- Nothing is pushed.
+- Four commits carry an Opus 5.5 co-author line where the others name Fable 5.2: `c4697b17`, `24645c99` and the two of the final fix wave.
+- The HTTP timeout is to be revisited once the concurrent-search limit is measured (Q-133).
+
 ### Final review fixes: the pacing check sees the shared `sleep`, and five records corrected
 
 The pacing check in `scripts/__tests__/plugin-registration.spec.ts` missed `sleep` from `@ever-jobs/common` and a `setTimeout` pause whose callback is not named `resolve`. It now matches `sleep(` (not `time.sleep(` or `runtime.sleep(`), `randomSleep`, any `setTimeout(` and `.waitForTimeout(`. `source-ats-adp` calls the shared `sleep` twice and joined the `pacing` baseline by hand, so the baseline went from 65 to 66 plugins. `.claude/rules/plugins.md` and the spec name the wider pattern. `docs/upstream-review/deviations.md` says eight README lines changed, not nine, drops Node 18 from the Task 7 row (plan 3's row records it) and names `apps/mcp/README.md`, which now says "the 158 sources in its catalogue" where it said "65+". `.claude/rules/performance.md` records the 60 s timeout as the owner's decision (Q-133) and names the per-call override and the per-host gate. `tool_manifest.json` says `detail-25` is Tesla's default and that, for Softy, an unset `descriptionDepth` fetches every wanted offer. The spec lists the two doc tests Tasks 7 and 8 added.

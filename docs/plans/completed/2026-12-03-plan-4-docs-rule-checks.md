@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript, Jest (`npm run test:scripts`), Markdown, JSON. No new dependency.
 
-**Spec:** `.specify/specs/10004-docs-rule-checks/` (Task 1 creates it). Findings: [the audit register](./2026-12-03-audit-findings.md), DOC-1 to DOC-5, RULE-1, RULE-2, RULE-4, RULE-5.
+**Spec:** `.specify/specs/10004-docs-rule-checks/` (Task 1 creates it). Findings: [the audit register](../2026-12-03-audit-findings.md), DOC-1 to DOC-5, RULE-1, RULE-2, RULE-4, RULE-5.
 
 ## What changes, and the order
 
@@ -427,3 +427,14 @@ Unit: the five tests. Live: this checks the local run only. With the API running
 - P4-8 applied. Task 1 adds one section 7 row in the form of spec 1760's.
 - P4-9 applied. The landing order paragraph says this plan lands after plan 2 and depends on plan 3 only for the docs defaults.
 - P4-10 applied. The self-review section is removed and its checks moved to Unproven.
+
+## Corrections found when run (2026-12-04)
+
+The task text above is left as written. These statements in it were wrong or open when the tasks ran:
+
+- **Counts.** Measured with Jest at the time: the `pacing` baseline held 65 plugins, then 66 once the final review widened the pattern to the shared `sleep` helper and any `setTimeout(` (`source-ats-adp` joined). `noServiceSpec` is 240 and `noDiagnostic` is 68. `ScraperInputDto` has 42 fields, so the manifest gained 16 inputs; the API controllers declare 10 routes. `npm run test:scripts` went from 369 tests to 388.
+- **Task 7.** Plan 3 had already corrected the README's Node line, so eight README lines changed, not nine.
+- **Task 7.** The floor test's `.map(read)` would have thrown: `read` is variadic and `.map` passes the index as a second path. The test uses `.map((file) => read(file))`.
+- **Task 8.** The Live step was not run, because no agent starts the API. The drift test reads the controllers instead.
+- **Log.** The log sections went as `###` sections under one `2026-12-04` header, not one dated header per task.
+- **Task 6.** The `docs/specs/` line was also removed from `docs/REPO_LAYOUT.md`, which named the same absent directory.
