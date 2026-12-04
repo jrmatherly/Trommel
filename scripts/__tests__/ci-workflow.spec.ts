@@ -270,3 +270,26 @@ describe('ci.yml Test (Feature Plugins) coverage (Spec 1722)', () => {
     expect(specs.filter((s) => !include.test(s))).toEqual([]);
   });
 });
+
+// Fork (Spec 10003): the live e2e jobs run only when the owner sets the
+// repository variable, and the jest opt-in is set per job, never workflow-wide,
+// so a job upstream adds later cannot run live specs by inheriting it.
+describe('fork: live e2e guard', () => {
+  const LIVE_IF = "if: ${{ vars.EVER_JOBS_LIVE_E2E == '1' }}";
+  const E2E_JOBS = ['test-fast', 'test-e2e', 'test-source-e2e'];
+
+  it.each(['test-e2e', 'test-source-e2e'])('%s runs only with EVER_JOBS_LIVE_E2E=1', (id) => {
+    expect(jobs.get(id)).toContain(LIVE_IF);
+  });
+
+  it('sets no workflow-level EVER_JOBS_E2E', () => {
+    const beforeJobs = ciConfigOnly.slice(0, ciConfigOnly.search(/^jobs:\s*$/m));
+    expect(beforeJobs).not.toContain('EVER_JOBS_E2E');
+  });
+
+  it('opts in to e2e specs only in the known jobs, and only behind the guard', () => {
+    const optedIn = [...jobs].filter(([, block]) => block.includes("EVER_JOBS_E2E: '1'")).map(([id]) => id);
+    expect(optedIn.sort()).toEqual([...E2E_JOBS].sort());
+    for (const id of optedIn.filter((j) => j !== 'test-fast')) expect(jobs.get(id)).toContain(LIVE_IF);
+  });
+});

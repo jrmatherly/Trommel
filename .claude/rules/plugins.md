@@ -108,4 +108,4 @@ and they are imported by the consumer module directly, not via
 
 - Each plugin has `__tests__/<plugin>.service.spec.ts` with at least one happy-path test and one failure test that asserts the diagnostic reason, not only `jobs: []`.
 - Captured upstream payloads go in `__tests__/fixtures/`. That directory is the only place a `.js` file may live.
-- Live tests are `*.e2e-spec.ts` and run on a separate CI shard.
+- Live tests are `*.e2e-spec.ts`. Jest skips them unless `EVER_JOBS_E2E=1`, and the CI shard runs only with the `EVER_JOBS_LIVE_E2E` variable.

@@ -1362,7 +1362,7 @@ npm run start:prod
 ### Run Tests
 
 ```bash
-# Run all unit tests
+# All unit tests (*.e2e-spec.ts excluded unless EVER_JOBS_E2E=1)
 npm test
 
 # Run specific test suite

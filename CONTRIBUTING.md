@@ -97,7 +97,7 @@ Update these files:
 ## Running Tests
 
 ```bash
-# All unit tests
+# All unit tests (*.e2e-spec.ts excluded unless EVER_JOBS_E2E=1)
 npm test
 
 # Specific test file
@@ -106,8 +106,8 @@ npx jest packages/common/__tests__/helpers.spec.ts --no-coverage
 # Verbose output
 npx jest --verbose --no-coverage --testPathPatterns __tests__
 
-# E2E tests (hits live APIs — use sparingly)
-npx jest --testPathPatterns e2e-spec
+# Live e2e specs: they call real job sites. Opt-in only.
+EVER_JOBS_E2E=1 npx jest --testPathPatterns e2e-spec
 ```
 
 ## Pull Request Process

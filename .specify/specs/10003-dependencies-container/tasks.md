@@ -19,5 +19,5 @@
 - [x] Task 11: `npm run cli` starts
 - [x] Fix wave B 1: `.env.example` values every loader reads the same way, and docs that match the image
 - [x] Fix wave B 2: a malformed security setting stops the boot
-- [ ] Fix wave B 3: live e2e specs run only on opt-in
+- [x] Fix wave B 3: live e2e specs run only on opt-in
 - [ ] Fix wave B 4: `.agents` and `.codex` out of the build context

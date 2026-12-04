@@ -129,6 +129,9 @@ jobs:
     runs-on: ${{ vars.RUNNER_LINUX_X64_4 || 'ubuntu-latest' }}
     timeout-minutes: 30
     needs: build
+    env:
+      # health.e2e-spec.ts is local (supertest on AppModule)
+      EVER_JOBS_E2E: '1'
 
     steps:
       - name: Checkout
@@ -211,6 +214,9 @@ jobs:
 
   test-e2e:
     name: Test (E2E - Live APIs)
+    if: ${{ vars.EVER_JOBS_LIVE_E2E == '1' }}
+    env:
+      EVER_JOBS_E2E: '1'
     runs-on: ${{ vars.RUNNER_LINUX_X64_8 || 'ubuntu-latest' }}
     timeout-minutes: 60
     needs: build
@@ -315,6 +321,9 @@ jobs:
 
   test-source-e2e:
     name: Test (Source Scrapers e2e ${{ matrix.shard }}/6)
+    if: ${{ vars.EVER_JOBS_LIVE_E2E == '1' }}
+    env:
+      EVER_JOBS_E2E: '1'
     runs-on: ${{ vars.RUNNER_LINUX_X64_4 || 'ubuntu-latest' }}
     needs: build
     continue-on-error: true

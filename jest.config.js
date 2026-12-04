@@ -37,7 +37,8 @@ module.exports = {
   ...(tsTransformer === 'ts-jest' ? { preset: 'ts-jest' } : {}),
   testEnvironment: 'node',
   roots: ['<rootDir>/packages/', '<rootDir>/apps/', '<rootDir>/scripts/'],
-  testMatch: ['**/__tests__/**/*.e2e-spec.ts', '**/__tests__/**/*.spec.ts'],
+  // Fork: *.e2e-spec.ts only with EVER_JOBS_E2E=1; most of them call real job sites.
+  testMatch: ['**/__tests__/**/*.spec.ts', ...(process.env.EVER_JOBS_E2E === '1' ? ['**/__tests__/**/*.e2e-spec.ts'] : [])],
   moduleNameMapper: {
     '^@ever-jobs/models$': '<rootDir>/packages/models/src/index.ts',
     '^@ever-jobs/common$': '<rootDir>/packages/common/src/index.ts',

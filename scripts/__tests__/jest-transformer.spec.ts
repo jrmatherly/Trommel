@@ -106,3 +106,34 @@ describe('scripts/jest-typed.ts (npm run test:typed)', () => {
     expect(script).not.toMatch(/node\s+-e/);
   });
 });
+
+// Fork (Spec 10003): most *.e2e-spec.ts files scrape real job sites, so Jest
+// matches them only when EVER_JOBS_E2E is exactly '1'.
+describe('jest.config.js live e2e opt-in (fork)', () => {
+  function testMatchWith(value: string | undefined): string[] {
+    const saved = process.env.EVER_JOBS_E2E;
+    if (value === undefined) delete process.env.EVER_JOBS_E2E;
+    else process.env.EVER_JOBS_E2E = value;
+    try {
+      let config: Config | undefined;
+      jest.isolateModules(() => {
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        config = require(CONFIG_PATH) as Config;
+      });
+      return (config as Config).testMatch as string[];
+    } finally {
+      if (saved === undefined) delete process.env.EVER_JOBS_E2E;
+      else process.env.EVER_JOBS_E2E = saved;
+    }
+  }
+
+  it.each([undefined, '', '0', 'true'])('excludes e2e specs when EVER_JOBS_E2E is %p', (value) => {
+    const match = testMatchWith(value);
+    expect(match).toContain('**/__tests__/**/*.spec.ts');
+    expect(match.some((m) => m.includes('e2e-spec'))).toBe(false);
+  });
+
+  it("includes e2e specs when EVER_JOBS_E2E is '1'", () => {
+    expect(testMatchWith('1')).toContain('**/__tests__/**/*.e2e-spec.ts');
+  });
+});

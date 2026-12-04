@@ -3,6 +3,8 @@
 The `CI` workflow (`.github/workflows/ci.yml`) runs on every push and pull
 request to `main` and `develop` (plus a weekly schedule and manual dispatch).
 This page says which jobs can turn a run red and which only report.
+In this fork the two live jobs run only when the repository variable
+`EVER_JOBS_LIVE_E2E` is `1`; otherwise they show as skipped.
 
 Pull requests and branch pushes run in-cluster: the `ci-builds` runner executes
 the unchanged workflow with `act` and reports one
@@ -33,7 +35,9 @@ failure means the change is wrong.
 | Test (E2E - Live APIs)         | sends real requests to live services                        |
 | Test (Source Scrapers e2e N/6) | the `*.e2e-spec.ts` suites call live third-party job boards |
 
-Both jobs carry `continue-on-error: true` on the job (read by GitHub-hosted
+In this fork both jobs run only when the repository variable `EVER_JOBS_LIVE_E2E`
+is `1`, and each sets `EVER_JOBS_E2E: '1'` at job level, without which Jest
+matches no `*.e2e-spec.ts` file. Both jobs carry `continue-on-error: true` on the job (read by GitHub-hosted
 runners) and on each test step (read by act). Their setup steps (checkout,
 `npm ci`) are not covered, so a failed install still fails the run.
 

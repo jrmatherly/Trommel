@@ -13,8 +13,8 @@ dev:             ## Start dev server with hot-reload
 build:           ## Compile TypeScript
 	npm run build
 
-test:            ## Run tests
-	npx jest --forceExit
+test:            ## Run the unit suites CI gates on (no live e2e)
+	npm run test:core
 
 lint:            ## Docs lint and type check (no ESLint config in this repo)
 	npm run lint:docs
