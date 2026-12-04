@@ -7,6 +7,10 @@
 
 ## 2026-12-04 — Spec 10004: docs and rule checks
 
+### Duplicate `companyDomains` host check (RULE-4)
+
+`scripts/__tests__/plugin-registration.spec.ts` gains a test that fails when two source plugins declare the same company host in `companyDomains`. Each declared string goes through `normalizeCompanyHost`, as `PluginRegistry` does, so `WWW.Acme.com` and `acme.com` clash. Today it reads 127 declarations, 133 strings and 132 distinct hosts, with no clash. Only inline array literals are read; `company-domains-inline.spec.ts` keeps `source-company-*` declarations inline.
+
 ### Package layout check (RULE-5)
 
 `scripts/__tests__/plugin-registration.spec.ts` gains a test that fails a source plugin without `package.json` (name `@ever-jobs/<id>`, main `src/index.ts`), a `tsconfig.json` that extends `../../../tsconfig.base.json`, or `src/index.ts`. It found `source-exa` and `source-upwork` with no `tsconfig.json`; each now has one in the shape of `source-dice`, and `docs/upstream-review/deviations.md` has the row.

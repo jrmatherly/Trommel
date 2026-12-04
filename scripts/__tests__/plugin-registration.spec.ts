@@ -7,6 +7,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { normalizeCompanyHost } from '../../packages/common/src/utils/site-from-domain';
+
 const ROOT = path.resolve(__dirname, '..', '..');
 const PLUGINS = path.join(ROOT, 'packages', 'plugins');
 
@@ -128,5 +130,25 @@ describe('source plugin package layout', () => {
   it('has package.json, tsconfig.json and src/index.ts in the documented shape', () => {
     const problems = pluginIds.flatMap((id) => layoutProblems(id).map((p) => `${id}: ${p}`));
     expect(problems).toEqual([]);
+  });
+});
+
+/** Each host a plugin declares in an inline `companyDomains` array, normalised as `PluginRegistry` does. */
+const declaredHosts: { id: string; host: string }[] = sources.flatMap(({ id, text }) =>
+  [...text.matchAll(/companyDomains\s*:\s*\[([^\]]*)\]/g)].flatMap((m) =>
+    [...m[1].matchAll(/(['"`])(.*?)\1/g)].map((q) => ({ id, host: normalizeCompanyHost(q[2]) })).filter(({ host }) => host),
+  ),
+);
+
+describe('companyDomains', () => {
+  it('never claims one host from two plugins', () => {
+    const owners = new Map<string, Set<string>>();
+    for (const { id, host } of declaredHosts) owners.set(host, (owners.get(host) ?? new Set()).add(id));
+    const clashes = [...owners].filter(([, ids]) => ids.size > 1).map(([host, ids]) => `${host}: ${[...ids].join(', ')}`);
+    expect(clashes).toEqual([]);
+  });
+
+  it('finds the declarations', () => {
+    expect(declaredHosts.length).toBeGreaterThan(100);
   });
 });
