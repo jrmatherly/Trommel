@@ -1,0 +1,121 @@
+name: Release images
+
+on:
+  # The glob also matches v1.2.3-rc1 and v1.2.3.4, and a manual run can start from any ref:
+  # check-release.sh is the real gate.
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per ref, and none is cancelled: a half-pushed pair of images must never be left behind.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  images:
+    name: Build and push the API and MCP images
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    # A job-level block replaces the top-level one, so contents is repeated.
+    permissions:
+      contents: read # Check out the repository.
+      packages: write # Push the images. BuildKit attaches provenance and an SBOM to each, so nothing more.
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Needs package.json, so it runs after the checkout. The runner image carries Node.
+      - name: Check the tag against package.json
+        id: release
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: bash .github/scripts/check-release.sh >> "$GITHUB_OUTPUT"
+
+      - name: Name the images after this repository
+        # Registry paths must be lower case; the repository name may not be.
+        run: |
+          {
+            echo "API_IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-api"
+            echo "MCP_IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-mcp"
+          } >> "$GITHUB_ENV"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Pushed first. If the MCP build then fails, re-run: the same tag names are pushed again,
+      # and a deployment pins by digest.
+      - name: Build and push the API image
+        id: api
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          target: runtime
+          platforms: linux/amd64
+          push: true
+          # No moving tag. The cluster pins the version and its digest.
+          tags: |
+            ${{ env.API_IMAGE }}:${{ steps.release.outputs.version }}
+            ${{ env.API_IMAGE }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.release.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: mode=max
+          sbom: true
+
+      - name: Build and push the MCP image
+        id: mcp
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./.deploy/mcp/Dockerfile
+          target: runtime
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.MCP_IMAGE }}:${{ steps.release.outputs.version }}
+            ${{ env.MCP_IMAGE }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.release.outputs.version }}
+          # Its own cache scope, so it does not replace the API image's cache.
+          cache-from: type=gha,scope=mcp
+          cache-to: type=gha,mode=max,scope=mcp
+          provenance: mode=max
+          sbom: true
+
+      - name: Write the pinned references to the summary
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          API_DIGEST: ${{ steps.api.outputs.digest }}
+          MCP_DIGEST: ${{ steps.mcp.outputs.digest }}
+        run: |
+          {
+            echo "### Published"
+            echo
+            echo "\`${API_IMAGE}:${VERSION}@${API_DIGEST}\`"
+            echo
+            echo "\`${MCP_IMAGE}:${VERSION}@${MCP_DIGEST}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,216 @@
+/**
+ * Spec 10005 §4.1 — guards on `.github/workflows/release-image.yml`, its gate
+ * script `.github/scripts/check-release.sh`, and the three version literals a
+ * release bumps by hand.
+ *
+ * String-level parsing on purpose, as in `ci-workflow.spec.ts`: no YAML parser
+ * is a declared dependency.
+ */
+
+import { spawnSync } from 'child_process';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+
+const REPO_ROOT = path.join(__dirname, '..', '..');
+const WORKFLOW_PATH = path.join(REPO_ROOT, '.github', 'workflows', 'release-image.yml');
+const GATE_PATH = path.join(REPO_ROOT, '.github', 'scripts', 'check-release.sh');
+
+const read = (...parts: string[]) => fs.readFileSync(path.join(REPO_ROOT, ...parts), 'utf8');
+
+// Comments may explain what the workflow leaves out (`:latest`); only live YAML counts.
+const live = fs
+  .readFileSync(WORKFLOW_PATH, 'utf8')
+  .split(/\r?\n/)
+  .filter((l) => !/^\s*#/.test(l))
+  .map((l) => l.replace(/\s+#.*$/, ''))
+  .join('\n');
+
+/** The lines nested under the first line that equals `header`, with their indentation removed. */
+function nested(text: string, header: string): string[] {
+  const lines = text.split('\n');
+  const at = lines.findIndex((l) => l === header);
+  if (at === -1) return [];
+  const indent = header.length - header.trimStart().length;
+  const out: string[] = [];
+  for (const line of lines.slice(at + 1)) {
+    if (line.trim() === '') continue;
+    if (line.length - line.trimStart().length <= indent) break;
+    out.push(line.trim());
+  }
+  return out;
+}
+
+/** The step whose `id:` is given, from its `- name:` line to the next step. */
+function step(id: string): string {
+  const steps = live.split(/\n(?= {6}- name:)/);
+  return steps.find((s) => new RegExp(`^ {8}id: ${id}$`, 'm').test(s)) ?? '';
+}
+
+describe('release-image.yml (Spec 10005 §4.1)', () => {
+  it('runs on a version tag and on a manual dispatch, and nothing else', () => {
+    expect(nested(live, 'on:')).toEqual(['push:', 'tags: ["v[0-9]+.[0-9]+.[0-9]+"]', 'workflow_dispatch:']);
+  });
+
+  it('grants read at the top and exactly read plus package write to the job', () => {
+    expect(nested(live, 'permissions:')).toEqual(['contents: read']);
+    // A job-level block replaces the top-level one, so `contents: read` is repeated.
+    expect(nested(live, '    permissions:')).toEqual(['contents: read', 'packages: write']);
+  });
+
+  it('runs on a fixed runner, never cancels a run, and keeps no credential in the checkout', () => {
+    expect(live).toContain('    runs-on: ubuntu-26.04');
+    expect(nested(live, 'concurrency:')).toEqual([
+      'group: ${{ github.workflow }}-${{ github.ref }}',
+      'cancel-in-progress: false',
+    ]);
+    expect(live).toContain('persist-credentials: false');
+  });
+
+  it('pins every action to a full commit SHA', () => {
+    const uses = [...live.matchAll(/uses["']?\s*:\s*(\S+)/g)].map((m) => m[1]);
+    expect(uses.length).toBeGreaterThan(0); // control: the workflow uses actions
+    expect(uses.filter((u) => !/^(actions|docker)\/[\w.-]+@[0-9a-f]{40}$/.test(u))).toEqual([]);
+  });
+
+  it('gates on check-release.sh before anything is built, and nothing can skip the gate', () => {
+    const gate = step('release');
+    // The ref's name and type come from GitHub, never a literal: a literal would pass on any ref.
+    expect(nested(gate, '        env:')).toEqual([
+      'REF_NAME: ${{ github.ref_name }}',
+      'REF_TYPE: ${{ github.ref_type }}',
+    ]);
+    expect(gate).toMatch(/^ {8}run: bash \.github\/scripts\/check-release\.sh >> "\$GITHUB_OUTPUT"$/m);
+    expect(gate).not.toMatch(/^\s+(if|continue-on-error):/m);
+    expect(live.indexOf('id: release')).toBeLessThan(live.indexOf('docker/build-push-action'));
+  });
+
+  it('puts no ${{ }} expression in a shell script', () => {
+    // An expression in a script is pasted in before the shell parses it. Values reach a script through env.
+    const scripts = live.split(/\n(?= {6}- name:)/).flatMap((s) => {
+      const oneLine = /^ {8}run: (?!\|)(.*)$/m.exec(s);
+      return oneLine ? [oneLine[1]] : nested(s, '        run: |');
+    });
+    expect(scripts.length).toBeGreaterThan(0); // control: the workflow has scripts
+    expect(scripts.filter((l) => l.includes('${{'))).toEqual([]);
+  });
+
+  it('derives both image names from the repository, lower-cased, and writes no registry path', () => {
+    expect(live).toContain('echo "API_IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-api"');
+    expect(live).toContain('echo "MCP_IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-mcp"');
+    expect(live.match(/ghcr\.io\/\S+/g)).toEqual([
+      'ghcr.io/${GITHUB_REPOSITORY,,}-api"',
+      'ghcr.io/${GITHUB_REPOSITORY,,}-mcp"',
+    ]);
+  });
+
+  it.each([
+    ['api', './Dockerfile', 'API_IMAGE'],
+    ['mcp', './.deploy/mcp/Dockerfile', 'MCP_IMAGE'],
+  ])('builds the %s image for linux/amd64 with provenance, an SBOM and its labels', (id, file, image) => {
+    const build = step(id);
+    expect(build).toContain('uses: docker/build-push-action@');
+    for (const line of [
+      'context: .',
+      `file: ${file}`,
+      'target: runtime',
+      'platforms: linux/amd64',
+      'push: true',
+      'provenance: mode=max',
+      'sbom: true',
+    ]) {
+      expect(build).toMatch(new RegExp(`^ {10}${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
+    }
+    expect(nested(build, '          tags: |')).toEqual([
+      `\${{ env.${image} }}:\${{ steps.release.outputs.version }}`,
+      `\${{ env.${image} }}:\${{ github.sha }}`,
+    ]);
+    expect(nested(build, '          labels: |')).toEqual([
+      'org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}',
+      'org.opencontainers.image.revision=${{ github.sha }}',
+      'org.opencontainers.image.version=${{ steps.release.outputs.version }}',
+    ]);
+  });
+
+  it('pushes the API image first and never tags latest', () => {
+    expect(live.indexOf('id: api')).toBeGreaterThan(-1);
+    expect(live.indexOf('id: api')).toBeLessThan(live.indexOf('id: mcp'));
+    expect(live).not.toMatch(/latest/i);
+  });
+
+  it('gives the MCP build its own cache scope', () => {
+    expect(step('api')).toContain('cache-from: type=gha\n');
+    expect(step('mcp')).toContain('cache-from: type=gha,scope=mcp\n');
+    expect(step('mcp')).toContain('cache-to: type=gha,mode=max,scope=mcp\n');
+  });
+
+  it('prints name:version@digest for both images in the job summary', () => {
+    expect(live).toContain('API_DIGEST: ${{ steps.api.outputs.digest }}');
+    expect(live).toContain('MCP_DIGEST: ${{ steps.mcp.outputs.digest }}');
+    expect(live).toContain('echo "\\`${API_IMAGE}:${VERSION}@${API_DIGEST}\\`"');
+    expect(live).toContain('echo "\\`${MCP_IMAGE}:${VERSION}@${MCP_DIGEST}\\`"');
+    expect(live).toContain('>> "$GITHUB_STEP_SUMMARY"');
+  });
+});
+
+describe('check-release.sh (Spec 10005 §4.1)', () => {
+  let dir: string;
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-release-'));
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version: '0.1.0' }));
+  });
+  afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const gate = (ref: string | undefined, type: string | null = 'tag') => {
+    const env = { ...process.env };
+    delete env.REF_NAME;
+    delete env.REF_TYPE;
+    if (ref !== undefined) env.REF_NAME = ref;
+    if (type !== null) env.REF_TYPE = type;
+    return spawnSync('bash', [GATE_PATH], { cwd: dir, env, encoding: 'utf8' });
+  };
+
+  it.each(['branch', '', null])('refuses a ref named like a release whose type is "%s"', (type) => {
+    const run = gate('v0.1.0', type);
+    expect(run.status).toBe(1);
+    expect(run.stdout).toBe('');
+    expect(run.stderr).toContain('not a release tag');
+  });
+
+  it('prints the version for a tag that matches package.json', () => {
+    const run = gate('v0.1.0');
+    expect(run.status).toBe(0);
+    expect(run.stdout).toBe('version=0.1.0\n');
+  });
+
+  it.each(['v0.1', 'v0.1.0-rc1', 'v0.1.0.1', '0.1.0', 'develop', 'refs/tags/v0.1.0', ''])(
+    'refuses the ref "%s" and prints nothing on stdout',
+    (ref) => {
+      const run = gate(ref);
+      expect(run.status).toBe(1);
+      expect(run.stdout).toBe('');
+      expect(run.stderr).toContain('not a release tag');
+    },
+  );
+
+  it('refuses an unset ref', () => {
+    expect(gate(undefined).status).toBe(1);
+  });
+
+  it('refuses a tag whose version is not the one in package.json, and names both', () => {
+    const run = gate('v0.2.0');
+    expect(run.status).toBe(1);
+    expect(run.stdout).toBe('');
+    expect(run.stderr).toContain('0.2.0');
+    expect(run.stderr).toContain('0.1.0');
+  });
+});
+
+describe('the version literals a release bumps (Spec 10005 §3)', () => {
+  it('agree across package.json, the OpenAPI document and the MCP server', () => {
+    const pkg = JSON.parse(read('package.json')).version;
+    expect(pkg).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(/\.setVersion\('([^']+)'\)/.exec(read('apps', 'api', 'src', 'openapi.ts'))?.[1]).toBe(pkg);
+    expect(/const SERVER_VERSION = '([^']+)'/.exec(read('apps', 'mcp', 'src', 'index.ts'))?.[1]).toBe(pkg);
+  });
+});

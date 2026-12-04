@@ -7,6 +7,16 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### A release workflow for the two images (Plan 5, Task 8)
+
+**Added.** `.github/workflows/release-image.yml` builds and pushes `ghcr.io/<owner>/<repository>-api` (from `Dockerfile`) and `-mcp` (from `.deploy/mcp/Dockerfile`), target `runtime`, for `linux/amd64`, on a `v<major>.<minor>.<patch>` tag or a manual run. Each image is tagged with the version and the commit SHA, never `latest`, and carries provenance, an SBOM and three `org.opencontainers.image` labels. The job summary prints `name:version@digest` for both. `.github/scripts/check-release.sh` is the gate: the ref must be a tag, named exactly as a version, and equal to the version in `package.json`. `docs/CI.md` gains a section on cutting a release.
+
+**Why.** Nothing in the fork built an image from a tag (Spec 10005 §1). The structure follows Assay's release workflow, without its build arguments and its second target.
+
+**Tested.** `scripts/__tests__/release-workflow.spec.ts` reads the workflow as text and holds each row of spec §4.1: the triggers, both permission blocks, the runner, the concurrency rule, every action pinned to a commit, both names derived from `GITHUB_REPOSITORY`, the platform, the tags, the labels, the attestations, the MCP cache scope and the summary. It runs the gate script against a good tag, seven bad refs, an unset ref, a branch named like a release and a tag that differs from `package.json`. It holds the gate step's environment and command exactly, allows only `actions/` and `docker/` actions, and fails on a `${{ }}` expression inside a shell script. It also fails when the three version literals differ.
+
+**Measured.** The four action tags (`actions/checkout` v7.0.1, `docker/setup-buildx-action` v4.4.1, `docker/login-action` v4.8.0, `docker/build-push-action` v7.4.0) each resolved to the pinned commit through the GitHub API on 2026-12-04, and each is its repository's newest release. Both images build for `linux/amd64` with the workflow's file and target on an arm64 host, under emulation: the API image in 144 s and the MCP image in 23 s. Unverified: the workflow has never run. A pushed tag is its first run (Task 12).
+
 ### CI depends on no upstream repository (Plan 5, Task 7)
 
 **Changed.** The 8 `Configure Registry` steps are deleted from `.github/workflows/ci.yml`, with the `VERDACCIO_*` variables and secret they read. `actions/checkout` is pinned to `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1) in 9 places and `actions/setup-node` to `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` (v7.2.0) in 8, each with the release in a trailing comment. The `vars.RUNNER_*` labels are unchanged.
