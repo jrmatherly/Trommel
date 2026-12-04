@@ -7,6 +7,16 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### What a deployment must set (Plan 5, Task 11)
+
+**Changed.** Spec 10005 §4.4 has no "to be measured" cell left. The read-only root row, the `REDIS_URL` row and the MCP writable-paths row carry Task 10's results, and two rows are new: the cache key's form and size, and what the logs can carry. The `REDIS_URL` row tells a deployment to take the URL from a secret, to percent-encode the password, and to check the cache by counting keys after one small search that completes, because a wrong URL shows nowhere else. The API's writable-paths row now says none is needed to start.
+
+**Added.** `docs/DEPLOYMENT.md` opens with a section on the fork's two released images that points at `docs/CI.md` for cutting a release and at §4.4 for what a deployment must set. The table is not copied: it has one home, the spec. A deviations row records the section, since the file is upstream's.
+
+**Recorded.** The audit register's "Found while fixing" table gains nine rows marked "Plan 5". Seven are known and left alone: the manifest comment that names a removed workflow, no rate limit or caller identity in the MCP server, its SDK one protocol revision behind, the scraper's full-access key and `/metrics` on the API's port, `setupSteps` in `ci-workflow.spec.ts` comparing empty strings, the three version literals bumped by hand, and searches logging their term and locations. Two are defects Task 10 found in the API's cache setup: a `REDIS_URL` that does not parse prints the password in the boot log, and one that parses and is wrong leaves cache reads pending with no time limit. Neither is fixed here: Tasks 10 and 11 change no code.
+
+**Found in review.** The first draft told a deployment to count keys after any search; a search that is incomplete, fails on its single source or returns more than `EVER_JOBS_CACHE_MAX_JOBS` raw jobs writes no key (`apps/api/src/jobs/jobs.controller.ts:814-824`), so the check now names a small single-source search. Each character of Task 10's unparseable password was then run alone, on the host with the image's client versions: `/`, `#` and `?` each stop the parse with the URL in the error, `@` and `:` parse, and a bare `%` throws `URIError` without the URL. A second review corrected what a wrong `REDIS_URL` does: an NDJSON search does not hang silently, it sends a zero-source `progress` line every 10 s with no end (`apps/api/src/jobs/jobs.controller.ts:893-899`), and `/api/jobs/analyze` does not use the cache. It also corrected the writable-paths row (the sqlite store needs `EVER_JOBS_STORE_SQLITE_PATH` and `/app/data` is the directory the image makes for it) and three Source cells that called a code reading a measurement.
+
 ### Four measurements for the deployment (Plan 5, Task 10)
 
 No file under `apps/` or `packages/` changed. The API image was built from the tree at `27d5ce37` plus Task 9, which changes no file the image carries; the MCP image is the one built at `55f76b17`. Both are native arm64 builds, not the published `linux/amd64` ones, so Task 12 measures again. Every container ran with `--network none` or on a Docker network made with `--internal`, and no search was started.

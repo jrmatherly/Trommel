@@ -147,7 +147,7 @@ Both sit in client code nothing calls yet, and both were read in each repo. The 
 
 ## Found while fixing, 2026-12-03
 
-Found while plans 2 to 4 were implemented and reviewed. None is fixed unless its status says so. The rows marked "Plan 3" or "Plan 4" are open, except where the status says otherwise.
+Found while plans 2 to 5 were implemented and reviewed. None is fixed unless its status says so. The rows marked "Plan 3", "Plan 4" or "Plan 5" are open, except where the status says otherwise.
 
 | Finding | Status | Evidence |
 | --- | --- | --- |
@@ -179,6 +179,15 @@ Found while plans 2 to 4 were implemented and reviewed. None is fixed unless its
 | Plan 4: README section headings still carry per-category counts (`Search-Based Job Boards (109)` and others) that no test checks. | open, read | Seen in the Task 7 review; `README.md` |
 | Plan 4: `docs/CLI.md` still says `yarn install`; the repo uses npm. | open, read | Seen in the final review; `docs/CLI.md:11` |
 | Plan 4: the Retry bullet of `.claude/rules/performance.md` still opens with "max 3 retries; circuit-break after 5 consecutive failures", which nobody has checked against the code. | open, not checked | Seen in the final review; `.claude/rules/performance.md` |
+| Plan 5: a `REDIS_URL` that does not parse stops the boot, and the boot log prints the whole URL, password included. `new KeyvRedis(redisUrl)` runs in the module factory and Node's `ERR_INVALID_URL` error carries its input. A password with an unencoded `/`, `#` or `?` is enough (each run alone on the host with the image's client versions; `@` and `:` alone parse, and a bare `%` throws `URIError` without the URL). The image run tested the six characters together. The contract tells a deployment to percent-encode the password. | open, measured | Seen in the Task 10 review; `apps/api/src/cache/cache.module.ts:40`; `docs/log.md`, "Four measurements for the deployment" |
+| Plan 5: a `REDIS_URL` that parses and is wrong does not stop the boot or change `/health` or `/ready`. With a wrong password or a host that does not resolve a cache read was still pending after 30 s, and `CacheService.get` awaits it with no time limit, before the fan-out and before the concurrent-search limit, so a REST or GraphQL search is expected never to finish (the search itself was not run). An NDJSON search keeps sending a `progress` line with zero sources every 10 s, so an idle timeout on the caller does not end it. `/api/jobs/analyze` does not use the cache. With no password a write reports success and stores nothing. | open, measured; the effect on a search read from code | Seen in Task 10 and the Task 11 review; `apps/api/src/cache/cache.service.ts:55-72`, `apps/api/src/jobs/jobs.controller.ts:765,893-899` |
+| Plan 5: the MCP server has no rate limit and no per-caller identity. One static token guards a tool that can start a search across every source; the API's concurrent-search limit and rate limit are what bound it. | open, read | Spec 10005 §3; `apps/mcp/src/http-guard.ts` |
+| Plan 5: the MCP SDK in the lockfile speaks protocol revision 2025-11-25; the current specification is 2026-07-28. | open, read | Spec 10005 §3 |
+| Plan 5: the metrics scraper authenticates with a full-access API key, and `/metrics` is served on the API's own port, 3001. A metrics-only key and a separate port are a follow-up spec. | open, by owner decision | Spec 10005 §3 |
+| Plan 5: `setupSteps` in `scripts/__tests__/ci-workflow.spec.ts` compares empty strings, because no job has `run: npm ci` on one line, so its "same setup steps" assertions hold nothing. It is upstream's test. | open, read | Seen in the plan 5 review; `scripts/__tests__/ci-workflow.spec.ts:54-60` |
+| Plan 5: a release bumps the version by hand in three places (`package.json`, `apps/api/src/openapi.ts`, `apps/mcp/src/index.ts`). A test holds the three together; no script bumps them. | open, by design | Spec 10005 §3; `scripts/__tests__/release-workflow.spec.ts` |
+| Plan 5: the header comment of `.deploy/k8s/k8s-manifest.prod.yaml` still names `docker-build-publish.yml`, which the fork removed. The file is upstream's and is left as it is. | open, read | Seen in Task 9; `.deploy/k8s/k8s-manifest.prod.yaml:5` |
+| Plan 5: every search logs its sites, search term and locations, and the access log prints the query string. None is a credential, and `auth` and `proxies` are never logged. | open, read | Seen in the Task 10 review; `apps/api/src/jobs/jobs.controller.ts`, `apps/api/src/interceptors/logging.interceptor.ts` |
 
 ## Not covered by the audit
 

@@ -1,5 +1,18 @@
 # Deployment Guide
 
+## Released images (this fork)
+
+This fork publishes two images to its own GHCR path when a `v<major>.<minor>.<patch>` tag is pushed, for `linux/amd64`, with no `latest` tag:
+
+| Image | What it runs | Port |
+| --- | --- | --- |
+| `ghcr.io/<owner>/<repository>-api` | the API | 3001 |
+| `ghcr.io/<owner>/<repository>-mcp` | the MCP server in HTTP mode | 3002 |
+
+A release prints each image as `name:version@digest`, and a deployment pins that whole reference. [`docs/CI.md`](CI.md) ("Releasing the two images") says how a release is cut and what its gate refuses.
+
+What a deployment must set for each image (the port, the probes, the user, the writable paths, the secrets and the Redis URL form) is one table, in [Spec 10005 §4.4](../.specify/specs/10005-release/spec.md). It is not repeated here. Nothing in this repository deploys the images: upstream's deploy workflow is removed, the example manifest `.deploy/k8s/k8s-manifest.prod.yaml` is upstream's and names upstream's images with `latest`, and the snippet further down uses a locally built `ever-jobs-api:latest`. Neither is the fork's released image.
+
 ## Docker Compose (recommended)
 
 ```bash
