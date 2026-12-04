@@ -48,6 +48,8 @@ export function assertEnv(env: Env): void {
     }
   }
 
+  const flagProblems = problems.length;
+
   const keys = (env.API_KEYS ?? '').split(',').map((k) => k.trim()).filter(Boolean);
   keys.forEach((key, i) => {
     if (!API_KEY.test(key)) {
@@ -69,9 +71,10 @@ export function assertEnv(env: Env): void {
   checkInt('RATE_LIMIT_TIMEFRAME', MAX_RATE_LIMIT_TIMEFRAME_SEC);
 
   if (problems.length > 0) {
-    throw new Error(
-      `Invalid environment: ${problems.join('; ')}. ` +
-        'Remove quotes and any comment from these lines; a flag that is set needs a bare true or false.',
-    );
+    const hint =
+      flagProblems > 0
+        ? ' Remove quotes and any comment from these lines; a flag that is set needs a bare true or false.'
+        : '';
+    throw new Error(`Invalid environment: ${problems.join('; ')}.${hint}`);
   }
 }

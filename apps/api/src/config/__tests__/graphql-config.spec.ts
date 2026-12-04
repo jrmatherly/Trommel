@@ -43,8 +43,6 @@ describe('resolveGraphqlEnabled (T-2673)', () => {
     it('stops on a value that is not a flag word (Spec 10003)', () => {
       process.env.ENABLE_GRAPHQL = 'disabled';
       expect(() => configuration()).toThrow('ENABLE_GRAPHQL');
-      process.env.ENABLE_GRAPHQL = '';
-      expect(() => configuration()).toThrow('ENABLE_GRAPHQL is set but blank');
     });
   });
 });

@@ -76,6 +76,12 @@ describe('assertEnv', () => {
     );
   });
 
+  it('gives the flag hint only when a flag is wrong', () => {
+    expect(() => assertEnv({ ENABLE_API_KEY_AUTH: '"true"' })).toThrow('Remove quotes');
+    expect(() => assertEnv({ RATE_LIMIT_TIMEFRAME: '0' })).not.toThrow('Remove quotes');
+    expect(() => assertEnv({ RATE_LIMIT_TIMEFRAME: '0' })).toThrow('RATE_LIMIT_TIMEFRAME');
+  });
+
   // A flag upstream adds to configuration.ts later must not stay lenient unnoticed.
   const PARSE_BOOL_CALL = /parseBool\(\s*process\.env\.([A-Z0-9_]+)/g;
 
