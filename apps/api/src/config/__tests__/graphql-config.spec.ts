@@ -18,11 +18,11 @@ describe('resolveGraphqlEnabled (T-2673)', () => {
     expect(resolveGraphqlEnabled({ ENABLE_GRAPHQL: '' })).toBe(true);
   });
 
-  it.each(['true', 'TRUE', '1', 'yes', 'On'])('is on for %p', (value) => {
+  it.each(['true', 'TRUE', '1', 'yes', 'On', ' true', 'true\n'])('is on for %p', (value) => {
     expect(resolveGraphqlEnabled({ ENABLE_GRAPHQL: value })).toBe(true);
   });
 
-  it.each(['false', 'FALSE', '0', 'no', 'off', 'disabled'])('is off for %p', (value) => {
+  it.each(['false', 'FALSE', '0', 'no', 'off'])('is off for %p', (value) => {
     expect(resolveGraphqlEnabled({ ENABLE_GRAPHQL: value })).toBe(false);
   });
 
@@ -38,6 +38,11 @@ describe('resolveGraphqlEnabled (T-2673)', () => {
       if (value === undefined) delete process.env.ENABLE_GRAPHQL;
       else process.env.ENABLE_GRAPHQL = value;
       expect(configuration().graphql.enabled).toBe(resolveGraphqlEnabled(process.env));
+    });
+
+    it('stops on a value that is not a flag word (Spec 10003)', () => {
+      process.env.ENABLE_GRAPHQL = 'disabled';
+      expect(() => configuration()).toThrow('ENABLE_GRAPHQL');
     });
   });
 });

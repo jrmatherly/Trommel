@@ -16,12 +16,16 @@ export function keyListIncludes(keys: readonly string[], candidate: unknown): bo
   return found;
 }
 
-/** The boot log line for API key auth; auth on with no keys is an error (Spec 10002). */
+/**
+ * The boot log line for API key auth; auth on with no keys is an error (Spec 10002),
+ * and auth off in production is a warning (Spec 10003).
+ */
 export function authBootLine(
   enabled: boolean,
   keyCount: number,
-): { level: 'log' | 'error'; message: string } {
-  if (!enabled) return { level: 'log', message: '🔑 API key auth: disabled' };
+  production = process.env.NODE_ENV === 'production',
+): { level: 'log' | 'warn' | 'error'; message: string } {
+  if (!enabled) return { level: production ? 'warn' : 'log', message: '🔑 API key auth: disabled' };
   if (keyCount === 0) {
     return {
       level: 'error',

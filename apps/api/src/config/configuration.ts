@@ -8,6 +8,7 @@ import { resolvePersistSearch } from './store-config';
 import { resolveShutdownDrainTimeoutMs } from './shutdown-config';
 import { resolveTrustProxy } from './trust-proxy-config';
 import { resolveGraphqlEnabled } from './graphql-config';
+import { assertEnv } from './env-check';
 import { resolveDeadlineAllowUnbounded, resolveSearchDeadlineMaxMs } from './search-deadline-config';
 import { resolveIncludeRawConfig } from './include-raw-config';
 import {
@@ -30,9 +31,10 @@ import { livenessTrustFreshFetch, livenessTrustListedMaxAgeMs, searchStopOn503 }
  * Maps every environment variable to a typed config object.
  */
 export default () => {
+  assertEnv(process.env);
   const parseBool = (val: string | undefined, fallback: boolean): boolean => {
-    if (val === undefined || val === '') return fallback;
-    return ['true', '1', 'yes', 'on'].includes(val.toLowerCase());
+    if (val === undefined || val.trim() === '') return fallback;
+    return ['true', '1', 'yes', 'on'].includes(val.trim().toLowerCase());
   };
 
   const parseList = (val: string | undefined): string[] => {
@@ -41,7 +43,7 @@ export default () => {
   };
 
   const parseInt = (val: string | undefined, fallback: number): number => {
-    if (val === undefined || val === '') return fallback;
+    if (val === undefined || val.trim() === '') return fallback;
     const n = Number(val);
     return Number.isNaN(n) ? fallback : n;
   };

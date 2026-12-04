@@ -18,6 +18,6 @@
 - [x] Task 10: Broken local entry points and `make lint` (DEP-9)
 - [x] Task 11: `npm run cli` starts
 - [x] Fix wave B 1: `.env.example` values every loader reads the same way, and docs that match the image
-- [ ] Fix wave B 2: a malformed security setting stops the boot
+- [x] Fix wave B 2: a malformed security setting stops the boot
 - [ ] Fix wave B 3: live e2e specs run only on opt-in
 - [ ] Fix wave B 4: `.agents` and `.codex` out of the build context

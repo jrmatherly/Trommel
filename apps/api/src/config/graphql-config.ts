@@ -19,6 +19,6 @@ export const GRAPHQL_ENABLED_ENV_VAR = 'ENABLE_GRAPHQL';
  */
 export function resolveGraphqlEnabled(env: Env): boolean {
   const raw = env[GRAPHQL_ENABLED_ENV_VAR];
-  if (raw === undefined || raw === '') return true;
-  return ['true', '1', 'yes', 'on'].includes(raw.toLowerCase());
+  if (raw === undefined || raw.trim() === '') return true;
+  return ['true', '1', 'yes', 'on'].includes(raw.trim().toLowerCase());
 }

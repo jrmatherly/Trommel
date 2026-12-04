@@ -104,7 +104,7 @@ async function bootstrap() {
   logger.log(`🚀 Ever Jobs API is running on: http://localhost:${port}`);
   const authLine = authBootLine(authEnabled, config.get<string[]>('auth.apiKeys', []).length);
   logger[authLine.level](authLine.message);
-  logger.log(`⏱️  Rate limiting: ${rateLimitEnabled ? 'ENABLED' : 'disabled'}`);
+  logger[rateLimitEnabled || process.env.NODE_ENV !== 'production' ? 'log' : 'warn'](`⏱️  Rate limiting: ${rateLimitEnabled ? 'ENABLED' : 'disabled'}`);
   logger.log(`📦 Caching: ${cacheEnabled ? `ENABLED (${redisUrl ? 'Redis' : 'in-memory'})` : 'disabled'}`);
   logger.log(`🔮 GraphQL: ${graphqlEnabled ? `ENABLED → http://localhost:${port}/${graphqlPath}` : 'disabled'}`);
 }

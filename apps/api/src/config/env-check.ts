@@ -1,0 +1,70 @@
+/**
+ * Boot-time check of the settings that guard the API (Spec 10003, fix wave B).
+ *
+ * `configuration.ts` reads any flag value but true/1/yes/on as false, so
+ * `ENABLE_API_KEY_AUTH="true"` or `true # comment` used to turn auth off over
+ * the image default. This refuses such values instead, with one error that
+ * names every bad variable and never prints an API key.
+ */
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+/** Every flag `configuration.ts` passes to `parseBool`, plus `ENABLE_GRAPHQL` (graphql-config.ts). */
+export const BOOLEAN_ENV_VARS = [
+  'ENABLE_API_KEY_AUTH',
+  'RATE_LIMIT_ENABLED',
+  'EVER_JOBS_ALLOW_CALLER_INSECURE_TLS',
+  'ENABLE_CACHE',
+  'GRAPHQL_PLAYGROUND',
+  'ENABLE_METRICS',
+  'ENABLE_PLUGINS',
+  'EVER_JOBS_CLASSIFY_CAREER_LEVEL',
+  'ENABLE_SWAGGER',
+  'ENABLE_SCALAR',
+  'ENABLE_GRAPHQL',
+] as const;
+
+const BOOLEAN_WORDS = ['true', 'false', '1', '0', 'yes', 'no', 'on', 'off'];
+
+/** Printable ASCII (0x21-0x7E) without `"` (0x22), `#` (0x23) or `'` (0x27). */
+const API_KEY = /^[\x21\x24-\x26\x28-\x7E]+$/;
+
+/** Above 2^31 - 1 ms the throttler's timer overflows and the limit stops working. */
+const MAX_RATE_LIMIT_TIMEFRAME_SEC = 2147483;
+
+const isBlank = (v: string | undefined): v is undefined => v === undefined || v.trim() === '';
+
+export function assertEnv(env: Env): void {
+  const problems: string[] = [];
+
+  for (const name of BOOLEAN_ENV_VARS) {
+    const v = env[name];
+    if (!isBlank(v) && !BOOLEAN_WORDS.includes(v.trim().toLowerCase())) {
+      problems.push(`${name}=${JSON.stringify(v)} is not true/false (also 1/0, yes/no, on/off)`);
+    }
+  }
+
+  const keys = (env.API_KEYS ?? '').split(',').map((k) => k.trim()).filter(Boolean);
+  keys.forEach((key, i) => {
+    if (!API_KEY.test(key)) {
+      problems.push(
+        `API_KEYS entry ${i + 1} of ${keys.length} holds a space, #, quote or non-printable character (a pasted comment?)`,
+      );
+    }
+  });
+
+  const checkInt = (name: string, max: number): void => {
+    const v = env[name];
+    if (isBlank(v)) return;
+    const n = Number(v.trim());
+    if (!/^\d+$/.test(v.trim()) || n < 1 || n > max) {
+      problems.push(`${name}=${JSON.stringify(v)} is not a whole number from 1 to ${max}`);
+    }
+  };
+  checkInt('RATE_LIMIT_REQUESTS', Number.MAX_SAFE_INTEGER);
+  checkInt('RATE_LIMIT_TIMEFRAME', MAX_RATE_LIMIT_TIMEFRAME_SEC);
+
+  if (problems.length > 0) {
+    throw new Error(`Invalid environment: ${problems.join('; ')}. Remove quotes and any comment from these lines.`);
+  }
+}
