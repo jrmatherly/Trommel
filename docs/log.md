@@ -27,6 +27,8 @@
 
 **Task 7 (DEP-6).** The MCP image now installs with `npm ci --workspace @ever-jobs/mcp --ignore-scripts` from the root lockfile, prunes dev dependencies (`typescript` stays, because the lockfile marks it `devOptional`) and runs as `node` (uid 1000) under tini, at 331 MB against 335 MB before. It binds `0.0.0.0`, so it answers `/health` and `tools/list` through a published port when `MCP_HTTP_TOKEN` is set at run time and exits 1 when it is not.
 
+**Task 8 (DEP-7).** `.dockerignore` now leaves out `.codegraph`, `.serena`, `.remember`, `.specify`, `.claude`, `.superpowers`, `docs` and `private`, which took the build context from 940,496 KB to 94,724 KB as measured with `du` inside a probe image. Both images still build and pass their live checks; nothing either build or the app reads lives in those folders.
+
 **Accepted residue.** After Task 3, `npm audit` reports 32 entries (9 high, 23 moderate). Each is accepted until the major upgrade named with it:
 
 - `@graphql-tools/utils` 12.0.0 under `@nestjs/graphql` 13 (GHSA-7mx3-vvmw-hjmv, GHSA-c4qx-w738-7hr3), listed again as `@nestjs/graphql` and `@nestjs/apollo`. Needs `@nestjs/graphql` 14 and NestJS 12.
