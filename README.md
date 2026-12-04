@@ -291,7 +291,7 @@ npm install
 cp .env.example .env   # then set API_KEYS (auth is on by default)
 ```
 
-Auth and the rate limit are on by default. Until API_KEYS holds a key, every /api request and the docs answer 503. Generate one with `openssl rand -hex 32`, set `API_KEYS=<key>` in .env, and send it as the `x-api-key` header.
+Auth and the rate limit are on by default. Until API_KEYS holds a key, every /api request and the docs answer 503. Generate one with `openssl rand -hex 32`, set `API_KEYS=<key>` in .env, and send it as the `x-api-key` header or as `Authorization: Bearer <key>`. Send it one way: a request that carries both answers 400.
 
 ### Run in Development
 

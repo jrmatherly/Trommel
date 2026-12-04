@@ -17,7 +17,7 @@ import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 
-import { API_KEY_SECURITY_SCHEME, buildOpenApiConfig } from '../../src/openapi';
+import { API_KEY_SECURITY_SCHEME, BEARER_SECURITY_SCHEME, buildOpenApiConfig } from '../../src/openapi';
 import { createTestApp } from '../helpers/create-app';
 
 type SecurityRequirements = Array<Record<string, string[]>> | undefined;
@@ -84,6 +84,26 @@ describe('OpenAPI document security (T-2675)', () => {
     expect(document.security).toContainEqual({ [API_KEY_SECURITY_SCHEME]: [] });
   });
 
+  it('registers a Bearer scheme', () => {
+    expect(document.components?.securitySchemes?.[BEARER_SECURITY_SCHEME]).toEqual(
+      expect.objectContaining({ type: 'http', scheme: 'bearer' }),
+    );
+  });
+
+  // Two entries: either scheme satisfies the document. One entry naming both would require both,
+  // which the API refuses with a 400 (Spec 10005 §4.2).
+  it('offers the key header or Bearer, never both in one requirement', () => {
+    expect(document.security).toEqual([
+      { [API_KEY_SECURITY_SCHEME]: [] },
+      { [BEARER_SECURITY_SCHEME]: [] },
+    ]);
+    for (const { label, security } of operations) {
+      for (const requirement of security ?? []) {
+        expect([label, Object.keys(requirement).length]).toEqual([label, 1]);
+      }
+    }
+  });
+
   it('names only registered schemes in every operation security entry', () => {
     const registered = Object.keys(document.components?.securitySchemes ?? {});
     expect(registered.length).toBeGreaterThan(0);
@@ -121,5 +141,6 @@ describe('OpenAPI document security (T-2675)', () => {
     expect(entry).toBeDefined();
     const effective = entry?.security ?? document.security ?? [];
     expect(effective).toContainEqual({ [API_KEY_SECURITY_SCHEME]: [] });
+    expect(effective).toContainEqual({ [BEARER_SECURITY_SCHEME]: [] });
   });
 });

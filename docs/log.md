@@ -7,6 +7,12 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### Both ways to send the key in the OpenAPI document and the README (Plan 5, Task 3)
+
+**Changed.** `apps/api/src/openapi.ts` registers a `bearer` scheme beside `api-key` and lists each as its own document requirement, so a client may use either and is never told to send both. The two admin circuit routes in `apps/api/src/jobs/health.controller.ts` name both schemes. The document's description and `README.md` state both forms and the 400 for a request with both.
+
+**Tested.** `openapi-security.integration.spec.ts` asserts the `bearer` scheme, the two document requirements, and that no requirement on any operation names more than one scheme.
+
 ### The boot check refuses an API key under 8 characters (Q-139)
 
 **Changed.** `assertEnv` in `apps/api/src/config/env-check.ts` adds a problem for an `API_KEYS` entry shorter than `RAW_CAPTURE_MIN_SECRET_LENGTH` (8). The message gives the entry's position and never the key. Spec 10005 §4.4 named the boot check as the source of an 8-character minimum it did not enforce; the row now says what the check does.

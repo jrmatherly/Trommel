@@ -55,7 +55,7 @@ import {
 } from '@ever-jobs/common';
 import { IPluginMetadata, PluginRegistry } from '@ever-jobs/plugin';
 import { AdminAuth } from '../auth/admin-auth.decorator';
-import { API_KEY_SECURITY_SCHEME } from '../openapi';
+import { API_KEY_SECURITY_SCHEME, BEARER_SECURITY_SCHEME } from '../openapi';
 import { redactCredentials } from '../utils/redact-credentials';
 import { CRAWL_PSEUDO_SITES } from './crawl-policy.mapping';
 
@@ -331,6 +331,7 @@ export class SourcesHealthController {
       'named source until an explicit reset. Requires an API key.',
   })
   @ApiSecurity(API_KEY_SECURITY_SCHEME)
+  @ApiSecurity(BEARER_SECURITY_SCHEME)
   @ApiResponse({
     status: 200,
     description: 'Breaker forced open; returns the new SourceHealth row.',
@@ -371,6 +372,7 @@ export class SourcesHealthController {
       'window samples for the named source. Requires an API key.',
   })
   @ApiSecurity(API_KEY_SECURITY_SCHEME)
+  @ApiSecurity(BEARER_SECURITY_SCHEME)
   @ApiResponse({
     status: 200,
     description: 'Breaker reset; returns the new SourceHealth row.',
