@@ -14,15 +14,26 @@ describe('assertEnv', () => {
   });
 
   describe.each(BOOLEAN_ENV_VARS)('%s', (name) => {
-    it.each(['true', 'TRUE', 'false', '0', '1', 'yes', 'Off', 'true ', ' true', 'true\n', 'true\r\n', '﻿true', '', '  '])(
+    it.each(['true', 'TRUE', 'false', '0', '1', 'yes', 'Off', 'true ', ' true', 'true\n', 'true\r\n', '﻿true'])(
       'accepts %j',
       (value) => {
         expect(() => assertEnv({ [name]: value })).not.toThrow();
       },
     );
 
-    it.each(['"true"', "'true'", 'true # c', 'enabled', 'null', 'true​'])('refuses %j and names it', (value) => {
-      expect(() => assertEnv({ [name]: value })).toThrow(name);
+    it.each(['"true"', "'true'", 'true # c', 'enabled', 'null', 'true​', '', '  ', '\t', '\n'])(
+      'refuses %j and names it',
+      (value) => {
+        expect(() => assertEnv({ [name]: value })).toThrow(name);
+      },
+    );
+
+    it('says a blank value is blank', () => {
+      expect(() => assertEnv({ [name]: '' })).toThrow(`${name} is set but blank`);
+    });
+
+    it('accepts it unset', () => {
+      expect(() => assertEnv({ [name]: undefined })).not.toThrow();
     });
   });
 
@@ -66,11 +77,18 @@ describe('assertEnv', () => {
   });
 
   // A flag upstream adds to configuration.ts later must not stay lenient unnoticed.
+  const PARSE_BOOL_CALL = /parseBool\(\s*process\.env\.([A-Z0-9_]+)/g;
+
   it('covers every parseBool flag in configuration.ts', () => {
     const source = fs.readFileSync(path.resolve(__dirname, '..', 'configuration.ts'), 'utf8');
-    const names = [...source.matchAll(/parseBool\(process\.env\.([A-Z0-9_]+)/g)].map((m) => m[1]);
+    const names = [...source.matchAll(PARSE_BOOL_CALL)].map((m) => m[1]);
     expect(names.length).toBeGreaterThan(0);
     expect(BOOLEAN_ENV_VARS).toEqual(expect.arrayContaining(names));
+  });
+
+  it('the drift guard also sees a line-wrapped parseBool call', () => {
+    const wrapped = 'enabled: parseBool(\n      process.env.NEW_FLAG,\n      false,\n    ),';
+    expect([...wrapped.matchAll(PARSE_BOOL_CALL)].map((m) => m[1])).toEqual(['NEW_FLAG']);
   });
 });
 
@@ -88,6 +106,11 @@ describe('configuration() with sloppy flags', () => {
   it('stops on a quoted flag', () => {
     process.env.ENABLE_API_KEY_AUTH = '"true"';
     expect(() => configuration()).toThrow('ENABLE_API_KEY_AUTH');
+  });
+
+  it('stops on a blank ENABLE_API_KEY_AUTH and names it', () => {
+    process.env.ENABLE_API_KEY_AUTH = '';
+    expect(() => configuration()).toThrow('ENABLE_API_KEY_AUTH is set but blank');
   });
 
   it('reads a blank RATE_LIMIT_REQUESTS as the default', () => {

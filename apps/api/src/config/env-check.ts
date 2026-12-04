@@ -3,8 +3,9 @@
  *
  * `configuration.ts` reads any flag value but true/1/yes/on as false, so
  * `ENABLE_API_KEY_AUTH="true"` or `true # comment` used to turn auth off over
- * the image default. This refuses such values instead, with one error that
- * names every bad variable and never prints an API key.
+ * the image default. A flag set but blank read as the app default the same way.
+ * This refuses such values instead, with one error that names every bad
+ * variable and never prints an API key. An unset flag still means the default.
  */
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -32,14 +33,17 @@ const API_KEY = /^[\x21\x24-\x26\x28-\x7E]+$/;
 /** Above 2^31 - 1 ms the throttler's timer overflows and the limit stops working. */
 const MAX_RATE_LIMIT_TIMEFRAME_SEC = 2147483;
 
-const isBlank = (v: string | undefined): v is undefined => v === undefined || v.trim() === '';
+const isBlank = (v: string | undefined): boolean => v === undefined || v.trim() === '';
 
 export function assertEnv(env: Env): void {
   const problems: string[] = [];
 
   for (const name of BOOLEAN_ENV_VARS) {
     const v = env[name];
-    if (!isBlank(v) && !BOOLEAN_WORDS.includes(v.trim().toLowerCase())) {
+    if (v === undefined) continue;
+    if (v.trim() === '') {
+      problems.push(`${name} is set but blank; write true or false, or remove the line`);
+    } else if (!BOOLEAN_WORDS.includes(v.trim().toLowerCase())) {
       problems.push(`${name}=${JSON.stringify(v)} is not true/false (also 1/0, yes/no, on/off)`);
     }
   }
@@ -56,8 +60,8 @@ export function assertEnv(env: Env): void {
   const checkInt = (name: string, max: number): void => {
     const v = env[name];
     if (isBlank(v)) return;
-    const n = Number(v.trim());
-    if (!/^\d+$/.test(v.trim()) || n < 1 || n > max) {
+    const n = Number(v!.trim());
+    if (!/^\d+$/.test(v!.trim()) || n < 1 || n > max) {
       problems.push(`${name}=${JSON.stringify(v)} is not a whole number from 1 to ${max}`);
     }
   };
@@ -65,6 +69,9 @@ export function assertEnv(env: Env): void {
   checkInt('RATE_LIMIT_TIMEFRAME', MAX_RATE_LIMIT_TIMEFRAME_SEC);
 
   if (problems.length > 0) {
-    throw new Error(`Invalid environment: ${problems.join('; ')}. Remove quotes and any comment from these lines.`);
+    throw new Error(
+      `Invalid environment: ${problems.join('; ')}. ` +
+        'Remove quotes and any comment from these lines; a flag that is set needs a bare true or false.',
+    );
   }
 }

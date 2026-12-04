@@ -21,3 +21,4 @@
 - [x] Fix wave B 2: a malformed security setting stops the boot
 - [x] Fix wave B 3: live e2e specs run only on opt-in
 - [x] Fix wave B 4: `.agents` and `.codex` out of the build context
+- [x] Final fix pass 1: a security flag that is set but blank stops the boot

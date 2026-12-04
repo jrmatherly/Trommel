@@ -76,7 +76,7 @@ describe('ApiKeyGuard fails closed (Spec 10002)', () => {
 
   it('authBootLine(true, 0).level is "error"; authBootLine(false, 0).level is "log"', () => {
     expect(authBootLine(true, 0).level).toBe('error');
-    expect(authBootLine(false, 0).level).toBe('log');
+    expect(authBootLine(false, 0, false).level).toBe('log');
     expect(authBootLine(true, 2)).toEqual({ level: 'log', message: '🔑 API key auth: ENABLED (2 keys)' });
     expect(authBootLine(false, 0, true).level).toBe('warn');
     expect(authBootLine(true, 0, true).level).toBe('error');
