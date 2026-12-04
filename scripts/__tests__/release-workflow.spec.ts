@@ -52,10 +52,10 @@ describe('release-image.yml (Spec 10005 §4.1)', () => {
     expect(nested(live, 'on:')).toEqual(['push:', 'tags: ["v[0-9]+.[0-9]+.[0-9]+"]', 'workflow_dispatch:']);
   });
 
-  it('grants read at the top and exactly read plus package write to the job', () => {
+  it('grants read at the top and, to the job, exactly read, package write and reading workflow runs', () => {
     expect(nested(live, 'permissions:')).toEqual(['contents: read']);
     // A job-level block replaces the top-level one, so `contents: read` is repeated.
-    expect(nested(live, '    permissions:')).toEqual(['contents: read', 'packages: write']);
+    expect(nested(live, '    permissions:')).toEqual(['contents: read', 'packages: write', 'actions: read']);
   });
 
   it('runs on a fixed runner, never cancels a run, and keeps no credential in the checkout', () => {
@@ -79,6 +79,7 @@ describe('release-image.yml (Spec 10005 §4.1)', () => {
     expect(nested(gate, '        env:')).toEqual([
       'REF_NAME: ${{ github.ref_name }}',
       'REF_TYPE: ${{ github.ref_type }}',
+      'GH_TOKEN: ${{ github.token }}',
     ]);
     expect(gate).toMatch(/^ {8}run: bash \.github\/scripts\/check-release\.sh >> "\$GITHUB_OUTPUT"$/m);
     expect(gate).not.toMatch(/^\s+(if|continue-on-error):/m);
@@ -154,21 +155,77 @@ describe('release-image.yml (Spec 10005 §4.1)', () => {
 });
 
 describe('check-release.sh (Spec 10005 §4.1)', () => {
+  const SHA = '0123456789abcdef0123456789abcdef01234567';
   let dir: string;
+  let ghLog: string;
   beforeAll(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-release-'));
     fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version: '0.1.0' }));
+    // A stand-in for the GitHub CLI: it records its arguments and answers with FAKE_GH.
+    // The gate must never reach GitHub from a test.
+    fs.mkdirSync(path.join(dir, 'bin'));
+    fs.writeFileSync(
+      path.join(dir, 'bin', 'gh'),
+      '#!/usr/bin/env bash\necho "$*" >> "$GH_LOG"\n[[ "$FAKE_GH" == fail ]] && { echo "gh: HTTP 500" >&2; exit 1; }\necho "$FAKE_GH"\n',
+      { mode: 0o755 },
+    );
+    ghLog = path.join(dir, 'gh.log');
   });
+  beforeEach(() => fs.rmSync(ghLog, { force: true }));
   afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-  const gate = (ref: string | undefined, type: string | null = 'tag') => {
-    const env = { ...process.env };
+  /** `gh` is what the stand-in prints as the number of successful CI runs, or `fail`. */
+  const gate = (ref: string | undefined, type: string | null = 'tag', gh = '1', sha: string | null = SHA) => {
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      PATH: `${path.join(dir, 'bin')}${path.delimiter}${process.env.PATH}`,
+      GH_LOG: ghLog,
+      FAKE_GH: gh,
+      GITHUB_REPOSITORY: 'Some-Owner/Some-Repo',
+    };
+    delete env.GITHUB_SHA;
+    if (sha !== null) env.GITHUB_SHA = sha;
     delete env.REF_NAME;
     delete env.REF_TYPE;
     if (ref !== undefined) env.REF_NAME = ref;
     if (type !== null) env.REF_TYPE = type;
     return spawnSync('bash', [GATE_PATH], { cwd: dir, env, encoding: 'utf8' });
   };
+  const ghCalls = () => (fs.existsSync(ghLog) ? fs.readFileSync(ghLog, 'utf8').trim().split('\n') : []);
+
+  it('asks GitHub for a successful ci.yml run on exactly this commit', () => {
+    expect(gate('v0.1.0').status).toBe(0);
+    // The whole call, so an extra parameter or a changed filter cannot ride along.
+    expect(ghCalls()).toEqual([
+      `api repos/Some-Owner/Some-Repo/actions/workflows/ci.yml/runs?head_sha=${SHA}&event=push&status=success&per_page=1 --jq .total_count`,
+    ]);
+  });
+
+  it.each(['0', '08', '-1', '', 'null', 'fail'])('refuses a commit when the CI lookup answers "%s"', (gh) => {
+    const run = gate('v0.1.0', 'tag', gh);
+    expect(run.status).toBe(1);
+    expect(run.stdout).toBe('');
+    expect(run.stderr).toContain(SHA);
+  });
+
+  // GitHub ignores an empty head_sha and counts every successful run, so the gate must not send one.
+  it.each([null, '', '0123abc', `${SHA}&status=completed`])(
+    'refuses a commit SHA of "%s" without asking GitHub',
+    (sha) => {
+      const run = gate('v0.1.0', 'tag', '9', sha);
+      expect(run.status).toBe(1);
+      expect(run.stdout).toBe('');
+      expect(run.stderr).toContain('GITHUB_SHA');
+      expect(ghCalls()).toEqual([]);
+    },
+  );
+
+  it('does not ask GitHub about a ref it has already refused', () => {
+    gate('develop');
+    gate('v0.2.0');
+    gate('v0.1.0', 'branch');
+    expect(ghCalls()).toEqual([]);
+  });
 
   it.each(['branch', '', null])('refuses a ref named like a release whose type is "%s"', (type) => {
     const run = gate('v0.1.0', type);

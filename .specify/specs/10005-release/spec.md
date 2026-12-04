@@ -54,14 +54,14 @@ Every changed upstream file gets a row in `docs/upstream-review/deviations.md`.
 | Item | Value |
 | --- | --- |
 | Trigger | A pushed tag matching `v[0-9]+.[0-9]+.[0-9]+`, and `workflow_dispatch` |
-| Gate | `.github/scripts/check-release.sh` exits 1 unless the ref is exactly `v<major>.<minor>.<patch>` and that version equals the one in `package.json`. The tag filter is a glob and a manual run can start from any ref, so the script is the gate |
+| Gate | `.github/scripts/check-release.sh` exits 1 unless the ref is a tag, its name is exactly `v<major>.<minor>.<patch>`, that version equals the one in `package.json`, and `ci.yml` has a successful run, started by a push, for the tagged commit. The tag filter is a glob and a manual run can start from any ref, so the script is the gate. A branch can be named like a version, so the ref's type is checked. The release runs no tests of its own, so it asks GitHub for the CI run, and a tag pushed before CI is green, or on a commit CI never ran on, publishes nothing (owner, 2026-12-04, Q-140) |
 | API image | `ghcr.io/<owner>/<repo>-api`, built from `Dockerfile`, target `runtime`. For this repository: `ghcr.io/jrmatherly/trommel-api` |
 | MCP image | `ghcr.io/<owner>/<repo>-mcp`, built from `.deploy/mcp/Dockerfile`, target `runtime`, with the repository root as context. For this repository: `ghcr.io/jrmatherly/trommel-mcp` |
 | Naming | Derived in the workflow from `GITHUB_REPOSITORY`, lower-cased. No registry path is written in the file |
 | Tags | `<version>` and the commit SHA. No `latest` |
 | Platform | `linux/amd64` |
 | Attestations | BuildKit provenance (`mode=max`) and an SBOM on each image |
-| Permissions | Top-level `contents: read`. The job lists exactly `contents: read` and `packages: write`: a job-level block replaces the top-level one |
+| Permissions | Top-level `contents: read`. The job lists exactly `contents: read`, `packages: write` and `actions: read`: a job-level block replaces the top-level one, and the gate reads the CI run |
 | Runner | `ubuntu-26.04`, a fixed label |
 | Labels | Each image carries `org.opencontainers.image.source`, `.revision` and `.version` |
 | Checkout | `persist-credentials: false` |
@@ -178,7 +178,7 @@ No task runs a `*.e2e-spec.ts` or sends a request to a real job site. A containe
 | 5 MCP readiness | Jest: the check answers ready on 200, and `status <code>`, `unreachable` or `timeout` otherwise, and calls the client with a 5 s limit. The handler answers 200 or 503, and the 503 body holds no key or token | In the image with `--network none`: `/health` 200 and `/ready` 503 |
 | 6 MCP source search | A script test fails when the generated id list and the `Site` enum differ, when a curated id is not in the enum, and when a count literal appears in `apps/mcp/src` or its README. Jest on `apps/mcp`: no query returns the curated rows; a query finds a source outside them; a broad query returns 50 rows and says it was cut. `tools-remote-sources.spec.ts` still passes | The image builds with the generated file. `tools/list` returns six tools, and a `list_sources` call with a query returns rows |
 | 7 `ci.yml` | `scripts/__tests__/ci-workflow.spec.ts` passes with its two registry assertions replaced by: every `uses:` value is a GitHub-owned action pinned to a 40-character SHA, and neither `ever-co/` nor `VERDACCIO` appears in a live line | Unverified until a push to `origin` runs CI |
-| 8 Release workflow | A script test reads `release-image.yml`: the trigger, the permissions, both image names derived from the repository, `linux/amd64`, no `latest`, every action pinned. `check-release.sh` is run against good and bad refs and a tag that differs from `package.json`. The three version literals agree | Both images build locally with the workflow's arguments. Unverified until a tag is pushed |
+| 8 Release workflow | A script test reads `release-image.yml`: the trigger, the permissions, both image names derived from the repository, `linux/amd64`, no `latest`, every action pinned. `check-release.sh` is run against good and bad refs, a branch named like a release, a tag that differs from `package.json`, and a commit with no successful CI run, with a stand-in for the GitHub CLI. The three version literals agree | Both images build locally with the workflow's arguments. Unverified until a tag is pushed |
 | 9 Upstream workflows removed | `shipped-defaults.spec.ts` and `ci-workflow.spec.ts` pass. A test fails if either removed file comes back | n/a |
 | 10 Measurements | n/a | Redis 8 with a password and the API image on an `--internal` network: for each URL form, a set and a get through the image's own Redis client, run inside the API container, succeeds or prints its error; a wrong password is reported without the password in the text. Each image with `--read-only`, and the API with and without each tmpfs: the health route answers. The logger and cache-key answers are read from code and say so |
 | 11 Deployment contract | `npm run lint:docs` passes | n/a |
@@ -193,10 +193,11 @@ Each push and each tag needs its own yes.
 1. **Actions settings, before the first push.** Today the repository allows all actions and does not require pinning (measured through the GitHub API on 2026-12-04). Set: allow actions created by GitHub; allow `docker/setup-buildx-action@*`, `docker/login-action@*` and `docker/build-push-action@*`; require actions to be pinned to a full-length commit SHA; require approval for all external contributors.
 2. **Variables.** Leave the repository variable `EVER_JOBS_LIVE_E2E` unset, so the two live jobs never run.
 3. **Dependabot.** `.github/dependabot.yml` is upstream's: monthly npm updates (up to 10 open pull requests) and action updates (up to 5). Each pull request runs the whole of CI. Decide before the push whether to keep it, trim it or turn version updates off.
-4. **Push `develop`**: `git push origin develop`, with no `-u`. The first push publishes the full history. Then confirm which branch GitHub made the default: the weekly schedule and Dependabot both act on the default branch.
-5. **When CI is green, tag**: `git tag v0.1.0` and `git push origin v0.1.0`.
-6. **Make the two GHCR packages public.** A first publish is private, and the cluster uses no pull secret.
-7. **Hand the two pinned references and §4.4** to the cluster repository's session.
+4. **A tag ruleset, before the first tag.** Today the repository has no ruleset, so anyone with push access can create, move or delete a release tag (measured through the GitHub API on 2026-12-04). Add a ruleset that targets tags matching `v*`, with "Restrict creations", "Restrict updates", "Restrict deletions" and "Block force pushes", and the owner as the only bypass actor. A published version then keeps the commit it was cut from, which is what §4.1's Order row assumes (Q-140). Add a second ruleset that targets branches matching `v[0-9]*` with "Restrict creations" and no bypass actor: a manual run takes the workflow and the gate script from the ref it starts on, so the gate cannot protect a branch that was named like a release and carries an edited gate. The pattern is narrower than `v*` so a branch such as `vendor-bump` stays allowed. The sibling repository has this ruleset (owner, 2026-12-04).
+5. **Push `develop`**: `git push origin develop`, with no `-u`. The first push publishes the full history. Then confirm which branch GitHub made the default: the weekly schedule and Dependabot both act on the default branch.
+6. **When CI is green, tag**: `git tag v0.1.0` and `git push origin v0.1.0`. Tag the commit that was pushed last: CI runs on the last commit of a push, and the gate refuses a commit with no successful run.
+7. **Make the two GHCR packages public.** A first publish is private, and the cluster uses no pull secret.
+8. **Hand the two pinned references and §4.4** to the cluster repository's session.
 
 ## 7. Risks
 

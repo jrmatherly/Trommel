@@ -82,24 +82,39 @@ and does not block a GitHub-hosted run.
 
 `.github/workflows/release-image.yml` builds and pushes the API image and the
 MCP image when a tag of the form `v<major>.<minor>.<patch>` is pushed. It is
-separate from the `CI` workflow and does not wait for it, so tag a commit only
-after its CI run is green.
+separate from the `CI` workflow and runs no tests of its own. Its gate asks
+GitHub whether `ci.yml` passed on the tagged commit, and publishes nothing when
+it did not.
 
 **To cut a release:**
 
 1. For any release after the first, bump the version in its three places (the
-   first release is `v0.1.0`, the version they already hold): `version` in `package.json`,
-   `.setVersion('…')` in `apps/api/src/openapi.ts` and `SERVER_VERSION` in
-   `apps/mcp/src/index.ts`. `scripts/__tests__/release-workflow.spec.ts` fails
-   when they differ. Commit, push, and wait for CI.
-2. Tag that commit and push the tag: `git tag v0.1.0`, then
-   `git push origin v0.1.0`.
+   first release is `v0.1.0`, the version they already hold): `version` in
+   `package.json`, `.setVersion('…')` in `apps/api/src/openapi.ts` and
+   `SERVER_VERSION` in `apps/mcp/src/index.ts`.
+   `scripts/__tests__/release-workflow.spec.ts` fails when they differ. Commit,
+   push, and wait for CI to finish green.
+2. Tag the commit that was pushed last and push the tag: `git tag v0.1.0`, then
+   `git push origin v0.1.0`. CI runs on the last commit of a push, so an earlier
+   commit of the same push has no run and is refused.
 
 **What the run does.** `.github/scripts/check-release.sh` is the gate. It stops
-the run unless the ref is a tag, its name is exactly `v<major>.<minor>.<patch>`,
-and that version is the one in `package.json`. A branch can carry a version-like
-name, so the ref's type is checked as well as its name. The tag filter is a glob, and a manual run can start
-from any ref, so neither is trusted. The run then pushes, for `linux/amd64`:
+the run unless all four hold:
+
+- the ref is a tag (a branch can carry a version-like name, so the ref's type is
+  checked as well as its name);
+- its name is exactly `v<major>.<minor>.<patch>`;
+- that version is the one in `package.json`;
+- `ci.yml` has a successful run for the tagged commit, started by a push. The
+  run's own conclusion is what counts, because some CI jobs are allowed to fail.
+  A pull request run or a manual run of CI does not count.
+
+The tag filter is a glob, and a manual run can start from any ref, so neither is
+trusted. A tag pushed before CI is green fails at the gate: wait for CI, then
+re-run the release from the Actions page. Do not delete and re-push the tag.
+If CI failed on the tagged commit, fix it in a new commit and release that as
+the next patch version.
+The run then pushes, for `linux/amd64`:
 
 | Image | Built from | Tags |
 | --- | --- | --- |
@@ -116,7 +131,9 @@ pushed. Each image carries BuildKit provenance, an SBOM, and the
 **When a run fails part-way.** The API image is pushed first. If the MCP build
 then fails, re-run the workflow: a re-run pushes the same tag names again, and
 a deployment that pins by digest is not affected. A release that must not be
-reused is replaced by the next patch version, not by moving its tag.
+reused is replaced by the next patch version, not by moving its tag. A tag
+ruleset on `v*` (an owner setting, spec 10005 §6) stops a release tag from being
+moved or deleted.
 
 A first publish creates each package as private. Make both public in the
 package settings if the cluster pulls without a secret.

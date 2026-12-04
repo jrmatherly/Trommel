@@ -7,6 +7,16 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### The release refuses a commit CI has not passed (Plan 5, Task 8, Q-140)
+
+**Changed.** `check-release.sh` has two more conditions. The ref must be a tag (`REF_TYPE`), because a branch can be named like a version and a manual run from it would publish the branch. And `ci.yml` must have a successful run for the tagged commit: the script asks GitHub with the runner's `gh` (`actions/workflows/ci.yml/runs?head_sha=<sha>&event=push&status=success`) and stops when the count is not at least 1 or the call fails. It refuses a `GITHUB_SHA` that is not 40 hex characters before it asks: GitHub ignores an empty `head_sha` and would count every successful run (measured: 9 on the sibling repository). The workflow passes `GH_TOKEN` to the gate step and the job gains `actions: read`. Spec §4.1 (Gate and Permissions rows), §5 row 8 and §6 are updated: §6 gains item 4, a tag ruleset on `v*` that restricts creating, updating and deleting a release tag, and a branch ruleset that forbids a branch named like a release, and the later items move down one. `docs/CI.md` and plan Task 12 say to tag the commit that was pushed last.
+
+**Why.** The release runs no tests and did not wait for CI, so a tag on a commit that was red, still running or never built published both images. The owner chose the lookup over calling CI a second time from the release (Q-140). The run's conclusion is read, not each job's, because some CI jobs are allowed to fail.
+
+**Tested.** `release-workflow.spec.ts` runs the gate with a stand-in for `gh` on `PATH`: one successful run passes and the whole call is held exactly; an answer of `0`, `08`, `-1`, an empty answer, `null` and a failing call each exit 1 with nothing on stdout; a missing, empty, short or padded commit SHA is refused before `gh` is called; a ref refused earlier never reaches `gh`. The spec holds the gate step's three environment lines and the job's three permissions exactly.
+
+**Measured.** The real script, run read-only against the sibling repository's `v0.2.1` commit, printed `version=0.2.1`, and exited 1 for a commit with no run, for an unset `GITHUB_SHA` and for a lookup that failed, each with its own message. The `ubuntu-26.04` runner image lists GitHub CLI 2.105.0. Unverified: that the job's token needs `actions: read` on a public repository (the endpoint answered an unauthenticated call on another public repository); the permission is granted so the first release does not depend on that.
+
 ### A release workflow for the two images (Plan 5, Task 8)
 
 **Added.** `.github/workflows/release-image.yml` builds and pushes `ghcr.io/<owner>/<repository>-api` (from `Dockerfile`) and `-mcp` (from `.deploy/mcp/Dockerfile`), target `runtime`, for `linux/amd64`, on a `v<major>.<minor>.<patch>` tag or a manual run. Each image is tagged with the version and the commit SHA, never `latest`, and carries provenance, an SBOM and three `org.opencontainers.image` labels. The job summary prints `name:version@digest` for both. `.github/scripts/check-release.sh` is the gate: the ref must be a tag, named exactly as a version, and equal to the version in `package.json`. `docs/CI.md` gains a section on cutting a release.

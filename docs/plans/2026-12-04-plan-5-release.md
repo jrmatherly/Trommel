@@ -36,7 +36,7 @@
 - Never run a `*.e2e-spec.ts`, never set `EVER_JOBS_E2E`, and never send a request to a real job site.
 - A container runs with `--network none` and no `-p`, or on a network made with `docker network create --internal`. Probe it with `docker exec <name> node -e "fetch(...)"`. A probe of the API's search route sends a body that fails validation (`{"resultsWanted":"x"}`), so no search starts.
 - The only network use allowed is a `gh api` GET against a public repository (Tasks 7 and 8), an image pull from a registry (`node`, `redis:8-alpine`), and what `docker build` fetches. Pull `redis:8-alpine` before the internal network is made.
-- Never read or name `.env`, `jobs.env` or `hust.env` in a command. A key is compared by hash and never printed. Test keys are made up in the test or the command.
+- Never read or name `.env`, `trommel.env` or `assay.env` in a command (the workspace renamed them from `jobs.env` and `hust.env` on 2026-12-04; the old names are covered too). A key is compared by hash and never printed. Test keys are made up in the test or the command.
 - TypeScript only under `apps/`, `packages/` and `scripts/`. The gate script is bash under `.github/scripts/`, which the hook does not cover.
 - Each task that edits an upstream-owned file adds a row to `docs/upstream-review/deviations.md` (columns `Upstream | Ours | Since | Verdict for an upstream change | Recorded in`). The verdict starts with one of the words the table already uses: `ADAPT.`, `ADOPT`, `SKIP` or `Fork-only.`.
 - Log entries go under the existing `## 2026-12-04 — Spec 10005: release` header of `docs/log.md` as a `###` section, or under a new dated header on a later day. A new file under `docs/` or `.specify/` gets a row in `docs/index.md`. `npm run lint:docs` passes after any change under `docs/` or `.specify/`.
@@ -207,6 +207,8 @@ Found by the review and not fixed here: `setupSteps` in `ci-workflow.spec.ts:53-
 - Create: `.github/workflows/release-image.yml`, `.github/scripts/check-release.sh`, `scripts/__tests__/release-workflow.spec.ts`
 - Modify: `docs/CI.md`
 
+**Changed after this task was written (Q-140, 2026-12-04):** the gate also requires the ref to be a tag and `ci.yml` to have a successful push run for the commit, and the job has a third permission, `actions: read`. Spec §4.1 is current where it differs from the steps below.
+
 **Model:** `../assay/.github/workflows/release-image.yml` and `../assay/.github/scripts/check-release.sh` in the sibling checkout. Take the structure and the pinned SHAs of `actions/checkout`, `docker/setup-buildx-action`, `docker/login-action` and `docker/build-push-action` from it, and re-resolve each SHA against its tag as in Task 7 Step 3 before trusting it (on 2026-12-04 each matched: v7.0.1, v4.4.1, v4.8.0, v7.4.0). Leave out everything about `NEXT_PUBLIC_*` and the migrate image.
 
 - [ ] **Step 1: Write the test.** `release-workflow.spec.ts` reads the YAML as text (same helpers as `ci-workflow.spec.ts`) and asserts each row of the spec's §4.1 table:
@@ -275,9 +277,9 @@ Unit: n/a. Live: Steps 1, 2.
 
 Each push and each tag needs its own yes from the owner. The agent prepares and checks; the owner acts.
 
-- [ ] **Step 1: Before the push.** Run the whole baseline once more and the docs lint, and report the counts. Confirm Assay's client still sends one header: `grep -n "x-api-key\|[Aa]uthorization" ../assay/packages/jobs-api/src/index.ts`. Give the owner the settings of the spec's §6 items 1 and 2 to apply, and ask for his decision on Dependabot (§6 item 3).
+- [ ] **Step 1: Before the push.** Run the whole baseline once more and the docs lint, and report the counts. Confirm Assay's client still sends one header: `grep -n "x-api-key\|[Aa]uthorization" ../assay/packages/jobs-api/src/index.ts`. Give the owner the settings of the spec's §6 items 1 and 2 to apply, ask for his decision on Dependabot (§6 item 3), and give him the tag ruleset of §6 item 4 to add before the first tag.
 - [ ] **Step 2: First push**, on the owner's word: `git push origin develop`. No `-u`: `develop` tracks the read-only remote on purpose, and the git guards rely on that. Then confirm the default branch on GitHub is the one the owner wants, bind CI status and read the first run. A red job is fixed in a new commit before any tag.
-- [ ] **Step 3: Tag `v0.1.0`**, on the owner's word, once CI is green: `git tag v0.1.0` and `git push origin v0.1.0`. Read the release run's summary for the two `name:version@digest` lines.
+- [ ] **Step 3: Tag `v0.1.0`**, on the owner's word, once CI is green on the commit that was pushed last: `git tag v0.1.0` and `git push origin v0.1.0`. The gate refuses a commit with no successful `ci.yml` run, so a tag pushed too early fails and is re-run, not re-tagged. Read the release run's summary for the two `name:version@digest` lines.
 - [ ] **Step 4: The owner makes both packages public.** A first publish from `GITHUB_TOKEN` is private.
 - [ ] **Step 5: Measure the published images.** Pull each by digest. `docker buildx imagetools inspect <name>@<digest>` shows whether the digest names an image index with an attestation manifest beside the `linux/amd64` image; record which, since that digest is what the cluster pins. Run each image with `--network none` and re-measure its rows of §4.4: port, health and ready routes, uid, PID 1, writable paths, read-only root. Update any cell that differs and say so.
 - [ ] **Step 6: Hand over.** Give the owner the two pinned references and §4.4 for the cluster repository's session, and name the one check that needs the cluster: a request through the internal gateway to the MCP route arrives with `Host` and `Authorization` unchanged.

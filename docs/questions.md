@@ -10,6 +10,25 @@
 
 ---
 
+## Q-140 — Whether a release may publish a commit that CI has not passed (Spec 10005)
+
+**Context:** `release-image.yml` runs on a tag and is separate from `ci.yml`, which runs on a push to `develop` or `main`. Nothing tied the two together, so a tag on a commit whose CI was red, still running, or never started published both images; the only guard was the owner waiting for green before tagging. Measured on the sibling repository's three releases on 2026-12-04: GitHub records the CI run of a `develop` push against the commit, and a query by that commit's SHA finds it from a tag run; an unknown SHA returns none. The fork had no ruleset, so a release tag could also be moved or deleted by anyone with push access.
+
+**Options:**
+
+- **A. Leave it.** The owner waits for green before tagging.
+- **B. The gate asks GitHub whether `ci.yml` has a successful run for the tagged commit**, and stops the release when it has none. About ten lines in `check-release.sh`, one more job permission (`actions: read`).
+- **C. The release calls `ci.yml` as a reusable workflow and waits for it.** Runs all of CI a second time on every release and edits an upstream-owned file.
+- **D. Start the release from CI finishing (`workflow_run`).** That event runs in the default branch's context, not the tag's.
+- **E. A tag ruleset for `v*`** that restricts who creates, updates and deletes a release tag. A repository setting, no code. It says nothing about CI.
+- **F. A protected environment with an approval on the publish job.** One click per release, by the person who pushed the tag.
+
+**Default:** A.
+
+**Resolution:** B and E. The owner decided on 2026-12-04. B is in the gate; E is an owner step in spec §6. The run's own conclusion is what the gate reads, because some CI jobs are allowed to fail. Only a run that a push started counts: a pull request run tests a merge commit and is listed under the head commit, and a run from a fork is listed in this repository too (measured on a public repository on 2026-12-04). §6 item 4 also names a branch ruleset, because a manual run takes the gate script from the ref it starts on. Not relied on: whether a ruleset's "require status checks" rule can block the creation of a tag, which GitHub's page on ruleset rules does not state.
+
+---
+
 ## Q-139 — Whether the boot check enforces a minimum API key length (Spec 10005)
 
 **Context:** Spec 10005 §4.4 said each `API_KEYS` entry is "at least 8 characters" and named the Spec 10003 boot check as the source. The boot check enforces the character set only (`apps/api/src/config/env-check.ts`), so a one-character key boots. The 8 comes from `RAW_CAPTURE_MIN_SECRET_LENGTH` (`packages/common/src/http/raw-capture.ts`): a registered secret shorter than that is not scrubbed from raw capture.
