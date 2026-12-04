@@ -104,3 +104,29 @@ describe('source plugin boundaries', () => {
     expect(offenders(/\bconsole\.log\(/)).toEqual([]);
   });
 });
+
+const readJson = (file: string): Record<string, unknown> | undefined =>
+  fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : undefined;
+
+const layoutProblems = (id: string): string[] => {
+  const dir = path.join(PLUGINS, id);
+  const problems: string[] = [];
+  const pkg = readJson(path.join(dir, 'package.json'));
+  if (!pkg) problems.push('no package.json');
+  else {
+    if (pkg.name !== `@ever-jobs/${id}`) problems.push(`package.json name is ${String(pkg.name)}`);
+    if (pkg.main !== 'src/index.ts') problems.push(`package.json main is ${String(pkg.main)}`);
+  }
+  const tsconfig = readJson(path.join(dir, 'tsconfig.json'));
+  if (!tsconfig) problems.push('no tsconfig.json');
+  else if (tsconfig.extends !== '../../../tsconfig.base.json') problems.push(`tsconfig.json extends ${String(tsconfig.extends)}`);
+  if (!fs.existsSync(path.join(dir, 'src', 'index.ts'))) problems.push('no src/index.ts');
+  return problems;
+};
+
+describe('source plugin package layout', () => {
+  it('has package.json, tsconfig.json and src/index.ts in the documented shape', () => {
+    const problems = pluginIds.flatMap((id) => layoutProblems(id).map((p) => `${id}: ${p}`));
+    expect(problems).toEqual([]);
+  });
+});

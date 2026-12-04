@@ -7,6 +7,10 @@
 
 ## 2026-12-04 — Spec 10004: docs and rule checks
 
+### Package layout check (RULE-5)
+
+`scripts/__tests__/plugin-registration.spec.ts` gains a test that fails a source plugin without `package.json` (name `@ever-jobs/<id>`, main `src/index.ts`), a `tsconfig.json` that extends `../../../tsconfig.base.json`, or `src/index.ts`. It found `source-exa` and `source-upwork` with no `tsconfig.json`; each now has one in the shape of `source-dice`, and `docs/upstream-review/deviations.md` has the row.
+
 ### Spec 10004: docs and rule checks
 
 Added `.specify/specs/10004-docs-rule-checks/` (spec, plan, tasks), status Approved, for plan 4 (`docs/plans/2026-12-03-plan-4-docs-rule-checks.md`). It covers DOC-1 to DOC-5, RULE-1, RULE-2, RULE-4 and RULE-5 from the audit register, defers RULE-3 and RULE-6, and adds the row to `docs/index.md`.

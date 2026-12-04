@@ -7,7 +7,7 @@
 | Last updated | 2026-12-04 |
 
 - [x] Task 1: Spec folder 10004
-- [ ] Task 2: Package layout check, two `tsconfig.json` files (RULE-5)
+- [x] Task 2: Package layout check, two `tsconfig.json` files (RULE-5)
 - [ ] Task 3: Duplicate `companyDomains` host check (RULE-4)
 - [ ] Task 4: Pacing check with a shrinking baseline (RULE-1)
 - [ ] Task 5: Service spec and diagnostic check (RULE-2)
