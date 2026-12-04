@@ -24,7 +24,7 @@ docker run -d \
   ever-jobs-api
 ```
 
-`--env-file` keeps everything after `=` as the value, comments and quotes included, and `.env.example`'s `NODE_ENV=development` overrides the image's `production`. The image runs as user `node` and can write only `/app/data` and `/app/logs`.
+`--env-file` keeps everything after `=` as the value, comments and quotes included, and `.env.example`'s `NODE_ENV=development` overrides the image's `production`. The image runs as user `node` and can write only `/app/data` and `/app/logs` under `/app`.
 
 ## Development (Docker)
 

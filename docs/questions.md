@@ -10,6 +10,55 @@
 
 ---
 
+## Q-132 — The dev compose file: a key and a Compose version (Spec 10003)
+
+**Context:** `docker-compose.dev.yml` fell back to `API_KEYS=dev-api-key-12345`, a key that is in the repo, whenever `.env` left `API_KEYS` empty, and `.env.example` ships it empty. Its loopback bind uses `ports: !override`, which Docker Compose knows from 2.24.4; an older Compose v2 drops the tag without an error and publishes port 3001 on every interface.
+
+**Options:**
+
+- **A. Keep the fallback key.** The dev stack starts from an untouched `.env`, with a published key.
+- **B. Remove the fallback** (`${API_KEYS:?set API_KEYS in .env}`) and name Compose 2.24.4 or later as a prerequisite. The dev stack stops until a key is set, and an exposed port has no known key on any Compose version.
+- **C. Drop the dev file's `ports`.** It inherits the base file's all-interfaces entry.
+
+**Default:** none; the owner answered before the change.
+
+**Resolution:** B. The owner decided on 2026-12-04 to remove the fallback. README and `docs/DEPLOYMENT.md` name Compose 2.24.4 or later, and `scripts/__tests__/dev-compose.spec.ts` guards the tag, the loopback prefix and the missing default.
+
+---
+
+## Q-131 — A malformed or blank security setting (Spec 10003)
+
+**Context:** `configuration.ts` read any flag value but `true`/`1`/`yes`/`on` as false and a blank value as the app default, so `ENABLE_API_KEY_AUTH="true"`, `true # comment` or `ENABLE_API_KEY_AUTH=` turned auth off over the image's `ENV`, `RATE_LIMIT_TIMEFRAME=0` turned the limit off while the boot log said ENABLED, and `API_KEYS` accepted a pasted comment as a key.
+
+**Options:**
+
+- **A. Keep reading such values as off or as the default,** with a warning line at boot.
+- **B. Stop the boot** with one error that names each bad variable: a flag that is not a true/false word, a blank flag, an `API_KEYS` entry with whitespace, `#`, a quote or non-ASCII, a rate-limit number out of range. Unset still means the default.
+- **C. Refuse a blank flag only when `NODE_ENV=production`.** `--env-file .env.example` sets `development`, so the check would be off on that path.
+- **D. Read a blank flag as on.** The service would run with a setting nobody stated.
+
+**Default:** none; the owner answered before the change.
+
+**Resolution:** B. The owner decided on 2026-12-04 that a malformed setting stops the boot, and that a blank flag does too, for every flag and in every environment (`apps/api/src/config/env-check.ts`).
+
+---
+
+## Q-130 — When the live e2e specs run (Spec 10003)
+
+**Context:** `make test`, `npm test` and a plain `npx jest` each matched 267 `*.e2e-spec.ts` files, most of which scrape real job sites, and the first push to `origin` would have run the live CI jobs on every push, pull request and week.
+
+**Options:**
+
+- **A. Keep upstream's behaviour.** Every Jest entry point and CI run the live specs.
+- **B. Opt in.** Jest matches e2e specs only with `EVER_JOBS_E2E=1`, `make test` runs `test:core`, `ci.yml` sets the variable per job, and the two live CI jobs run only when the repository variable `EVER_JOBS_LIVE_E2E` is `1`.
+- **C. Delete or skip the live specs.**
+
+**Default:** none; the owner answered before the change.
+
+**Resolution:** B. The owner decided on 2026-12-04. With `EVER_JOBS_LIVE_E2E` unset, the two live jobs are skipped.
+
+---
+
 ## Q-129 — MCP `get_salary_insights`: jobs with no pay period, and jobs in other currencies (T-2674)
 
 **Context:** `get_salary_insights` now makes every amount yearly by the job's pay period

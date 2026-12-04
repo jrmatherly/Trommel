@@ -110,6 +110,8 @@ npx jest --verbose --no-coverage --testPathPatterns __tests__
 EVER_JOBS_E2E=1 npx jest --testPathPatterns e2e-spec
 ```
 
+`npm run test:fast` and `npm run test:e2e` match nothing and exit 1 without `EVER_JOBS_E2E=1`. CI sets it for the health smoke job (`test-fast`).
+
 ## Pull Request Process
 
 1. Fork and create a feature branch: `git checkout -b feature/source-<name>`

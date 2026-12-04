@@ -23,3 +23,4 @@
 - [x] Fix wave B 4: `.agents` and `.codex` out of the build context
 - [x] Final fix pass 1: a security flag that is set but blank stops the boot
 - [x] Final fix pass 2: the dev compose file needs a key, and its loopback bind is guarded
+- [x] Final fix pass 3: the spec, questions and deviation rows match what landed
