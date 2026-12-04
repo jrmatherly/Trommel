@@ -90,6 +90,16 @@ describe('source plugin registration', () => {
     );
     expect(unknown).toEqual([]);
   });
+
+  it('documents a source count the tree still meets', () => {
+    const text = ['README.md', 'docs/FAQ.md', 'docs/PLUGIN_ARCHITECTURE.md'].map((file) => read(file)).join('\n');
+    const floors = [...text.matchAll(/more than ([\d,]+) sources/g)].map((m) => Number(m[1].replace(/,/g, '')));
+    expect(floors.length).toBeGreaterThanOrEqual(4);
+    for (const floor of floors) {
+      expect(pluginIds.length).toBeGreaterThanOrEqual(floor);
+      expect(pluginIds.length - floor).toBeLessThan(500);
+    }
+  });
 });
 
 /** AGENTS.md rules 4 and 10 and the cross-check list, which were prose only. */

@@ -12,5 +12,5 @@
 - [x] Task 4: Pacing check with a shrinking baseline (RULE-1)
 - [x] Task 5: Service spec and diagnostic check (RULE-2)
 - [x] Task 6: Rule files and `AGENTS.md` corrected, new checks named (DOC-4, DOC-5)
-- [ ] Task 7: `CONTRIBUTING.md`, README, five docs with stale counts, count floor test (DOC-1, DOC-2, DOC-5)
+- [x] Task 7: `CONTRIBUTING.md`, README, five docs with stale counts, count floor test (DOC-1, DOC-2, DOC-5)
 - [ ] Task 8: `tool_manifest.json` corrected, drift test (DOC-3)

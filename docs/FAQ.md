@@ -68,7 +68,7 @@ When `ENABLE_CACHE=true`, search results are cached in memory using an MD5 hash 
 
 ## How many job sources are supported?
 
-Currently **160 sources**: 107 search-based job boards, 38 ATS integrations, and 15 company-specific scrapers. See the [README](../README.md) for the full list.
+Currently **more than 1,900 sources**: search-based job boards, ATS integrations and company-specific scrapers. See the [README](../README.md) for the full list.
 
 ## How do I search remote job boards?
 

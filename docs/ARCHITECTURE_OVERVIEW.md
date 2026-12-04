@@ -33,7 +33,7 @@ Client Request
 │          ▼           │
 │  ┌────────────────┐  │
 │  │ Source Modules │  │   ← LinkedIn, Indeed, Glassdoor, etc.
-│  │ (160 sources)  │  │   ← search (107) + ATS (38) + company (15) + analytics
+│  │ (1,900+ srcs)  │  │   ← search, ATS and company plugins under packages/plugins/
 │  └────────────────┘  │
 └──────────────────────┘
            │
@@ -55,7 +55,7 @@ Client Request
 | `JobsService`         | Orchestrates concurrent multi-source searching |
 | `JobsController`      | `POST /api/jobs/search` and `/analyze`         |
 | `JobsResolver`        | GraphQL API at `/graphql` (Apollo)             |
-| Source Modules (×160) | Search (×107) + ATS (×38) + Company (×15)      |
+| Source modules (1,900+) | Search, ATS and company plugins, one package each |
 | `AnalyticsModule`     | Job data analysis and aggregation              |
 
 ## Project Structure

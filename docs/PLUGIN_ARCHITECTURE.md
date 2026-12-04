@@ -2,7 +2,7 @@
 
 ## Overview
 
-Ever Jobs uses a **decorator-based plugin architecture** for its 160+ job source scrapers. Each source is self-contained in its own package under `packages/plugins/source-*` and automatically discovered at bootstrap — no hardcoded imports or wiring required.
+Ever Jobs uses a **decorator-based plugin architecture** for more than 1,900 sources. Each source is self-contained in its own package under `packages/plugins/source-*` and automatically discovered at bootstrap — no hardcoded imports or wiring required.
 
 ```
 packages/
@@ -17,7 +17,7 @@ packages/
 │   ├── source-linkedin/             # Example source plugin
 │   ├── source-indeed/
 │   ├── source-wellfound/
-│   └── ... (160 total)
+│   └── ... (one directory per source)
 ```
 
 ## How It Works
@@ -35,7 +35,7 @@ sequenceDiagram
     loop For each decorated provider
         Disc->>Reg: register(metadata, scraper)
     end
-    Note over Reg: 160 plugins registered
+    Note over Reg: every module in ALL_SOURCE_MODULES registered
 
     Job->>Reg: getScraper(site)
     Reg-->>Job: IScraper instance

@@ -11,7 +11,7 @@
 
 ## ⭐️ Overview
 
-**Ever® Jobs™** searches job postings from **160+ sources** concurrently and returns aggregated, normalized results through a single REST API, **GraphQL API**, **CLI**, or **MCP server** for AI assistants. Sources span search-based job boards, ATS (Applicant Tracking System) boards, and company-specific career APIs. Each source is an independent, reusable NestJS package — making it easy to add new sources, consume individual packages in other projects, or deploy the full API.
+**Ever® Jobs™** searches job postings from **more than 1,900 sources** concurrently and returns aggregated, normalized results through a single REST API, **GraphQL API**, **CLI**, or **MCP server** for AI assistants. Sources span search-based job boards, ATS (Applicant Tracking System) boards, and company-specific career APIs. Each source is an independent, reusable NestJS package — making it easy to add new sources, consume individual packages in other projects, or deploy the full API.
 
 It is also used by our other platform, **Ever® Hust™ — The Anti-Hustle Career OS**: an open, agentic job-search platform that finds and evaluates opportunities, tailors your applications, and then tracks every application from the initial search all the way to a signed offer, see: <https://github.com/ever-hust/ever-hust> (AGPL v3)
 
@@ -201,7 +201,7 @@ Direct integrations with major tech companies' career APIs.
 
 ## ✨ Features
 
-- 🔍 **Multi-source aggregation** — Search 1 or all 160+ sources concurrently
+- 🔍 **Multi-source aggregation** — Search 1 or all of more than 1,900 sources concurrently
 - 🖥️ **CLI & API** — Use via REST API or command-line with JSON, CSV, table, or summary output
 - 🤖 **MCP server** — [Model Context Protocol](https://modelcontextprotocol.io/) server for ChatGPT, Claude, and Copilot
 - 🌐 **Country-aware** — Indeed & Glassdoor support 65+ countries with automatic domain resolution
@@ -328,7 +328,7 @@ cd apps/mcp && npm start
 
 | Tool                  | Description                      |
 | --------------------- | -------------------------------- |
-| `search_jobs`         | Search 160+ sources with filters |
+| `search_jobs`         | Search the 158 sources in the MCP catalogue with filters |
 | `get_job_details`     | Get full job descriptions        |
 | `list_sources`        | Browse sources by type           |
 | `search_remote_jobs`  | Convenience tool for remote jobs |
@@ -1351,13 +1351,13 @@ npm run build
 ### Type Check
 
 ```bash
-npx tsc --project tsconfig.base.json --noEmit
+NODE_OPTIONS=--max-old-space-size=4096 npx tsc --project tsconfig.typecheck.json --noEmit
 ```
 
 ### Production Start
 
 ```bash
-npm run start:prod
+npx nx run api:start:prod
 ```
 
 ### Run Tests
@@ -1450,9 +1450,9 @@ Run: npm run cli -- compare --search-term "data engineer" --results 15
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/new-source`)
-3. Implement your source package in `packages/source-<name>/`
-4. Ensure it implements the `IScraper` interface
-5. Add the module to `apps/api/src/jobs/jobs.module.ts`
+3. Add your source plugin under `packages/plugins/source-<name>/`, following [CONTRIBUTING.md](CONTRIBUTING.md)
+4. Implement `IScraper` and declare `@SourcePlugin`
+5. Run `npm run test:scripts` and the plugin's own tests
 6. Submit a pull request
 
 ## 🔐 Security

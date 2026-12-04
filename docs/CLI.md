@@ -1,6 +1,6 @@
 # Ever Jobs CLI
 
-Command-line interface for searching and comparing job postings from 65+ job boards.
+Command-line interface for searching and comparing job postings from the sources wired into the CLI (`apps/cli/src/cli.module.ts`).
 
 Built with [nest-commander](https://docs.nestjs.com/recipes/nest-commander) on the Ever Jobs scraping engine.
 
@@ -135,7 +135,7 @@ LinkedIn for `permanent` or `apprenticeship`) searches unfiltered.
 
 ### `compare` — Cross-Board Comparison
 
-Search all 65+ boards individually and compare results side-by-side.
+Search every source the CLI wires, one at a time, and compare results side-by-side.
 
 ```bash
 ever-jobs compare [options]

@@ -7,6 +7,10 @@
 
 ## 2026-12-04 — Spec 10004: docs and rule checks
 
+### Contributing guide, README and source counts (DOC-1, DOC-2, DOC-5)
+
+`CONTRIBUTING.md` drops the old `packages/source-<name>/` layout, the `scraperMap` wiring and the camelCase file rule, and points at `.claude/rules/plugins.md` and the `new-source-plugin` skill. The README says "more than 1,900 sources", names the 158 sources in the MCP catalogue, and corrects the type check command, the production start command and the contributing steps. `docs/ARCHITECTURE_OVERVIEW.md`, `docs/PLUGIN_ARCHITECTURE.md`, `docs/FAQ.md`, `docs/CLI.md` and `docs/PRD_NEW_JOB_SOURCES.md` drop the stale 160 and 65 counts or state the floor. A test in `plugin-registration.spec.ts` fails when a documented floor exceeds the plugin count or falls 500 or more behind it. `docs/upstream-review/deviations.md` adds a row.
+
 ### Rule files and `AGENTS.md` corrected (DOC-4, DOC-5)
 
 `.claude/rules/performance.md` now states what the code does: one 60 s total timeout in `HttpClient` with no connect timeout, one cache TTL (`cache.expirySec`, 3600 s) with no per-source override, and `class-validator` for DTOs with `zod` only for the canonical job schema. Q-133 records the owner's decision to keep the 60 s timeout. `.claude/rules/plugins.md` and `CLAUDE.md` name the new `plugin-registration.spec.ts` checks and the baseline update command. `docs/REPO_LAYOUT.md` lists the feature plugin families that exist and drops the absent `docs/specs/`. `AGENTS.md` names `.specify/specs/` as the only spec location and points the Smoke row at `apps/api/__tests__/health.e2e-spec.ts`. `docs/upstream-review/deviations.md` extends the registration test row and adds an `AGENTS.md` row.
