@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "name": "ever-jobs",
   "display_name": "Ever Jobs",
-  "description": "Multi-source job search tool. Searches 65+ job boards, ATS platforms, and company career pages (LinkedIn, Indeed, Glassdoor, Greenhouse, Lever, Amazon, Apple, Microsoft, etc.) concurrently and returns normalized, structured job posting data via REST API, CLI, or MCP server.",
+  "description": "Multi-source job search tool. Searches more than 1,900 job boards, ATS platforms, and company career pages (LinkedIn, Indeed, Glassdoor, Greenhouse, Lever, Amazon, Apple, Microsoft, etc.) concurrently and returns normalized, structured job posting data via REST API, CLI, or MCP server.",
   "version": "0.1.0",
   "author": "Ever Co",
   "license": "MIT",
@@ -18,9 +18,10 @@
         "company_pages": ["amazon", "apple", "microsoft", "nvidia", "tiktok", "uber", "cursor", "google_careers", "meta", "netflix", "stripe", "openai"],
         "aggregators": ["usajobs", "adzuna", "reed", "jooble", "careerjet"]
       },
+      "supported_sites_note": "Examples only. The full list is the Site enum in packages/models/src/enums/site.enum.ts.",
       "output_formats": ["json", "csv", "ndjson", "table", "summary"],
       "features": [
-        "Multi-board concurrent searching (65+ sources)",
+        "Multi-board concurrent searching (more than 1,900 sources)",
         "Country-aware domain resolution (65+ countries)",
         "ATS board searching with company slug",
         "Company-specific career page scraping",
@@ -57,7 +58,21 @@
     },
     "api": {
       "endpoint": "POST /api/jobs/search",
-      "docs": "http://localhost:3001/docs"
+      "docs": "http://localhost:3001/docs",
+      "openapi_ui": "http://localhost:3001/swg",
+      "docs_note": "App defaults for a local run. SWAGGER_PATH and SCALAR_PATH move them (docker-compose.yml sets SWAGGER_PATH=api/docs). The API image serves neither unless ENABLE_SWAGGER or ENABLE_SCALAR is true.",
+      "endpoints": [
+        "POST /api/jobs/search",
+        "POST /api/jobs/analyze",
+        "GET /api/sources/health",
+        "POST /api/sources/:site/circuit/open",
+        "POST /api/sources/:site/circuit/reset",
+        "GET /api/sources/:site/crawl-policy",
+        "GET /health",
+        "GET /ping",
+        "GET /ready",
+        "GET /metrics"
+      ]
     }
   },
 
@@ -180,6 +195,83 @@
       "userAgent": {
         "type": "string",
         "description": "Custom User-Agent. Maps to crawl.userAgent and, unless crawl.userAgentMode is set, crawl.userAgentMode=strict so this UA is what goes out."
+      },
+      "clientIp": {
+        "type": "string",
+        "description": "Client IP address for sources that require it (e.g. CareerJet)."
+      },
+      "googleSearchTerm": {
+        "type": "string",
+        "description": "Google-specific search term override"
+      },
+      "distance": {
+        "type": "number",
+        "default": 50,
+        "description": "Distance in miles from location"
+      },
+      "easyApply": {
+        "type": "boolean",
+        "description": "Only easy-apply jobs"
+      },
+      "offset": {
+        "type": "integer",
+        "minimum": 0,
+        "default": 0,
+        "description": "Offset for pagination, per source (and per location when 'locations' is set)"
+      },
+      "linkedinFetchCompanyDetails": {
+        "type": "boolean",
+        "default": false,
+        "description": "Fetch each LinkedIn company page once (sequential, cached, capped at 25) to fill website, size, HQ, industry, description and logo. Unset = EVER_JOBS_LINKEDIN_FETCH_COMPANY_DETAILS (off by default) (Spec 1701)"
+      },
+      "requestTimeout": {
+        "type": "number",
+        "default": 60,
+        "description": "Request timeout in seconds"
+      },
+      "companyUrl": {
+        "type": "string",
+        "description": "Custom-domain career portal URL (e.g., 'https://careers.ibm.com'). When set, ATS scrapers prefer it over the subdomain built from companySlug. Used by the Avature plugin."
+      },
+      "maxConcurrentCompanies": {
+        "type": "number",
+        "default": 5,
+        "description": "Maximum concurrent company scrapes for ATS sources"
+      },
+      "siteNumber": {
+        "type": "string",
+        "description": "Oracle HCM Cloud siteNumber finder parameter. The Oracle plugin uses CX_45001 when unset."
+      },
+      "descriptionDepth": {
+        "type": "string",
+        "enum": ["board", "detail-25", "detail-all"],
+        "default": "detail-25",
+        "description": "Per-job description fetch budget for Tesla and Softy. board skips per-job fetches; detail-25 caps them at 25; detail-all fetches every job (slow, opt-in)."
+      },
+      "retries": {
+        "type": "number",
+        "default": 3,
+        "description": "Number of retries for failed requests. Maps to crawl.retries when sent (Spec 1690)."
+      },
+      "retryDelay": {
+        "type": "number",
+        "default": 1000,
+        "description": "Delay between retries in milliseconds. Maps to crawl.retryBaseDelayMs when sent (Spec 1690)."
+      },
+      "retryBackoff": {
+        "type": "string",
+        "enum": ["linear", "exponential"],
+        "default": "linear",
+        "description": "Backoff strategy for retries. Maps to crawl.retryBackoff when sent (Spec 1690)."
+      },
+      "retryMaxDelay": {
+        "type": "number",
+        "default": 30000,
+        "description": "Maximum delay between retries in milliseconds. Maps to crawl.retryMaxDelayMs when sent (Spec 1690)."
+      },
+      "auth": {
+        "type": "object",
+        "description": "Per-request authentication credentials for individual sources, keyed by source; overrides the server's environment variables."
       },
       "crawl": {
         "type": "object",
@@ -380,6 +472,16 @@
     "properties": {
       "count": { "type": "integer", "description": "Total number of jobs found" },
       "cached": { "type": "boolean", "description": "Whether results came from cache" },
+      "deduped": { "type": "boolean", "description": "Whether cross-source dedup was applied" },
+      "raw_count": { "type": "integer", "description": "Number of jobs before dedup" },
+      "dedup_metrics": { "type": "object", "description": "Counts from the dedup pass" },
+      "per_source": { "type": "array", "items": { "type": "object" }, "description": "Per-source diagnostic rows, filtered and capped by ?diagnostics and ?diagnostics_limit" },
+      "per_source_summary": { "type": "object", "description": "Totals over every source's diagnostics" },
+      "total_pages": { "type": "integer", "description": "Present only with `?paginate=true`" },
+      "current_page": { "type": "integer", "description": "Present only with `?paginate=true`" },
+      "page_size": { "type": "integer", "description": "Present only with `?paginate=true`" },
+      "next_page": { "type": ["integer", "null"], "description": "Present only with `?paginate=true`; null on the last page" },
+      "previous_page": { "type": ["integer", "null"], "description": "Present only with `?paginate=true`; null on the first page" },
       "jobs": {
         "type": "array",
         "items": {

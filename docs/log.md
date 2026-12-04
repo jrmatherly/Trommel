@@ -7,6 +7,10 @@
 
 ## 2026-12-04 — Spec 10004: docs and rule checks
 
+### `tool_manifest.json` corrected and tested (DOC-3)
+
+`tool_manifest.json` says "more than 1,900" sources, marks `supported_sites` as examples, adds Swagger UI at `/swg` beside Scalar at `/docs` with a note that these are local-run defaults, lists the ten routes the API controllers declare, and adds 16 inputs and 10 output fields (dedup and pagination). `scripts/__tests__/tool-manifest.spec.ts` fails when the inputs stop matching `ScraperInputDto` (less `caCert`), a listed site leaves the `Site` enum, the routes drift from the controllers, the old count or docs path comes back, or an output field goes missing. `docs/upstream-review/deviations.md` adds a row.
+
 ### Contributing guide, README and source counts (DOC-1, DOC-2, DOC-5)
 
 `CONTRIBUTING.md` drops the old `packages/source-<name>/` layout, the `scraperMap` wiring and the camelCase file rule, and points at `.claude/rules/plugins.md` and the `new-source-plugin` skill. The README says "more than 1,900 sources", names the 158 sources in the MCP catalogue, and corrects the type check command, the production start command and the contributing steps. `docs/ARCHITECTURE_OVERVIEW.md`, `docs/PLUGIN_ARCHITECTURE.md`, `docs/FAQ.md`, `docs/CLI.md` and `docs/PRD_NEW_JOB_SOURCES.md` drop the stale 160 and 65 counts or state the floor. A test in `plugin-registration.spec.ts` fails when a documented floor exceeds the plugin count or falls 500 or more behind it. `docs/upstream-review/deviations.md` adds a row.
