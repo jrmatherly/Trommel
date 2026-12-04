@@ -17,6 +17,8 @@
 
 **Task 2 fix.** Task 2's `npm audit fix` had lowered the Prisma CLI family (`prisma`, `@prisma/config`, `@prisma/engines` and four more) from 6.19.3 to 6.12.0 while `@prisma/client` stayed at 6.19.3, so the image generated a 6.12.0 client for a 6.19.3 runtime. The lockfile puts the family back at 6.19.3 with `package.json` unchanged, which reopens four high entries under `@prisma/config` (32: 9 high, 23 moderate), accepted below. Task 2 also moved four transitive packages across a major inside their parents' ranges: `@hono/node-server` 1 to 2, `@graphql-tools/utils` 11 to 12, `file-entry-cache` 8 to 11 and `flat-cache` 4 to 6.
 
+**Prisma version check.** `scripts/__tests__/prisma-versions.spec.ts` reads `package-lock.json` and fails when `prisma`, `@prisma/engines` or `@prisma/config` is at another version than `@prisma/client`, so a later `npm audit fix` cannot lower the CLI alone without `npm run test:scripts` and CI saying so.
+
 **Accepted residue.** After Task 3, `npm audit` reports 32 entries (9 high, 23 moderate). Each is accepted until the major upgrade named with it:
 
 - `@graphql-tools/utils` 12.0.0 under `@nestjs/graphql` 13 (GHSA-7mx3-vvmw-hjmv, GHSA-c4qx-w738-7hr3), listed again as `@nestjs/graphql` and `@nestjs/apollo`. Needs `@nestjs/graphql` 14 and NestJS 12.
