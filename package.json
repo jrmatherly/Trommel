@@ -129,7 +129,7 @@
       "picomatch": "4.0.4"
     },
     "testcontainers": {
-      "undici": "6.27.0"
+      "undici": "6.29.1"
     },
     "archiver": "^8.0.0",
     "babel-plugin-istanbul": "^8.0.0",

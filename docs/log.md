@@ -13,7 +13,7 @@
 
 **Task 2 (DEP-1).** `npm audit fix` (no `--force`) regenerated `package-lock.json` inside the declared ranges, which took `npm audit` from 67 findings (3 critical, 27 high, 37 moderate) to 39 (13 high, 26 moderate) and gave `apps/mcp` the `array-flatten` its `express` 4 needs. `package.json` is unchanged; `docs/upstream-review/deviations.md` has a row for the lockfile.
 
-**Task 3 (DEP-2).** Six stale `overrides` pins are raised one commit each. `multer` 2.5.0 matches what `@nestjs/platform-express` 11.2.12 asks for, which took `npm audit` from 39 findings to 38 (1 low, 11 high, 26 moderate). `ws` 8.23.1 under `openai` and `@nestjs/graphql` took it to 35 (8 high). `body-parser` 1.20.9 under `express` and `@nestjs/platform-express` closed its own advisory (35: 7 high, 28 moderate); it stays listed until `qs` is raised. `qs` 6.17.1 removed `qs`, `body-parser`, `express`, `@nestjs/platform-express` and `superagent` from the report (30: 7 high, 23 moderate).
+**Task 3 (DEP-2).** Six stale `overrides` pins are raised one commit each. `multer` 2.5.0 matches what `@nestjs/platform-express` 11.2.12 asks for, which took `npm audit` from 39 findings to 38 (1 low, 11 high, 26 moderate). `ws` 8.23.1 under `openai` and `@nestjs/graphql` took it to 35 (8 high). `body-parser` 1.20.9 under `express` and `@nestjs/platform-express` closed its own advisory (35: 7 high, 28 moderate); it stays listed until `qs` is raised. `qs` 6.17.1 removed `qs`, `body-parser`, `express`, `@nestjs/platform-express` and `superagent` from the report (30: 7 high, 23 moderate). `undici` 6.29.1 under `testcontainers`, a test-only copy, removed `undici` (29: 6 high, 23 moderate).
 
 ### The fork publishes its own images and deploys from `home-cluster`
 
