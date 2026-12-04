@@ -19,6 +19,8 @@
 
 **Prisma version check.** `scripts/__tests__/prisma-versions.spec.ts` reads `package-lock.json` and fails when `prisma`, `@prisma/engines` or `@prisma/config` is at another version than `@prisma/client`, so a later `npm audit fix` cannot lower the CLI alone without `npm run test:scripts` and CI saying so.
 
+**Task 4 (FND-4).** Both Dockerfiles and the eight Node pins in `ci.yml` move from 26.12.1 to 26.14.0, the version `.node-version` already names (26.13.1 was a security release). The rebuilt API image reports `v26.14.0`, loads `better-sqlite3` and passes the live check; the `ci.yml` part runs only when CI next runs on `origin`.
+
 **Accepted residue.** After Task 3, `npm audit` reports 32 entries (9 high, 23 moderate). Each is accepted until the major upgrade named with it:
 
 - `@graphql-tools/utils` 12.0.0 under `@nestjs/graphql` 13 (GHSA-7mx3-vvmw-hjmv, GHSA-c4qx-w738-7hr3), listed again as `@nestjs/graphql` and `@nestjs/apollo`. Needs `@nestjs/graphql` 14 and NestJS 12.

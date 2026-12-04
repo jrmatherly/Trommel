@@ -36,7 +36,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 26.12.1
+          node-version: 26.14.0
           cache: npm
 
       - name: Configure Registry
@@ -73,7 +73,7 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [26.12.1]
+        node-version: [26.14.0]
 
     steps:
       - name: Checkout
@@ -134,7 +134,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 26.12.1
+          node-version: 26.14.0
           cache: npm
 
       - name: Configure Registry
@@ -183,7 +183,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 26.12.1
+          node-version: 26.14.0
           cache: npm
 
       - name: Configure Registry
@@ -220,7 +220,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 26.12.1
+          node-version: 26.14.0
           cache: npm
 
       - name: Configure Registry
@@ -287,7 +287,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 26.12.1
+          node-version: 26.14.0
           cache: npm
 
       - name: Configure Registry
@@ -328,7 +328,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 26.12.1
+          node-version: 26.14.0
           cache: npm
 
       - name: Configure Registry
@@ -387,7 +387,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 26.12.1
+          node-version: 26.14.0
           cache: npm
 
       - name: Configure Registry
