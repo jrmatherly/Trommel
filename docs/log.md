@@ -7,6 +7,10 @@
 
 ## 2026-12-04 — Spec 10004: docs and rule checks
 
+### `source-ats-adp` stays in the pacing baseline
+
+**Decision.** The owner asked whether the plugin's retry sleep is justified. It is upstream's Spec 5163 throttle recovery: a 30 s wait, then a serial retry of the rejected detail requests. It stays in `scripts/__tests__/fixtures/plugin-rules-baseline.json` as debt and is not added to `PACING_ALLOWED`, because it is a retry loop outside `HttpClient`, ignores `Retry-After` and waits after any rejection. The register's "Found while fixing" row records the reasoning and the fix (`throttleRetryDelayMs` in the plugin manifest), which is not applied: it cannot be proven without a request to ADP, and the file is identical to upstream's. No code changed.
+
 ### Plan 4 finished and moved to `docs/plans/completed/`
 
 **Delivered.** The documents now say what the code does: `CONTRIBUTING.md` and the README describe the plugin layout the checks enforce, the source counts state a floor a test holds, the rule files drop upstream's false claims about Zod, missing plugins, the cache TTL and the timeouts, and `tool_manifest.json` lists the real inputs, outputs and routes under a drift test. Four prose plugin rules are now tests in `scripts/__tests__/plugin-registration.spec.ts`: the package layout, one plugin per `companyDomains` host, no new pause in plugin source, and a service spec that asserts on a diagnostic, the last two against a baseline that only shrinks (66 pacing, 240 with no service spec, 68 with no diagnostic assertion). Spec 10004 is done; the register marks DOC-1 to DOC-5, RULE-1, RULE-2, RULE-4 and RULE-5 fixed, and RULE-3 and RULE-6 stay deferred.
