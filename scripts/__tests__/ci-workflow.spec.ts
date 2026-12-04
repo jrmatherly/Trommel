@@ -287,9 +287,22 @@ describe('fork: live e2e guard', () => {
     expect(beforeJobs).not.toContain('EVER_JOBS_E2E');
   });
 
+  // Any quoting, at job or step level; comments stripped first.
+  const optedInJobs = (configOnly: string): string[] =>
+    [...jobBlocks(configOnly)].filter(([, block]) => /EVER_JOBS_E2E:\s*['"]?1/.test(block)).map(([id]) => id);
+
   it('opts in to e2e specs only in the known jobs, and only behind the guard', () => {
-    const optedIn = [...jobs].filter(([, block]) => block.includes("EVER_JOBS_E2E: '1'")).map(([id]) => id);
+    const optedIn = optedInJobs(ciConfigOnly);
     expect(optedIn.sort()).toEqual([...E2E_JOBS].sort());
     for (const id of optedIn.filter((j) => j !== 'test-fast')) expect(jobs.get(id)).toContain(LIVE_IF);
+  });
+
+  it.each([
+    ['a double-quoted job-level opt-in', '    env:\n      EVER_JOBS_E2E: "1"\n'],
+    ['a step-level opt-in', '    steps:\n      - name: x\n        env:\n          EVER_JOBS_E2E: 1\n'],
+  ])('sees %s on another job (red control)', (_, extra) => {
+    const mutated = ciConfigOnly.replace(/^ {2}test-core:\n/m, (header) => header + extra);
+    expect(mutated).not.toBe(ciConfigOnly);
+    expect(optedInJobs(mutated)).toContain('test-core');
   });
 });

@@ -281,6 +281,7 @@ they come from an installation of Ever Jobs, this open-source job aggregator.
 
 - **Node.js** 26 (pinned in `.node-version`)
 - **npm** ≥ 9.x
+- **Docker Compose** 2.24.4 or later, for docker-compose.dev.yml
 
 ### Installation
 

@@ -20,7 +20,7 @@ services:
 
       # Enable security features for dev testing
       ENABLE_API_KEY_AUTH: ${ENABLE_API_KEY_AUTH:-true}
-      API_KEYS: ${API_KEYS:-dev-api-key-12345}
+      API_KEYS: ${API_KEYS:?set API_KEYS in .env}
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-50}
       RATE_LIMIT_TIMEFRAME: ${RATE_LIMIT_TIMEFRAME:-60}

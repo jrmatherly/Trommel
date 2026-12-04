@@ -32,7 +32,7 @@ docker run -d \
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up
 ```
 
-This mounts your source code for hot-reload and enables debug logging.
+This mounts your source code for hot-reload and enables debug logging. It needs Docker Compose 2.24.4 or later, for `ports: !override`: an older Compose v2 ignores the tag and publishes port 3001 on every interface. The dev stack stops until `API_KEYS` is set in `.env`.
 
 ## Development (Local)
 
