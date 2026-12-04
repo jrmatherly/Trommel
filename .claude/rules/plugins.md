@@ -91,7 +91,7 @@ and they are imported by the consumer module directly, not via
 ## Crawl policy (Spec 1690)
 
 - Do not add sleeps, delays or retry loops for politeness. The per-host limiter and the retries live in `HttpClient`. Declare a site's needs in `@SourcePlugin({ crawl })`.
-- A new `randomSleep`, `setTimeout(resolve` pause or `waitForTimeout` in plugin source fails `npm run test:scripts`. The plugins that already have one are listed in `scripts/__tests__/fixtures/plugin-rules-baseline.json`, which only shrinks. A hand-written retry loop is not detected.
+- A new `sleep` or `randomSleep` call, any `setTimeout(` pause or a `waitForTimeout` in plugin source fails `npm run test:scripts`. The plugins that already have one are listed in `scripts/__tests__/fixtures/plugin-rules-baseline.json`, which only shrinks. A hand-written retry loop is not detected.
 - Never re-request a 429 sooner than the client would.
 - Fetch detail pages of a fragile site sequentially (`for ... await`), not as a fan-out.
 - Do not set a browser User-Agent. A plugin's own UA needs `userAgentMode: 'plugin'` and a `userAgentReason`.

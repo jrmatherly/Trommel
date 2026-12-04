@@ -14,7 +14,7 @@ paths:
   ATS APIs higher) — do not add sleeps for politeness. Declare site-specific pacing in
   `@SourcePlugin({ crawl })`, and fetch detail pages of fragile sites **sequentially**
   rather than fanning out hundreds of requests.
-- **Timeouts.** `HttpClient` applies one total timeout per request: 60 s unless the client is built with a `timeout` option (in seconds). There is no separate connect timeout. Whether to lower the default is an open decision in `docs/questions.md`.
+- **Timeouts.** `HttpClient` applies one total timeout per request: 60 s unless the client is built with a `timeout` option (in seconds). A `timeout` on one call overrides it, and a per-host gate can replace a search caller's timeout with the default. There is no separate connect timeout. The owner kept 60 s (Q-133 in `docs/questions.md`); it is revisited once the concurrent-search limit is measured.
 - **Caching.** One TTL for every source, `cache.expirySec`, 3600 s by default. Redis when a Redis URL is set, in-memory otherwise. There is no per-source override.
 - **Retry.** Exponential backoff w/ jitter; max 3 retries; circuit-break after 5 consecutive
   failures (per source).

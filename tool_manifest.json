@@ -246,7 +246,7 @@
         "type": "string",
         "enum": ["board", "detail-25", "detail-all"],
         "default": "detail-25",
-        "description": "Per-job description fetch budget for Tesla and Softy. board skips per-job fetches; detail-25 caps them at 25; detail-all fetches every job (slow, opt-in)."
+        "description": "Per-job description fetch budget for Tesla and Softy. board skips per-job fetches; detail-25 caps them at 25 and is Tesla's default; detail-all fetches every job (slow, opt-in). For Softy, unset fetches every wanted offer."
       },
       "retries": {
         "type": "number",

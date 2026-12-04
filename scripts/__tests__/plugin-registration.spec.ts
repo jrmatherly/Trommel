@@ -204,7 +204,7 @@ function describeBaselinedRule(rule: Rule, title: string, now: string[]): void {
 }
 
 /** Since Spec 1690 pacing lives in HttpClient. A port that needs a fixed browser wait is listed here with its reason. */
-const PACING = /\brandomSleep\b|setTimeout\(\s*resolve\b|\.waitForTimeout\(/;
+const PACING = /\brandomSleep\b|(?<![.\w])sleep\(|\bsetTimeout\(|\.waitForTimeout\(/;
 const PACING_ALLOWED: Record<string, string> = {};
 const pacingNow = [...new Set(sources.filter(({ text }) => PACING.test(text)).map(({ id }) => id))].sort();
 

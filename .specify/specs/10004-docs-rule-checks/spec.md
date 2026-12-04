@@ -44,12 +44,17 @@ Tasks 2 to 8 of [the plan](../../../docs/plans/2026-12-03-plan-4-docs-rule-check
 
 The baseline file is `scripts/__tests__/fixtures/plugin-rules-baseline.json`: one JSON object with the keys `pacing`, `noServiceSpec` and `noDiagnostic`, each a sorted array of plugin ids, written with `JSON.stringify(value, null, 2) + '\n'`. A missing file or key reads as an empty list. `UPDATE_PLUGIN_RULES_BASELINE=1` rewrites it: a missing key gets the current offenders, an existing key keeps only ids that still offend. Update mode never grows a list.
 
-The four tests, in `scripts/__tests__/plugin-registration.spec.ts`:
+The four rule tests, in `scripts/__tests__/plugin-registration.spec.ts`:
 
 - Task 2: `has package.json, tsconfig.json and src/index.ts in the documented shape`.
 - Task 3: `never claims one host from two plugins`.
-- Task 4: `no sleep, private delay or fixed browser wait in plugin source: no new offender`, and its `the baseline lists no plugin that has stopped offending` pair.
+- Task 4: `no sleep, private delay or fixed browser wait in plugin source: no new offender`, and its `the baseline lists no plugin that has stopped offending` pair. It matches `sleep(` and `randomSleep` (not `time.sleep(` or `runtime.sleep(`), any `setTimeout(` and `.waitForTimeout(`.
 - Task 5: `every source plugin has __tests__/*.service.spec.ts` and `every service spec asserts on a diagnostic`, each with the same two baseline tests.
+
+Two doc tests:
+
+- Task 7: `documents a source count the tree still meets`, in `scripts/__tests__/plugin-registration.spec.ts`.
+- Task 8: the `tool_manifest.json drift` suite in `scripts/__tests__/tool-manifest.spec.ts`: `advertises every ScraperInputDto field except the server-only ones`, `lists only sites that exist in the Site enum`, `lists exactly the routes the API controllers declare`, `does not state a stale source count or the old docs path` and `advertises the pagination and dedup output fields`.
 
 ## 5. Test plan
 

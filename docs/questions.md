@@ -22,7 +22,7 @@
 
 **Default:** A.
 
-**Resolution:** A. The owner decided on 2026-12-03 (register, "Owner decisions", item 9). `.claude/rules/performance.md` now states the 60 s total timeout. Revisit once the concurrent-search limit of plan 2 Task 7 is in place and measured.
+**Resolution:** A. The owner decided on 2026-12-03 (register, "Owner decisions", item 9). `.claude/rules/performance.md` now states the 60 s total timeout. Revisit once the concurrent-search limit (plan 2 Task 7, landed) is measured.
 
 ---
 

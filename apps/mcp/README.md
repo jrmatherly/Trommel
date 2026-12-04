@@ -1,6 +1,6 @@
 # Ever Jobs MCP Server
 
-A [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that lets AI assistants like **ChatGPT**, **Claude**, **GitHub Copilot**, and others search for jobs across **65+ sources** — including LinkedIn, Indeed, Glassdoor, company career pages, and ATS platforms.
+A [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that lets AI assistants like **ChatGPT**, **Claude**, **GitHub Copilot**, and others search for jobs across **the 158 sources in its catalogue** — including LinkedIn, Indeed, Glassdoor, company career pages, and ATS platforms.
 
 ## Quick Start
 

@@ -7,6 +7,10 @@
 
 ## 2026-12-04 — Spec 10004: docs and rule checks
 
+### Final review fixes: the pacing check sees the shared `sleep`, and five records corrected
+
+The pacing check in `scripts/__tests__/plugin-registration.spec.ts` missed `sleep` from `@ever-jobs/common` and a `setTimeout` pause whose callback is not named `resolve`. It now matches `sleep(` (not `time.sleep(` or `runtime.sleep(`), `randomSleep`, any `setTimeout(` and `.waitForTimeout(`. `source-ats-adp` calls the shared `sleep` twice and joined the `pacing` baseline by hand, so the baseline went from 65 to 66 plugins. `.claude/rules/plugins.md` and the spec name the wider pattern. `docs/upstream-review/deviations.md` says eight README lines changed, not nine, drops Node 18 from the Task 7 row (plan 3's row records it) and names `apps/mcp/README.md`, which now says "the 158 sources in its catalogue" where it said "65+". `.claude/rules/performance.md` records the 60 s timeout as the owner's decision (Q-133) and names the per-call override and the per-host gate. `tool_manifest.json` says `detail-25` is Tesla's default and that, for Softy, an unset `descriptionDepth` fetches every wanted offer. The spec lists the two doc tests Tasks 7 and 8 added.
+
 ### `tool_manifest.json` corrected and tested (DOC-3)
 
 `tool_manifest.json` says "more than 1,900" sources, marks `supported_sites` as examples, adds Swagger UI at `/swg` beside Scalar at `/docs` with a note that these are local-run defaults, lists the ten routes the API controllers declare, and adds 16 inputs and 10 output fields (dedup and pagination). `scripts/__tests__/tool-manifest.spec.ts` fails when the inputs stop matching `ScraperInputDto` (less `caCert`), a listed site leaves the `Site` enum, the routes drift from the controllers, the old count or docs path comes back, or an output field goes missing. `docs/upstream-review/deviations.md` adds a row.
