@@ -10,7 +10,7 @@
 - [x] Task 2: In-range update (DEP-1)
 - [x] Task 3: Raise the override pins, one commit each (DEP-2)
 - [x] Task 4: Node 26.14.0 (FND-4)
-- [ ] Task 5: API image runs as `node`, under tini, without dev dependencies (DEP-4)
+- [x] Task 5: API image runs as `node`, under tini, without dev dependencies (DEP-4)
 - [ ] Task 6: API image defaults closed (DEP-5)
 - [ ] Task 7: MCP image installs from the lockfile and runs as `node` (DEP-6)
 - [ ] Task 8: `.dockerignore` (DEP-7)

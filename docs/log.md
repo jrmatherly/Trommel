@@ -21,6 +21,8 @@
 
 **Task 4 (FND-4).** Both Dockerfiles and the eight Node pins in `ci.yml` move from 26.12.1 to 26.14.0, the version `.node-version` already names (26.13.1 was a security release). The rebuilt API image reports `v26.14.0`, loads `better-sqlite3` and passes the live check; the `ci.yml` part runs only when CI next runs on `origin`.
 
+**Task 5 (DEP-4).** The API image now runs as `node` (uid 1000) under tini and copies `node_modules` from a new `pruned` stage (`npm prune --omit=dev`), which took the image from 1.27 GB to 946 MB and `node_modules` from 752 MB to 498 MB; `better-sqlite3` and the generated Prisma client still load, and `docker stop` logs "Drain complete" in under a second. A `/app/data` volume created by the root image keeps its root owner, so a deployment that writes SQLite there must `chown` it to 1000 once.
+
 **Accepted residue.** After Task 3, `npm audit` reports 32 entries (9 high, 23 moderate). Each is accepted until the major upgrade named with it:
 
 - `@graphql-tools/utils` 12.0.0 under `@nestjs/graphql` 13 (GHSA-7mx3-vvmw-hjmv, GHSA-c4qx-w738-7hr3), listed again as `@nestjs/graphql` and `@nestjs/apollo`. Needs `@nestjs/graphql` 14 and NestJS 12.

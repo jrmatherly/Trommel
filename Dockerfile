@@ -53,6 +53,9 @@ RUN DATABASE_URL=postgresql://placeholder@localhost:5432/placeholder \
 # Build the API application
 RUN npx nest build
 
+FROM builder AS pruned
+RUN npm prune --omit=dev
+
 # ── Runtime stage ──────────────────────────
 FROM node:26.14.0-alpine AS runtime
 
@@ -60,17 +63,18 @@ WORKDIR /app
 
 # Install curl for healthcheck; openssl (libssl3) is what the Prisma query
 # engine links against when EVER_JOBS_STORE=postgres (Spec 1722).
-RUN apk add --no-cache curl openssl
+RUN apk add --no-cache curl openssl tini
 
 # Copy production deps from builder
-COPY --from=builder /app/node_modules ./node_modules
+COPY --from=pruned /app/node_modules ./node_modules
 COPY --from=builder /app/package*.json ./
 
 # Copy built output
 COPY --from=builder /app/dist ./dist
 
 # Create logs directory
-RUN mkdir -p /app/logs
+RUN mkdir -p /app/logs /app/data && chown node:node /app/logs /app/data
+USER node
 
 # ── Environment defaults ──────────────────
 # These can be overridden by docker-compose or runtime env
@@ -115,4 +119,5 @@ EXPOSE ${PORT}
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
   CMD curl -f http://localhost:${PORT}/health || exit 1
 
+ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["node", "dist/apps/api/main.js"]
