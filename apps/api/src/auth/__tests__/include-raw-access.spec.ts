@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Logger,
   ServiceUnavailableException,
@@ -179,5 +180,20 @@ describe('assertIncludeRawAllowed', () => {
       ),
     ).toThrow(UnauthorizedException);
     expect(JSON.stringify(warn.mock.calls)).not.toContain('FAKE_LEAKY_KEY_999999');
+  });
+  it('passes with the admin key as Authorization: Bearer (Spec 10005)', () => {
+    expect(() =>
+      assertIncludeRawAllowed(makeConfig(allowed), request({ authorization: `Bearer ${ADMIN_KEY}` }), logger),
+    ).not.toThrow();
+  });
+
+  it('400 for a request with both headers (Spec 10005)', () => {
+    expect(() =>
+      assertIncludeRawAllowed(
+        makeConfig(allowed),
+        request({ 'x-api-key': ADMIN_KEY, authorization: `Bearer ${ADMIN_KEY}` }),
+        logger,
+      ),
+    ).toThrow(BadRequestException);
   });
 });

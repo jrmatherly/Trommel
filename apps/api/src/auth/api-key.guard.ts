@@ -14,18 +14,7 @@ import { ADMIN_AUTH_METADATA_KEY } from './admin-auth.decorator';
 import { keyListIncludes } from './auth-state';
 import { getRequestFromContext } from './context-request';
 import { PROBE_ROUTE_METADATA_KEY } from './probe-route.decorator';
-
-/**
- * The API key a request carries in the configured header (`x-api-key` by
- * default), or `undefined` when there is none or no request at all.
- */
-export function readApiKey(
-  config: ConfigService,
-  request: Request | undefined,
-): string | undefined {
-  const headerName: string = config.get<string>('auth.headerName', 'x-api-key');
-  return request?.headers?.[headerName.toLowerCase()] as string | undefined;
-}
+import { requireSingleKey } from './request-key';
 
 /**
  * The admin-tier check (Spec 005 / FR-7), shared by {@link ApiKeyGuard} for
@@ -58,7 +47,7 @@ export function assertAdminApiKey(
     );
   }
 
-  const providedKey = readApiKey(config, request);
+  const providedKey = requireSingleKey(config, request);
   if (!providedKey) {
     logger.warn(`Missing API key in request (${what.toLowerCase()})`);
     throw new UnauthorizedException('Missing API Key');
@@ -71,7 +60,8 @@ export function assertAdminApiKey(
 }
 
 /**
- * Guard that validates the `x-api-key` header against a configured allow-list.
+ * Guard that validates the API key (the key header or `Authorization: Bearer`,
+ * see `request-key.ts`) against a configured allow-list.
  *
  * Two tiers, dispatched by `Reflector` metadata (Spec 005 / T07 / Q-017):
  *
@@ -148,7 +138,7 @@ export class ApiKeyGuard implements CanActivate {
       );
     }
 
-    const providedKey = readApiKey(this.config, getRequestFromContext(context));
+    const providedKey = requireSingleKey(this.config, getRequestFromContext(context));
 
     if (!providedKey) {
       this.logger.warn('Missing API key in request');

@@ -123,6 +123,16 @@ describe('docs gate (Spec 10002, SEC-11)', () => {
     }
   });
 
+  it('auth on: the docs answer 200 to the key as Authorization: Bearer, and 400 to both headers (Spec 10005)', async () => {
+    app = await boot(AUTH_ON);
+    for (const p of PROBES) {
+      expect([p.name, 'bearer', (await p.send(app).set('authorization', 'Bearer k')).status]).toEqual([p.name, 'bearer', 200]);
+      const both = await p.send(app).set('x-api-key', 'k').set('authorization', 'Bearer k');
+      expect([p.name, 'both', both.status]).toEqual([p.name, 'both', 400]);
+      expect(JSON.stringify(both.body)).toContain('x-api-key');
+    }
+  });
+
   it('auth on with swagger.path "api/docs": /api/docs-json is 403 without a key', async () => {
     app = await boot({ ...AUTH_ON, 'swagger.path': 'api/docs', 'scalar.path': 'reference' });
     for (const path of ['/api/docs', '/api/docs-json', '/api/docs-yaml', '/reference']) {

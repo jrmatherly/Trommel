@@ -9,8 +9,10 @@ import {
   ThrottlerModuleOptions,
   ThrottlerStorage,
 } from '@nestjs/throttler';
+import { Request } from 'express';
 import { keyListIncludes } from './auth-state';
 import { getRequestFromContext } from './context-request';
+import { resolveRequestKey } from './request-key';
 
 /**
  * `ThrottlerGuard` that also works for GraphQL resolvers.
@@ -21,12 +23,13 @@ import { getRequestFromContext } from './context-request';
  * from the GraphQL context instead and the response from `req.res`. REST
  * behaviour is unchanged.
  *
- * Tracking (T-2521): with API key auth on (`auth.enabled`), a request whose
- * `auth.headerName` header holds a key listed in `auth.apiKeys` is counted per
- * key (`key:<sha256 of the key>`, never the raw key), so callers behind one
+ * Tracking (T-2521): with API key auth on (`auth.enabled`), a request that
+ * carries a key listed in `auth.apiKeys`, in the key header or as
+ * `Authorization: Bearer` (`request-key.ts`), is counted per key
+ * (`key:<sha256 of the key>`, never the raw key), so callers behind one
  * reverse proxy do not share a bucket. Every other request, including one with
- * a missing or unknown key, is counted per client IP (`req.ip`; see
- * `TRUST_PROXY`), so rotating made-up keys buys no extra budget.
+ * a missing or unknown key or with both headers, is counted per client IP
+ * (`req.ip`; see `TRUST_PROXY`), so rotating made-up keys buys no extra budget.
  */
 @Injectable()
 export class GqlThrottlerGuard extends ThrottlerGuard {
@@ -42,10 +45,9 @@ export class GqlThrottlerGuard extends ThrottlerGuard {
   protected async getTracker(req: Record<string, any>): Promise<string> {
     if (this.config.get<boolean>('auth.enabled', false)) {
       const apiKeys = this.config.get<string[]>('auth.apiKeys', []);
-      const headerName = this.config.get<string>('auth.headerName', 'x-api-key');
-      const key = req.headers?.[headerName.toLowerCase()];
-      if (typeof key === 'string' && keyListIncludes(apiKeys, key)) {
-        return `key:${createHash('sha256').update(key).digest('hex')}`;
+      const key = resolveRequestKey(this.config, req as Request);
+      if (key.kind === 'key' && keyListIncludes(apiKeys, key.value)) {
+        return `key:${createHash('sha256').update(key.value).digest('hex')}`;
       }
     }
     return req.ip;

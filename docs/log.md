@@ -7,6 +7,12 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### API key accepted as a Bearer credential (Plan 5, Task 2)
+
+**Changed.** `apps/api/src/auth/request-key.ts` resolves the key a request carries, from the key header or `Authorization: Bearer` (scheme in any case). The key guard, the admin check, the include_raw gate, the docs gate and the rate-limit tracker all call it, and `readApiKey` is deleted. A request with both headers answers 400 with a message that names both and holds neither key; probe routes and auth off ignore the conflict. The tracker gives one key the same bucket through either header and counts a request with both by address. `API_KEY_HEADER_NAME=authorization` stops the boot. Spec 10005 §4.2; a row in `docs/upstream-review/deviations.md`.
+
+**Measured** on the built image with `--network none`, auth on and one made-up key: `/metrics` with Bearer 200; a search with an invalid body and Bearer alone 400 on `resultsWanted`; with both headers 400 naming both headers; with neither 403; `/health` with both 200. With auth off, both headers and the invalid body give the `resultsWanted` 400. With `API_KEY_HEADER_NAME=authorization` the container exits 1 with one error line naming the variable. No response held the key, and neither did the logs of the auth-on run or the boot-stop run.
+
 ### Plan 5 reviewed before it runs
 
 **Reviewed.** Three reviewers read `docs/plans/2026-12-04-plan-5-release.md` against the code, and each finding was re-checked before it was applied. The plan's "Review record" lists what changed and what was rejected.

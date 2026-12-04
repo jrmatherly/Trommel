@@ -10,8 +10,9 @@ import {
   INCLUDE_RAW_ENABLED_ENV_VAR,
   includeRawApiKeys,
 } from '../config/include-raw-config';
-import { assertAdminApiKey, readApiKey } from './api-key.guard';
+import { assertAdminApiKey } from './api-key.guard';
 import { keyListIncludes } from './auth-state';
+import { requireSingleKey } from './request-key';
 
 export { keyListIncludes };
 
@@ -70,7 +71,7 @@ export function assertIncludeRawAllowed(
   assertAdminApiKey(config, request, logger, 'include_raw');
 
   // assertAdminApiKey has already refused a missing key.
-  const providedKey = readApiKey(config, request) ?? '';
+  const providedKey = requireSingleKey(config, request) ?? '';
   if (!keyListIncludes(rawKeys, providedKey)) {
     logger.warn(`include_raw refused: API key not in ${INCLUDE_RAW_API_KEYS_ENV_VAR}`);
     throw new ForbiddenException(

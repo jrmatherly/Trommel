@@ -70,6 +70,14 @@ describe('assertEnv', () => {
     expect(() => assertEnv({ RATE_LIMIT_REQUESTS: value })).toThrow('RATE_LIMIT_REQUESTS');
   });
 
+  it.each(['authorization', 'Authorization', ' AUTHORIZATION '])('refuses API_KEY_HEADER_NAME=%j (Spec 10005)', (value) => {
+    expect(() => assertEnv({ API_KEY_HEADER_NAME: value })).toThrow('API_KEY_HEADER_NAME');
+  });
+
+  it.each(['x-api-key', 'X-Custom', ''])('accepts API_KEY_HEADER_NAME=%j', (value) => {
+    expect(() => assertEnv({ API_KEY_HEADER_NAME: value })).not.toThrow();
+  });
+
   it('names every bad variable in one error', () => {
     expect(() => assertEnv({ ENABLE_API_KEY_AUTH: '"true"', RATE_LIMIT_TIMEFRAME: '0' })).toThrow(
       /ENABLE_API_KEY_AUTH.*RATE_LIMIT_TIMEFRAME/,

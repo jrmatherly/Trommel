@@ -246,6 +246,21 @@ describe('GqlThrottlerGuard', () => {
       );
     });
 
+    it('gives the same tracker for one key through either header (Spec 10005)', async () => {
+      const guard = await makeGuard(1, AUTH_ON);
+      const viaHeader = await trackerOf(guard, { ip: IP, headers: { 'x-api-key': 'k1' } });
+      const viaBearer = await trackerOf(guard, { ip: '10.0.0.99', headers: { authorization: 'Bearer k1' } });
+      expect(viaBearer).toBe(viaHeader);
+      expect(viaBearer).toMatch(/^key:/);
+    });
+
+    it('counts a request with both headers by address and does not throw', async () => {
+      const guard = await makeGuard(1, AUTH_ON);
+      await expect(
+        trackerOf(guard, { ip: IP, headers: { 'x-api-key': 'k1', authorization: 'Bearer k1' } }),
+      ).resolves.toBe(IP);
+    });
+
     it('tracks by IP when API key auth is disabled, even for a configured key', async () => {
       const guard = await makeGuard(1, { ...AUTH_ON, enabled: false });
       await expect(guard.canActivate(rest('k1'))).resolves.toBe(true);

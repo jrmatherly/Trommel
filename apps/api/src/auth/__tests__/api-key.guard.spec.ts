@@ -13,6 +13,7 @@
  * faked `ExecutionContext` is the right unit of test.
  */
 import {
+  BadRequestException,
   ExecutionContext,
   ForbiddenException,
   ServiceUnavailableException,
@@ -313,6 +314,57 @@ describe('ApiKeyGuard — Spec 005 / T07 / Q-017', () => {
         makeReflector(new Set([cls])),
       );
       expect(() => guard.canActivate(ctx)).toThrow(UnauthorizedException);
+    });
+  });
+  describe('Authorization: Bearer (Spec 10005 §4.2)', () => {
+    const enabled = (): ConfigService =>
+      makeConfig({ 'auth.enabled': true, 'auth.apiKeys': ['secret'] });
+    const both = { 'x-api-key': 'secret', authorization: 'Bearer secret' };
+
+    it('passes Bearer alone on a standard route', () => {
+      const { ctx } = makeContext({ authorization: 'Bearer secret' });
+      expect(new ApiKeyGuard(enabled(), makeReflector(new Set())).canActivate(ctx)).toBe(true);
+    });
+
+    it('passes Bearer alone on an admin route', () => {
+      const { ctx, handler } = makeContext({ authorization: 'Bearer secret' });
+      expect(new ApiKeyGuard(enabled(), makeReflector(new Set([handler]))).canActivate(ctx)).toBe(true);
+    });
+
+    it('answers 400 to both headers on a standard route', () => {
+      const { ctx } = makeContext(both);
+      expect(() => new ApiKeyGuard(enabled(), makeReflector(new Set())).canActivate(ctx)).toThrow(BadRequestException);
+    });
+
+    it('answers 400 to both headers on an admin route', () => {
+      const { ctx, handler } = makeContext(both);
+      expect(() => new ApiKeyGuard(enabled(), makeReflector(new Set([handler]))).canActivate(ctx)).toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('answers 400, not a second chance, to a wrong key header beside a valid Bearer', () => {
+      const { ctx } = makeContext({ 'x-api-key': 'wrong', authorization: 'Bearer secret' });
+      expect(() => new ApiKeyGuard(enabled(), makeReflector(new Set())).canActivate(ctx)).toThrow(BadRequestException);
+    });
+
+    it('answers 403 to an empty Bearer token', () => {
+      const { ctx } = makeContext({ authorization: 'Bearer ' });
+      expect(() => new ApiKeyGuard(enabled(), makeReflector(new Set())).canActivate(ctx)).toThrow(ForbiddenException);
+    });
+
+    it('passes a probe route with both headers', () => {
+      const { ctx, handler } = makeContext(both);
+      expect(new ApiKeyGuard(enabled(), makeReflector(new Set(), new Set([handler]))).canActivate(ctx)).toBe(true);
+    });
+
+    it('passes a standard route with both headers when auth is off', () => {
+      const { ctx } = makeContext(both);
+      const guard = new ApiKeyGuard(
+        makeConfig({ 'auth.enabled': false, 'auth.apiKeys': ['secret'] }),
+        makeReflector(new Set()),
+      );
+      expect(guard.canActivate(ctx)).toBe(true);
     });
   });
 });

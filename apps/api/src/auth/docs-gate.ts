@@ -1,8 +1,8 @@
-import { ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RequestHandler } from 'express';
-import { readApiKey } from './api-key.guard';
 import { keyListIncludes } from './auth-state';
+import { requireSingleKey } from './request-key';
 
 /**
  * One spelling per path: empty segments dropped, case folded. Swagger, Scalar and Apollo each
@@ -54,7 +54,14 @@ export function docsGate(
       res.status(err.getStatus()).json(err.getResponse());
       return;
     }
-    const key = readApiKey(config, req);
+    let key: string | undefined;
+    try {
+      key = requireSingleKey(config, req);
+    } catch (err) {
+      if (!(err instanceof BadRequestException)) throw err;
+      res.status(err.getStatus()).json(err.getResponse());
+      return;
+    }
     if (!keyListIncludes(keys, key)) {
       const err = new ForbiddenException(key ? 'Invalid API Key' : 'Missing API Key');
       res.status(err.getStatus()).json(err.getResponse());

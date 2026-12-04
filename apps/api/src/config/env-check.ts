@@ -70,6 +70,11 @@ export function assertEnv(env: Env): void {
   checkInt('RATE_LIMIT_REQUESTS', Number.MAX_SAFE_INTEGER);
   checkInt('RATE_LIMIT_TIMEFRAME', MAX_RATE_LIMIT_TIMEFRAME_SEC);
 
+  // The key header and `Authorization: Bearer` would be one header, so every Bearer request a conflict.
+  if (env.API_KEY_HEADER_NAME?.trim().toLowerCase() === 'authorization') {
+    problems.push('API_KEY_HEADER_NAME cannot be Authorization, which carries the Bearer key; use another name or leave it unset');
+  }
+
   if (problems.length > 0) {
     const hint =
       flagProblems > 0
