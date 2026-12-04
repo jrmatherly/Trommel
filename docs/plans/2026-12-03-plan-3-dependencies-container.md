@@ -22,10 +22,11 @@ No commit happens before the owner approves this plan. The plans land in order 1
 | 4 | Node 26.14.0 | FND-4 | 1 | `Dockerfile`, `.deploy/mcp/Dockerfile`, `.github/workflows/ci.yml` |
 | 5 | API image: `node` user, tini, prune | DEP-4 | 4 | `Dockerfile` |
 | 6 | API image defaults closed | DEP-5 | 5, plan 2 Tasks 3 and 13 | `Dockerfile`, `.env.example`, `docker-compose.yml` |
-| 7 | MCP image from the lockfile, `node` user | DEP-6 | 2, 4, plan 2 Task 4 | `.deploy/mcp/Dockerfile`, `.deploy/k8s/k8s-manifest.prod.yaml` |
+| 7 | MCP image from the lockfile, `node` user | DEP-6 | 2, 4, plan 2 Task 4 | `.deploy/mcp/Dockerfile` |
 | 8 | `.dockerignore` | DEP-7 | 1 | `.dockerignore` |
 | 9 | CI token permissions | DEP-8 | 4 | `.github/workflows/ci.yml` |
 | 10 | Broken local entry points and `make lint` | DEP-9 | 5 | `docker-compose.dev.yml`, `Makefile` |
+| 11 | `npm run cli` starts | register, "Found while fixing" | 1 | `package.json` (`scripts.cli`) |
 
 Task 6 changes what a person running the image sees. The owner confirmed its defaults on 2026-12-03 (register, "Owner decisions", item 8), so it commits once its live boxes pass. DEP-3 is deferred and nothing here plans for it. DEP-10 is deferred (see "Not in this plan").
 
@@ -38,10 +39,10 @@ Task 6 changes what a person running the image sees. The owner confirmed its def
 ## Global Constraints
 
 - Every command runs as `mise exec node@26 -- <command>`. The type check is `NODE_OPTIONS=--max-old-space-size=4096 mise exec node@26 -- npx tsc --project tsconfig.typecheck.json --noEmit`.
-- The baseline checks, called "the baseline" below, and their counts at `441f629d`: type check 0 errors; `npm run test:scripts` 22 suites and 339 tests; `npm run test:core` 6,390 passed and 4 skipped; `npx jest --testPathPatterns 'apps/mcp/' --testPathIgnorePatterns e2e-spec` 135 tests. Earlier plans may have added tests. A count may rise and must never fall.
+- The baseline checks, called "the baseline" below, and their counts at `441f629d`: type check 0 errors; `npm run test:scripts` 22 suites and 339 tests; `npm run test:core` 6,390 passed and 4 skipped; `npx jest --testPathPatterns 'apps/mcp/' --testPathIgnorePatterns e2e-spec` 135 tests. Plans 1 and 2 added tests: at `86e6c564` `test:core` is 187 suites and 6,582 tests. A count may rise and must never fall.
 - Never run a `*.e2e-spec.ts`. Never send a request to a real job site. A live check uses `/health`, a request that is rejected before a search starts (403, 400 or 503), or a `tools/list` call. A missing or wrong API key answers 403 (`apps/api/src/auth/api-key.guard.ts:149`).
 - The unit of evidence for a dependency change is the `npm audit --json` severity counts before and after, pasted into the commit body. Remaining counts are measured, never predicted.
-- `package.json` changes only inside `overrides`. No dependency range changes and no major upgrade.
+- `package.json` changes only inside `overrides`, plus the one `scripts.cli` line in Task 11. No dependency range changes and no major upgrade.
 - Fork convention: one row per fix in `docs/upstream-review/deviations.md`, no commit trailer, no marker comment in the changed file. `Since` is the commit date.
 - Commits are Conventional Commits. A message that names the read-only remote together with a git verb goes in a file and is passed with `git commit -F`.
 - Docker checks build a side image (`ever-jobs-api:plan3`) and publish on `127.0.0.1:3901`. They do not touch the workspace stack until Task 6 Step 5.
@@ -55,7 +56,7 @@ No task's unit tests exercise these. Each is pinned by the step named.
 2. A module that is imported lazily and sits only in `devDependencies`. The pruned image boots and fails on first use. Task 5 Step 4 resolves every external `require` in the bundle inside the pruned image.
 3. The `better-sqlite3` native build on Alpine, read by the `node` user, writing to `/app/data`. Task 5 Step 5.
 4. Prisma's generated client (`node_modules/.prisma/client`) after `npm prune --omit=dev`. Task 5 Step 5.
-5. The workspace stack at `/Users/jason/dev/ever-co/docker-compose.yml`: it relies on the image for docs being on and rate limiting being off, and its `jobs-data` volume may be owned by root. Task 6 Steps 4 and 5.
+5. The workspace stack at `/Users/jason/dev/washplant/docker-compose.yml`: it relies on the image for docs being on and rate limiting being off, and its `jobs-data` volume may be owned by root. Task 6 Steps 4 and 5.
 
 ---
 
@@ -65,8 +66,8 @@ No task's unit tests exercise these. Each is pinned by the step named.
 - Create: `.specify/specs/10003-dependencies-container/spec.md`, `plan.md`, `tasks.md`
 - Modify: `docs/index.md`, `docs/log.md`
 
-- [ ] **Step 1: Write `spec.md`.** H1 `# Spec 10003 — Dependencies and container`, then within 40 lines a table with `Spec ID | 10003`, `Status | Draft`, `Last updated | <date>`. Sections: Problem (FND-4, DEP-1, 2, 4 to 9, one line each), Scope (the ten tasks), Non-goals (DEP-3, DEP-10, action SHA pinning, closing CORS), Contracts (the image `ENV` table in Task 6 and the `.env.example` fork block), Test plan (the unit, live and perf boxes below).
-- [ ] **Step 2: Write `plan.md`** as an H1, the same table, and a pointer: "The implementation plan is `docs/plans/2026-12-03-plan-3-dependencies-container.md`." Write `tasks.md` as the ten task titles with checkboxes. Follow `.specify/specs/1760-*` for shape.
+- [ ] **Step 1: Write `spec.md`.** H1 `# Spec 10003 — Dependencies and container`, then within 40 lines a table with `Spec ID | 10003`, `Status | Draft`, `Last updated | <date>`. Sections: Problem (FND-4, DEP-1, 2, 4 to 9, one line each), Scope (the eleven tasks), Non-goals (DEP-3, DEP-10, action SHA pinning, closing CORS), Contracts (the image `ENV` table in Task 6, the `.env.example` fork block, and what a deployment must set, from "Not in this plan"), Test plan (the unit, live and perf boxes below).
+- [ ] **Step 2: Write `plan.md`** as an H1, the same table, and a pointer: "The implementation plan is `docs/plans/2026-12-03-plan-3-dependencies-container.md`." Write `tasks.md` as the eleven task titles with checkboxes. Follow `.specify/specs/1760-*` for shape.
 - [ ] **Step 3: Add one row to `docs/index.md` section 7 ("Specs")**, after the 10002 row, in the form the 1760 row uses: `| 10003 | [Dependencies and Container](../.specify/specs/10003-dependencies-container/spec.md) - [plan](../.specify/specs/10003-dependencies-container/plan.md) - [tasks](../.specify/specs/10003-dependencies-container/tasks.md) | Draft <date>. Advisories closed inside declared ranges, Node 26.14.0, both images run as the node user, the API image defaults to auth on. |`. No section 4 row, because this task creates no file under `docs/`. Add a `### Spec 10003: dependencies and container` section under the existing `## 2026-12-03` header in `docs/log.md`.
 - [ ] **Step 4: Run** `mise exec node@26 -- npm run lint:docs`. Expected: pass.
 - [ ] **Step 5: Commit** `docs(specs): add Spec 10003 dependencies and container`.
@@ -83,11 +84,11 @@ Upstream lines touched: 0 (the index and log entries are our own).
 
 A scratch run of `npm audit fix --package-lock-only` on 2026-12-03 (npm 11.21.3) took the count from 67 to 39 and changed no line of `package.json`. Treat that as a lead. Measure again here.
 
-- [ ] **Step 1: Record the baseline.** `mise exec node@26 -- npm audit --json > /tmp/audit-before.json`. Expected `metadata.vulnerabilities`: critical 3, high 27, moderate 37, total 67.
+- [ ] **Step 1: Record the baseline.** Run both forms and record both, because they disagree before the update: `mise exec node@26 -- npm audit --package-lock-only --json > /tmp/audit-before.json` and the same without `--package-lock-only`. Measured on 2026-12-03 at `86e6c564`: the lockfile form gives critical 3, high 27, moderate 37, total 67; the installed-tree form gives critical 3, high 25, moderate 28, total 56. Also run `(cd apps/mcp && node -e 'require("express")')`. Expected: `Cannot find module 'array-flatten'`, the defect from the register's "Found while fixing".
 - [ ] **Step 2: Update.** `mise exec node@26 -- npm audit fix`. It must not pass `--force`. Expected: `git diff --stat` shows only `package-lock.json`.
-- [ ] **Step 3: Measure.** `mise exec node@26 -- npm audit --json > /tmp/audit-after.json`. Expected: critical 0. Record high, moderate and total as measured. Confirm each version in the Interfaces block with `npm ls <name>`.
+- [ ] **Step 3: Measure.** Both forms from Step 1 again, into `/tmp/audit-after.json`. Expected: critical 0, and the two forms agree. Record high, moderate and total as measured (a lockfile-only trial on 2026-12-03 left 39: 13 high, 26 moderate). Confirm each version in the Interfaces block with `npm ls <name>`. Then `(cd apps/mcp && node -e 'require("express")')` must exit 0: the trial lockfile gained `node_modules/array-flatten` 1.1.1 and moved that `express` to 4.22.3. If it still fails, stop and report. Do not add a dependency to fix it.
 - [ ] **Step 4: Unit box.** Run the baseline. Expected: the counts in Global Constraints or higher, 0 failures.
-- [ ] **Step 5: Unit box, plugins.** `mise exec node@26 -- npx jest --testPathPatterns 'packages/plugins/source-' --testPathIgnorePatterns e2e-spec`. Run it once before Step 2 as well. Expected: the same pass and fail sets before and after.
+- [ ] **Step 5: Unit box, everything.** `mise exec node@26 -- npx jest --testPathIgnorePatterns e2e-spec --json --outputFile /tmp/jest-after.json`, in the background (about 10 minutes). Run it once before Step 2 as well, into `/tmp/jest-before.json`. Expected: the same pass and fail sets before and after. `test:core` does not run the plugin suites, the feature plugins or `apps/cli`, and a plan 2 change broke a plugin test that only this run showed.
 - [ ] **Step 6: Live box (the shared live check).** Build and start, then poll `/health` the way `ci.yml`'s docker job does, because the app takes several seconds to answer after `docker run -d` (about 6 s measured).
 
 ```bash
@@ -129,7 +130,7 @@ Every exact pin below came from upstream commit `f7e32d26` (2026-06-26, "fix all
 - [ ] **Step 1: For each row in order,** make the edit, then run `mise exec node@26 -- npm install` and `mise exec node@26 -- npm update <package>`. A scratch run showed that a pin edit alone leaves stale nested entries.
 - [ ] **Step 2: Check the tree.** `mise exec node@26 -- npm ls <package>`. Expected: exit 0, no line containing `invalid`, and every listed version at or above the new value on its major line. For row c, `@apollo/server`'s own `body-parser` must read 2.4.0 or later.
 - [ ] **Step 3: Measure.** `npm audit --json` counts before and after the row. Expected: the package no longer appears in `vulnerabilities`. Record the totals.
-- [ ] **Step 4: Unit box.** Run the baseline. For row e also run `npx jest --testPathPatterns 'packages/plugins/store-' --testPathIgnorePatterns e2e-spec`.
+- [ ] **Step 4: Unit box.** Run the baseline. For row e also run `npx jest --testPathPatterns 'packages/plugins/store-' --testPathIgnorePatterns e2e-spec`. After row f, repeat Task 2 Step 5's full run once and compare it with Task 2's "after" file.
 - [ ] **Step 5: Live box (rows a, c and d; "n/a, not in the runtime path" for b, e and f after confirming with `npm ls --omit=dev <package>`).** Rebuild and run the side image as in Task 2 Step 6. Pass when the three status codes match, and when a 2 MB JSON body (`head -c 2000000 /dev/zero | tr '\0' 'a'` wrapped in `{"q":"..."}`) returns the same status code as it did before the row. Record that code.
 - [ ] **Step 6: Perf box.** n/a. No request path changes shape.
 - [ ] **Step 7: Deviations row.** Add it with commit a and extend the `Ours` cell with each later commit.
@@ -149,7 +150,7 @@ Upstream lines touched: 9 in `package.json`, plus the generated lockfile.
 - Modify: `Dockerfile:2,7,18,24,57`, `.deploy/mcp/Dockerfile:5,17`, `.github/workflows/ci.yml` (8 lines, found by `grep`, because plan 1 Task 4 inserts lines above some of them)
 
 - [ ] **Step 1: Replace `26.12.1` with `26.14.0`** in the three files. Before the edit `grep -c 'node-version: 26.12.1' .github/workflows/ci.yml` prints `7` and `grep -c '26\.12\.1' .github/workflows/ci.yml` prints `8` (the eighth is the matrix form `node-version: [26.12.1]`). After it, `grep -rn '26\.12\.1' Dockerfile .deploy .github` prints nothing, `grep -c 'node-version: 26.14.0' .github/workflows/ci.yml` prints `7` and `grep -c '26\.14\.0' .github/workflows/ci.yml` prints `8`. Do not touch the `NODE_OPTIONS` line plan 1 added to the build job.
-- [ ] **Step 2: Unit box.** `cat .node-version` prints `26.14.0` (plan 1), so the baseline already ran on this version. No new run is needed.
+- [ ] **Step 2: Unit box.** `cat .node-version` prints `26.14.0` (plan 1), so the baseline already ran on this version. Run `mise exec node@26 -- npm run test:scripts` only: `scripts/__tests__/ci-workflow.spec.ts` reads `ci.yml`.
 - [ ] **Step 3: Live box.** Rebuild the side image. Pass when the build log shows `gyp info ok` for `better-sqlite3` with no `gyp http GET` line, `docker run --rm ever-jobs-api:plan3 node -v` prints `v26.14.0`, and Task 2 Step 6 passes.
 - [ ] **Step 4: Perf box.** n/a. A patch-level runtime bump inside one LTS line.
 - [ ] **Step 5: Deviations row.**
@@ -215,14 +216,15 @@ Upstream lines touched: 3 changed and 4 added in `Dockerfile`.
 | `ENV` line in `Dockerfile` | Action | Result for an unconfigured run |
 | --- | --- | --- |
 | `NODE_ENV`, `PORT` | keep | unchanged |
+| `ENABLE_CACHE=false` | keep, with its comment | unchanged. It repeats the app default, but `scripts/__tests__/shipped-defaults.spec.ts:64-65` fails when the Dockerfile has no `ENABLE_CACHE` line |
 | `ENABLE_API_KEY_AUTH=false` | flip to `true` | boot logs an error line, every `/api` request answers 503, `/health` answers 200 (with plan 2 Task 3) |
 | `RATE_LIMIT_ENABLED=false` | flip to `true` | 100 requests per hour per key or IP |
 | `ENABLE_SWAGGER=true` | flip to `false`, and add `ENV ENABLE_SCALAR=false` on the next line | no `/swg`, no `/docs` |
-| `API_KEYS=""`, `API_KEY_HEADER_NAME`, `RATE_LIMIT_REQUESTS`, `RATE_LIMIT_TIMEFRAME`, `ENABLE_CACHE`, `CACHE_EXPIRY`, `LOG_LEVEL`, `CORS_ORIGINS`, the five `DEFAULT_*`, `SWAGGER_PATH` | delete with their comments | unchanged. Each repeats the default in `configuration.ts`, except `SWAGGER_PATH`, which moves from `api/docs` to the app default `swg` |
+| `API_KEYS=""`, `API_KEY_HEADER_NAME`, `RATE_LIMIT_REQUESTS`, `RATE_LIMIT_TIMEFRAME`, `CACHE_EXPIRY`, `LOG_LEVEL`, `CORS_ORIGINS`, the five `DEFAULT_*`, `SWAGGER_PATH` | delete with their comments | unchanged. Each repeats the default in `configuration.ts`, except `SWAGGER_PATH`, which moves from `api/docs` to the app default `swg` |
 
 - [ ] **Step 1: Edit the Dockerfile** per the table. The `ENTRYPOINT` from Task 5 stays `["/sbin/tini", "--"]`. No script is added. The node base image already ships `/usr/local/bin/docker-entrypoint.sh` as its own `ENTRYPOINT`, and Task 5 replaced that with tini.
 - [ ] **Step 2: Edit `docker-compose.yml:20`** to `${ENABLE_API_KEY_AUTH:-true}`. Leave the CORS and Swagger defaults there. It is the local-run file and already defaults rate limiting to on (line 25). Its `API_KEYS` stays `${API_KEYS:-}`, so a run with no key gets the 503 behaviour, not an open API.
-- [ ] **Step 3: Append one block to the end of `.env.example`.** Do not edit the lines above it. A later assignment wins in dotenv and in a Compose `env_file`. Confirm with `mise exec node@26 -- node -e "console.log(require('dotenv').parse('A=1\nA=2').A)"`, expected `2`. If it prints `1`, stop and report. The variables come from plan 2's "Needs from plan 3" table. A line marked `(10002 Task N)` has no effect until that plan 2 task lands. `EVER_JOBS_CRAWL_CALLER_OVERRIDES` already accepts `stricter` today, so its set line works in either order. Line 132's `=any` is a comment, so the set line is the only assignment.
+- [ ] **Step 3: Append one block to the end of `.env.example`.** Do not edit the lines above it. A later assignment wins in dotenv and in a Compose `env_file`. Confirm with `mise exec node@26 -- node -e "console.log(require('dotenv').parse('A=1\nA=2').A)"`, expected `2`. If it prints `1`, stop and report. The variables, names and defaults come from the Contracts table in `.specify/specs/10002-security-correctness/spec.md`. Plan 2 has landed, so every line works today. Line 132's `=any` is a comment, so the set line is the only assignment.
 
 ```dotenv
 # ── Fork settings (Spec 10003) ───────────
@@ -231,11 +233,11 @@ Upstream lines touched: 3 changed and 4 added in `Dockerfile`.
 ENABLE_API_KEY_AUTH=true
 RATE_LIMIT_ENABLED=true
 EVER_JOBS_CRAWL_CALLER_OVERRIDES=stricter          # any | stricter | none
-# EVER_JOBS_HTTP_MAX_RESPONSE_BYTES=67108864       # 0 is no cap (10002 Task 6)
-# EVER_JOBS_MAX_CONCURRENT_SEARCHES=8              # 0 is no limit (10002 Task 7)
-# EVER_JOBS_GRAPHQL_MAX_SEARCHES_PER_OPERATION=5   # 0 is no cap (10002 Task 11)
-# EVER_JOBS_PUBLIC_DOCS=false                      # true opens the docs with auth on (10002 Task 13)
-# MCP server, HTTP mode (10002 Task 4)
+# EVER_JOBS_HTTP_MAX_RESPONSE_BYTES=67108864       # 0 is no cap
+# EVER_JOBS_MAX_CONCURRENT_SEARCHES=8              # 0 is no limit
+# EVER_JOBS_GRAPHQL_MAX_SEARCHES_PER_OPERATION=5   # 0 is no cap
+# EVER_JOBS_PUBLIC_DOCS=false                      # true opens the docs with auth on
+# MCP server, HTTP mode
 # MCP_HTTP_TOKEN=                                  # required off loopback. A secret: pass it at run time, never commit it
 # MCP_HTTP_HOST=127.0.0.1                          # the MCP image sets 0.0.0.0
 # MCP_ALLOWED_HOSTS=localhost,127.0.0.1,[::1]
@@ -244,14 +246,16 @@ EVER_JOBS_CRAWL_CALLER_OVERRIDES=stricter          # any | stricter | none
 
 - [ ] **Step 4: Live box, side image.** Rebuild. Start each run as in Task 2 Step 6 with the environment named, poll `/health` to 200, and end with `docker rm -f ej3`. Pass when all hold:
   - No environment: a search POST with no key prints `503`, and `docker logs ej3` holds `API key auth: ENABLED but API_KEYS is empty`.
-  - `-e API_KEYS=k`: a search POST with no key prints `403`, `curl -s -o /dev/null -w '%{http_code}' localhost:3901/swg` and `/docs` both print `404`, and the boot log reads `API key auth: ENABLED (1 keys)` and `Rate limiting: ENABLED`.
+  - `-e API_KEYS=k`: a search POST with no key prints `403`. `curl -s -o /dev/null -w '%{http_code}' -H 'x-api-key: k' localhost:3901/swg` and `/docs` both print `404`, and the same two requests with no key print `403`: the docs gate (`apps/api/src/auth/docs-gate.ts`) answers for the configured docs paths before it matters whether a page is mounted, so only a keyed request shows the pages are off. The boot log reads `API key auth: ENABLED (1 keys)` and `Rate limiting: ENABLED`.
   - `-e ENABLE_API_KEY_AUTH=false`: a search POST with no key and `-d '{"resultsWanted":"x"}'` prints `400`, and the boot log reads `API key auth: disabled`.
-- [ ] **Step 5: Live box, workspace stack.** `/Users/jason/dev/ever-co/docker-compose.yml` loads `jobs.env` through `env_file` and sets only `PORT`, `API_KEYS` and `REDIS_URL` under `environment`. Do not add settings to that `environment` block: the owner wants them in `jobs.env`. No agent can read `jobs.env`. Its template, `/Users/jason/dev/ever-co/jobs.env.example` (outside this repo, not under version control), sets these four lines since 2026-12-03, and the owner copied them into `jobs.env` the same day. The running container then reported all four, with `/docs` and `/swg` answering `200` and a keyed route answering `403` without a key. The lines are:
+- [ ] **Step 5: Live box, workspace stack.** `/Users/jason/dev/washplant/docker-compose.yml` loads `jobs.env` through `env_file` and sets only `PORT`, `API_KEYS` and `REDIS_URL` under `environment`. Do not add settings to that `environment` block: the owner wants them in `jobs.env`. No agent can read `jobs.env`. Its template, `/Users/jason/dev/washplant/jobs.env.example` (outside this repo, not under version control), sets these four lines since 2026-12-03, and the owner copied them into `jobs.env` the same day. The running container then reported all four, with `/docs` and `/swg` answering `200` and a keyed route answering `403` without a key. The lines are:
   - `ENABLE_API_KEY_AUTH=true`. The stack always passes `API_KEYS`, so it runs closed.
   - `RATE_LIMIT_ENABLED=false`. The image now allows 100 requests per hour. The stack is bound to `127.0.0.1` and one Hust sync may send more than that.
   - `ENABLE_SWAGGER=true` and `ENABLE_SCALAR=true`. The image now turns both off, and the workspace compose header promises `/docs` and `/swg`. After plan 2 Task 13 they need the key.
 
-  Then, from `/Users/jason/dev/ever-co`: `docker compose up -d --build jobs-api`. Pass when all hold:
+  The stack was down on 2026-12-03 and the owner starts it himself, and `jobs-api` depends on `redis`, so the command below starts both. Ask the owner before running it, or hand him the step.
+
+  Then, from `/Users/jason/dev/washplant`: `docker compose up -d --build jobs-api`. Pass when all hold:
   - `docker compose ps jobs-api` shows `healthy`.
   - `docker compose exec jobs-api id -u` prints `1000`.
   - `docker compose exec jobs-api sh -c 'touch /app/data/.w && rm /app/data/.w'` exits 0. If it fails, the `jobs-data` volume predates the `node` user. Fix it once with `docker compose run --rm --user root --entrypoint chown jobs-api -R node:node /app/data` and repeat the check.
@@ -260,11 +264,11 @@ EVER_JOBS_CRAWL_CALLER_OVERRIDES=stricter          # any | stricter | none
   - `docker compose exec jobs-api sh -c 'echo "$RATE_LIMIT_ENABLED $ENABLE_SWAGGER $ENABLE_SCALAR"'` prints `false true true`. These three are not secrets. Any other output names the line `jobs.env` lacks. Tell the owner which, and do not work around it in the compose file.
 
   One Hust keyword sync from the Hust UI is the owner's check that the two apps still talk. Report it as not run if no one is at the keyboard.
-- [ ] **Step 6: Unit and perf boxes.** n/a. No code changes. Plan 2 Task 3's guard tests cover the empty key list.
+- [ ] **Step 6: Unit box.** `mise exec node@26 -- npm run test:scripts`. Expected: pass. `shipped-defaults.spec.ts` reads the Dockerfile's `ENV` lines and both compose files' defaults. Plan 2 Task 3's guard tests cover the empty key list. Perf box: n/a.
 - [ ] **Step 7: Deviations rows.**
 
 ```markdown
-| The API image defaults to auth off, rate limit off and docs on, and repeats 14 app defaults as `ENV` | The image sets `ENABLE_API_KEY_AUTH=true`, `RATE_LIMIT_ENABLED=true`, `ENABLE_SWAGGER=false` and `ENABLE_SCALAR=false`, and keeps only `NODE_ENV` and `PORT` besides. With no `API_KEYS`, every `/api` request answers 503 (Spec 10002). `docker-compose.yml` defaults auth to on (Spec 10003) | <date> | ADAPT. A new upstream `ENV` default is added only if it differs from the app default and does not open a route. Never restore `ENABLE_API_KEY_AUTH=false` | `Dockerfile`, `docker-compose.yml` |
+| The API image defaults to auth off, rate limit off and docs on, and repeats 14 app defaults as `ENV` | The image sets `ENABLE_API_KEY_AUTH=true`, `RATE_LIMIT_ENABLED=true`, `ENABLE_SWAGGER=false` and `ENABLE_SCALAR=false`, and keeps only `NODE_ENV`, `PORT` and `ENABLE_CACHE=false` besides. With no `API_KEYS`, every `/api` request answers 503 (Spec 10002). `docker-compose.yml` defaults auth to on (Spec 10003) | <date> | ADAPT. A new upstream `ENV` default is added only if it differs from the app default and does not open a route. Never restore `ENABLE_API_KEY_AUTH=false` | `Dockerfile`, `docker-compose.yml` |
 | `.env.example` ends with upstream's last section | One `Fork settings` block at the end holds every fork-only variable and overrides the lines above it | <date> | ADOPT upstream changes above the block. Keep the block last | `.env.example` |
 ```
 
@@ -275,46 +279,47 @@ Upstream lines touched: about 28 deleted, 3 changed and 1 added in `Dockerfile`,
 ### Task 7: MCP image installs from the lockfile and runs as `node` (DEP-6)
 
 **Files:**
-- Modify: `.deploy/mcp/Dockerfile:6-29`, `.deploy/k8s/k8s-manifest.prod.yaml` (the `ever-jobs-mcp` container's `env`, after the `EVER_JOBS_API_URL` entry near line 199)
+- Modify: `.deploy/mcp/Dockerfile:6-29`
 
 A scratch run showed that `npm ci --workspace @ever-jobs/mcp --include-workspace-root=false --ignore-scripts` succeeds with only the root `package.json`, the root `package-lock.json` and `apps/mcp/package.json` present. It installs 174 packages into the root `node_modules` (81 MB) and a small `apps/mcp/node_modules`. The root `overrides` apply. The server's HTTP mode has no authentication (SEC-3). That is plan 2 Task 4, and this task does not alter `MCP_TRANSPORT`.
 
-This task follows plan 2 Task 4, which binds the server to `MCP_HTTP_HOST` (default `127.0.0.1`) and requires `MCP_HTTP_TOKEN` off loopback. Inside a container a loopback bind is unreachable through a published port, so the image sets `MCP_HTTP_HOST=0.0.0.0`. The token is a secret and is never baked into the image. It is supplied at run time. Before plan 2 Task 4, `apps/mcp/src/index.ts:480` listens on every interface and reads none of these variables, so the line is unused. The only deployment of the MCP image in this repo is the k8s manifest. Neither `docker-compose.yml` nor the workspace stack runs it.
+This task follows plan 2 Task 4, which binds the server to `MCP_HTTP_HOST` (default `127.0.0.1`) and requires `MCP_HTTP_TOKEN` off loopback. Inside a container a loopback bind is unreachable through a published port, so the image sets `MCP_HTTP_HOST=0.0.0.0`. The token is a secret and is never baked into the image. It is supplied at run time. Neither `docker-compose.yml` nor the workspace stack runs the MCP image.
+
+The owner decided on 2026-12-03 that the fork publishes this image and deploys it from `home-cluster` (`docs/upstream-review/deviations.md`). So `.deploy/k8s/k8s-manifest.prod.yaml` is not edited: nothing applies it, upstream included (`deploy-do-prod.yml` says so in its header), and a script test reads it. The deployment that runs the image sets `MCP_HTTP_TOKEN` from a secret and `MCP_ALLOWED_HOSTS` to its own Service names. The default of `localhost,127.0.0.1,[::1]` refuses a request addressed to a Service name.
 
 - [ ] **Step 1: Record the baseline.** `docker build -f .deploy/mcp/Dockerfile -t ever-jobs-mcp:before .` then `docker image ls ever-jobs-mcp:before` and `docker run --rm ever-jobs-mcp:before sh -c 'id -u; node -p "require(\"express/package.json\").version"'`.
 - [ ] **Step 2: Edit the builder.** Copy `package.json` and `package-lock.json` to `/app` and `apps/mcp/package.json` to `/app/apps/mcp`. Replace `npm install --no-audit --no-fund` with the `npm ci` command above, run from `/app`. Build as before.
 - [ ] **Step 3: Edit the runtime stage.** Run `npm prune --omit=dev --workspace @ever-jobs/mcp --include-workspace-root=false` at the end of the builder. Copy `/app/node_modules` to `/app/node_modules` as well as the three existing copies. Add `tini` to the `apk add` line, `MCP_HTTP_HOST=0.0.0.0` to the `ENV` block with the comment `# MCP_HTTP_TOKEN comes at run time as a secret. Never set it here.`, `USER node` before `EXPOSE`, and `ENTRYPOINT ["/sbin/tini", "--"]` before `CMD`.
-- [ ] **Step 3a: Edit the k8s manifest.** Add two entries to the `ever-jobs-mcp` container's `env`: `MCP_ALLOWED_HOSTS` with value `"localhost,127.0.0.1,[::1],ever-jobs-mcp,ever-jobs-mcp.default.svc.cluster.local"`, and `MCP_HTTP_TOKEN` from `valueFrom.secretKeyRef` with `name: ever-jobs-mcp` and `key: http-token`. Check the YAML with `mise exec node@26 -- node -e "require('js-yaml').loadAll(require('fs').readFileSync('.deploy/k8s/k8s-manifest.prod.yaml','utf8'))"`, expected exit 0. Nothing else is verifiable locally. The secret must exist in the cluster before a rollout, or the pod does not start. That is an owner step for whoever deploys it.
 - [ ] **Step 4: Unit box.** `mise exec node@26 -- npx jest --testPathPatterns 'apps/mcp/' --testPathIgnorePatterns e2e-spec`. Expected: 135 or more pass.
-- [ ] **Step 5: Live box.** Build as `ever-jobs-mcp:plan3` and run with `-d --name ej3mcp -p 127.0.0.1:3902:3002 -e MCP_HTTP_TOKEN=t`. Poll `/health` as in Task 2 Step 6. Pass when `/health` answers 200 through the published port, `id -u` prints `1000`, the SDK version printed by `node -p "require('@modelcontextprotocol/sdk/package.json').version"` equals the one in `package-lock.json`, and a `tools/list` request over the HTTP transport with `Authorization: Bearer t` returns six tools. Take the request shape from `apps/mcp/__tests__`. These predicates hold in both orders: before plan 2 Task 4 the token and host are unused, and after it they are what makes the port answer. After plan 2 Task 4 also check that `docker run --rm ever-jobs-mcp:plan3; echo $?` prints the guard's reason and `1`, because the image binds `0.0.0.0` with no token. Then `docker rm -f ej3mcp`.
+- [ ] **Step 5: Live box.** Build as `ever-jobs-mcp:plan3` and run with `-d --name ej3mcp -p 127.0.0.1:3902:3002 -e MCP_HTTP_TOKEN=t`. Poll `/health` as in Task 2 Step 6. Pass when `/health` answers 200 through the published port, `id -u` prints `1000`, the SDK version printed by `node -p "require('@modelcontextprotocol/sdk/package.json').version"` equals the one in `package-lock.json`, and a `tools/list` request over the HTTP transport with `Authorization: Bearer t` returns six tools. Take the request shape from `apps/mcp/__tests__`. Also check that `docker run --rm ever-jobs-mcp:plan3; echo $?` prints the guard's reason and `1`, because the image binds `0.0.0.0` with no token. Then `docker rm -f ej3mcp`.
 - [ ] **Step 6: Perf box.** Metric: image size. Probe: `docker image ls`. Baseline: Step 1. Fails when the new image is larger than the baseline by more than 20 MB (tini and the hoisted tree are the only additions).
 - [ ] **Step 7: Deviations row.**
 
 ```markdown
-| The MCP image runs `npm install` with no lockfile, as root | It runs `npm ci --workspace @ever-jobs/mcp` against the root lockfile, so the root `overrides` apply, then prunes dev dependencies and runs as `node` under tini. It sets `MCP_HTTP_HOST=0.0.0.0`. The k8s manifest adds `MCP_ALLOWED_HOSTS` and takes `MCP_HTTP_TOKEN` from the `ever-jobs-mcp` secret (Spec 10003). The manifest edit is unverified | <date> | ADAPT. Keep the lockfile install and the bind host on any port that touches the Dockerfile. Keep the two `env` entries on any port that touches the MCP deployment | `.deploy/mcp/Dockerfile`, `.deploy/k8s/k8s-manifest.prod.yaml` |
+| The MCP image runs `npm install` with no lockfile, as root | It runs `npm ci --workspace @ever-jobs/mcp` against the root lockfile, so the root `overrides` apply, then prunes dev dependencies and runs as `node` under tini. It sets `MCP_HTTP_HOST=0.0.0.0`, so a run with no `MCP_HTTP_TOKEN` exits 1 (Spec 10003) | <date> | ADAPT. Keep the lockfile install and the bind host on any port that touches the Dockerfile | `.deploy/mcp/Dockerfile` |
 ```
 
 - [ ] **Step 8: Commit** `fix(docker): build the MCP image from the lockfile and run it as node`.
 
-Upstream lines touched: about 10 in `.deploy/mcp/Dockerfile`, 0 changed and 7 added in `.deploy/k8s/k8s-manifest.prod.yaml`.
+Upstream lines touched: about 10 in `.deploy/mcp/Dockerfile`.
 
 ### Task 8: `.dockerignore` (DEP-7)
 
 **Files:**
 - Modify: `.dockerignore` (append)
 
-- [ ] **Step 1: Record the baseline.** `docker build --no-cache --progress=plain -t ctx-probe . 2>&1 | grep 'transferring context'`. Record the size.
-- [ ] **Step 2: Append** `.codegraph`, `.serena`, `.remember`, `.specify`, `.claude`, `docs`, `private`. `*.md` is already excluded.
-- [ ] **Step 3: Live and perf box.** Repeat Step 1. Fails when the context is not at least 600 MB smaller (`.codegraph` is 446 MB and `.serena` 255 MB today). Task 2 Step 6 still passes on the rebuilt image.
+- [ ] **Step 1: Record the baseline.** `printf 'FROM scratch\nCOPY . /\n' | docker build --no-cache --progress=plain -t ctx-probe -f - . 2>&1 | grep 'transferring context'`, then `docker image rm ctx-probe`. This sends the same context as the real build in about 25 s, without building the app. Measured on 2026-12-03: 836 MB.
+- [ ] **Step 2: Append** `.codegraph`, `.serena`, `.remember`, `.specify`, `.claude`, `.superpowers`, `docs`, `private`. `*.md` is already excluded.
+- [ ] **Step 3: Live and perf box.** Repeat Step 1. Fails when the context is not at least 600 MB smaller (`.codegraph` is 467 MB and `.serena` 255 MB today). Task 2 Step 6 still passes on the rebuilt image.
 - [ ] **Step 4: Deviations row.**
 
 ```markdown
-| `.dockerignore` lists build output and editor folders | Adds `.codegraph`, `.serena`, `.remember`, `.specify`, `.claude`, `docs` and `private` at the end | <date> | ADAPT. Keep our lines at the end | `.dockerignore` |
+| `.dockerignore` lists build output and editor folders | Adds `.codegraph`, `.serena`, `.remember`, `.specify`, `.claude`, `.superpowers`, `docs` and `private` at the end | <date> | ADAPT. Keep our lines at the end | `.dockerignore` |
 ```
 
 - [ ] **Step 5: Commit** `chore(docker): keep agent tooling and docs out of the build context`.
 
-Upstream lines touched: 0 changed, 7 appended.
+Upstream lines touched: 0 changed, 8 appended.
 
 ### Task 9: CI token permissions (DEP-8)
 
@@ -323,7 +328,7 @@ Upstream lines touched: 0 changed, 7 appended.
 
 - [ ] **Step 1: Add** a top-level block `permissions:` with `contents: read`, followed by a blank line, directly above `jobs:`. No job in the file uses `GITHUB_TOKEN`, uploads an artifact or writes a comment (checked with `grep`), so no job needs more.
 - [ ] **Step 2: Check the syntax.** `mise exec node@26 -- node -e "const y=require('js-yaml');const d=y.load(require('fs').readFileSync('.github/workflows/ci.yml','utf8'));if(d.permissions.contents!=='read')process.exit(1)"`. Expected: exit 0. If `actionlint` is on the PATH (`command -v actionlint`), run it too.
-- [ ] **Step 3: Unit, live and perf boxes.** All three are n/a. Nothing has been pushed to `origin`, so no workflow can run. This edit is unverified until a push to `origin` runs CI. That first run is the live check.
+- [ ] **Step 3: Unit box.** `mise exec node@26 -- npm run test:scripts`. Expected: pass. `ci-workflow.spec.ts` parses the `on:` block and the jobs of `ci.yml`, and a new top-level key sits between them. Live and perf boxes: n/a. Nothing has been pushed to `origin`, so no workflow can run. This edit is unverified until a push to `origin` runs CI. That first run is the live check.
 - [ ] **Step 4: Deviations row.**
 
 ```markdown
@@ -347,7 +352,7 @@ Upstream lines touched: 0 changed, 3 added.
   - `mise exec node@26 -- make lint` exits 0.
   - The dev entry point resolves in the builder stage. `docker build --target builder -t ever-jobs-api:plan3-builder .`, then `docker run -d --name ej3dev -p 127.0.0.1:3901:3001 -e ENABLE_API_KEY_AUTH=true -e API_KEYS=k ever-jobs-api:plan3-builder npm run start:dev`. Poll `/health` as in Task 2 Step 6, but up to 180 s, because watch mode compiles first. Pass when it reaches 200 and `docker logs ej3dev` has no `not found` line. Then `docker rm -f ej3dev`. This runs the dev compose's command without compose, so it needs no `.env` and mounts no source.
   - `docker compose -f docker-compose.yml -f docker-compose.dev.yml config` exits 0 and shows the new command. It needs a `.env` to exist, so it is an owner check if none is present.
-- [ ] **Step 5: Unit and perf boxes.** n/a. Three edits to local entry points.
+- [ ] **Step 5: Unit box.** `mise exec node@26 -- npm run test:scripts`. Expected: pass. `shipped-defaults.spec.ts` reads `docker-compose.dev.yml`. Perf box: n/a.
 - [ ] **Step 6: Deviations row.**
 
 ```markdown
@@ -357,6 +362,27 @@ Upstream lines touched: 0 changed, 3 added.
 - [ ] **Step 7: Commit** `fix(dev): point the dev compose file and clean-start at start:dev, make lint run real checks`.
 
 Upstream lines touched: 4 changed and 1 added.
+
+### Task 11: `npm run cli` starts
+
+**Files:**
+- Modify: `package.json:14` (`scripts.cli`)
+
+The script runs `ts-node` with no `--project`. The repo has no root `tsconfig.json`, so ts-node loads `apps/cli/src/main.ts` as an ES module and `./cli.module` does not resolve. Every other `ts-node` script in `package.json` passes `--project tsconfig.base.json`. Reproduced on 2026-12-03; with the flag added, `--help` exited 0 and the Nest modules constructed. Upstream pull request 127 ("import JobsService dependencies so the CLI boots", open) is a different change and is judged by `upstream-review` when it lands.
+
+- [ ] **Step 1: Reproduce.** `mise exec node@26 -- npm run --silent cli -- --help`. Expected: `Cannot find module ... apps/cli/src/cli.module`, exit 1.
+- [ ] **Step 2: Edit.** The script becomes `npx ts-node --project tsconfig.base.json -r tsconfig-paths/register apps/cli/src/main.ts`.
+- [ ] **Step 3: Live box.** Step 1's command exits 0 and prints the command list. Never run a search with it: that sends requests to real job sites.
+- [ ] **Step 4: Unit and perf boxes.** n/a. One script line. `npx jest --testPathPatterns 'apps/cli/' --testPathIgnorePatterns e2e-spec` still passes.
+- [ ] **Step 5: Deviations row.**
+
+```markdown
+| `npm run cli` runs `ts-node` with no `--project`, so it fails before any command | The script passes `--project tsconfig.base.json`, as every other `ts-node` script does (Spec 10003) | <date> | ADOPT an upstream fix to the script and drop this row. Upstream pull request 127 changes the CLI's module imports, not this line | `package.json` `scripts.cli` |
+```
+
+- [ ] **Step 6: Commit** `fix(cli): pass the tsconfig to ts-node so npm run cli starts`.
+
+Upstream lines touched: 1 changed in `package.json`.
 
 ---
 
@@ -369,22 +395,22 @@ Upstream lines touched: 4 changed and 1 added.
 - **DEP-10.** npm 11.21.3 (shipped with Node 26.14.0) only warns about install scripts outside the allow list, and the build needs several of them (`better-sqlite3`, Prisma, `@swc/core`). Approve them when an npm release turns the warning into an error. The peer conflict (the GraphQL playground plugin wants `@apollo/server` 4) comes from `@nestjs/apollo` 13 and goes away with DEP-3.
 - **Pinning every action to a commit SHA, and the weekly live test (DEP-8).** The third-party action is already pinned by SHA. GitHub workflow lockfiles (GA 2026-10-28) are the simpler route for the first-party ones. Both wait for the first push to `origin`.
 - **CORS (`*` with credentials).** Plan 2, SEC-12. This plan only deletes the image line that repeats the app default.
-- **The MCP server's open HTTP mode.** Plan 2, SEC-3. Task 7 only sets the image's bind host and the manifest's two `env` entries.
-- **`deploy-do-prod.yml`, `docker-build-publish.yml` and the rest of `.deploy/k8s/`.** Whether the fork keeps them is undecided in `deviations.md`. Task 7 touches only the MCP container's `env`. The k8s manifest sets `ENABLE_API_KEY_AUTH` itself (line 85).
+- **The MCP server's open HTTP mode.** Plan 2, SEC-3. Task 7 only sets the image's bind host.
+- **`deploy-do-prod.yml`, `docker-build-publish.yml` and `.deploy/k8s/`.** The owner decided on 2026-12-03 that the fork publishes its own images on a version tag and deploys from `home-cluster` (`deviations.md`). Both workflows are already inert in the fork: the publish jobs run only in upstream's repositories and the deploy job needs `DO_ENABLED`. Replacing them with a release workflow is a later spec in the 10000 band. This plan edits none of the three.
+- **What the cluster must set.** `API_KEYS` from a secret (without it every `/api` request answers 503), a rate limit that fits one Assay sync (the image allows 100 requests an hour; the sync's count is not measured), and for the MCP image `MCP_HTTP_TOKEN` and `MCP_ALLOWED_HOSTS`. Both `/health` routes answer without a key or token. Spec 10003's Contracts section lists these for the release spec to carry into `home-cluster`.
 
 ## Unproven
 
 - No search has run against a live source with the updated axios, follow-redirects or undici. The first real search after Task 2 is the proof.
-- The remaining advisory counts. The scratch runs (39 after Task 2, 28 after Task 3) used `--package-lock-only`. A real install may resolve differently.
+- The remaining advisory counts. The scratch runs (39 after Task 2, 28 after Task 3) used `--package-lock-only`, and a repeat on 2026-12-03 gave the same two numbers (28 is 5 high and 23 moderate). A real install may resolve differently. The repeat also showed Task 3 Step 1's `npm update` is needed: with the pin edits and `npm install` alone, `body-parser` stayed at 2.3.0 at the root and 1.20.5 under `apps/mcp`.
 - That `npm prune --omit=dev` leaves `node_modules/.prisma/client` in place, and that no runtime import sits in `devDependencies`. Task 5 Steps 4 and 5 test both.
 - The image size after the prune. Only the baseline (1.29 GB, 762 MB) is measured.
 - Whether the workspace `jobs-data` volume is owned by root, and what the owner's `jobs.env` sets. Neither file nor volume was read. Task 6 Step 5 handles the volume either way, and its last three checks fail visibly if `jobs.env` lacks a line.
 - How many requests one Hust sync sends. If the owner prefers rate limiting on, 100 per hour may be too low.
 - That a later assignment wins in every `.env` loader the repo uses. Task 6 Step 3 checks dotenv. Compose is checked by Step 5 only indirectly.
-- Every `ci.yml` edit (Tasks 4 and 9), and the k8s manifest edit (Task 7).
+- Every `ci.yml` edit (Tasks 4 and 9).
 - That the MCP `tools/list` call returns six tools from the rebuilt image. The scratch run proved the install, not the build.
 - That `nest start --watch` under `nx` comes up in a container with no source mount (Task 10 Step 4). If `nx` stalls on its daemon, retry with `-e NX_DAEMON=false` and record it.
-- The boot and 503 lines in Task 6 Step 4 are plan 2 Task 3's planned text. Match them against the landed code.
 
 ## Review record
 
@@ -398,3 +424,7 @@ Upstream lines touched: 4 changed and 1 added.
 - P3-8 applied. Task 4 counts by `grep`: 7 and 8 before, 0 after.
 - P3-9 applied. One section 7 row, no section 4 row.
 - P3-10 and P3-11 applied in "What changes" and "Decisions, confirmed 2026-12-03".
+- 2026-12-03, before execution, checked against `86e6c564`. The workspace path is `/Users/jason/dev/washplant` (was `dev/ever-co`; the compose project is still `ever-local`). Task 2 records both audit forms and checks that `express` loads under `apps/mcp`. Task 11 is new: the owner put the CLI script fix in this plan. The `PORT` defect from the register was refuted and gets no task.
+- 2026-12-03, owner decision. The fork publishes the API and MCP images itself and deploys from `home-cluster`. Task 7 lost its k8s manifest step (it was Step 3a, added by P3-5 below), and "Not in this plan" names the release spec and what the cluster must set.
+- 2026-12-03, third pass. Fixed: Task 6 deleted `ENV ENABLE_CACHE=false`, which `shipped-defaults.spec.ts` requires, so the line stays. Tasks 4, 6, 9 and 10 now run `npm run test:scripts`, because two script tests read `ci.yml`, the Dockerfile, both compose files and the k8s manifest.
+- 2026-12-03, second pass, each item checked by a run or a read of the code. Fixed: Task 6 Step 4 expected `404` from the docs paths with no key, and the docs gate answers `403` there, so the check now sends the key. Changed: Task 2 Step 5 runs every suite, not the source plugins alone; Task 8 measures the context with a two-line Dockerfile (836 MB today) and also ignores `.superpowers`; Task 6 Step 5 says it starts `redis` and waits for the owner; the `.env.example` block drops its plan 2 task markers. Held as written: the boot and 503 text in Task 6 Step 4 matches `auth-state.ts` and `api-key.guard.ts`; the nine variables match Spec 10002's Contracts table; `/health` skips the key and the rate limit, so the image healthcheck survives `RATE_LIMIT_ENABLED=true`; the MCP `/health` sits outside its guard; `node` is uid 1000 and tini is `/sbin/tini` on `node:26.14.0-alpine`; `apps/mcp` carries its own `typescript`; the line numbers in Tasks 4, 5, 6, 9 and 10; dotenv keeps the later assignment and strips a trailing comment.

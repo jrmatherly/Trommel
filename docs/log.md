@@ -7,6 +7,14 @@
 
 ## 2026-12-03 — Fork: agent configuration and upstream tracking
 
+### The fork publishes its own images and deploys from `home-cluster`
+
+**Change.** `docs/upstream-review/deviations.md` moves the deploy question out of "Undecided" into a row: the owner decided the fork publishes the API and MCP images on a version tag to its own GHCR path and never deploys to upstream's cluster, so a change to `deploy-do-prod.yml`, `docker-build-publish.yml` or `.deploy/k8s/` is SKIP. Plan 3's Task 7 no longer edits the k8s manifest, its Task 6 keeps `ENV ENABLE_CACHE=false` (a script test requires it) and expects 403, not 404, from a docs path with no key, and Tasks 4, 6, 9 and 10 run `npm run test:scripts`. `.serena/project.yml` names the project `trommel`.
+
+### Plan 3 checked against the tree before it runs
+
+**Change.** `docs/plans/2026-12-03-plan-3-dependencies-container.md` names the workspace at `/Users/jason/dev/washplant`, its Task 2 records both `npm audit` forms (67 from the lockfile, 56 from the installed tree) and checks that `express` loads under `apps/mcp`, and a Task 11 fixes the `npm run cli` script. In the register's "Found while fixing", the `PORT` row is refuted (`parseInt` in `configuration.ts` is a local helper), and the `express` and CLI rows name their cause and task. Spec 10001's `notes.md` says `origin` now exists and nothing has been pushed.
+
 ### Spec 10002 done, and plan 2 moved to `docs/plans/completed/`
 
 **Change.** All fourteen tasks of plan 2 (security and correctness, SEC-1 to SEC-19) are implemented and reviewed, so Spec 10002's status is `done` and `docs/plans/2026-12-03-plan-2-security-correctness.md` moved to `docs/plans/completed/`. The links in `docs/index.md`, the audit register and the spec folder point at the new path. **Checked on the final tree.** `npm run test:core`: 187 suites pass, 1 skipped; 6,582 tests pass, 4 skipped. The type check exits 0. A full Jest run over every app, package and plugin (end-to-end specs excluded), taken before the last docs-gate change: 2,029 suites pass; the one failing suite was the docs-gate spec mid-edit, and it passes now (19 tests). **Left open.** The register's "Found while fixing" section lists what these fixes uncovered and did not fix.
