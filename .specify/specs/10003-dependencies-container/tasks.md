@@ -12,7 +12,7 @@
 - [x] Task 4: Node 26.14.0 (FND-4)
 - [x] Task 5: API image runs as `node`, under tini, without dev dependencies (DEP-4)
 - [x] Task 6: API image defaults closed (DEP-5)
-- [ ] Task 7: MCP image installs from the lockfile and runs as `node` (DEP-6)
+- [x] Task 7: MCP image installs from the lockfile and runs as `node` (DEP-6)
 - [ ] Task 8: `.dockerignore` (DEP-7)
 - [ ] Task 9: CI token permissions (DEP-8)
 - [ ] Task 10: Broken local entry points and `make lint` (DEP-9)
