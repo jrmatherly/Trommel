@@ -17,6 +17,13 @@
 
 **Task 2 fix.** Task 2's `npm audit fix` had lowered the Prisma CLI family (`prisma`, `@prisma/config`, `@prisma/engines` and four more) from 6.19.3 to 6.12.0 while `@prisma/client` stayed at 6.19.3, so the image generated a 6.12.0 client for a 6.19.3 runtime. The lockfile puts the family back at 6.19.3 with `package.json` unchanged, which reopens four high entries under `@prisma/config` (32: 9 high, 23 moderate), accepted below. Task 2 also moved four transitive packages across a major inside their parents' ranges: `@hono/node-server` 1 to 2, `@graphql-tools/utils` 11 to 12, `file-entry-cache` 8 to 11 and `flat-cache` 4 to 6.
 
+**Accepted residue.** After Task 3, `npm audit` reports 32 entries (9 high, 23 moderate). Each is accepted until the major upgrade named with it:
+
+- `@graphql-tools/utils` 12.0.0 under `@nestjs/graphql` 13 (GHSA-7mx3-vvmw-hjmv, GHSA-c4qx-w738-7hr3), listed again as `@nestjs/graphql` and `@nestjs/apollo`. Needs `@nestjs/graphql` 14 and NestJS 12.
+- `zod` 3, a direct dependency (GHSA-mrhx-c7xc-m3w5). Needs `zod` 4.
+- `prisma` and `@prisma/config` 6.19.3, through `effect` 3.21.0 (GHSA-7589-6fvf-x4pw) and `deepmerge-ts` 7.1.5 (GHSA-ggr8-5vv4-36mx), both pinned exactly by `@prisma/config`. A build-time CLI (it also lands in the production tree as `@prisma/client`'s peer), held at the client's version until Prisma ships a fixed 6.x or the major upgrade.
+- Development tooling only: `nx` 19 (GHSA-g2r8-wvmj-jf5w, GHSA-w2vw-w76x-qr89, GHSA-w3vv-58gj-gw77, GHSA-hrvq-x7jp-36xv) with `@nrwl/tao`; `minimatch` (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) and `glob` (GHSA-qxr8-q827-836c) under `nx`, the Nest CLI, Jest and `testcontainers`, listed again as `@nestjs/cli`, `test-exclude`, `babel-plugin-istanbul`, `readdir-glob`, `archiver`, `testcontainers` and fourteen Jest packages (`jest`, `jest-*`, `@jest/*`, `babel-jest`).
+
 ### The fork publishes its own images and deploys from `home-cluster`
 
 **Change.** `docs/upstream-review/deviations.md` moves the deploy question out of "Undecided" into a row: the owner decided the fork publishes the API and MCP images on a version tag to its own GHCR path and never deploys to upstream's cluster, so a change to `deploy-do-prod.yml`, `docker-build-publish.yml` or `.deploy/k8s/` is SKIP. Plan 3's Task 7 no longer edits the k8s manifest, its Task 6 keeps `ENV ENABLE_CACHE=false` (a script test requires it) and expects 403, not 404, from a docs path with no key, and Tasks 4, 6, 9 and 10 run `npm run test:scripts`. `.serena/project.yml` names the project `trommel`.
