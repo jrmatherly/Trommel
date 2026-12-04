@@ -5,7 +5,7 @@
 | Spec ID      | 10003 |
 | Status       | Draft |
 | Area         | Dependencies, Docker images, CI, local entry points |
-| Last updated | 2026-12-03 |
+| Last updated | 2026-12-04 |
 
 ## 1. Problem
 
@@ -134,3 +134,11 @@ Both `/health` routes answer without a key or token.
 | 11 | Jest on `apps/cli` still passes | `npm run cli -- --help` exits 0 and prints the command list. No search is run | n/a |
 
 A dependency change's evidence is the `npm audit --json` severity counts before and after, in the commit body. Each task that changes docs runs `npm run lint:docs`.
+
+## 6. Added in the fix wave
+
+Three problems found after Task 11, each investigated twice before the owner approved the fix on 2026-12-04.
+
+- **`.env.example` comments became values.** 24 active lines carried an inline `# comment`. dotenv strips it, `docker run --env-file` keeps it in every value, and Compose turns `KEY=   # text` into the value `# text`, so on the documented `cp .env.example .env` and `docker compose up -d` path `API_KEYS` held a published string and the stack booted with it as a live key. Every comment now sits on its own line, `scripts/__tests__/env-example.spec.ts` keeps it that way, and the README, FAQ and DEPLOYMENT state the image defaults and how to set a key. The dev compose file publishes on loopback only, since it falls back to a key that is in the repo.
+- **A malformed security setting turned the control off.** `parseBool` read `true ` (trailing space), `"true"` or `true # c` as false, `API_KEYS` accepted a pasted comment as a key, and `RATE_LIMIT_TIMEFRAME=0` turned the limit off while the boot line said ENABLED. `apps/api/src/config/env-check.ts` now checks every boolean, the key list and the two rate-limit numbers before the config is built, and stops the boot with one error that names each bad variable and never prints a key.
+- **Test entry points ran live scrapes.** `make test`, `npm test` and a plain `npx jest` each matched 267 `*.e2e-spec.ts` files, and the first push to `origin` would run the live CI jobs. Jest now matches e2e specs only with `EVER_JOBS_E2E=1`, `make test` runs `test:core`, and the two live CI jobs run only when the repository variable `EVER_JOBS_LIVE_E2E` is `1`.

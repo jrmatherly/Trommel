@@ -279,7 +279,7 @@ they come from an installation of Ever Jobs, this open-source job aggregator.
 
 ### Prerequisites
 
-- **Node.js** ≥ 18.x
+- **Node.js** 26 (pinned in `.node-version`)
 - **npm** ≥ 9.x
 
 ### Installation
@@ -287,8 +287,10 @@ they come from an installation of Ever Jobs, this open-source job aggregator.
 ```bash
 cd ever-jobs
 npm install
-cp .env.example .env   # configure environment variables
+cp .env.example .env   # then set API_KEYS (auth is on by default)
 ```
+
+Auth and the rate limit are on by default. Until API_KEYS holds a key, every /api request and the docs answer 503. Generate one with `openssl rand -hex 32`, set `API_KEYS=<key>` in .env, and send it as the `x-api-key` header.
 
 ### Run in Development
 
@@ -310,7 +312,7 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up
 
 ### Swagger Documentation
 
-Open `http://localhost:3001/docs` in your browser for the interactive API explorer.
+Scalar is at /docs and Swagger UI at /swg. .env.example turns both on; the Docker image alone turns them off. With API key auth on they need the key header, so a browser cannot open them unless EVER_JOBS_PUBLIC_DOCS=true.
 
 ### MCP Server (AI Agent Integration)
 
@@ -421,10 +423,10 @@ All settings are configurable via environment variables. Copy `.env.example` to 
 
 | Variable               | Default     | Description                    |
 | ---------------------- | ----------- | ------------------------------ |
-| `ENABLE_API_KEY_AUTH`  | `false`     | Enable API key authentication  |
+| `ENABLE_API_KEY_AUTH`  | `false` (app); `true` in `.env.example`, the image and both compose files | Enable API key authentication. Off, anyone who can reach the port can start a search across every source. |
 | `API_KEYS`             | (empty)     | Comma-separated valid API keys |
 | `API_KEY_HEADER_NAME`  | `x-api-key` | Header name for API key        |
-| `RATE_LIMIT_ENABLED`   | `false`     | Enable request throttling      |
+| `RATE_LIMIT_ENABLED`   | `false` (app); `true` in `.env.example`, the image and both compose files | Enable request throttling      |
 | `RATE_LIMIT_REQUESTS`  | `100`       | Max requests per window        |
 | `RATE_LIMIT_TIMEFRAME` | `3600`      | Window size in seconds         |
 | `TRUST_PROXY`          | (unset)     | Reverse proxies whose `X-Forwarded-For` sets the client IP: a hop count (`1`), or comma-separated addresses / CIDRs / `loopback`, `linklocal`, `uniquelocal`. Unset: the header is ignored, so behind a proxy every caller without a valid API key shares the proxy's rate limit bucket. **`true` lets any client spoof `X-Forwarded-For`** and so its rate limit bucket. A hop count does the same for a client that reaches the API port directly, so prefer the proxy's addresses; use a hop count only when the port is reachable only through the proxy. An invalid address stops the API at startup. Requests with a valid API key (auth on) are limited per key whatever their IP |
@@ -432,7 +434,7 @@ All settings are configurable via environment variables. Copy `.env.example` to 
 | `CACHE_EXPIRY`         | `3600`      | Cache TTL in seconds           |
 | `CORS_ORIGINS`         | `*`         | Allowed CORS origins           |
 | `LOG_LEVEL`            | `info`      | Logging level                  |
-| `ENABLE_SWAGGER`       | `true`      | Enable Swagger UI              |
+| `ENABLE_SWAGGER`       | `true` (app and `.env.example`); `false` in the image | Enable Swagger UI              |
 | `PORT`                 | `3001`      | Server port                    |
 | `EVER_JOBS_CLASSIFY_CAREER_LEVEL` | `true` | Attach `careerLevel` to every returned job; `false` removes it ([Career level](#career-level)) |
 | `EVER_JOBS_CRAWL_PRESET` | `polite`  | Crawl behaviour preset: `polite`, `legacy` (pre-1690 crawl behaviour, plus the pre-1714 defaults of the Spec 1714/1715 switches; what it leaves alone is listed in [`docs/CRAWL_POLICY.md`](docs/CRAWL_POLICY.md) §16), `strict` |

@@ -9,8 +9,8 @@ services:
       dockerfile: Dockerfile
       target: builder   # Use the builder stage (has devDependencies)
     container_name: ever-jobs-api-dev
-    ports:
-      - "${PORT:-3001}:3001"
+    ports: !override
+      - "127.0.0.1:${PORT:-3001}:3001"
     env_file:
       - .env
     environment:

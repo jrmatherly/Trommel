@@ -57,7 +57,7 @@
     },
     "api": {
       "endpoint": "POST /api/jobs/search",
-      "docs": "http://localhost:3001/api/docs"
+      "docs": "http://localhost:3001/docs"
     }
   },
 

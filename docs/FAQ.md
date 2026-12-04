@@ -2,7 +2,7 @@
 
 ## How do I enable Swagger UI?
 
-Set `ENABLE_SWAGGER=true` (default) in your `.env` file. Swagger UI is at `http://localhost:3001/swg` and the Scalar API docs are at `http://localhost:3001/docs`. You can change the paths with `SWAGGER_PATH` and `SCALAR_PATH`.
+Set `ENABLE_SWAGGER=true` (default) in your `.env` file. Swagger UI is at `http://localhost:3001/swg` and the Scalar API docs are at `http://localhost:3001/docs`. You can change the paths with `SWAGGER_PATH` and `SCALAR_PATH`. With API key auth on (the default in `.env.example`, the image and the compose files) the docs need the key header; `EVER_JOBS_PUBLIC_DOCS=true` opens them.
 
 ## Where are logs stored?
 

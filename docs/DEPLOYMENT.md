@@ -4,7 +4,7 @@
 
 ```bash
 # 1. Copy and edit environment variables
-cp .env.example .env
+cp .env.example .env   # then set API_KEYS (openssl rand -hex 32); with none, every /api request answers 503
 
 # 2. Build and start
 docker compose up -d
@@ -24,6 +24,8 @@ docker run -d \
   ever-jobs-api
 ```
 
+`--env-file` keeps everything after `=` as the value, comments and quotes included, and `.env.example`'s `NODE_ENV=development` overrides the image's `production`. The image runs as user `node` and can write only `/app/data` and `/app/logs`.
+
 ## Development (Docker)
 
 ```bash
@@ -40,6 +42,8 @@ npm run start:dev
 ```
 
 ## Kubernetes (basic example)
+
+The example manifest `.deploy/k8s/k8s-manifest.prod.yaml` turns API key auth and the rate limit off. Any pod in the cluster can then start a search across every source. Set both to `"true"` and supply `API_KEYS` from a Secret before using it.
 
 ```yaml
 apiVersion: apps/v1
