@@ -32,14 +32,14 @@
 
 **Options:**
 
-- **A. Renovate for workflow actions only**, with an empty `dependabot.yml`. Node follows upstream's bumps by hand.
-- **B. Renovate for workflow actions and for Node** (`.node-version`, the Dockerfiles' base image, `ci.yml`), with an empty `dependabot.yml`. npm stays by hand.
+- **A. Renovate for workflow actions only**, with no `dependabot.yml`. Node follows upstream's bumps by hand.
+- **B. Renovate for workflow actions and for Node** (`.node-version`, the Dockerfiles' base image, `ci.yml`), with no `dependabot.yml`. npm stays by hand.
 - **C. Dependabot for workflow actions only.**
 - **D. No bot.** Action pins go stale silently.
 
 **Default:** A.
 
-**Resolution:** B. The owner decided on 2026-12-04: the fork is not bound to upstream's Node version. Dependabot alerts are on and Dependabot security updates stay off. On the same day the pinned actions and Node 26.14.0 were each the newest release, so the first Renovate run has nothing to propose for them.
+**Resolution:** B. The owner decided on 2026-12-04: the fork is not bound to upstream's Node version. Dependabot alerts are on and Dependabot security updates stay off. On the same day the pinned actions and Node 26.14.0 were each the newest release, so the first Renovate run has nothing to propose for them. `.github/dependabot.yml` was first emptied to `updates: []` and then deleted the same day: GitHub's schema requires at least one entry and posts a failing check, "The property '#/updates' did not contain a minimum number of items 1", on the commit that adds an empty list (seen on the owner's other repository that carries one, and on four public repositories). GitHub's documentation gives deleting the file as the way to disable version updates.
 
 ---
 

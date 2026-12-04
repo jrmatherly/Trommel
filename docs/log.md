@@ -7,6 +7,14 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### `dependabot.yml` deleted, not emptied (Q-141)
+
+**Changed.** `.github/dependabot.yml` is removed. The commit before this one left it as `version: 2` with `updates: []`.
+
+**Why.** GitHub does not accept an empty list. Its own schema requires at least one entry, and the Dependabot app posts a failing check named `.github/dependabot.yml` on the commit that adds one, with the text "The property '#/updates' did not contain a minimum number of items 1". Measured through the check-runs API on 2026-12-04: on the owner's other repository that ships an empty list, and on a public repository; a research pass found the same on three more. The public JSON schema (SchemaStore) has no minimum, so an editor does not warn, and `dependabot-core`'s own parser accepts an empty list: the rule is in GitHub's service. GitHub's documentation says to disable version updates "by deleting the `dependabot.yml` file", and that alerts and security updates are repository settings that do not need the file.
+
+**Tested.** `release-workflow.spec.ts` fails if `.github/dependabot.yml` or `.github/dependabot.yaml` exists.
+
 ### Repository settings applied, and Renovate in place of Dependabot (Q-141, Q-142)
 
 **Applied on GitHub, each read back through the API.** Actions: only selected actions, the list being the five the workflows use; a full-length commit SHA required; approval for every external contributor's pull request run. Two branch rulesets with no bypass actor: no branch may be created matching `v[0-9]*` (the rule applies to `v1.2.3` and not to `vendor-bump`), and `main` and `develop` cannot be deleted or force-pushed. Private vulnerability reporting and Dependabot alerts on; Dependabot security updates left off. The default workflow token was already read-only. Both rulesets were created while the repository was still empty. The two tag rulesets of spec §6 item 4 wait for the first tag.

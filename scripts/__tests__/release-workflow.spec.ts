@@ -304,10 +304,11 @@ describe('the Node version (Spec 10005 §6, Q-141)', () => {
 
 describe('dependency updates (Spec 10005 §6, Q-141)', () => {
   // Upstream's Dependabot file scans every workspace package.json; an upstream port must not bring it back.
-  it('Dependabot proposes no version update', () => {
-    const live = read('.github', 'dependabot.yml').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
-    expect(live).toMatch(/^updates: \[\]$/m);
-    expect(live).not.toContain('package-ecosystem');
+  // Deleted, not emptied: GitHub rejects `updates: []` with a failing check on the commit.
+  it('there is no Dependabot version-update file', () => {
+    for (const name of ['dependabot.yml', 'dependabot.yaml']) {
+      expect(fs.existsSync(path.join(REPO_ROOT, '.github', name))).toBe(false);
+    }
   });
 
   it('Renovate leaves npm to the lockfile procedure', () => {
