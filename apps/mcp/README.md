@@ -162,7 +162,9 @@ label such as "3 hours ago" at fetch time). A job without that detail has none o
 ## HTTP mode
 
 `MCP_TRANSPORT=http` serves the MCP at `POST /mcp` on `PORT` (default `3002`). `GET /health` runs
-no check.
+no check: it is the liveness route. `GET /ready` is the readiness route: 200 when the API's
+`GET /health` answers 200 within 5 s, otherwise 503 with a `reason` of `unreachable`, `timeout` or
+`status <code>`. Both are outside the token guard.
 
 | Variable              | Default                     | Description                                                                                                                       |
 | --------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |

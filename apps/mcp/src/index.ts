@@ -32,6 +32,7 @@ import {
   ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import { searchJobs, getJobDetails, listSources, searchRemoteJobs, getSalaryInsights, compareSources, JobSearchParams, CRAWL_POLICY_INPUT_SCHEMA, normalizeMcpCrawl, apiTimeoutMs } from './tools';
+import { readyHandler } from './ready';
 import { loadMcpHttpGuard } from './http-guard';
 
 const SERVER_NAME = 'ever-jobs';
@@ -453,6 +454,8 @@ async function startHttp(): Promise<void> {
   app.get('/health', (_req, res) => {
     res.json({ status: 'healthy', transport: 'http', server: SERVER_NAME, version: SERVER_VERSION });
   });
+
+  app.get('/ready', readyHandler());
 
   app.use('/mcp', guard.middleware);
   app.post('/mcp', async (req, res) => {

@@ -136,6 +136,23 @@ function getClient(): AxiosInstance {
   });
 }
 
+const READY_CHECK_TIMEOUT_MS = 5000;
+
+/**
+ * Whether the API answers its health route, for `GET /ready`. Bounded, so a hung API reads as
+ * not ready instead of a dead probe. It uses the tools' own client: `EVER_JOBS_API_URL` may
+ * carry `user:password@`, which `fetch` refuses. The reason never holds a URL, key or token.
+ */
+export async function checkApiReady(): Promise<{ ready: true } | { ready: false; reason: string }> {
+  try {
+    const res = await getClient().get('/health', { timeout: READY_CHECK_TIMEOUT_MS, validateStatus: () => true });
+    return res.status === 200 ? { ready: true } : { ready: false, reason: `status ${res.status}` };
+  } catch (err: any) {
+    const timedOut = err?.code === 'ECONNABORTED' || err?.code === 'ETIMEDOUT';
+    return { ready: false, reason: timedOut ? 'timeout' : 'unreachable' };
+  }
+}
+
 // ── Types ──────────────────────────────────────────────────────────────
 
 export interface JobSearchParams {

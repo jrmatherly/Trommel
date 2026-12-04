@@ -7,6 +7,16 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### The MCP server has a readiness route that reflects the API (Plan 5, Task 5)
+
+**Changed.** `GET /ready` in the MCP server's HTTP mode answers 200 when the API's `GET /health` answers 200 within 5 s, and 503 with a `reason` of `unreachable`, `timeout` or `status <code>` otherwise. The check, `checkApiReady()` in `apps/mcp/src/tools.ts`, goes through the tools' own HTTP client, so it works when `EVER_JOBS_API_URL` carries credentials. The handler is `apps/mcp/src/ready.ts`. `GET /health` is unchanged and stays the liveness route.
+
+**Why.** `/health` checks nothing, so a pod reported ready while the API was unreachable.
+
+**Tested.** `apps/mcp/__tests__/ready.spec.ts`: each reason, the 5 s bound, and a 503 body that holds no part of a token or of a URL's credentials, including when the check itself throws.
+
+**Measured** on `trommel-mcp:plan5` with `--network none` and a made-up token, from inside the container: `/health` answers 200; `/ready` answers 503 with `{"status":"not ready","reason":"unreachable"}` in 19 ms, and the body holds no part of the token. The same image exits 1 with one line on `EVER_JOBS_MCP_API_TIMEOUT_MS=3000000000`, the bound added in the Task 4 review.
+
 ### The MCP server waits longer than the API's search deadline (Plan 5, Task 4)
 
 **Changed.** `apps/mcp/src/tools.ts` reads its timeout to the API from `EVER_JOBS_MCP_API_TIMEOUT_MS` through `apiTimeoutMs()`, 150000 ms by default, in place of a fixed 60 s. `main()` in `apps/mcp/src/index.ts` checks the value before either transport starts. `apps/mcp/README.md` and `.env.example` name the variable and the rule that it stays above the API's `EVER_JOBS_FANOUT_DEADLINE_MS`.
