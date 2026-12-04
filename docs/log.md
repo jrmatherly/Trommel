@@ -7,6 +7,32 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### Four measurements for the deployment (Plan 5, Task 10)
+
+No file under `apps/` or `packages/` changed. The API image was built from the tree at `27d5ce37` plus Task 9, which changes no file the image carries; the MCP image is the one built at `55f76b17`. Both are native arm64 builds, not the published `linux/amd64` ones, so Task 12 measures again. Every container ran with `--network none` or on a Docker network made with `--internal`, and no search was started.
+
+**1. Redis URL form (measured).** Redis 8.12.0 with `--requirepass`, and the image's own client (`keyv` 5.6.0, `@keyv/redis` 5.1.6, `@redis/client` 5.12.1, `cache-manager` 7.2.9) run inside the API container:
+
+| `REDIS_URL` | Result |
+| --- | --- |
+| `redis://default:<password>@redis:6379` | set and get succeed |
+| `redis://:<password>@redis:6379` | set and get succeed |
+| `redis://default:<wrong>@redis:6379` | No call returns. The client emits `WRONGPASS invalid username-password pair or user is disabled.` about every 2 s and retries; a `get` through `cache-manager` was still pending after 30 s, and one through Keyv after 45 s |
+| `redis://redis:6379`, no password | `set` reports success and stores nothing (`dbsize` 0); `get` returns `undefined`; the client emits `NOAUTH Authentication required.` |
+| the right password and a host that does not resolve | a `get` through `cache-manager` was still pending after 30 s |
+
+No error text in these five cases contained the password, right or wrong (counted with `grep -c`, 0 in each). So a deployment may use either accepted form.
+
+A `REDIS_URL` that parses and is wrong is not a boot failure (measured: with `ENABLE_CACHE=true` and a wrong password, the API stays up, `/ready` answers 200 and the log says only "store: Redis"; the client connects on first use). A cache read then does not return within 30 s with a wrong password or an unreachable host, and with no password the cache silently stores nothing.
+
+A `REDIS_URL` that does not parse stops the boot with exit 1, and the boot log prints the whole URL, password included (measured: a password holding unencoded `@ : / # ? %`, a port that is not a number, and a string that is not a URL; `new KeyvRedis(redisUrl)` runs in the module factory at `apps/api/src/cache/cache.module.ts:40`, and Node's `ERR_INVALID_URL` error carries its input). A password must be percent-encoded in the URL; the encoded form of the same password sets and gets (measured). The characters were tested together, not one at a time. Found in review; Task 11 records it in the contract and in the audit register. What a search does while its cache read is pending was not measured, because that needs a real search. `CacheService.get` awaits the read with no time limit (read from `apps/api/src/cache/cache.service.ts`), so a search is expected to wait on it. Task 11 records this in the audit register.
+
+**2. Read-only root filesystem (measured).** The API image with `--read-only --cap-drop ALL` answers 200 on `/health` and `/ready` in all five runs: with tmpfs on `/tmp`, `/app/data` and `/app/logs`, without each one in turn, and with none. It runs as uid 1000. With the default in-memory store and no file logging it needs no writable path to start and answer its probes; a search was not run, so whether one writes to `/tmp` is not measured. Measured on Docker only: a plain `--tmpfs` over `/app/data` or `/app/logs` is owned by root with mode 755 and uid 1000 cannot write to it; `--tmpfs /app/data:uid=1000,gid=1000` is writable, and a plain `--tmpfs /tmp` is mode 1777. Whether a Kubernetes volume over either path needs `fsGroup` or an owner was not measured and is checked in the cluster. The MCP image with `--read-only --cap-drop ALL` and no tmpfs answers 200 on `/health` and 503 on `/ready` (no API to reach).
+
+**3. Loggers and request headers (read from code, not run).** No log call under `apps/api/src` prints a header value, with one exception: the request id. `requestContextMiddleware` accepts an inbound `X-Request-Id` only when it is at most 128 characters of `[A-Za-z0-9._:-]`, and `LoggingInterceptor`, `HttpExceptionFilter`, `graphql-security.ts:60` and the outbound request log lines of `HttpClient` print that id. The filter falls back to the raw header when no request context is in scope (`http-exception.filter.ts:85`), which the middleware in `main.ts` prevents in the running app (measured in review: an invalid `X-Request-Id` on a 403, a 400, a 404 and a malformed body was never logged or echoed). The key resolver (`auth/request-key.ts`) reads the key header and `Authorization` and logs neither; the guards log "Missing" or "Invalid" with no value. The access log prints `request.url`, which includes the query string, so a secret placed in a query string would be logged; the API takes no key there. A 400 logs the request body through `serializeBodyForLog`, never raw. Every search logs its sites, search term and locations; `auth` and `proxies` are never logged. No `morgan`, `pino` or `winston` is in `apps/api/src` or `packages/common/src`.
+
+**4. Cache key size (read from code; the stored form measured).** `searchCacheParams` builds the parameters and `CacheService.generateKey` sorts them, drops `null` and `undefined`, and returns `everjobs:` and the MD5 of their JSON as 32 hex characters: 41 characters for any search body. In Redis the key is stored as `keyv::keyv:everjobs:<32 hex>`, 52 characters (measured with `redis-cli --scan`). The size does not grow with the request.
+
 ### Upstream's publish and deploy workflows removed (Plan 5, Task 9)
 
 **Removed.** `.github/workflows/docker-build-publish.yml` and `.github/workflows/deploy-do-prod.yml`. Both are upstream's and neither could run here: the publish jobs ran only in upstream's repositories and pushed to `ghcr.io/ever-jobs/*`, and the deploy job needed upstream's `DO_ENABLED` variable and its cluster. The owner decided on 2026-12-03 that the fork drops them; `release-image.yml` (Task 8) is the fork's release path. Git keeps both files. `.deploy/k8s/k8s-manifest.prod.yaml` stays, because `scripts/__tests__/shipped-defaults.spec.ts` reads it; its header comment still names the removed publish workflow and is left as upstream wrote it.
