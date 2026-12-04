@@ -7,6 +7,10 @@
 
 ## 2026-12-04 — Spec 10004: docs and rule checks
 
+### Service spec and diagnostic check (RULE-2)
+
+`scripts/__tests__/plugin-registration.spec.ts` gains two baselined tests. One fails a source plugin that has a `src/*.service.ts` but no `__tests__/*.service.spec.ts`; 240 do so today, 22 of them with no `__tests__` directory. The other fails a plugin whose service specs never mention a diagnostic once comments and test titles are stripped (`stripNonCode`), and an `expect(…diagnostics).toBeUndefined()` alone does not count; 68 do so today, `source-jobicy`, `source-ats-dover` and `source-ats-clearcompany` among them. Both lists are in `scripts/__tests__/fixtures/plugin-rules-baseline.json`. Whether a spec asserts the diagnostic's reason stays a `plugin-reviewer` item.
+
 ### Pacing check with a shrinking baseline (RULE-1)
 
 `scripts/__tests__/plugin-registration.spec.ts` gains a test that fails a source plugin whose `src/*.ts` names `randomSleep`, calls `setTimeout(resolve, …)` or calls `.waitForTimeout(`. The 65 plugins that do so today are listed in `scripts/__tests__/fixtures/plugin-rules-baseline.json`; a second test fails when a listed plugin no longer offends. `UPDATE_PLUGIN_RULES_BASELINE=1` only removes ids from the baseline, so a new offender is a hand edit that shows in review. A port that needs a fixed browser wait goes in `PACING_ALLOWED` in the spec file, with its reason.

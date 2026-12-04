@@ -5,6 +5,7 @@
  * added without its registration lines fails here instead of going unnoticed.
  */
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 
 import { normalizeCompanyHost } from '../../packages/common/src/utils/site-from-domain';
@@ -206,4 +207,71 @@ describe('plugin rules with a baseline', () => {
   it('keeps PACING_ALLOWED honest', () => {
     expect(Object.keys(PACING_ALLOWED).filter((id) => !pacingNow.includes(id))).toEqual([]);
   });
+});
+
+/** Removes comments and test titles, so a mention there does not count as code. */
+function stripNonCode(text: string): string {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|\s)\/\/.*$/gm, '$1')
+    .replace(/\b(it|test|describe)(\.(?:each|only|skip))?(\s*\(\s*)(['"`])(?:\\.|(?!\4)[\s\S])*\4/g, '$1$2$3$4$4');
+}
+
+/** A mention of a diagnostic, unless it only asserts that there is none. */
+const DIAGNOSTIC = /\bdiagnostics?\b(?!\??\)\s*\.(toBeUndefined|toBeNull|toBeFalsy)\()/;
+
+const listDir = (dir: string): string[] => (fs.existsSync(dir) ? fs.readdirSync(dir) : []);
+const serviceSpecs = (dir: string): string[] =>
+  listDir(path.join(dir, '__tests__'))
+    .filter((file) => file.endsWith('.service.spec.ts'))
+    .map((file) => path.join(dir, '__tests__', file));
+/** A package with no `src/*.service.ts` has nothing to spec and is skipped. */
+const lacksServiceSpec = (dir: string): boolean =>
+  listDir(path.join(dir, 'src')).some((file) => file.endsWith('.service.ts')) && serviceSpecs(dir).length === 0;
+
+const withoutServiceSpec = pluginIds.filter((id) => lacksServiceSpec(path.join(PLUGINS, id)));
+const specsWithoutDiagnostic = pluginIds.filter((id) => {
+  const specs = serviceSpecs(path.join(PLUGINS, id));
+  return specs.length > 0 && !DIAGNOSTIC.test(stripNonCode(specs.map((f) => fs.readFileSync(f, 'utf8')).join('\n')));
+});
+
+describe('stripNonCode', () => {
+  it('drops comments and test titles, keeps code and URLs', () => {
+    const src = [
+      '// diagnostics in a comment',
+      '/* diagnostics in a block */',
+      "it('returns diagnostics', () => {",
+      "  const url = 'https://x.test/a'; expect(res.jobs).toEqual([]);",
+      '});',
+    ].join('\n');
+    const out = stripNonCode(src);
+    expect(out).not.toMatch(/diagnostics/);
+    expect(out).toContain('https://x.test/a');
+  });
+  it('does not count an assertion that there is no diagnostic', () => {
+    expect(DIAGNOSTIC.test('expect(res.diagnostics).toBeUndefined();')).toBe(false);
+    expect(DIAGNOSTIC.test("expect(res.diagnostics?.reason).toBe('blocked');")).toBe(true);
+  });
+});
+
+describe('service spec rule skip', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(),'svc-spec-'));
+  afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const make = (name: string, files: string[]): string => {
+    for (const file of files) {
+      fs.mkdirSync(path.dirname(path.join(tmp, name, file)), { recursive: true });
+      fs.writeFileSync(path.join(tmp, name, file), '');
+    }
+    return path.join(tmp, name);
+  };
+  it('skips a package with no src/*.service.ts and fails one with a service but no spec', () => {
+    expect(lacksServiceSpec(make('helper', ['src/index.ts']))).toBe(false);
+    expect(lacksServiceSpec(make('bare', ['src/foo.service.ts']))).toBe(true);
+    expect(lacksServiceSpec(make('ok', ['src/foo.service.ts', '__tests__/foo-csb.service.spec.ts']))).toBe(false);
+  });
+});
+
+describe('plugin rules with a baseline: service specs', () => {
+  describeBaselinedRule('noServiceSpec', 'every source plugin has __tests__/*.service.spec.ts', withoutServiceSpec);
+  describeBaselinedRule('noDiagnostic', 'every service spec asserts on a diagnostic', specsWithoutDiagnostic);
 });
