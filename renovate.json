@@ -1,0 +1,35 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommits"],
+  "description": "Scope: what the fork pins itself. Workflow actions, the Node base image in the two Dockerfiles, .node-version and the Node version in ci.yml. npm packages are left alone: the fork regenerates package-lock.json by its own procedure (docs/upstream-review/deviations.md) and 1,975 package.json files would be scanned for nothing. Security alerts come from Dependabot alerts, a repository setting.",
+  "enabledManagers": ["github-actions", "dockerfile", "nodenv"],
+  "timezone": "America/New_York",
+  "minimumReleaseAge": "7 days",
+  "vulnerabilityAlerts": { "enabled": false },
+  "labels": ["dependencies"],
+  "schedule": ["before 7am on monday"],
+  "prHourlyLimit": 3,
+  "prConcurrentLimit": 5,
+  "packageRules": [
+    {
+      "description": "Workflow actions: one PR, each pinned to a commit with its tag in a comment. The repository refuses an action that is not pinned to a full SHA, and allows only the five actions the workflows use.",
+      "matchManagers": ["github-actions"],
+      "matchDatasources": ["github-tags"],
+      "groupName": "GitHub Actions",
+      "semanticCommitType": "ci",
+      "automerge": false
+    },
+    {
+      "description": "Node is one version in four files: .node-version, both Dockerfiles (two stages each) and ci.yml, and CLAUDE.md names it in prose. One PR is meant to move them together, but the three sources Renovate reads can disagree for days and it does not read the ci.yml matrix list. scripts/__tests__/release-workflow.spec.ts fails until every place holds the same version: raise what is missing by hand in the same PR.",
+      "matchDepNames": ["node"],
+      "groupName": "Node.js",
+      "semanticCommitType": "build",
+      "automerge": false
+    },
+    {
+      "description": "release-image.yml names ubuntu-26.04 on purpose, and ci.yml reads its runner labels from repository variables. Move a runner label by hand after a trial run.",
+      "matchDatasources": ["github-runners"],
+      "enabled": false
+    }
+  ]
+}

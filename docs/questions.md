@@ -10,6 +10,39 @@
 
 ---
 
+## Q-142 — Which repository settings guard the first push and the first release (Spec 10005)
+
+**Context:** Spec 10005 §6 listed the Actions settings and one tag ruleset for the owner to apply. Before applying them the owner asked for a check against GitHub's current documentation. Three points came out of it: "allow actions created by GitHub" admits every action in two organisations where the workflows use two; a single tag ruleset the owner bypasses lets the owner's own credentials move or delete a release tag; and nothing stopped a deletion of, or a force-push to, `main` or `develop`.
+
+**Options:**
+
+- **A. Spec §6 as written.** GitHub-owned actions plus three `docker/*` actions, SHA pinning, approval for all external contributors, the `v[0-9]*` branch ruleset, and one tag ruleset with the owner bypassing every rule.
+- **B. The narrower set.** Only the five actions the workflows use; SHA pinning; approval for all external contributors; the `v[0-9]*` branch ruleset; a ruleset on `main` and `develop` against deletion and force-push with no bypass; private vulnerability reporting; and, before the first tag, two tag rulesets (creation with the admin role bypassing, and update, deletion and force-push with no bypass).
+- **C. B plus a `release` environment with a tag-only deployment rule.** Anyone who can edit the workflow can also remove the environment line, so it guards against accidents only, and it changes the workflow and §4.1.
+
+**Default:** A.
+
+**Resolution:** B. The owner decided on 2026-12-04 and had the agent apply it through the GitHub API; each setting was read back. The tag rulesets wait for the first tag. Not done: required status checks on `develop` (commits go straight to it), and GitHub's Actions event policies (writing them on a personal repository is not confirmed).
+
+---
+
+## Q-141 — How the fork receives dependency updates (Spec 10005)
+
+**Context:** `.github/dependabot.yml` was upstream's: monthly npm updates over `/`, `/apps/*`, `/packages/*` and `/packages/plugins/*`, and monthly action updates. GitHub does not treat this repository as a fork (the API reports `fork: false`), so the file would have gone live on the first push and scanned about 1,975 `package.json` files. The fork regenerates its lockfile by its own procedure and accepts 32 npm advisories until the major upgrades (`docs/log.md`). The owner's other repositories use Renovate.
+
+**Options:**
+
+- **A. Renovate for workflow actions only**, with an empty `dependabot.yml`. Node follows upstream's bumps by hand.
+- **B. Renovate for workflow actions and for Node** (`.node-version`, the Dockerfiles' base image, `ci.yml`), with an empty `dependabot.yml`. npm stays by hand.
+- **C. Dependabot for workflow actions only.**
+- **D. No bot.** Action pins go stale silently.
+
+**Default:** A.
+
+**Resolution:** B. The owner decided on 2026-12-04: the fork is not bound to upstream's Node version. Dependabot alerts are on and Dependabot security updates stay off. On the same day the pinned actions and Node 26.14.0 were each the newest release, so the first Renovate run has nothing to propose for them.
+
+---
+
 ## Q-140 — Whether a release may publish a commit that CI has not passed (Spec 10005)
 
 **Context:** `release-image.yml` runs on a tag and is separate from `ci.yml`, which runs on a push to `develop` or `main`. Nothing tied the two together, so a tag on a commit whose CI was red, still running, or never started published both images; the only guard was the owner waiting for green before tagging. Measured on the sibling repository's three releases on 2026-12-04: GitHub records the CI run of a `develop` push against the commit, and a query by that commit's SHA finds it from a tag run; an unknown SHA returns none. The fork had no ruleset, so a release tag could also be moved or deleted by anyone with push access.

@@ -1,7 +1,8 @@
 /**
  * Spec 10005 §4.1 — guards on `.github/workflows/release-image.yml`, its gate
  * script `.github/scripts/check-release.sh`, the three version literals a
- * release bumps by hand, and (§2) the list of workflows the fork has.
+ * release bumps by hand, (§2) the list of workflows the fork has, and (§6) which
+ * bot may propose which dependency update.
  *
  * String-level parsing on purpose, as in `ci-workflow.spec.ts`: no YAML parser
  * is a declared dependency.
@@ -195,9 +196,11 @@ describe('check-release.sh (Spec 10005 §4.1)', () => {
 
   it('asks GitHub for a successful ci.yml run on exactly this commit', () => {
     expect(gate('v0.1.0').status).toBe(0);
-    // The whole call, so an extra parameter or a changed filter cannot ride along.
+    // The whole call, so an extra parameter or a changed filter cannot ride along. No `status=`
+    // parameter: GitHub's status filter can leave a finished run out, so the script filters the runs itself.
+    // The stand-in never evaluates the jq text; a run against a real repository covers that.
     expect(ghCalls()).toEqual([
-      `api repos/Some-Owner/Some-Repo/actions/workflows/ci.yml/runs?head_sha=${SHA}&event=push&status=success&per_page=1 --jq .total_count`,
+      `api repos/Some-Owner/Some-Repo/actions/workflows/ci.yml/runs?head_sha=${SHA}&event=push&per_page=100 --jq [.workflow_runs[] | select(.head_sha == "${SHA}" and .event == "push" and .status == "completed" and .conclusion == "success")] | length`,
     ]);
   });
 
@@ -274,6 +277,42 @@ describe("upstream's publish and deploy workflows (Spec 10005 §2)", () => {
 
   it.each(WORKFLOWS)("%s names neither upstream's registry path nor its deploy switch", (name) => {
     expect(read('.github', 'workflows', name)).not.toMatch(/ghcr\.io\/ever-jobs|DO_ENABLED/);
+  });
+});
+
+describe('the Node version (Spec 10005 §6, Q-141)', () => {
+  // Renovate reads these places through three sources that can disagree for days, and it does not
+  // read the ci.yml matrix at all. A pull request that moves only some of them fails here.
+  it('is the same in .node-version, both Dockerfiles, every ci.yml entry and CLAUDE.md', () => {
+    const want = read('.node-version').trim();
+    expect(want).toMatch(/^\d+\.\d+\.\d+$/);
+    const ci = read('.github', 'workflows', 'ci.yml');
+    const pins = (text: string, re: RegExp) => [...text.matchAll(re)].map((m) => m[1]);
+    const dockerfiles = [read('Dockerfile'), read('.deploy', 'mcp', 'Dockerfile')];
+    const fromNode = dockerfiles.flatMap((d) => pins(d, /^FROM node:(\S+?)-alpine/gm));
+    const inCi = pins(ci, /^\s*node-version: \[?([\d.]+)\]?\s*$/gm);
+    const inClaudeMd = pins(read('CLAUDE.md'), /`\.node-version` \(([\d.]+)\)/g);
+    // Controls: a pin written in a form the patterns do not read must fail here, not drop out.
+    // Every `FROM` that names an image is a Node base, and one `node-version:` line reads the matrix.
+    expect(fromNode.length).toBe(dockerfiles.flatMap((d) => d.match(/^FROM \S*[:/]/gm) ?? []).length);
+    expect(fromNode.length).toBe(4);
+    expect(inCi.length).toBe((ci.match(/^\s*node-version:/gm) ?? []).length - 1);
+    expect(inClaudeMd.length).toBe(1);
+    expect([...fromNode, ...inCi, ...inClaudeMd].filter((v) => v !== want)).toEqual([]);
+  });
+});
+
+describe('dependency updates (Spec 10005 §6, Q-141)', () => {
+  // Upstream's Dependabot file scans every workspace package.json; an upstream port must not bring it back.
+  it('Dependabot proposes no version update', () => {
+    const live = read('.github', 'dependabot.yml').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+    expect(live).toMatch(/^updates: \[\]$/m);
+    expect(live).not.toContain('package-ecosystem');
+  });
+
+  it('Renovate leaves npm to the lockfile procedure', () => {
+    const managers: string[] = JSON.parse(read('renovate.json')).enabledManagers;
+    expect(managers).toEqual(['github-actions', 'dockerfile', 'nodenv']);
   });
 });
 

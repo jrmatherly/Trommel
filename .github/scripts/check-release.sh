@@ -35,7 +35,10 @@ if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
   echo "GITHUB_SHA is \"$sha\", not a full commit SHA, so the CI run for this commit cannot be looked up." >&2
   exit 1
 fi
-if ! passed=$(gh api "repos/${GITHUB_REPOSITORY:-}/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&status=success&per_page=1" --jq .total_count); then
+# The runs are filtered here and not with `status=success`: that filter left out a run that had
+# finished green twenty minutes earlier (measured 2026-12-04), which refuses a release CI passed.
+# The commit and the event are checked again on each run, so a list GitHub filtered wrongly cannot pass.
+if ! passed=$(gh api "repos/${GITHUB_REPOSITORY:-}/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&per_page=100" --jq "[.workflow_runs[] | select(.head_sha == \"$sha\" and .event == \"push\" and .status == \"completed\" and .conclusion == \"success\")] | length"); then
   echo "Could not ask GitHub for the CI run of commit $sha (the error is above). Nothing was published. Re-run this workflow." >&2
   exit 1
 fi
