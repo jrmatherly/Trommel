@@ -28,7 +28,8 @@ Check the `/health` endpoint — it returns the current environment name. For fu
 
 ```bash
 ENABLE_API_KEY_AUTH=true
-API_KEYS=key1,key2,key3
+# each key at least 8 characters; make one with: openssl rand -hex 32
+API_KEYS=<key1>,<key2>
 ```
 
 Then include `x-api-key: key1` in request headers.

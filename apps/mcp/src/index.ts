@@ -31,7 +31,7 @@ import {
   ListResourcesRequestSchema,
   ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import { searchJobs, getJobDetails, listSources, searchRemoteJobs, getSalaryInsights, compareSources, JobSearchParams, CRAWL_POLICY_INPUT_SCHEMA, normalizeMcpCrawl } from './tools';
+import { searchJobs, getJobDetails, listSources, searchRemoteJobs, getSalaryInsights, compareSources, JobSearchParams, CRAWL_POLICY_INPUT_SCHEMA, normalizeMcpCrawl, apiTimeoutMs } from './tools';
 import { loadMcpHttpGuard } from './http-guard';
 
 const SERVER_NAME = 'ever-jobs';
@@ -486,6 +486,13 @@ async function startHttp(): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  // A bad timeout stops the start here, with one line, not on the first tool call.
+  try {
+    apiTimeoutMs();
+  } catch (err) {
+    console.error((err as Error).message);
+    process.exit(1);
+  }
   if (process.env.MCP_TRANSPORT === 'http') {
     await startHttp();
     return;

@@ -111,10 +111,27 @@ export function describeRequestError(err: any, url: string = getApiUrl()): strin
   return err?.message || err?.code || String(err);
 }
 
+const API_TIMEOUT_ENV_VAR = 'EVER_JOBS_MCP_API_TIMEOUT_MS';
+
+/**
+ * How long a tool waits for the API, ms. The default outlasts the API's 120 s search deadline,
+ * so the API answers before the tool gives up and a caller does not retry into a second search.
+ */
+export function apiTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env[API_TIMEOUT_ENV_VAR];
+  if (raw === undefined) return 150_000;
+  const value = raw.trim();
+  // Above 2^31 - 1 ms Node's timer overflows and fires after 1 ms, so every call would fail at once.
+  if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 2147483647) {
+    throw new Error(`${API_TIMEOUT_ENV_VAR}=${JSON.stringify(raw)} is not a whole number of milliseconds from 1 to 2147483647`);
+  }
+  return Number(value);
+}
+
 function getClient(): AxiosInstance {
   return axios.create({
     baseURL: getApiUrl(),
-    timeout: 60_000,
+    timeout: apiTimeoutMs(),
     headers: buildHeaders(),
   });
 }

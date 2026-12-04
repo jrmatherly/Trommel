@@ -107,7 +107,7 @@ Callers today: Assay sends the key header only, and so does the MCP server. Neit
 
 | Item | Contract |
 | --- | --- |
-| Timeout to the API | `EVER_JOBS_MCP_API_TIMEOUT_MS`, default 150000. A value that is not a positive integer stops the start with one error line |
+| Timeout to the API | `EVER_JOBS_MCP_API_TIMEOUT_MS`, default 150000. A value that is not a whole number from 1 to 2147483647 (the largest timer Node accepts) stops the start with one error line |
 | Rule for the deployment | The MCP timeout is larger than the API's `EVER_JOBS_FANOUT_DEADLINE_MS`, so the API answers before the MCP server gives up |
 | `GET /health` | Unchanged. Liveness: 200 while the process serves, outside the guard |
 | `GET /ready` | New, outside the guard. 200 when the API's `GET /health` answers 200 within 5 s. Otherwise 503 with a body that names the cause (`unreachable`, `timeout` or `status <code>`) and prints no key, token or URL credential. The check uses the same HTTP client as the tools, so it works when `EVER_JOBS_API_URL` carries credentials |

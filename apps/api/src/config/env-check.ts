@@ -10,7 +10,7 @@
 
 import { RAW_CAPTURE_MIN_SECRET_LENGTH } from '@ever-jobs/common';
 
-type Env =Readonly<Record<string, string | undefined>>;
+type Env = Readonly<Record<string, string | undefined>>;
 
 /** Every flag `configuration.ts` passes to `parseBool`, plus `ENABLE_GRAPHQL` (graphql-config.ts). */
 export const BOOLEAN_ENV_VARS = [

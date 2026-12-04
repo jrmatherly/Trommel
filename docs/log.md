@@ -7,6 +7,18 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### The MCP server waits longer than the API's search deadline (Plan 5, Task 4)
+
+**Changed.** `apps/mcp/src/tools.ts` reads its timeout to the API from `EVER_JOBS_MCP_API_TIMEOUT_MS` through `apiTimeoutMs()`, 150000 ms by default, in place of a fixed 60 s. `main()` in `apps/mcp/src/index.ts` checks the value before either transport starts. `apps/mcp/README.md` and `.env.example` name the variable and the rule that it stays above the API's `EVER_JOBS_FANOUT_DEADLINE_MS`.
+
+**Why.** The API's search deadline is 120 s. At 60 s a wide search failed in the MCP server while the API kept scraping, and a caller that retried started a second search.
+
+**Tested.** `apps/mcp/__tests__/tools-timeout.spec.ts` asserts the default, a set value, each refused value, and the timeout handed to the HTTP client. axios does not apply `timeout` under a stub adapter, so no test waits for it.
+
+**Measured** on `trommel-mcp:plan5` with `--network none` and a made-up token: with `EVER_JOBS_MCP_API_TIMEOUT_MS=abc` the container exits 1 and prints one line that names the variable; with the variable unset it starts and `GET /health` answers 200.
+
+**Review.** A value above 2147483647 is refused too: Node's timer overflows there and fires after 1 ms, so every call to the API would have failed at once. `docs/FAQ.md` showed `API_KEYS=key1,key2,key3`, which the Q-139 check refuses; it now shows placeholders.
+
 ### Both ways to send the key in the OpenAPI document and the README (Plan 5, Task 3)
 
 **Changed.** `apps/api/src/openapi.ts` registers a `bearer` scheme beside `api-key` and lists each as its own document requirement, so a client may use either and is never told to send both. The two admin circuit routes in `apps/api/src/jobs/health.controller.ts` name both schemes. The document's description and `README.md` state both forms and the 400 for a request with both.

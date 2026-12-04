@@ -141,6 +141,7 @@ _No parameters required._
 | `EVER_JOBS_MCP_REQUEST_KEYS`    | `camel`                 | Search request key style sent to the API: `camel` (what `ScraperInputDto` accepts), `snake` (the legacy wire shape), `both`                                                  |
 | `EVER_JOBS_API_KEY`             | _(unset)_               | API key sent with every request when the API has `ENABLE_API_KEY_AUTH` on (one of its `API_KEYS`). No key header is sent when unset                                          |
 | `EVER_JOBS_API_KEY_HEADER`      | `x-api-key`             | Header name used for `EVER_JOBS_API_KEY`; set it to match the API's `API_KEY_HEADER_NAME`                                                                                    |
+| `EVER_JOBS_MCP_API_TIMEOUT_MS`  | `150000`                | How long a tool waits for the API, in ms. Keep it larger than the API's `EVER_JOBS_FANOUT_DEADLINE_MS` (120000 by default), so the API answers before the tool gives up. A value that is not a whole number from 1 to 2147483647 stops the start. An MCP client has a request timeout of its own (60 s by default in the MCP SDK), so raise that too for a wide search |
 
 If the API cannot be reached (connection refused), `search_jobs`, `search_remote_jobs` and
 `get_salary_insights` return an error naming `EVER_JOBS_API_URL` (without any `user:password@`
