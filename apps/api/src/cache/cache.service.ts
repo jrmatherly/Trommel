@@ -20,6 +20,7 @@ export class CacheService {
   private readonly logger = new Logger(CacheService.name);
   private readonly enabled: boolean;
   private readonly ttlMs: number;
+  private readonly opTimeoutMs: number;
 
   constructor(
     private readonly config: ConfigService,
@@ -28,6 +29,7 @@ export class CacheService {
   ) {
     this.enabled = this.config.get<boolean>('cache.enabled', false);
     this.ttlMs = this.config.get<number>('cache.expirySec', 3600) * 1000;
+    this.opTimeoutMs = this.config.get<number>('cache.opTimeoutMs', 2000);
 
     const redisUrl = this.config.get<string>('cache.redisUrl');
     if (this.enabled) {
@@ -57,7 +59,8 @@ export class CacheService {
 
     try {
       const key = this.generateKey(params);
-      const result = await this.cacheManager.get<T>(key);
+      const answer = await this.withinLimit('get', this.cacheManager.get<T>(key));
+      const result = answer?.value;
       if (result !== undefined && result !== null) {
         this.logger.debug(`Cache hit for key ${key.substring(0, 16)}...`);
         this.metrics.cacheHitsTotal.inc();
@@ -77,9 +80,31 @@ export class CacheService {
 
     try {
       const key = this.generateKey(params);
-      await this.cacheManager.set(key, data, this.ttlMs);
+      await this.withinLimit('set', this.cacheManager.set(key, data, this.ttlMs));
     } catch (err: any) {
       this.logger.warn(`Cache set error: ${err.message}`);
+    }
+  }
+
+  /**
+   * Gives the store at most `opTimeoutMs` (Spec 10006). Without it a Redis that is
+   * wrong or down left every search awaiting a call that never settled.
+   * Resolves `null` at the limit; the store's own promise is left to settle.
+   */
+  private async withinLimit<T>(op: 'get' | 'set', work: Promise<T>): Promise<{ value: T } | null> {
+    let timer: NodeJS.Timeout | undefined;
+    const limit = new Promise<null>((resolve) => {
+      timer = setTimeout(resolve, this.opTimeoutMs, null);
+    });
+    try {
+      const answer = await Promise.race([work.then((value) => ({ value })), limit]);
+      if (answer === null) {
+        this.metrics.cacheTimeoutsTotal.inc({ op });
+        this.logger.warn(`Cache ${op} took longer than ${this.opTimeoutMs} ms; the search goes on without the cache`);
+      }
+      return answer;
+    } finally {
+      clearTimeout(timer);
     }
   }
 

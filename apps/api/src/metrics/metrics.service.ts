@@ -40,6 +40,7 @@ export class MetricsService implements OnModuleInit {
   // Cache metrics
   public readonly cacheHitsTotal: Counter;
   public readonly cacheMissesTotal: Counter;
+  public readonly cacheTimeoutsTotal: Counter;
 
   // System metrics
   public readonly totalSources: Gauge;
@@ -120,6 +121,14 @@ export class MetricsService implements OnModuleInit {
     this.cacheMissesTotal = new Counter({
       name: 'ever_jobs_cache_misses_total',
       help: 'Total number of cache misses',
+      registers: [this.registry],
+    });
+
+    // Spec 10006: a cache call that passed CACHE_OP_TIMEOUT_MS; a timed-out read is also a miss.
+    this.cacheTimeoutsTotal = new Counter({
+      name: 'ever_jobs_cache_timeouts_total',
+      help: 'Total number of cache reads and writes that passed the time limit (an unreachable Redis counts too)',
+      labelNames: ['op'],
       registers: [this.registry],
     });
 

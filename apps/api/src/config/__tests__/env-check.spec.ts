@@ -81,6 +81,14 @@ describe('assertEnv', () => {
     expect(() => assertEnv({ RATE_LIMIT_REQUESTS: value })).toThrow('RATE_LIMIT_REQUESTS');
   });
 
+  it.each(['0', '-1', '1.5', '60001', '2s', 'x'])('refuses CACHE_OP_TIMEOUT_MS=%j (Spec 10006)', (value) => {
+    expect(() => assertEnv({ CACHE_OP_TIMEOUT_MS: value })).toThrow('CACHE_OP_TIMEOUT_MS');
+  });
+
+  it.each(['1', '2000', '60000', ''])('accepts CACHE_OP_TIMEOUT_MS=%j', (value) => {
+    expect(() => assertEnv({ CACHE_OP_TIMEOUT_MS: value })).not.toThrow();
+  });
+
   it.each(['authorization', 'Authorization', ' AUTHORIZATION '])('refuses API_KEY_HEADER_NAME=%j (Spec 10005)', (value) => {
     expect(() => assertEnv({ API_KEY_HEADER_NAME: value })).toThrow('API_KEY_HEADER_NAME');
   });
@@ -192,6 +200,13 @@ describe('configuration() with sloppy flags', () => {
   it('reads a blank RATE_LIMIT_REQUESTS as the default', () => {
     process.env.RATE_LIMIT_REQUESTS = ' ';
     expect(configuration().rateLimit.maxRequests).toBe(100);
+  });
+
+  it('reads CACHE_OP_TIMEOUT_MS, 2000 when unset (Spec 10006)', () => {
+    delete process.env.CACHE_OP_TIMEOUT_MS;
+    expect(configuration().cache.opTimeoutMs).toBe(2000);
+    process.env.CACHE_OP_TIMEOUT_MS = '750';
+    expect(configuration().cache.opTimeoutMs).toBe(750);
   });
 
   it('reads a whitespace REDIS_URL as no Redis (Spec 10006)', () => {

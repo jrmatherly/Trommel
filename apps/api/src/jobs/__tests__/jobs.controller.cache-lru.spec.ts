@@ -43,7 +43,7 @@ function createHarness(lruSize: number) {
       return fallback;
     },
   };
-  const metrics = { cacheHitsTotal: { inc: jest.fn() }, cacheMissesTotal: { inc: jest.fn() } };
+  const metrics = { cacheHitsTotal: { inc: jest.fn() }, cacheMissesTotal: { inc: jest.fn() }, cacheTimeoutsTotal: { inc: jest.fn() } };
   const cacheService = new CacheService(config as any, metrics as any, cacheManager as any);
 
   const jobs = Array.from({ length: 25 }, (_, i) => job(i));

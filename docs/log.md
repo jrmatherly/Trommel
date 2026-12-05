@@ -7,6 +7,25 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### Spec 10006 Task 3: every cache read and write has a time limit, and Redis errors reach the log
+
+`CacheService` gives the store at most `CACHE_OP_TIMEOUT_MS` (2000 by default) per `get` and `set`, the Redis client fails fast while it is offline, and the module logs store errors once a minute per message. The option names were read from the installed types first: `connectionTimeout` in `@keyv/redis/dist/index.d.ts`, `socket.connectTimeout` and `disableOfflineQueue` in `@redis/client`.
+
+**Unit box.** 18 tests in `apps/api/src/cache` pass, 8 of them new, including a new `cache.module.spec.ts` that builds the module with a `REDIS_URL` and reads the three options off the client. Without the limit the hanging-store tests did not finish (each waited out the repository's 120 s test timeout); they now carry a 10 s timeout so a regression fails fast. Removing the `clearTimeout` fails the no-timer-left test (mutation run once, then restored). `apps/api/src/config` has 570 tests. `test:core`: 195 suites and 7,005 tests pass, 4 skipped, up from 194 and 6,962.
+
+**Live box.** The image bundles the API with webpack, so `AppCacheModule` cannot be loaded from the runtime stage on its own. The check ran in the image's builder stage, which holds the same source and the same `node_modules` before pruning: a probe outside the repository built a Nest application context from `configuration`, `MetricsModule` and the repository's `AppCacheModule` with `ts-node`, on a Docker network made with `--internal`, against Redis 8 with a made-up password, and timed one `set` and one `get`.
+
+| Case | `set` | `get` after it | Logged |
+| --- | --- | --- | --- |
+| Good URL | 8 ms | under 1 ms, value read back | nothing |
+| Wrong password | 2,004 ms, one timeout counted | 2 ms, miss | `WRONGPASS …`, `The client is offline` |
+| Host does not resolve | 2,003 ms, one timeout counted | 3 ms, miss | `The client is offline` |
+| Redis stopped after three good rounds | 0 ms | 0 ms, miss | `Socket closed unexpectedly`, `ECONNREFUSED <ip>:6379`, `The client is offline`, `Connection timeout` |
+
+The password occurred 0 times in the output of every failing case. Not re-run here: a Redis that comes up late and a server that accepts and never answers (both in "Research after the first push"); a search; `linux/amd64`. The containers, the network and the images were removed.
+
+**Review.** An independent review found nothing critical and one important gap, fixed: a connect to a host that resolves to both an IPv4 and an IPv6 address fails with an `AggregateError` whose message is empty, so the log line named nothing; the logger now falls back to the error's `code` (`ECONNREFUSED`), with a test. Also from the review: the late-rejection test asserts that no `unhandledRejection` is emitted (a mutation that leaks one fails it), the `warn` spy is restored, the cache-LRU spec's metrics mock has the new counter, the counter's help says an unreachable Redis counts too, and `.env.example` names `CACHE_OP_TIMEOUT_MS` (the README's table row lands with Task 4, which edits the same file). Left for later: `clear()` has no limit and no production caller; a Redis that accepts the connection and then goes silent is bounded by the time limit, not by a client option (`socket.socketTimeout` and `commandOptions.timeout` were not measured).
+
 ### Spec 10006 Task 2: the boot refuses a `REDIS_URL` that does not parse, without printing it
 
 `assertEnv` now checks a set `REDIS_URL` as Spec 10006 §4.1 says, and `configuration.ts` trims it. The Redis client's own parser (`@redis/client` 5.12.1, `parseURL`) reads no query parameter, so the no-query rule refuses nothing the client would use. Unit box: 559 tests in `apps/api/src/config` pass; 25 are new, and 13 of those failed before the change. Live box, on an image built from the working tree and run with `--network none`: a password with an unencoded `/` (`pw/x`) and one after digits (`123/pw`) each exit 1 with the fixed problem text, and the made-up password occurs 0 times in the output; a well-formed URL passes the check and the process keeps running. The deviations row on `configuration.ts` and the boot check is extended.

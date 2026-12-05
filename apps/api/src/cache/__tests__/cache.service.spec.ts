@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { Logger } from '@nestjs/common';
+
 import { CacheService } from '../cache.service';
 
 // Mock CACHE_MANAGER that behaves like an in-memory store
@@ -22,21 +24,23 @@ function createMockCacheManager() {
 }
 
 function createCacheService(
-  opts: { enabled?: boolean; expirySec?: number; redisUrl?: string | null } = {},
+  opts: { enabled?: boolean; expirySec?: number; redisUrl?: string | null; opTimeoutMs?: number } = {},
+  cacheManager: any = createMockCacheManager(),
 ) {
   const config = {
     get: jest.fn((key: string, fallback?: any) => {
       if (key === 'cache.enabled') return opts.enabled ?? true;
       if (key === 'cache.expirySec') return opts.expirySec ?? 3600;
       if (key === 'cache.redisUrl') return opts.redisUrl ?? null;
+      if (key === 'cache.opTimeoutMs') return opts.opTimeoutMs ?? fallback;
       return fallback;
     }),
   };
   const metrics = {
     cacheHitsTotal: { inc: jest.fn() },
     cacheMissesTotal: { inc: jest.fn() },
+    cacheTimeoutsTotal: { inc: jest.fn() },
   };
-  const cacheManager = createMockCacheManager();
   return { 
     service: new CacheService(config as any, metrics as any, cacheManager as any), 
     cacheManager,
@@ -156,5 +160,73 @@ describe('CacheService', () => {
       // Should not throw on set either
       await expect(service.set({ a: 1 }, 'val')).resolves.not.toThrow();
     });
+  });
+
+  describe('time limit (Spec 10006)', () => {
+    const never = () => new Promise<never>(() => undefined);
+    let warn: jest.SpyInstance;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    });
+
+    const hanging = () => ({ get: jest.fn(never), set: jest.fn(never), clear: jest.fn() });
+
+    it('reads as a miss at the limit, warns once and counts it', async () => {
+      const { service, metrics } = createCacheService({ redisUrl: 'redis://u:Xq7pw@h' }, hanging());
+      let settled = false;
+      const read = service.get({ a: 1 }).finally(() => (settled = true));
+      await jest.advanceTimersByTimeAsync(1999);
+      expect(settled).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      await expect(read).resolves.toBeNull();
+      expect(metrics.cacheTimeoutsTotal.inc).toHaveBeenCalledWith({ op: 'get' });
+      expect(metrics.cacheMissesTotal.inc).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0][0])).toContain('2000 ms');
+      expect(String(warn.mock.calls[0][0])).not.toContain('Xq7pw');
+    }, 10_000);
+
+    it('returns from a write at the limit and counts it', async () => {
+      const { service, metrics } = createCacheService({ opTimeoutMs: 50 }, hanging());
+      const write = service.set({ a: 1 }, 'v');
+      await jest.advanceTimersByTimeAsync(50);
+      await expect(write).resolves.toBeUndefined();
+      expect(metrics.cacheTimeoutsTotal.inc).toHaveBeenCalledWith({ op: 'set' });
+      expect(warn).toHaveBeenCalledTimes(1);
+    }, 10_000);
+
+    it('leaves no timer behind when the store answers first', async () => {
+      const { service, metrics } = createCacheService();
+      await service.set({ a: 1 }, 'v');
+      expect(await service.get({ a: 1 })).toBe('v');
+      expect(jest.getTimerCount()).toBe(0);
+      expect(metrics.cacheTimeoutsTotal.inc).not.toHaveBeenCalled();
+    }, 10_000);
+
+    it('does not crash on a store that rejects after the limit', async () => {
+      let reject!: (e: Error) => void;
+      const late = { get: jest.fn(() => new Promise((_, r) => (reject = r))), set: jest.fn(never), clear: jest.fn() };
+      const unhandled = jest.fn();
+      process.on('unhandledRejection', unhandled);
+      try {
+        const { service } = createCacheService({}, late);
+        const read = service.get({ a: 1 });
+        await jest.advanceTimersByTimeAsync(2000);
+        await expect(read).resolves.toBeNull();
+        reject(new Error('late'));
+        await jest.advanceTimersByTimeAsync(0);
+        // A real macrotask, so Node has emitted any unhandled rejection by now.
+        await new Promise((r) => jest.requireActual<typeof import('timers')>('timers').setImmediate(r));
+        expect(unhandled).not.toHaveBeenCalled();
+      } finally {
+        process.off('unhandledRejection', unhandled);
+      }
+    }, 10_000);
   });
 });

@@ -107,6 +107,8 @@ export default () => {
       expirySec: parseInt(process.env.CACHE_EXPIRY, 3600),
       redisUrl: process.env.REDIS_URL?.trim() || null,
       maxItems: parseInt(process.env.CACHE_MAX_ITEMS, 500),
+      /** Spec 10006: the longest one cache read or write may take before it is skipped. */
+      opTimeoutMs: parseInt(process.env.CACHE_OP_TIMEOUT_MS, 2000),
       /**
        * Spec 1720 / FR-13 — `EVER_JOBS_CACHE_MAX_JOBS` (default 5000): a raw
        * fan-out larger than this is served but not cached; `0` never caches.
