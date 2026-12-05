@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Spec 10007 Tasks 6 and 7, Spec 10008 drafted, decided and Tasks 2 and 3
 
+### Q-150 decided: `respect` in the deployment after Spec 10009
+
+The owner chose `EVER_JOBS_CRAWL_ROBOTS_TXT=respect` with `EVER_JOBS_FANOUT_DEADLINE_MS=300000`, once Spec 10009 is in a tagged release, accepting that LinkedIn, Indeed, Glassdoor, Google and ZipRecruiter then report `robots_disallowed` on every search. With it: the MCP timeout at least 330000, the ingress timeout above it, the pod's grace period above 330 s, and a check of the first full syncs for Lever sources cut at the deadline. Spec 10005 §4.4 and Spec 10009 Task 6 carry it; the home-cluster session is told through the washplant coordinator.
+
 ### The GraphQL timing test times only the cap rule
 
 `maxSearchFieldsRule performance` in `apps/api/src/config/__tests__/graphql-security.spec.ts` failed three CI runs (`94357c41`, `8e043a64`, `20776fa6`) at 1.05-1.07 ms against its 1 ms average. It timed `validate()` with graphql-js's built-in rules as well as the cap rule Spec 10002 added for SEC-7. Measured locally per validation: 0.27 ms with all rules, 0.26 ms with the built-in rules alone, 0.09 ms with the cap rule alone (mostly `validate()`'s own walk), so the cap rule adds about 0.01 ms and the bound was charging it for code that is not ours. The test now checks that the full rule set accepts the query, then times the cap rule alone after 50 warm-up runs and takes the best of five batches of 200 against the same 1 ms budget plan 2 set. A cap rule slowed to about 10 ms per validation fails it. The audit register row is marked fixed. The prototype worktree of Spec 10008 (`worktree-agent-afaea62423d477143`, `030afc38`) is removed, at the owner's word, since the spec is done and its numbers are in spec §4.3.

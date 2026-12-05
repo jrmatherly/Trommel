@@ -10,6 +10,22 @@
 
 ---
 
+## Q-150 — Turning robots.txt `respect` on in the deployment, and the deadline with it
+
+**Context:** Specs 10007, 10008 and 10009 make `EVER_JOBS_CRAWL_ROBOTS_TXT=respect` workable: a refusal has its own reason and is neutral to the breaker, a Crawl-delay host no longer holds the fan-out, and an unreachable robots.txt will report `robots_unreachable`. The deployment runs `off` (Spec 10005 §4.4). With `respect`, LinkedIn, Indeed, Glassdoor, Google and ZipRecruiter report `robots_disallowed` on every search, since their robots.txt disallows the paths their plugins call. Lever's `Crawl-delay: 1` paces its 181 company sources about 180 s; the stub measurement gives a deadline floor of 240 s, and Assay's keyword sync a ceiling of about 420 s (Spec 10007 §4.2).
+
+**Options:**
+
+- **A. `respect`, deadline 300000, after Spec 10009 lands and a release is tagged.** The crawler obeys what its User-Agent page says it obeys; five boards stop returning jobs.
+- **B. `crawl-delay`.** Paces by robots.txt but ignores its disallow rules; keeps the five boards.
+- **C. Stay `off`.**
+
+**Recommendation:** A. The fork names itself honestly and links a page that says it obeys robots.txt where enabled; crawling disallowed paths under that name from a public repository is the likeliest way to be blocked or to draw a complaint. 300 s is 60 s above the stub floor and 120 s under Assay's ceiling, and it also stops today's 120 s cut of the catalogue's tail. B claims to read robots.txt while overriding it.
+
+**Resolution (owner, 2026-12-05):** A. With it: `EVER_JOBS_FANOUT_DEADLINE_MS=300000`; the MCP server's `EVER_JOBS_MCP_API_TIMEOUT_MS` at least 330000 and the ingress timeout above it; the pod's termination grace period above 330 s (the shutdown drain is the deadline + 30 s). After the first full syncs, read the end-of-search park line and the Lever rows cut as `timeout`, and raise toward 360000 if they are cut. Not before Spec 10009 is in a tagged release.
+
+---
+
 ## Q-149 — How an unreachable robots.txt is told apart from a disallow (Spec 10009)
 
 **Context:** Under `respect` and the default `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow`, a request whose robots.txt cannot be fetched (5xx, 429, network) is refused with the same `RobotsDisallowedError` and code as a real `Disallow` rule, so it is reported `robots_disallowed`; only the message differs (`packages/common/src/http/crawl/errors.ts:46-58`). Assay commit `f780c4c` made a stale `robots_disallowed` source a warning, not an alarm, and its `problemSources` carries no detail, so a robots.txt down for days would only warn. The breaker is neutral to every robots refusal, so it does not see an outage either. RFC 9309 §2.3.1.4 defines "unreachable" as its own state; Google reports a robots.txt fetch failure under Host status, apart from "Blocked by robots.txt"; Scrapy counts the two separately (read 2026-12-05; sources in Spec 10009 §1). Raised by the Assay session through the washplant coordinator.
