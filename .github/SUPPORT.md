@@ -2,9 +2,10 @@
 
 ## Getting Help
 
-- **Bug Reports**: Open a [GitHub Issue](../../issues) with reproduction steps
+- **Bug Reports**: Open a [GitHub Issue](https://github.com/jrmatherly/Trommel/issues) with reproduction steps
 - **Feature Requests**: Open a GitHub Issue with the `enhancement` label
-- **Questions**: Use [GitHub Discussions](../../discussions) for general questions
+- **Questions**: Open a [GitHub Issue](https://github.com/jrmatherly/Trommel/issues); this repository has no Discussions
+- **A site operator who sees our crawler**: read [`docs/CRAWLER.md`](../docs/CRAWLER.md)
 
 ## Before Reporting
 

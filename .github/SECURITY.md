@@ -11,7 +11,7 @@
 If you discover a security vulnerability, please report it responsibly:
 
 1. **Do NOT** create a public GitHub issue
-2. Email the maintainers with details of the vulnerability
+2. Report it privately through GitHub's [private vulnerability reporting](https://github.com/jrmatherly/Trommel/security/advisories/new) for this repository
 3. Include steps to reproduce and potential impact
 4. We aim to respond within 48 hours
 

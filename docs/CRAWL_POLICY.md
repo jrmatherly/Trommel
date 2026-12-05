@@ -1013,8 +1013,11 @@ like any request; a hop followed in the slot is not (as before). Downloads are c
 512 KiB, and rule count, pattern length and matcher work are bounded, so a hostile
 robots.txt cannot stall the process.
 
-Why off by default: fetching robots.txt for ~1,800 hosts per search is itself load, and
-some `Crawl-delay` values would push sources past the search deadline. Turn it on per
+Why off by default: fetching robots.txt for every origin a search reaches (a few hundred,
+since most company sources share a handful of ATS hosts) is itself load, and some
+`Crawl-delay` values would push sources past the search deadline: Lever's `Crawl-delay: 1`
+applies to the whole `api.lever.co` bucket. A robots refusal also counts against the
+source's circuit breaker (Q-145). Turn it on per
 site, per host or per request where it matters, or globally with the `strict` preset.
 
 ---

@@ -10,6 +10,24 @@
 
 ---
 
+## Q-145 — Careerjet, robots.txt and the crawler contact for the first deployment (Spec 10006)
+
+**Context:** Before the first push of Spec 10006, the owner asked for research on three items left open by Q-143 and the whole-change review. All three were researched on 2026-12-04 and checked against the code, the GitHub API and the providers' own pages.
+
+- **Careerjet.** Careerjet's Job Search API terms (<https://www.careerjet.com/partners/api/terms-and-conditions>, read 2026-12-04, no version date) say the API must not be used to "Build or maintain an independent job database, search index, or competing job search service", and its publisher FAQ (<https://www.careerjet.com/faqs?faq=p>) answers "Can I store your job links and other job data?" with no, under those terms. It requires declared fixed server IPs and does not support dynamic ones. The current API is `search.api.careerjet.net/v4/query` with an API key over Basic auth; the plugin calls the older `public.api.careerjet.net/search` with `affid`, and sends `user_ip=127.0.0.1` because nothing sets `clientIp`. Assay's sync stores what it receives, and the cluster's outgoing address is not fixed.
+- **robots.txt.** With `respect`, LinkedIn, Indeed, Glassdoor, Google and ZipRecruiter are `blocked` on every search (their robots.txt disallows the paths the plugins call, per the readings in Q-099, 2026-09-24/25), and a robots refusal counts against the circuit breaker (`circuit-breaker.service.ts`, it is not circuit-neutral). Either mode on applies Lever's `Crawl-delay: 1` host-wide (`max(minIntervalMs, crawlDelayMs)`), about 181 Lever company sources against the 120 s deadline (arithmetic; Lever's `Crawl-delay: 1` is from Spec 1735 §3.1, 2026-09-25). With `off`, those boards' disallow rules are not obeyed; the IETF crawler draft (`draft-illyes-webbotauth-cbcp-01`, individual) says a crawler SHOULD respect them, and Cloudflare's verified-bot policy requires it.
+- **Contact.** RFC 9309's example User-Agent carries a URL and no e-mail; the IETF draft puts the contact on the crawler's information page. "Trommel" matched no crawler in seven public bot lists, Dark Visitors or a web search (2026-12-04).
+
+**Options and resolution (owner, 2026-12-04):**
+
+- **Careerjet: A. keep `CAREERJET_AFFID` unset and record why** (chosen); B. unset, no record; C. port to the v4 API for user-triggered searches only, a spec of its own.
+- **robots.txt: A. `off` for `v0.1.0`, and a later spec makes `respect` workable** (robots refusals neutral to the breaker, a longer deadline, a 24 h cache) (chosen); B. `off` with no follow-up; C. `respect` now.
+- **Contact: A. `EVER_JOBS_CRAWL_CONTACT=https://github.com/jrmatherly/Trommel/issues`** (chosen); B. a forwarding role address; C. both.
+
+`EVER_JOBS_CRAWL_FROM` stays unset (Q-143). The three settings bind the home-cluster deployment and are rows in Spec 10005 §4.4.
+
+---
+
 ## Q-144 — Whether the first-deploy fixes go into `v0.1.0` or follow it as `v0.1.1` (Spec 10006)
 
 **Context:** On 2026-12-04 `origin/develop` is at `94cff53e` with CI green, and the release gate would accept a `v0.1.0` tag on it. Research the same day found defects a first deployment would meet (Spec 10006): a wrong or dead Redis hangs every search, a `REDIS_URL` that does not parse prints its password, and the crawler names upstream's URL to every site. `release-image.yml` has never run, and a release tag cannot be moved or deleted once the tag rulesets hold it.

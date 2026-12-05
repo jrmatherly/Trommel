@@ -60,7 +60,7 @@ we may hit one host.
   concurrency across plugins that share a host.
 - **Change the default and drop the old behaviour.** Rejected by the owner's
   no-removal rule; `legacy` keeps it one setting away.
-- **robots.txt on by default.** Rejected for now (load of ~1,800 fetches per search,
+- **robots.txt on by default.** Rejected for now (load of robots.txt fetches per search, ~1,800 as first estimated and a few hundred distinct origins as re-estimated on 2026-12-04 (not counted), Q-145,
   deadline impact); opt-in per site/host/request or via the `strict` preset.
 
 ## Amendment — Specs 1714 and 1715 (2026-09-26)
