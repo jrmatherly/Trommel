@@ -1029,6 +1029,9 @@ robots.txt cannot stall the process.
 `robots_disallowed`, not `blocked`, whether the plugin throws `RobotsDisallowedError` or
 resolves with the diagnostic. The breaker takes no sample from it, so a site whose robots.txt
 refuses us is not reported `circuit_open`; the search still counts the source as failed.
+Because the breaker records nothing, `/api/sources/health` shows such a source `closed` with
+no samples and no `lastError`, like an idle one; the search's per-source row, `by_reason`,
+the `robots_disallowed` metric status and a warning log show the refusal instead.
 
 Why off by default: fetching robots.txt for every origin a search reaches (a few hundred,
 since most company sources share a handful of ATS hosts) is itself load, and some
@@ -1046,9 +1049,12 @@ deadline, which cuts the rest, so raise the deadline to cover it.
   measurement at `Crawl-delay: 1` (Spec 10007 Task 7, Spec 10008 T11). Plus a quarter,
   rounded up to a whole minute, that is **240000 (240 s)**. Treat it as a floor: real
   sources around the Lever block are more and slower than the stubs. Keep it at or under
-  about 420 s, the ceiling Assay's keyword sync allows, and under the ingress and MCP
-  timeouts in front of the API. The shutdown drain follows it (deadline + 30 s by
-  default), so the orchestrator's grace period must rise too.
+  about 420 s, the ceiling Assay's keyword sync allows, and under the ingress timeout in
+  front of the API. Raise `EVER_JOBS_MCP_API_TIMEOUT_MS` above it too: its default,
+  150000, is below 240 s, and an MCP tool that gives up first can lead a caller to retry
+  into a second search. Two settings follow the deadline on their own: the shutdown drain
+  (deadline + 30 s by default), so the orchestrator's grace period must rise too, and
+  `EVER_JOBS_SEARCH_DEADLINE_MAX_MS`, so callers may ask for a `deadline_ms` up to it.
 - **Five large boards report `robots_disallowed` on every search.** LinkedIn, Indeed,
   Glassdoor, Google and ZipRecruiter disallow the paths their plugins call. Select them out,
   or accept the five failed rows.
