@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10007 |
-| Status       | in progress |
+| Status       | done |
 | Last updated | 2026-12-05 |
 
 Acceptance for each task is its rows in the test plan of [the spec](spec.md), §5. Each task is one commit, reviewed before it lands.

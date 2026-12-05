@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Spec 10007 Tasks 6 and 7, Spec 10008 drafted, decided and Tasks 2 and 3
 
+### Spec 10009 drafted and decided (Q-149)
+
+The Assay session, through the washplant coordinator, found that an unreachable robots.txt under `respect` is reported `robots_disallowed`, the reason Assay now only warns on. Research (Trommel and Assay code read; RFC 9309, Google's robots.txt and Search Console pages, Scrapy, Crawlee, crawler-commons, Nutch and StormCrawler read 2026-12-05; Bing and Heritrix not verified) found the standards and the larger crawlers keep the two apart, and that Assay alarms on an unknown reason with no code change. The owner chose Q-149 A: a new reason `robots_unreachable` on a new code, neutral to the breaker, with "too costly to evaluate" left as `robots_disallowed`, and Softy and SimplifyJobs moved with it. Spec 10009 holds the contract and the test plan. Also corrected: the status rows of Specs 10007 and 10008 `tasks.md`, which still said in progress.
+
 ### Spec 10007 done (Task 10)
 
 Pushed to `origin/develop` at `20776fa6`. CI run 47581743018 failed once on the same timing test in `graphql-security.spec.ts` (1,000 validations took 1,070 ms; 7,090 other tests passed) and passed when its failed job was re-run (attempt 2, a push run). The home-cluster and Assay notes went through the washplant coordinator, since neither session was reachable from here: home-cluster has the deadline to set with `respect` (at least 240 s, at most about 420 s) and the MCP timeout, ingress timeout and shutdown grace period to raise above it; Assay has the `robots_disallowed` reason, and has since made a stale source with it a warning, not an alarm. Turning `respect` on and the deadline value stay the owner's. Raised to the owner at close: an unreachable robots.txt under `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow` is also reported `robots_disallowed`, so with Assay's new rule a robots.txt outage would only warn.

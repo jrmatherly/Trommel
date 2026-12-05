@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10008 |
-| Status       | in progress |
+| Status       | done |
 | Last updated | 2026-12-05 |
 
 Acceptance for each task is its rows in the test plan of [the spec](spec.md), §6. Each task is one commit, reviewed before it lands. Tasks 2 to 10 build the default of spec §4.5, which Q-148 chose on 2026-12-05. The prototype branch `worktree-agent-afaea62423d477143` (`030afc38`) is a reference only and is not merged.

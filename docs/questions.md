@@ -10,6 +10,23 @@
 
 ---
 
+## Q-149 — How an unreachable robots.txt is told apart from a disallow (Spec 10009)
+
+**Context:** Under `respect` and the default `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow`, a request whose robots.txt cannot be fetched (5xx, 429, network) is refused with the same `RobotsDisallowedError` and code as a real `Disallow` rule, so it is reported `robots_disallowed`; only the message differs (`packages/common/src/http/crawl/errors.ts:46-58`). Assay commit `f780c4c` made a stale `robots_disallowed` source a warning, not an alarm, and its `problemSources` carries no detail, so a robots.txt down for days would only warn. The breaker is neutral to every robots refusal, so it does not see an outage either. RFC 9309 §2.3.1.4 defines "unreachable" as its own state; Google reports a robots.txt fetch failure under Host status, apart from "Blocked by robots.txt"; Scrapy counts the two separately (read 2026-12-05; sources in Spec 10009 §1). Raised by the Assay session through the washplant coordinator.
+
+**Options:**
+
+- **A. A new reason, `robots_unreachable`, on a new code `ERR_CRAWL_ROBOTS_UNREACHABLE`.** Neutral to the breaker; actionable; a refusal for the multi-location stop. Assay alarms on it with no code change, since it alarms on any reason it does not list. Softy and SimplifyJobs change with it.
+- **B. A new code, same reason.** Nothing on the wire or in the metric changes.
+- **C. A `detail` field on `problemSources`.** Assay must match text (rejected in Q-146 C); the NDJSON `end` line could grow by about 750 KB.
+- **D. Leave it.** Harmless while `respect` is off.
+
+**Recommendation:** A, neutral to the breaker (counting it would open every breaker behind a shared host during an outage and hide the cause as `circuit_open`), with "too costly to evaluate" left as `robots_disallowed` (deterministic, a property of the file). Ship it in the same release as Spec 10007, which no tag carries yet.
+
+**Resolution (owner, 2026-12-05):** A, as recommended. Spec 10009.
+
+---
+
 ## Q-148 — How the fan-out stays fair when one host bucket is slow (Spec 10008)
 
 **Context:** Spec 10007 Task 7 measured the fan-out under `Crawl-delay: 1` on a host shared by 181 sources: the block held all 64 workers, the first source after it started at 117.41 s, and the sources after it finished 98 times later than without the delay (`docs/log.md`, 2026-12-05). Q-147 D asked for fairness in the fan-out before `respect` is turned on. Research on 2026-12-05 (no site requested):
