@@ -109,6 +109,7 @@ const seconds = (ms: number) => Number((ms / 1000).toFixed(2));
     }
   });
   afterAll(async () => {
+    Logger.overrideLogger(['log', 'error', 'warn', 'debug', 'verbose']);
     await Promise.all(servers.map((s) => new Promise<void>((resolve) => s.close(() => resolve()))));
     if (savedRobots === undefined) delete process.env[CRAWL_ENV.ROBOTS_TXT];
     else process.env[CRAWL_ENV.ROBOTS_TXT] = savedRobots;

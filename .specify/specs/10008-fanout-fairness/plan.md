@@ -6,7 +6,7 @@
 | Status       | in progress |
 | Last updated | 2026-12-05 |
 
-This is the outline of [the spec](spec.md)'s work, in landing order, for the default of its §4.5 (B2 revised). It is redrawn if Q-148 picks another option. Each phase ends in a check, and each task is one commit with an independent read-only review before it. Tests come first in each task: the spec's test row fails, then the change makes it pass.
+This is the outline of [the spec](spec.md)'s work, in landing order, for the default of its §4.5 (B2 revised), which Q-148 chose on 2026-12-05. Each phase ends in a check, and each task is one commit with an independent read-only review before it. Tests come first in each task: the spec's test row fails, then the change makes it pass.
 
 A prototype of B2 exists on branch `worktree-agent-afaea62423d477143` (commit `030afc38`). It is a reference for the harness changes and the numbers of spec §4.3. It is not merged or cherry-picked: its limiter contract and its pool ledger are the ones spec §5 replaces, and it has no cap.
 

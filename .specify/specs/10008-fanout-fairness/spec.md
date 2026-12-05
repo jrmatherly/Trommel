@@ -7,7 +7,7 @@
 | Area         | Search fan-out (`JobsService`), per-host limiter, robots.txt cache, scrape context |
 | Last updated | 2026-12-05 |
 
-This is a draft for the owner to decide on. §4 lays out the options, §4.5 names a default, and §5 to §7 are written for that default. Nothing is built until Q-148 (§8) is decided.
+Q-148 was decided on 2026-12-05: B2 revised, on by default, 250 ms, a cap of 5 × concurrency (§8). §4 keeps the options as they were weighed; §5 to §7 are the build contract.
 
 Every figure below is labelled. **Measured** means a run of the real fan-out against loopback stubs. **Model** means a what-if script in virtual time. **Inferred** means read from the code or worked out from a measured figure, and not run.
 
@@ -40,7 +40,7 @@ The same shape appears without robots.txt. A prototype run measured it (§4.3, r
 1. **A source whose requests only wait no longer holds a fan-out worker**, up to a hard limit on live scrapes (§5.1 to §5.3). This is the default of §4.5; Q-148 decides it.
 2. **The wait on another source's robots.txt fetch counts as waiting** (§5.2). It is the same starvation, and it happens only in `respect` mode, the mode this spec exists for.
 3. **A disconnected caller aborts the parked scrapes** (§5.3).
-4. **The Task 7 measurement re-run as the acceptance check**, with the pass bound of §6 T8.
+4. **The Task 7 measurement re-run as the acceptance check**, with the pass bound of §6 T11.
 5. **The operator docs say what changed**: `docs/CRAWL_POLICY.md` §12 (what is left before `respect`), the fan-out section of the search docs, `.env.example` for the two new settings.
 6. A row in `docs/upstream-review/deviations.md` for every changed upstream file.
 
@@ -62,7 +62,7 @@ The same shape appears without robots.txt. A prototype run measured it (§4.3, r
 
 The options differ in what they need to know before a source starts. Read from the code on 2026-12-05:
 
-- **Plugin metadata does not name a host.** `IPluginMetadata` carries `site`, `category`, `isAts`, `companyDomains` (the company's own domain, used for lookup) and `crawl` (`packages/plugin/src/interfaces/plugin-metadata.interface.ts:8-124`). No field names the host a plugin calls or the ATS it delegates to. No plugin declares `crawl` in its decorator (`grep -rlE "^\s*crawl: \{" packages/plugins --include='*.service.ts'` finds none).
+- **Plugin metadata does not name a host.** `IPluginMetadata` carries `site`, `category`, `isAts`, `companyDomains` (the company's own domain, used for lookup) and `crawl` (`packages/plugin/src/interfaces/plugin-metadata.interface.ts:8-124`). No field names the host a plugin calls or the ATS it delegates to. Where a plugin declares `crawl` (some do, through a constant, such as `source-headhunter`), it sets pacing, never a host or a backend.
 - **Delegation lives in the method body.** A company plugin on an ATS calls `this.registry?.getScraper(Site.LEVER)` inside `scrape()` (for example `packages/plugins/source-company-belvederetrading/src/belvederetrading.service.ts:54`). 784 of the 1,661 company plugins delegate this way, each to exactly one backend:
 
   | Backend | Company plugins | Host of the backend's requests | One shared bucket? |
@@ -167,7 +167,7 @@ A throwaway prototype of B2 ran in Task 7's harness on 2026-12-05 (branch `workt
 | 500 ms | 1.98 s | 0 | 65 |
 | 1000 ms | 3.36 s | 0 | 65 |
 
-T8's bound is 2.25 s, so 1000 ms fails it. At 50 and 100 ms the no-delay pass parks most of the block, because the host's 12-slot cap alone queues a request for longer than that. 250 ms is the lowest value tried that fixes the delay case and parks little without one. 500 ms also passes and parks nothing in the no-delay pass, at 0.7 s more for the sources after the block.
+T11's bound is 2.25 s, so 1000 ms fails it. At 50 and 100 ms the no-delay pass parks most of the block, because the host's 12-slot cap alone queues a request for longer than that. 250 ms is the lowest value tried that fixes the delay case and parks little without one. 500 ms also passes and parks nothing in the no-delay pass, at 0.7 s more for the sources after the block.
 
 **Run 4a: slow answers, no Crawl-delay.** Every stub answers in 500 ms.
 
@@ -185,7 +185,7 @@ T8's bound is 2.25 s, so 1000 ms fails it. At 50 and 100 ms the no-delay pass pa
 
 370 of the 381 sources were live at once. Nothing but the number of selected sources bounded it, which is why §5.3 adds a cap.
 
-**Not measured.** Memory: the resident and heap figures Jest reports moved by less than their own noise between runs and are not usable. The count of scrapes started and not finished is the proxy. Real hosts: stub answer times stand in for them, as in Spec 10007. The revised design of §5 (four events, the derived rule, the cap, the robots.txt wait): T8 measures it.
+**Not measured.** Memory: the resident and heap figures Jest reports moved by less than their own noise between runs and are not usable. The count of scrapes started and not finished is the proxy. Real hosts: stub answer times stand in for them, as in Spec 10007. The revised design of §5 (four events, the derived rule, the cap, the robots.txt wait): T11 measures it.
 
 ### 4.4 What B2 changes for a caller and an operator
 
@@ -216,7 +216,7 @@ Why B2 and not another:
 - B3 is simpler but gives up Spec 5026's bound on working scrapes and reaches into every request of the HTTP client.
 - E is the cheap partial. It is the fallback if the owner wants `respect` on before B2 is built, or does not want the pool to gain state.
 
-Why on by default: the problem is not specific to `respect` (run 4a), a default that is off leaves the fix unused until someone finds the setting, and the cap bounds what it can cost. The owner may prefer off by default with on in the deployment that turns `respect` on. That keeps every `off`-mode search exactly as today, and it is decision (b) of §8.
+Why on by default: the problem is not specific to `respect` (run 4a), a default that is off leaves the fix unused until someone finds the setting, and the cap bounds what it can cost. The alternative weighed was off by default with on in the deployment that turns `respect` on, which keeps every `off`-mode search exactly as today; the owner chose on (decision (b) of §8).
 
 What it costs is in §7: more live scrapes, state in the pool that must stay right at every stop, and a cap that brings the starvation back when more sources wait than it allows.
 
@@ -232,7 +232,7 @@ Read in December 2026. The sources were checked in part, not line by line.
 
 ## 5. Contracts
 
-Written for B2 revised. They change if Q-148 picks another option.
+Written for B2 revised, the option Q-148 chose.
 
 ### 5.1 The limiter reports each waiter's transitions
 
@@ -246,7 +246,7 @@ Written for B2 revised. They change if Q-148 picks another option.
   | `dropped` | a queued waiter leaves without a slot: abort, expiry, or a cool-down that drops it | `drop` |
   | `released` | a granted slot is given back | the release function |
 
-  The events are emitted from `grant` and `drop`, not from `settle`: `settle` runs for both (`host-limiter.ts:423,451`) and cannot tell them apart, and a grant made at once never passes through the queue, so three events could not track the slots a scrape holds.
+  The events are emitted from `grant` and `drop`, not from `settle`: `settle` runs for both (`host-limiter.ts:423,451`) and cannot tell them apart, and a grant made at once happens inside the first `pump`, before `acquire` could report `queued` (every waiter is pushed and shifted off in the same synchronous call, `host-limiter.ts:243,383-384`), so three events could not track the slots a scrape holds.
 - A waiter reports `queued` at most once, then exactly one of `granted` or `dropped`, and `released` exactly once after `granted`. A waiter refused before it is queued (a cool-down longer than it may wait) reports nothing.
 - With no watcher the limiter behaves byte for byte as today. The watcher is told nothing about buckets, hosts or other scrapes.
 - A watcher changes no grant: the same sequence of `acquire`, `release` and `penalize` calls at the same times yields the same grants with and without one.
@@ -257,7 +257,7 @@ In `respect` mode the first source to need an origin's robots.txt fetches it, an
 
 - `RobotsTxtCache` reports `queued` to the watcher in scope when a caller starts awaiting another caller's pending fetch, and `dropped` when that promise settles. The caller's own request then goes through the limiter as usual.
 - The caller that does the fetch reports through the limiter as any request does.
-- A background refresh of a stale entry (`refreshStale`, `robots.ts:483-499`) can outlive the scrape whose context started it. Its events arrive for a scrape that has finished and are ignored (§5.3).
+- A background refresh of a stale entry (`refreshStale`, `robots.ts:483-499`) runs with no watcher: it clears `queueWatcher` from the context it inherits, because the scrape that triggered it does not wait for it, and its limiter events would otherwise count that scrape as waiting or working while it runs, and arrive after it finishes. Any event that still arrives for a finished scrape is ignored (§5.3).
 
 ### 5.3 The pool parks a waiting scrape
 
@@ -266,7 +266,7 @@ In `respect` mode the first source to need an origin's robots.txt fetches it, an
 - **Per-fan-out counts.** `started`, `finished`, `parked`, and from them `working = started − finished − parked`.
 - **The one rule.** A source is started only while all of these hold: the cursor has sources left, `working < concurrency`, and `started − finished < maxStarted`. The check runs when a worker is about to take the next source, when a scrape parks, and when a scrape finishes. Each time it starts workers until the rule stops it. There is no count of workers to add or retire: a worker that finds the rule false returns, and a later park or finish starts another.
 - **The join.** The fan-out awaits a set of workers that grows while it runs, and resolves when the set is empty and no scrape is unfinished. Every index of `results` is filled or was never started.
-- **The bounds.** `started − finished ≤ maxStarted` at all times. `working` can pass `concurrency` only when parked scrapes are granted while the pool is full, by at most the number granted since the last finish, and no source starts while it is so.
+- **The bounds.** `started − finished ≤ maxStarted` at all times. `working` can pass `concurrency` only when parked scrapes resume while the pool is full (granted, or between a joined robots.txt fetch and their own request, §7), by at most the number that resumed since the last finish, and no source starts while it is so.
 - **Each scrape is still awaited by the worker that started it**, so the deadline race, the abort at the deadline, the result slot, `collected`, the progress report and the sink are unchanged (`jobs.service.ts:1058-1083`). A scrape aborted while parked reports `dropped`, and is counted as timed out as a waiting one is today.
 - **Stops.** The deadline, cancellation and the job ceiling are checked before every start, as today, wherever the start comes from.
 - **Cancellation.** Today the caller's disconnect is polled only before a start (`jobs.service.ts:982`), which is enough while every started source is working. With parking, sources are in flight that may wait minutes. So the pool also polls at every park, unpark and finish, and on the first poll that reports a disconnect it aborts every parked scrape. Working scrapes run to their end as today. An aborted parked scrape is recorded as not a failure and does not count against its circuit breaker.
@@ -275,8 +275,8 @@ In `respect` mode the first source to need an origin's robots.txt fetches it, an
 
   | Setting | Default | Range | Meaning |
   | --- | --- | --- | --- |
-  | `EVER_JOBS_FANOUT_PARK_AFTER_MS` | 250 | 0, or 50 and up | 0 turns parking off, and the fan-out is then today's |
-  | `EVER_JOBS_FANOUT_MAX_STARTED` | 5 × concurrency | concurrency to `MAX_SEARCH_CONCURRENCY` (512) | most scrapes started and not finished; a value outside the range is clamped and logged |
+  | `EVER_JOBS_FANOUT_PARK_AFTER_MS` | 250 | 0, or 50 and up; 1 to 49 is raised to 50 and logged, as is a value that is not a number | 0 turns parking off, and the fan-out is then today's |
+  | `EVER_JOBS_FANOUT_MAX_STARTED` | 5 × concurrency | concurrency to `MAX_SEARCH_CONCURRENCY` (512) | most scrapes started and not finished; a value outside the range is clamped and logged. From concurrency 103 the default 5 × is clamped to 512, and at concurrency 512 the cap equals concurrency so nothing parks: intended, since the pool is then already at the maximum |
 
   The polite default spaces starts on one host 100 ms apart, so a source pacing its own host stays under the threshold.
 - **Logging.** When a search parked any scrape, one line at the end gives how many scrapes were parked, the most parked at once, the peak of scrapes started and not finished, and whether the cap stopped a start. No new metric.
@@ -294,7 +294,7 @@ In `respect` mode the first source to need an origin's robots.txt fetches it, an
 | --- | --- | --- | --- |
 | T1 | §5.1 | A waiter granted at once reports `granted` (not queued) then `released`, and no `queued`; a queued one reports `queued`, `granted` (was queued), `released`; a waiter dropped by abort and by `maxWaitMs` each reports `dropped` once and nothing after; a `penalize` that drops many queued waiters reports `dropped` once for each; no watcher, no calls | `packages/common/__tests__/crawl-host-limiter.spec.ts` |
 | T2 | §5.1 | The same scripted `acquire`, `release` and `penalize` calls on a paced bucket give identical grant order and times with and without a watcher (injected clock) | same |
-| T3 | §5.1, §5.2 | A request through `HttpClient` inside a scrape context reaches the context's watcher, for the request and for its robots.txt fetch; `BrowserPool.navigate` does too; a second caller that joins a pending robots.txt fetch reports `queued`, then `dropped` when it settles; a company plugin that delegates to an ATS backend reports under the company's context | `packages/common/__tests__/http-client-crawl-policy.spec.ts`, the robots cache's spec, the browser pool's spec |
+| T3 | §5.1, §5.2 | A request through `HttpClient` inside a scrape context reaches the context's watcher, for the request and for its robots.txt fetch; `BrowserPool.navigate` does too; a second caller that joins a pending robots.txt fetch reports `queued`, then `dropped` when it settles; a background refresh of a stale robots.txt reports nothing to the scrape that triggered it; a company plugin that delegates to an ATS backend reports under the company's context | `packages/common/__tests__/http-client-crawl-policy.spec.ts`, the robots cache's spec, the browser pool's spec |
 | T4 | §5.3 parked | 20 sources on one bucket paced at 1 s or more, then 10 on their own, concurrency 4, threshold 250 ms: the 10 start before the paced bucket's fifth grant; results are in selection order; with `EVER_JOBS_FANOUT_PARK_AFTER_MS=0` the 10 start only after paced sources free workers | `apps/api/src/jobs/__tests__/jobs.service.fanout-fairness.spec.ts` (new) |
 | T5 | §5.3 rule | A scrape with two parallel requests, one granted and one queued, is not parked; it parks when both are queued, and unparks when one is granted. A scrape whose only request is granted at once never parks | same |
 | T6 | §5.3 bounds | Through T4's run: `started − finished` never exceeds `maxStarted`; no source starts while `working ≥ concurrency`; every result index is filled; the fan-out resolves with no worker left. With `maxStarted` = concurrency + 2, at most 2 sources are parked at once and the rest wait | same |
@@ -302,13 +302,15 @@ In `respect` mode the first source to need an origin's robots.txt fetches it, an
 | T8 | §5.3 state | A source that pages through a paced bucket (5 requests) parks and unparks once per page and the bounds of T6 hold throughout; a limiter or robots event that arrives after its scrape finished changes no count | same |
 | T9 | §5.3, §7 | Two searches at once over the same paced bucket: each resolves, each keeps its own counts and bounds, and the bucket's grants stay first in, first out across both | same |
 | T10 | §5.3 multi-location | A paced source with three locations parks and resumes per location, and a second source runs meanwhile | `apps/api/src/jobs/__tests__/jobs.service.multi-location.spec.ts` |
-| T11 | §2 acceptance | The Task 7 measurement re-run (`EVER_JOBS_MEASURE_CRAWL_DELAY=1`, d = 1 s and d = 0.1 s) with added assertions. The no-delay run is taken twice, parking off and parking on at the defaults. The with-delay run has parking on at the defaults. With the delay: the after-block sources' latest finish is at most 2.25 s (the larger of 1.25 × the no-delay figure and that plus 1 s, from 1.25 s; it was 122.55 s, and the prototype reached 1.30 s); the first after-block start is under 5 s (it was 117.41 s); the 181 sources take at least (N − 1) × d and the whole fan-out at most 190 s at d = 1 s (180.47 s measured); the peak of scrapes started and not finished is at most the cap, 320 (the prototype, with no cap, peaked at 245). The no-delay run with parking on finishes its after-block sources within 2.25 s as well. A fourth run, with-delay and parking off, reproduces the Task 7 numbers. Numbers to `docs/log.md` | `apps/api/src/jobs/__tests__/jobs.service.crawl-delay-fanout.spec.ts` |
+| T11 | §2 acceptance | The Task 7 measurement re-run (`EVER_JOBS_MEASURE_CRAWL_DELAY=1`, d = 1 s and d = 0.1 s) with added assertions. The no-delay run is taken twice, parking off and parking on at the defaults. The with-delay run has parking on at the defaults. With the delay: the after-block sources' latest finish is at most 2.25 s at both d = 1 s and d = 0.1 s (the larger of 1.25 × the no-delay figure and that plus 1 s, from 1.25 s; it was 122.55 s, and the prototype reached 1.30 s); the first after-block start is under 5 s (it was 117.41 s); the 181 sources take at least (N − 1) × d and the whole fan-out at most 190 s at d = 1 s (180.47 s measured); the peak of scrapes started and not finished is at most the cap, 320 (the prototype, with no cap, peaked at 245). The no-delay run with parking on finishes its after-block sources within 2.25 s as well. A fourth run, with-delay and parking off, reproduces the Task 7 numbers. Numbers to `docs/log.md` | `apps/api/src/jobs/__tests__/jobs.service.crawl-delay-fanout.spec.ts` |
 | T12 | all | `npm run test:core -- --maxWorkers=4`, the type check, `npm run test:scripts`, `npm run lint:docs`, and CI's plugin shards | CI |
+| T13 | §5.3 settings and log | `EVER_JOBS_FANOUT_PARK_AFTER_MS`: unset gives 250, 0 turns parking off, 1 to 49 and a non-number give 50 with a warning. `EVER_JOBS_FANOUT_MAX_STARTED`: unset gives 5 × concurrency, at most 512; below concurrency or above 512 is clamped with a warning; at concurrency 512 nothing parks. A search that parked logs one line at its end with the number parked, the most parked at once and the most started at once; one that did not park logs none. T11 reads its peak-started figure from that line | `apps/api/src/jobs/__tests__/jobs.service.fanout-fairness.spec.ts` |
 
 No test requests a real site, and `EVER_JOBS_E2E` stays unset.
 
 ## 7. Risks the owner should weigh
 
+- **A source that joins a robots.txt fetch parks twice.** Under §5.2 it reports `dropped` when the joined fetch settles and `queued` when its own request queues; in between it has nothing queued, so it unparks, counts as working, and needs another `parkAfterMs` to park again. It can briefly push `working` over `concurrency` (§5.3's bound counts it). Once per origin per cache lifetime.
 - **More live scrapes.** Spec 5026 made peak memory O(concurrency). With B2 it is O(concurrency) for working scrapes plus one parked scrape per waiting source, up to the cap. The prototype, which had no cap, peaked at 245 live scrapes in the Task 7 layout, 209 with slow answers and no Crawl-delay, and 370 of 381 when the other sources shared one self-paced origin (measured). A parked scrape that has sent nothing holds its input and a promise; one parked between pages holds the pages it has. What that costs in bytes was not measured: Jest's memory figures were not usable (§4.3).
 - **The cap brings the starvation back when it is reached.** Once `maxStarted − concurrency` sources are parked (256 at the defaults), no source starts until one finishes, and the sources behind them wait as today. The default is 5 × so that the largest known shared group fits: Ashby's 220, SmartRecruiters' 217 and Lever's 181 all fit under 256 (inferred from the counts in §4.1; only Lever's was run). 4 × (192 parked) would fit Lever only; 512 is the ceiling. This is decision (c).
 - **The job ceiling.** `EVER_JOBS_MAX_JOBS_PER_SEARCH` stops new starts; sources already started finish. Parked sources are started, so the overshoot past the ceiling can reach `maxStarted × resultsWanted` instead of `concurrency × resultsWanted`.

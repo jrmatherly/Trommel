@@ -10,8 +10,8 @@ Acceptance for each task is its rows in the test plan of [the spec](spec.md), §
 
 - [x] Task 1: Spec folder 10008, Q-148 in `docs/questions.md` with the owner's decisions (a) to (d), index and log rows
 - [ ] Task 2: The limiter reports queued, granted (every grant), dropped and released to a watcher from the scrape context, emitted from `acquire`, `grant`, `drop` and the release function; `crawlAcquireOptions` passes it; grants unchanged (§5.1; T1, T2, and T3 without the robots join)
-- [ ] Task 3: A caller that joins a pending robots.txt fetch reports queued, then dropped when it settles (§5.2; T3's robots row)
-- [ ] Task 4: The pool parks a scrape that has waited with no slot for `EVER_JOBS_FANOUT_PARK_AFTER_MS`, under the one derived rule and the cap `EVER_JOBS_FANOUT_MAX_STARTED`; the growing join; the end-of-search log line (§5.3; T4 to T6)
+- [ ] Task 3: A caller that joins a pending robots.txt fetch reports queued, then dropped when it settles; a background refresh runs with no watcher (§5.2; T3's robots rows)
+- [ ] Task 4: The pool parks a scrape that has waited with no slot for `EVER_JOBS_FANOUT_PARK_AFTER_MS`, under the one derived rule and the cap `EVER_JOBS_FANOUT_MAX_STARTED`; the growing join; the two settings and the end-of-search log line (§5.3; T4 to T6, T13)
 - [ ] Task 5: The stops with sources parked: deadline, job ceiling, and a disconnected caller polled at every pool event with its parked scrapes aborted (§5.3; T7)
 - [ ] Task 6: Paging sources, late events after a finish, two searches at once, multi-location mode (§5.3; T8 to T10)
 - [ ] Task 7: The Task 7 measurement re-run with the T11 assertions at d = 1 s and d = 0.1 s: no-delay with parking off and on, with-delay with parking on and off; numbers to `docs/log.md`, reported to the owner (§2; T11)
