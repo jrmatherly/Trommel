@@ -40,7 +40,7 @@ import { CRAWL_EXTRA_ENV, readCrawlPolicyEnv, resetCrawlPolicyEnvCache } from '.
 import { CrawlQueueTimeoutError, EgressBlockedError, HostCoolingDownError, RobotsDisallowedError } from '../src/http/crawl/errors';
 import { HostLimiter, bucketKeyFor, getHostLimiter, resetHostLimiter } from '../src/http/crawl/host-limiter';
 import { explainCrawlPolicy } from '../src/http/crawl/resolve';
-import { resetRobotsTxtCache } from '../src/http/crawl/robots';
+import { ROBOTS_CACHE_ENV, resetRobotsTxtCache } from '../src/http/crawl/robots';
 import { resetEffectiveCrawlPolicyCache, runWithScrapeContext } from '../src/http/crawl/scrape-context';
 import { CrawlPolicy, CrawlPolicyOverride, ScrapeContext } from '../src/http/crawl/types';
 
@@ -1657,6 +1657,20 @@ describe('robots.txt (Spec 1690 §4.7)', () => {
     expect(await settle(client.get(URL_A))).not.toBeInstanceOf(Error);
     expect(h.sent.map((s) => s.url)).toEqual(['https://acme.example.com/robots.txt', URL_A]);
   });
+
+  it('an unreachable robots.txt refuses in respect, and the error says why (Spec 10007 §4.4)', async () => {
+    setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect' });
+    const client = new HttpClient();
+    const h = attach(client, (c) => (String(c.url).endsWith('/robots.txt') ? { status: 500 } : { status: 200 }));
+
+    const denied = await settle(client.get(URL_A));
+
+    expect(denied).toBeInstanceOf(RobotsDisallowedError);
+    expect((denied as Error).message).toBe(
+      `robots.txt unreachable (HTTP 500); refused ${URL_A} by EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow`,
+    );
+    expect(h.sent.filter((s) => !s.url.endsWith('/robots.txt'))).toHaveLength(0);
+  });
 });
 
 // ── createHttpClient ─────────────────────────────────────────────────────────
@@ -2453,6 +2467,7 @@ describe('Spec 1714 — HttpClient', () => {
   describe('robots.txt back-off (FR-12, audit G18)', () => {
     /** Red control: 'false' (the pre-1714 behaviour) → the page request is sent at once. */
     const ROBOTS_BACKOFF: string | undefined = undefined;
+    const ROBOTS_UNREACHABLE = ROBOTS_CACHE_ENV.UNREACHABLE;
     const robotsAnswer = (reply: Reply) => (c: InternalAxiosRequestConfig): Reply =>
       String(c.url).endsWith('/robots.txt') ? reply : { status: 200 };
 
@@ -2470,7 +2485,8 @@ describe('Spec 1714 — HttpClient', () => {
     });
 
     it('robots.txt 429 without Retry-After → the bucket cools the throttle floor and the page waits', async () => {
-      setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect', [CRAWL_EXTRA_ENV.ROBOTS_BACKOFF]: ROBOTS_BACKOFF });
+      // `allow`: this tests the pacing, not Spec 10007's refusal of an unreachable robots.txt.
+      setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect', [CRAWL_EXTRA_ENV.ROBOTS_BACKOFF]: ROBOTS_BACKOFF, [ROBOTS_UNREACHABLE]: 'allow' });
       const client = new HttpClient();
       const h = attach(client, robotsAnswer({ status: 429 }));
 
@@ -2496,7 +2512,7 @@ describe('Spec 1714 — HttpClient', () => {
     });
 
     it('EVER_JOBS_CRAWL_ROBOTS_BACKOFF=false restores pre-1714: the answer never touches the limiter', async () => {
-      setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect', [CRAWL_EXTRA_ENV.ROBOTS_BACKOFF]: 'false' });
+      setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect', [CRAWL_EXTRA_ENV.ROBOTS_BACKOFF]: 'false', [ROBOTS_UNREACHABLE]: 'allow' });
       const client = new HttpClient();
       const h = attach(client, robotsAnswer({ status: 429, headers: { 'retry-after': '3600' } }));
 

@@ -312,6 +312,12 @@ export interface RobotsDecision {
   crawlDelayMs?: number;
   /** `Sitemap:` lines, for plugins that want them. */
   sitemaps: string[];
+  /**
+   * Set when a `respect` refusal comes from the unreachable policy, not the
+   * file's rules: `unreachable (HTTP 503)`, `unreachable (network error)` or
+   * `too costly to evaluate` (Spec 10007 §4.4).
+   */
+  refusal?: string;
 }
 
 /** One `<url>` of a sitemap. */

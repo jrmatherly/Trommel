@@ -39,12 +39,22 @@ export class HostCoolingDownError extends CrawlPolicyError {
   }
 }
 
-/** robots.txt disallows the URL for our User-Agent (`robotsTxt: 'respect'`). */
+/**
+ * robots.txt disallows the URL for our User-Agent (`robotsTxt: 'respect'`), or,
+ * with `refusal`, the unreachable policy refused it (Spec 10007 §4.4).
+ */
 export class RobotsDisallowedError extends CrawlPolicyError {
   readonly code = 'ERR_CRAWL_ROBOTS_DISALLOWED';
 
-  constructor(readonly url: string) {
-    super(`robots.txt disallows ${url}`);
+  constructor(
+    readonly url: string,
+    readonly refusal?: string,
+  ) {
+    super(
+      refusal
+        ? `robots.txt ${refusal}; refused ${url} by EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow`
+        : `robots.txt disallows ${url}`,
+    );
   }
 }
 

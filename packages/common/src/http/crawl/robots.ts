@@ -29,9 +29,9 @@ export interface RobotsTxtCacheOptions {
   /** Bytes of robots.txt parsed; the rest is ignored (default 512 KiB, as Google does). */
   maxBytes?: number;
   /**
-   * `allow` (default, Spec 1690 §4.7): an unreachable robots.txt allows
-   * everything until it is retried. `disallow`: RFC 9309 §2.3.1.4 reading —
-   * assume complete disallow (only matters in `respect` mode).
+   * `disallow` (default since Spec 10007, RFC 9309 §2.3.1.4): an unreachable
+   * robots.txt with no good copy kept refuses everything until it is retried.
+   * `allow` (Spec 1690 §4.7): it allows everything. Only matters in `respect` mode.
    */
   unreachable?: RobotsUnreachablePolicy;
   /**
@@ -56,11 +56,17 @@ export const ROBOTS_CACHE_DEFAULTS = {
   ttlMs: 24 * 60 * 60 * 1000,
   errorTtlMs: 5 * 60 * 1000,
   maxBytes: 512 * 1024,
-  unreachable: 'allow' as RobotsUnreachablePolicy,
+  unreachable: 'disallow' as RobotsUnreachablePolicy,
   maxRulesPerGroup: 2000,
   maxPatternChars: 512,
   maxMatchCost: 5_000_000,
 } as const;
+
+/**
+ * How long after its last successful fetch an expired file is still used while
+ * its robots.txt is unreachable (RFC 9309 §2.4, §2.3.1.4's example of 30 days).
+ */
+export const ROBOTS_STALE_MAX_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** Environment variables read by `getRobotsTxtCache()` when it builds the singleton. */
 export const ROBOTS_CACHE_ENV = {
@@ -90,16 +96,21 @@ interface RobotsEntry {
   outcome: RobotsFetchOutcome;
   status: number | null;
   expiresAt: number;
+  /** When the file was last fetched with a 2xx or 4xx (parsed or missing): the age a stale copy is judged by. */
+  fetchedAt?: number;
   /** Per group (robots-parser's normalised UA token, `*` included). */
   costs?: Map<string, RobotsGroupCost>;
   /** `respect` decisions already computed, by `token\npath` (bounded). */
-  decisions?: Map<string, boolean>;
+  decisions?: Map<string, boolean | typeof TOO_COSTLY>;
   /** Over-budget warning already logged for this origin. */
   warnedCost?: boolean;
 }
 
 /** Decisions remembered per origin. */
 const DECISIONS_PER_ORIGIN = 1000;
+
+/** A URL refused because the file is too costly to evaluate for it (the unreachable policy). */
+const TOO_COSTLY = 'too costly to evaluate';
 
 /** A robots-parser user-agent token: lower-cased, `/version` dropped, trimmed. */
 function robotsGroupKey(userAgent: string): string {
@@ -260,7 +271,11 @@ function limitBody(body: unknown, maxBytes: number): string {
  * |------------------------------|-----------------------------------|--------------|
  * | 2xx                          | parsed (first `maxBytes` bytes)   | `ttlMs`      |
  * | 3xx (unfollowed) / 4xx ≠ 429 | missing → allow everything        | `ttlMs`      |
- * | 429 / 5xx / network error    | unreachable → allow (configurable)| `errorTtlMs` |
+ * | 429 / 5xx / network error    | unreachable → `unreachable` policy| `errorTtlMs` |
+ *
+ * An expired parsed or missing file keeps deciding while one refetch runs, and,
+ * if that refetch is unreachable, until 30 days after its last good fetch
+ * (`ROBOTS_STALE_MAX_MS`, Spec 10007 §4.4).
  *
  * Concurrent checks for one origin share a single fetch. A fetch that fails for a
  * local reason (the initiator's scrape was cancelled, its limiter slot timed out,
@@ -294,7 +309,7 @@ export class RobotsTxtCache {
     }
     this.errorTtlMs = positiveInt(options.errorTtlMs, ROBOTS_CACHE_DEFAULTS.errorTtlMs);
     this.maxBytes = positiveInt(options.maxBytes, ROBOTS_CACHE_DEFAULTS.maxBytes);
-    this.unreachable = options.unreachable === 'disallow' ? 'disallow' : 'allow';
+    this.unreachable = options.unreachable === 'allow' ? 'allow' : 'disallow';
     this.maxRulesPerGroup = positiveInt(options.maxRulesPerGroup, ROBOTS_CACHE_DEFAULTS.maxRulesPerGroup);
     this.maxPatternChars = positiveInt(options.maxPatternChars, ROBOTS_CACHE_DEFAULTS.maxPatternChars);
     this.maxMatchCost = positiveInt(options.maxMatchCost, ROBOTS_CACHE_DEFAULTS.maxMatchCost);
@@ -310,7 +325,10 @@ export class RobotsTxtCache {
    * Decide whether `url` may be fetched with `userAgent`:
    * - `off`: allowed, nothing fetched;
    * - `crawl-delay`: always allowed; `crawlDelayMs` / `sitemaps` reported;
-   * - `respect`: `allowed` follows the file's Allow/Disallow rules.
+   * - `respect`: `allowed` follows the file's Allow/Disallow rules, or, when the
+   *   file is unreachable with no good copy kept or too costly to evaluate for
+   *   the URL, the `unreachable` policy (`refusal` says which).
+   * An expired fetched or missing file is served while it is refetched (Spec 10007 §4.4).
    * Non-HTTP(S) or unparseable URLs are allowed without a fetch.
    */
   async check(url: string, userAgent: string, mode: RobotsTxtMode, fetcher: RobotsFetcher): Promise<RobotsDecision> {
@@ -347,7 +365,7 @@ export class RobotsTxtCache {
     this.entries.clear();
   }
 
-  /** How `origin` is currently cached, if at all (diagnostics). */
+  /** How `origin` is currently cached, if at all (diagnostics); an expired copy still deciding is not reported. */
   peek(origin: string): { outcome: RobotsFetchOutcome; status: number | null; expiresAt: number } | undefined {
     const entry = this.entries.get(origin);
     if (!entry || entry.expiresAt <= this.now()) return undefined;
@@ -359,7 +377,9 @@ export class RobotsTxtCache {
   private decide(entry: RobotsEntry, url: string, userAgent: string, mode: RobotsTxtMode): RobotsDecision {
     if (!entry.robot) {
       const refuse = mode === 'respect' && entry.outcome === 'unreachable' && this.unreachable === 'disallow';
-      return { allowed: !refuse, sitemaps: [] };
+      if (!refuse) return { allowed: true, sitemaps: [] };
+      const why = entry.status === null ? 'network error' : `HTTP ${entry.status}`;
+      return { allowed: false, sitemaps: [], refusal: `unreachable (${why})` };
     }
     const token = groupToken(entry, robotsProductToken(userAgent));
     const decision: RobotsDecision = { allowed: true, sitemaps: entry.robot.getSitemaps() };
@@ -368,15 +388,19 @@ export class RobotsTxtCache {
     if (typeof delaySeconds === 'number' && Number.isFinite(delaySeconds) && delaySeconds > 0) {
       decision.crawlDelayMs = Math.round(delaySeconds * 1000);
     }
-    if (mode === 'respect') decision.allowed = this.isAllowed(entry, url, token);
+    if (mode === 'respect') {
+      const verdict = this.isAllowed(entry, url, token);
+      decision.allowed = verdict === true;
+      if (verdict === TOO_COSTLY) decision.refusal = TOO_COSTLY;
+    }
     return decision;
   }
 
   /**
    * robots-parser's Allow/Disallow verdict for `url`, memoised per origin, within
-   * the `maxMatchCost` budget (over it: the `unreachable` policy).
+   * the `maxMatchCost` budget (over it: the `unreachable` policy, `TOO_COSTLY` when it refuses).
    */
-  private isAllowed(entry: RobotsEntry, url: string, token: string): boolean {
+  private isAllowed(entry: RobotsEntry, url: string, token: string): boolean | typeof TOO_COSTLY {
     const robot = entry.robot as Robot;
     let path: string;
     try {
@@ -389,11 +413,11 @@ export class RobotsTxtCache {
     const memo = entry.decisions?.get(memoKey);
     if (memo !== undefined) return memo;
 
-    let allowed: boolean;
+    let allowed: boolean | typeof TOO_COSTLY;
     const group = entry.costs?.get(robotsGroupKey(token)) ?? entry.costs?.get('*');
     const cost = group ? group.literalChars + group.wildcardChars * (path.length + 1) : 0;
     if (cost > this.maxMatchCost) {
-      allowed = this.unreachable !== 'disallow';
+      allowed = this.unreachable === 'disallow' ? TOO_COSTLY : true;
       if (!entry.warnedCost) {
         entry.warnedCost = true;
         logger.warn(
@@ -420,9 +444,15 @@ export class RobotsTxtCache {
   private load(origin: string, fetcher: RobotsFetcher): Promise<RobotsEntry> {
     const cached = this.entries.get(origin);
     if (cached) {
-      if (cached.expiresAt > this.now()) {
+      const now = this.now();
+      if (cached.expiresAt > now) {
         this.entries.delete(origin);
         this.entries.set(origin, cached);
+        return Promise.resolve(cached);
+      }
+      if (cached.fetchedAt !== undefined && now - cached.fetchedAt < ROBOTS_STALE_MAX_MS) {
+        this.refreshStale(origin, cached, fetcher);
+        this.store(origin, cached);
         return Promise.resolve(cached);
       }
       this.entries.delete(origin);
@@ -443,6 +473,30 @@ export class RobotsTxtCache {
       .finally(() => this.pending.delete(origin));
     this.pending.set(origin, promise);
     return promise;
+  }
+
+  /**
+   * Refetch an expired parsed or missing file in the background, at most once at a
+   * time; callers keep the old copy meanwhile. An unreachable answer keeps it and
+   * retries after `errorTtlMs` (RFC 9309 §2.4); a local failure leaves it as it was.
+   */
+  private refreshStale(origin: string, stale: RobotsEntry, fetcher: RobotsFetcher): void {
+    if (this.pending.has(origin)) return;
+    const promise = this.fetchEntry(origin, fetcher)
+      .then((fresh) => {
+        if (fresh.outcome !== 'unreachable') {
+          this.store(origin, fresh);
+          return fresh;
+        }
+        // Only while it is still the cached copy: an invalidate(), an eviction or the 30-day cut meanwhile stands.
+        if (this.entries.get(origin) !== stale) return fresh;
+        stale.expiresAt = Math.min(this.now() + this.errorTtlMs, (stale.fetchedAt ?? 0) + ROBOTS_STALE_MAX_MS);
+        this.store(origin, stale);
+        return stale;
+      })
+      .finally(() => this.pending.delete(origin));
+    this.pending.set(origin, promise);
+    promise.catch(() => undefined);
   }
 
   private store(origin: string, entry: RobotsEntry): void {
@@ -478,9 +532,11 @@ export class RobotsTxtCache {
         maxPatternChars: this.maxPatternChars,
       });
       const robot = robotsParser(robotsUrl, text);
-      return { robot, outcome: 'parsed', status, expiresAt: this.now() + this.ttlMs, costs };
+      const now = this.now();
+      return { robot, outcome: 'parsed', status, expiresAt: now + this.ttlMs, fetchedAt: now, costs };
     }
-    return { robot: null, outcome: 'missing', status, expiresAt: this.now() + this.ttlMs };
+    const now = this.now();
+    return { robot: null, outcome: 'missing', status, expiresAt: now + this.ttlMs, fetchedAt: now };
   }
 }
 

@@ -26,7 +26,7 @@ A `429 Too Many Requests` or `503 Service Unavailable` makes it back off. It hon
 
 ## robots.txt
 
-With the default settings this crawler does not read robots.txt, apart from one source that always checks its own feed host's robots.txt before fetching, and matches it for the old name `EverJobs` only. An operator turns it on with `EVER_JOBS_CRAWL_ROBOTS_TXT=respect` (obey `Allow` and `Disallow`) or `crawl-delay` (obey `Crawl-delay` only), or with the `strict` preset. Where it is on, the crawler obeys a group for `Trommel`, or, when the file has none, a group written for the old name `EverJobs`, and otherwise the `*` group.
+With the default settings this crawler does not read robots.txt, apart from one source that always checks its own feed host's robots.txt before fetching, and matches it for the old name `EverJobs` only. An operator turns it on with `EVER_JOBS_CRAWL_ROBOTS_TXT=respect` (obey `Allow` and `Disallow`) or `crawl-delay` (obey `Crawl-delay` only), or with the `strict` preset. Where it is on, the crawler obeys a group for `Trommel`, or, when the file has none, a group written for the old name `EverJobs`, and otherwise the `*` group. It keeps a copy of your robots.txt for up to 24 hours. If your robots.txt cannot be fetched (a server error, a 429 or a network failure), it keeps using the last copy it read, for up to 30 days while it keeps running, and with no copy, where `respect` is on, it treats your whole site as disallowed and tries again 5 minutes later, as RFC 9309 asks.
 
 If robots.txt matters to you, the dependable way to slow or stop this crawler today is the `Retry-After` answer above, or a request to its operators.
 

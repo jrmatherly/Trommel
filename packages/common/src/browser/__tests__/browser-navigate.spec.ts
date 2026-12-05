@@ -11,6 +11,7 @@ import {
   EgressBlockedError,
   HostCoolingDownError,
   HostLimiter,
+  ROBOTS_CACHE_ENV,
   RobotsDisallowedError,
   resetCrawlPolicyEnvCache,
   resetEffectiveCrawlPolicyCache,
@@ -384,7 +385,8 @@ describe('BrowserPool.navigate (Spec 1690)', () => {
     });
 
     it('Spec 1714 FR-12: EVER_JOBS_CRAWL_ROBOTS_BACKOFF=false navigates as before', async () => {
-      setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect', [CRAWL_EXTRA_ENV.ROBOTS_BACKOFF]: 'false' });
+      // `allow`: this tests the pacing, not Spec 10007's refusal of an unreachable robots.txt.
+      setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect', [CRAWL_EXTRA_ENV.ROBOTS_BACKOFF]: 'false', [ROBOTS_CACHE_ENV.UNREACHABLE]: 'allow' });
       stubRobots(() => ({ status: 429, data: '', headers: { 'retry-after': '3600' } }));
       const page = fakePage();
 
@@ -392,6 +394,20 @@ describe('BrowserPool.navigate (Spec 1690)', () => {
 
       expect(page.goto).toHaveBeenCalledTimes(1);
       expect(bucketOf('host:shop.example.com')?.coolingDownUntil).toBeUndefined();
+    });
+
+    it('Spec 10007: an unreachable robots.txt refuses the navigation, and the error says why', async () => {
+      setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect' });
+      stubRobots(() => ({ status: 500, data: '' }));
+      const page = fakePage();
+
+      const err = await BrowserPool.navigate(page as never, 'https://shop.example.com/jobs').catch((e: Error) => e);
+
+      expect(err).toBeInstanceOf(RobotsDisallowedError);
+      expect((err as Error).message).toBe(
+        'robots.txt unreachable (HTTP 500); refused https://shop.example.com/jobs by EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow',
+      );
+      expect(page.goto).not.toHaveBeenCalled();
     });
 
     it('off (the default): robots.txt is never fetched', async () => {

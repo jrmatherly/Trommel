@@ -664,7 +664,7 @@ export class BrowserPool {
         ),
         signal,
       );
-      if (!decision.allowed) throw new RobotsDisallowedError(`${target.origin}${target.pathname}`);
+      if (!decision.allowed) throw new RobotsDisallowedError(`${target.origin}${target.pathname}`, decision.refusal);
       // A site's Crawl-delay is honoured up to the limiter's cool-down ceiling.
       crawlDelayMs = Math.min(decision.crawlDelayMs ?? 0, limiter.maxCooldownMs);
     }

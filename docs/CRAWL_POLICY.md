@@ -317,7 +317,7 @@ the CLI run) after changing it. The `SOFTY_*` variables are read per scrape.
 | `EVER_JOBS_CRAWL_ROBOTS_TTL_MS` | lifetime of a fetched or missing robots.txt; over 24 h is honoured and warned (RFC 9309 §2.4) | `86400000` (24 h) |
 | `EVER_JOBS_CRAWL_ROBOTS_ERROR_TTL_MS` | lifetime of an unreachable (5xx/429/network) result | `300000` (5 min) |
 | `EVER_JOBS_CRAWL_ROBOTS_MAX_BYTES` | bytes of robots.txt parsed | `524288` (512 KiB) |
-| `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE` | `allow` \| `disallow` (RFC 9309 §2.3.1.4 reading; only matters in `respect`) | `allow` |
+| `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE` | `disallow` \| `allow` when robots.txt is unreachable and no good copy is kept (RFC 9309 §2.3.1.4; only matters in `respect`; Spec 10007) | `disallow` |
 | `EVER_JOBS_CRAWL_ROBOTS_MAX_RULES_PER_GROUP` | Allow/Disallow rules kept per user-agent group | `2000` |
 | `EVER_JOBS_CRAWL_ROBOTS_MAX_PATTERN_CHARS` | characters kept per rule pattern | `512` |
 | `EVER_JOBS_CRAWL_ROBOTS_MAX_MATCH_COST` | matcher work budget per decision | `5000000` |
@@ -998,8 +998,16 @@ next grant waits for the gap, and the limiter re-checks the cool-down when it wa
 
 The file is fetched once per origin through the limiter, with the configured UA, and
 cached (5,000 origins, 24 h). Missing (4xx) → everything allowed. Unreachable (5xx, 429,
-network) → allowed for 5 minutes, then retried (`EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow`
-for the strict RFC 9309 reading).
+network) → in `respect`, every URL on the origin is refused for 5 minutes, then the file is
+retried (RFC 9309 §2.3.1.4; `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=allow` restores the old
+"allow"). The refusal's message says so: `robots.txt unreachable (HTTP 503); refused <url> by
+EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow`, unlike a real disallow (`robots.txt disallows
+<url>`). A file too costly to evaluate for a URL is refused the same way. **The last good copy
+is kept** (Spec 10007): once a fetched or missing file expires, requests use it while one
+refetch runs, and if the refetch is unreachable the old copy keeps deciding, retried every 5
+minutes, until 30 days after its last good fetch (RFC 9309 §2.4). The cache is per process, so
+after a restart there is no copy: one 5xx on `api.lever.co`'s robots.txt then refuses every
+Lever source for 5 minutes.
 
 **Its answer feeds the limiter like any request** (Spec 1714,
 `EVER_JOBS_CRAWL_ROBOTS_BACKOFF`, default `true`): a `429`/`503` throttles and cools the

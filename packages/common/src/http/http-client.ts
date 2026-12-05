@@ -1430,7 +1430,7 @@ export class HttpClient {
       const fetcher: RobotsFetcher = (robotsUrl) =>
         this.fetchRobotsTxt(robotsUrl, policy, site, transport, signal, axiosSignal, clientTiming);
       const decision = await this.robotsTxtCache.check(target.href, identity.userAgent, policy.robotsTxt, fetcher);
-      if (!decision.allowed) throw new RobotsDisallowedError(this.redactUrl(target.href));
+      if (!decision.allowed) throw new RobotsDisallowedError(this.redactUrl(target.href), decision.refusal);
       // A site's Crawl-delay is honoured up to the limiter's cool-down ceiling.
       crawlDelayMs = Math.min(decision.crawlDelayMs ?? 0, limiter.maxCooldownMs);
     }

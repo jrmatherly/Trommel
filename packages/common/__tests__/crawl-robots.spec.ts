@@ -204,7 +204,7 @@ describe('RobotsTxtCache — Spec 1690 §4.7', () => {
     });
   });
 
-  describe('5xx / 429 / network: unreachable → allow, retried after 5 min', () => {
+  describe('5xx / 429 / network: unreachable → disallow in respect (Spec 10007), retried after 5 min', () => {
     const cases: Array<[string, () => RobotsFetcher]> = [
       ['500', () => fetcherReturning(500)],
       ['503', () => fetcherReturning(503)],
@@ -223,7 +223,8 @@ describe('RobotsTxtCache — Spec 1690 §4.7', () => {
       const cache = new RobotsTxtCache({ now });
       const fetcher = jest.fn(make());
       const decision = await cache.check('https://x.example/p', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher);
-      expect(decision).toEqual({ allowed: true, sitemaps: [] });
+      expect(decision).toMatchObject({ allowed: false, sitemaps: [] });
+      expect(decision.refusal).toMatch(/^unreachable \((HTTP (429|5\d\d)|network error)\)$/);
       expect(cache.peek('https://x.example')?.outcome).toBe('unreachable');
 
       clock += 5 * 60 * 1000 - 1;
@@ -234,13 +235,144 @@ describe('RobotsTxtCache — Spec 1690 §4.7', () => {
       expect(fetcher).toHaveBeenCalledTimes(2);
     });
 
-    it('unreachable: disallow refuses in respect mode only (RFC 9309 reading)', async () => {
-      const cache = new RobotsTxtCache({ now, unreachable: 'disallow' });
+    it('refuses in respect mode only; a missing (4xx) file still allows (RFC 9309 §2.3.1.3-4)', async () => {
+      const cache = new RobotsTxtCache({ now });
       const fetcher = fetcherReturning(503);
-      expect((await cache.check('https://x.example/p', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher)).allowed).toBe(false);
+      expect(await cache.check('https://x.example/p', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher)).toEqual({
+        allowed: false,
+        sitemaps: [],
+        refusal: 'unreachable (HTTP 503)',
+      });
       expect((await cache.check('https://x.example/p', EVER_JOBS_DEFAULT_USER_AGENT, 'crawl-delay', fetcher)).allowed).toBe(true);
-      const missing = new RobotsTxtCache({ now, unreachable: 'disallow' });
+      const missing = new RobotsTxtCache({ now });
       expect((await missing.check('https://y.example/p', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcherReturning(404))).allowed).toBe(true);
+    });
+
+    it('unreachable: allow restores the pre-10007 behaviour', async () => {
+      const cache = new RobotsTxtCache({ now, unreachable: 'allow' });
+      const decision = await cache.check('https://x.example/p', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcherReturning(503));
+      expect(decision).toEqual({ allowed: true, sitemaps: [] });
+    });
+  });
+
+  describe('the last good copy while robots.txt is unreachable (RFC 9309 §2.4, Spec 10007)', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const RULES = 'User-agent: *\nCrawl-delay: 2\nDisallow: /p';
+    const check = (cache: RobotsTxtCache, path: string, fetcher: RobotsFetcher) =>
+      cache.check(`https://x.example${path}`, EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher);
+    /** One answer per call, the last one repeated. */
+    const answers = (...replies: Array<{ status: number; body?: string } | null | Error>) => {
+      let i = 0;
+      return jest.fn(async (_url: string) => {
+        const reply = replies[Math.min(i++, replies.length - 1)];
+        if (reply instanceof Error) throw reply;
+        return reply === null ? null : { status: reply.status, body: reply.body ?? '' };
+      });
+    };
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+    it('an expired file whose refetch is unreachable keeps deciding, and is retried after errorTtlMs', async () => {
+      const cache = new RobotsTxtCache({ now });
+      const fetcher = answers({ status: 200, body: RULES }, { status: 503 }, { status: 503 }, { status: 200, body: 'User-agent: *\nDisallow: /q' });
+      expect((await check(cache, '/p', fetcher)).allowed).toBe(false);
+
+      clock += DAY;
+      const stale = await check(cache, '/q', fetcher);
+      expect(stale).toMatchObject({ allowed: true, crawlDelayMs: 2000 });
+      await flush();
+      expect(fetcher).toHaveBeenCalledTimes(2);
+      expect((await check(cache, '/p', fetcher)).allowed).toBe(false); // still the old rules, no new fetch
+      expect(fetcher).toHaveBeenCalledTimes(2);
+
+      clock += 5 * 60 * 1000;
+      await check(cache, '/p', fetcher);
+      await flush();
+      expect(fetcher).toHaveBeenCalledTimes(3);
+      expect((await check(cache, '/p', fetcher)).allowed).toBe(false);
+
+      clock += 5 * 60 * 1000;
+      await check(cache, '/p', fetcher);
+      await flush();
+      expect(fetcher).toHaveBeenCalledTimes(4);
+      expect((await check(cache, '/p', fetcher)).allowed).toBe(true); // the new file replaced the old one
+      expect((await check(cache, '/q', fetcher)).allowed).toBe(false);
+    });
+
+    it('serves the stale copy at once while one shared refetch runs', async () => {
+      const cache = new RobotsTxtCache({ now });
+      let finish!: (reply: { status: number; body: string }) => void;
+      const fetcher = jest
+        .fn<ReturnType<RobotsFetcher>, Parameters<RobotsFetcher>>()
+        .mockResolvedValueOnce({ status: 200, body: RULES })
+        .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+      await check(cache, '/p', fetcher);
+
+      clock += DAY;
+      const decisions = await Promise.all([check(cache, '/p', fetcher), check(cache, '/q', fetcher), check(cache, '/p', fetcher)]);
+      expect(decisions.map((d) => d.allowed)).toEqual([false, true, false]);
+      expect(fetcher).toHaveBeenCalledTimes(2);
+      finish({ status: 200, body: 'User-agent: *\nDisallow: /q' });
+      await flush();
+      expect((await check(cache, '/q', fetcher)).allowed).toBe(false);
+    });
+
+    it('keeps a missing (4xx) file as allow-all through an outage', async () => {
+      const cache = new RobotsTxtCache({ now });
+      const fetcher = answers({ status: 404 }, { status: 503 });
+      await check(cache, '/p', fetcher);
+      clock += DAY;
+      expect((await check(cache, '/p', fetcher)).allowed).toBe(true);
+      await flush();
+      expect((await check(cache, '/p', fetcher)).allowed).toBe(true);
+    });
+
+    it('applies the unreachable policy 30 days after the last good fetch', async () => {
+      const cache = new RobotsTxtCache({ now });
+      const fetcher = answers({ status: 200, body: RULES }, { status: 503 });
+      await check(cache, '/q', fetcher);
+      clock += 30 * DAY - 1;
+      expect((await check(cache, '/q', fetcher)).allowed).toBe(true);
+      await flush();
+      clock += 1;
+      expect(await check(cache, '/q', fetcher)).toMatchObject({ allowed: false, refusal: 'unreachable (HTTP 503)' });
+    });
+
+    it('an invalidate() while the refetch runs stands when the refetch is unreachable', async () => {
+      const cache = new RobotsTxtCache({ now });
+      let finish!: (reply: { status: number; body: string }) => void;
+      const fetcher = jest
+        .fn<ReturnType<RobotsFetcher>, Parameters<RobotsFetcher>>()
+        .mockResolvedValueOnce({ status: 200, body: RULES })
+        .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)))
+        .mockResolvedValue({ status: 200, body: 'User-agent: *\nDisallow: /q' });
+      await check(cache, '/p', fetcher);
+      clock += DAY;
+      await check(cache, '/q', fetcher);
+      expect(cache.invalidate('https://x.example')).toBe(true);
+      const joined = check(cache, '/q', fetcher); // joins the refetch in flight
+      finish({ status: 503, body: '' });
+      expect(await joined).toMatchObject({ allowed: false, refusal: 'unreachable (HTTP 503)' }); // not the old copy
+      await flush();
+      expect((await check(cache, '/q', fetcher)).allowed).toBe(false); // fetched afresh
+      expect(fetcher).toHaveBeenCalledTimes(3);
+    });
+
+    it('a refetch that fails for a local reason leaves the copy as it was', async () => {
+      const cache = new RobotsTxtCache({ now });
+      const fetcher = answers(
+        { status: 200, body: RULES },
+        Object.assign(new Error('aborted'), { name: 'AbortError' }),
+        { status: 200, body: 'User-agent: *\nDisallow: /q' },
+      );
+      await check(cache, '/p', fetcher);
+      clock += DAY;
+      expect((await check(cache, '/q', fetcher)).allowed).toBe(true);
+      await flush();
+      expect(fetcher).toHaveBeenCalledTimes(2);
+      await check(cache, '/q', fetcher); // still expired: the next check refetches at once
+      await flush();
+      expect(fetcher).toHaveBeenCalledTimes(3);
+      expect((await check(cache, '/q', fetcher)).allowed).toBe(false);
     });
   });
 
@@ -361,11 +493,11 @@ describe('RobotsTxtCache — Spec 1690 §4.7', () => {
       await cache.check(`${longPath}b`, EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher);
       const elapsed = Date.now() - started;
 
-      expect(first.allowed).toBe(true); // unreachable = allow (default)
+      expect(first).toMatchObject({ allowed: false, refusal: 'too costly to evaluate' }); // the unreachable policy, disallow by default
       expect(elapsed).toBeLessThan(2000);
       expect(warn).toHaveBeenCalledTimes(1);
-      const strict = new RobotsTxtCache({ now, unreachable: 'disallow' });
-      expect((await strict.check(longPath, EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcherReturning(200, body))).allowed).toBe(false);
+      const lenient = new RobotsTxtCache({ now, unreachable: 'allow' });
+      expect((await lenient.check(longPath, EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcherReturning(200, body))).allowed).toBe(true);
     });
 
     it('memoises decisions per origin and path', async () => {

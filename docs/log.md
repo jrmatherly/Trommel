@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Specs 10005 and 10006 done
 
+### Spec 10007 Task 3: an unreachable robots.txt means disallow, with the last good copy
+
+`ROBOTS_CACHE_DEFAULTS.unreachable` is now `disallow` (RFC 9309 §2.3.1.4): in `respect`, a robots.txt that answers 5xx or 429, or cannot be reached, refuses every URL on its origin for 5 minutes, then is retried; `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=allow` allows instead when no good copy is kept (an expired file whose refetch is unreachable still decides under either setting), and `crawl-delay` mode never refuses. A file too costly to evaluate for a URL is now refused too. An expired fetched or missing file keeps deciding while one shared refetch runs, and if the refetch is unreachable it keeps deciding, retried every 5 minutes, until 30 days after its last good fetch (`ROBOTS_STALE_MAX_MS`, RFC 9309 §2.4); a refetch that fails for a local reason leaves it as it was. A refusal by policy carries `RobotsDecision.refusal`, and `RobotsDisallowedError` then reads `robots.txt unreachable (HTTP 503); refused <url> by EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow` in both `HttpClient` and `BrowserPool`. Three Spec 1714 back-off tests that send a robots.txt 429 now set `unreachable=allow`, because they test pacing. Tests: T9 and T10 of the spec, one per throw site for the message. After a restart the cache is empty, so the first 5xx on a host's robots.txt refuses every source on it for 5 minutes; `docs/CRAWL_POLICY.md` and `docs/CRAWLER.md` say so.
+
 ### Spec 10007 Task 2: a 24 h robots cache
 
 `ROBOTS_CACHE_DEFAULTS.ttlMs` is now 24 h, up from 6 h, for a fetched or missing robots.txt (RFC 9309 §2.4: a cached copy SHOULD NOT be used past 24 hours). An `EVER_JOBS_CRAWL_ROBOTS_TTL_MS` above 24 h is still honoured, and the cache warns once when it is built. The unreachable lifetime stays 5 minutes. `.env.example`, `docs/CRAWL_POLICY.md` (the env table and §12) and the deviations table say so. Tests: the parsed and the missing entry live 24 h and refetch after, and the warning fires once for a longer TTL and not for 24 h or less.
