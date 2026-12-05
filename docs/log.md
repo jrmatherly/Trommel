@@ -5,7 +5,7 @@
 
 ---
 
-## 2026-12-05 — Specs 10005 and 10006 done
+## 2026-12-05 — Spec 10007 Tasks 6 and 7, Spec 10008 drafted, decided and Tasks 2 and 3
 
 ### Spec 10008 Task 3: a joined robots.txt fetch reports as waiting
 
@@ -43,6 +43,8 @@ The block holds all 64 workers: the first source after it starts at (181 − 64)
 ### Spec 10007 Task 6: Softy and SimplifyJobs report `robots_disallowed`
 
 Softy's root-sitemap stop under `SOFTY_SITEMAP_FALLBACK=empty` and its nested-sitemap stop now name `robots_disallowed` for a robots.txt refusal, where they named `blocked`; a refused detail page already read `robots_disallowed` through `classifyScrapeError`. SimplifyJobs' own `RobotsDisallowedError` now carries the code `ERR_CRAWL_ROBOTS_DISALLOWED`, so `classifyScrapeError` reads it as `robots_disallowed` and the hand mapping to `blocked` is gone. When every list fails, a reason other than `robots_disallowed` wins, so a robots refusal on one list cannot hide a real 403 on the other from the circuit breaker. LinkedIn, Indeed, Glassdoor, Google and ZipRecruiter each get a test that a refused request comes out as `robots_disallowed`; they needed no code change. Glassdoor's test refuses the GraphQL search: a refused homepage only costs the CSRF token, and the search is still sent, as for any homepage failure.
+
+## 2026-12-05 — Specs 10005 and 10006 done
 
 ### Spec 10007 Task 5: robots refusals neutral to the circuit breaker
 

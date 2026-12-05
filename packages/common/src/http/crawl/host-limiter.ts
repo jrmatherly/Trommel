@@ -477,7 +477,10 @@ export class HostLimiter {
 
 const logger = new Logger('HostLimiter');
 
-/** A watcher that throws must not stop a grant, a drop or a release half-way (Spec 10008 §5.1). */
+/**
+ * A watcher that throws must not stop a grant, a drop or a release half-way (Spec 10008 §5.1).
+ * @internal Shared with `robots.ts`; not part of the package's API.
+ */
 export function notifyQueueWatcher(event: () => void): void {
   try {
     event();
