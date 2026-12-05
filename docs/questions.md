@@ -22,7 +22,7 @@
 
 **Default:** A.
 
-**Resolution:** B. The owner decided on 2026-12-04 and had the agent apply it through the GitHub API; each setting was read back. The tag rulesets wait for the first tag. Not done: required status checks on `develop` (commits go straight to it), and GitHub's Actions event policies (writing them on a personal repository is not confirmed).
+**Resolution:** B. The owner decided on 2026-12-04 and had the agent apply it through the GitHub API; each setting was read back. The tag rulesets were left for the first tag at that point. Added later on 2026-12-04, after the first push: both tag rulesets, on `v[0-9]*` and not `v*`, so the pattern matches the branch ruleset and the sibling repository's tag rulesets (owner, same day). Not done: required status checks on `develop` (commits go straight to it), and GitHub's Actions event policies (writing them on a personal repository is not confirmed).
 
 ---
 

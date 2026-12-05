@@ -197,7 +197,7 @@ Unit: Steps 1, 3, 6. Live: Step 7.
 - [ ] **Step 5: Docs.** `docs/CI.md` does not mention the registry step today, so nothing is removed; add one sentence that actions are pinned by commit. Deviation row: upstream calls its registry action in every job and pins by tag; ours does neither. Verdict: `ADAPT.` A new upstream job loses its registry step and gets pinned actions; the test fails otherwise.
 - [ ] **Step 6: Commit.** `ci: drop the upstream registry action and pin every action to a commit`
 
-Unit: Steps 1, 4. Live: unverified until a push to `origin` runs CI (Task 12).
+Unit: Steps 1, 4. Live: verified on 2026-12-04, when the first push ran CI at `aec0c75d` and it passed (Task 12).
 
 Found by the review and not fixed here: `setupSteps` in `ci-workflow.spec.ts:53-61` looks for the text `run: npm ci`, which no job has (each runs `npm ci` inside a `run: |` block), so the "same setup steps" test compares empty strings. Task 11 records it in the audit register.
 
@@ -278,7 +278,7 @@ Unit: n/a. Live: Steps 1, 2.
 Each push and each tag needs its own yes from the owner. The agent prepares and checks; the owner acts.
 
 - [ ] **Step 1: Before the push.** Run the whole baseline once more and the docs lint, and report the counts. Confirm Assay's client still sends one header: `grep -n "x-api-key\|[Aa]uthorization" ../assay/packages/jobs-api/src/index.ts`. Give the owner the settings of the spec's §6 items 1 and 2 to apply, ask for his decision on Dependabot (§6 item 3), and give him the tag ruleset of §6 item 4 to add before the first tag.
-- [ ] **Step 2: First push**, on the owner's word: `git push origin develop`. No `-u`: `develop` tracks the read-only remote on purpose, and the git guards rely on that. Then confirm the default branch on GitHub is the one the owner wants, bind CI status and read the first run. A red job is fixed in a new commit before any tag.
+- [x] **Step 2: First push**, on the owner's word: `git push origin develop`. No `-u`: `develop` tracks the read-only remote on purpose, and the git guards rely on that. Then confirm the default branch on GitHub is the one the owner wants, bind CI status and read the first run. A red job is fixed in a new commit before any tag.
 - [ ] **Step 3: Tag `v0.1.0`**, on the owner's word, once CI is green on the commit that was pushed last: `git tag v0.1.0` and `git push origin v0.1.0`. The gate refuses a commit with no successful `ci.yml` run, so a tag pushed too early fails and is re-run, not re-tagged. Read the release run's summary for the two `name:version@digest` lines.
 - [ ] **Step 4: The owner makes both packages public.** A first publish from `GITHUB_TOKEN` is private.
 - [ ] **Step 5: Measure the published images.** Pull each by digest. `docker buildx imagetools inspect <name>@<digest>` shows whether the digest names an image index with an attestation manifest beside the `linux/amd64` image; record which, since that digest is what the cluster pins. Run each image with `--network none` and re-measure its rows of §4.4: port, health and ready routes, uid, PID 1, writable paths, read-only root. Update any cell that differs and say so.
@@ -303,10 +303,10 @@ Each push and each tag needs its own yes from the owner. The agent prepares and 
 
 ## Unproven
 
-- **`ci.yml` on GitHub.** It has never run on `origin`. Task 12 Step 2 is its first run.
+- **`ci.yml` on GitHub.** Settled on 2026-12-04: its first run, on the first push at `aec0c75d`, passed.
 - **`release-image.yml`.** Its first real run is the `v0.1.0` tag. Task 8 Step 5 builds both images locally with the same arguments; the login, the push and the attestations are not rehearsed.
 - **Which digest the workflow prints.** With provenance and an SBOM on, the pushed object is expected to be an image index. That is from memory of the build-push-action's behaviour, not fetched; Task 12 Step 5 measures it.
-- **The default branch after the first push.** `origin` is empty and nominally defaults to `main`. Whether pushing `develop` alone makes `develop` the default is a guess; Task 12 Step 2 checks.
+- **The default branch after the first push.** `origin` is empty and nominally defaults to `main`. Whether pushing `develop` alone makes `develop` the default was a guess. Settled on 2026-12-04: it does.
 - **The MCP route.** That the internal gateway passes `Host` and `Authorization` through unchanged is inferred from code and needs one request through the gateway.
 - **One full Assay sync against the rate limit.** Nobody has run one. The contract says to size the limit and does not say to what.
 - **Claude Code's limit on an MCP tool result** (25,000 tokens by default). Read from a summary of its documentation, not verbatim. Task 6 keeps responses far below it either way.

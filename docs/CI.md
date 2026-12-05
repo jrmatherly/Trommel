@@ -138,9 +138,9 @@ pushed. Each image carries BuildKit provenance, an SBOM, and the
 **When a run fails part-way.** The API image is pushed first. If the MCP build
 then fails, re-run the workflow: a re-run pushes the same tag names again, and
 a deployment that pins by digest is not affected. A release that must not be
-reused is replaced by the next patch version, not by moving its tag. A tag
-ruleset on `v*` (an owner setting, spec 10005 §6) stops a release tag from being
-moved or deleted.
+reused is replaced by the next patch version, not by moving its tag. Two tag
+rulesets on `v[0-9]*` (an owner setting, spec 10005 §6) let only the owner
+create a release tag and stop anyone from moving or deleting one.
 
 A first publish creates each package as private. Make both public in the
 package settings if the cluster pulls without a secret.

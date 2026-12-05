@@ -7,6 +7,16 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### First push, and the two tag rulesets (Task 12)
+
+**Pushed.** `git push origin develop`, on the owner's yes, at `aec0c75d`: 106 commits on top of the fork point `6702b0bb`. `gitleaks` scanned the last 63 of them before the push and all 106 after it, and found nothing either time; upstream's own history was not scanned. GitHub made `develop` the default branch (read back through the API), which settles the plan's guess. The push started the first run of `ci.yml` on GitHub (run 47454973805), which concluded `success`: the nine jobs that ran passed, the three plugin shards among them, and the two live jobs were skipped because `EVER_JOBS_LIVE_E2E` is unset. The release gate's lookup, a push-started `ci.yml` run for that commit, finds it.
+
+**Applied on GitHub, read back through the API.** Two tag rulesets, both active, both on `refs/tags/v[0-9]*`: "Only the owner creates release tags" (creation restricted, the repository admin role the only bypass actor) and "Release tags cannot move or be deleted" (update, deletion and force-push restricted, no bypass actor). The repository now has four rulesets.
+
+**Changed from the spec.** Spec §6 item 4 said `v*`. The rulesets were first created with that pattern and narrowed the same hour, on the owner's word, to `v[0-9]*`: the pattern of this repository's branch ruleset and of the sibling repository's two tag rulesets, so both repositories follow one rule. Spec §6 items 4 and 5, Q-142, `docs/CI.md`, `AGENTS.md` §11, `CLAUDE.md`, the deviations row on the fork's name, spec §5 row 7 and §7, and the plan's Task 7 and "Unproven" list now say what is true after the push.
+
+**Not measured.** That the rules apply to a real tag: GitHub has no read-only lookup of the rules for a tag name, so `v0.1.0` is the first check.
+
 ### In-range npm updates before the first push
 
 **Changed.** `package-lock.json` only: 18 declared packages move to a newer version inside the range `package.json` already allows. 42 lockfile entries change version (the 18 included), one is added (`@types/mime`) and one removed (a nested `fsevents`). No version goes down and no `package.json` changes. The larger moves: `@nestjs/common`, `core` and `testing` 11.1.28 to 11.2.12, `@nestjs/throttler` 6.5.0 to 6.8.0, `@nestjs/swagger` 11.4.6 to 11.4.8, `playwright` 1.62.0 to 1.65.1, `@swc/core` 1.16.2 to 1.16.22, `@scalar/nestjs-api-reference` 1.2.11 to 1.2.43, `tldts` 7.4.11 to 7.6.1, `nest-commander` 3.20.1 to 3.21.0, `supertest` 7.2.2 to 7.3.2, `unpdf` 1.7.0 to 1.9.1, `graphql` 16.14.2 to 16.15.0, `tough-cookie` 6.0.2 to 6.1.0, and patch releases of `drizzle-orm`, `ts-jest`, `turndown` and `@types/node`. Five dependencies of those packages cross a major version or a 0.x minor, each pinned by its parent and inside the parent's range: `@golevelup/nestjs-discovery` 5.0.0 to 7.0.3 (under `nest-commander`), `nanoid` 5.1.16 to 6.0.2 and four `@scalar/*` packages (under `@scalar/nestjs-api-reference`), and `@microsoft/tsdoc` 0.16 to 0.17 (under `@nestjs/swagger`).

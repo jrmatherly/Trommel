@@ -8,7 +8,7 @@
 
 Sessions here are interactive. Ask when a requirement is unclear, record the answer in `docs/questions.md` when it settles a standing question, and commit only when asked.
 
-This fork is named Trommel. Its `origin` remote is `git@github.com:jrmatherly/Trommel.git`, and nothing has been pushed to it. The repository is public, so a push publishes the full history. Push only when the owner asks. `upstream` is someone else's repository: its push URL is disabled in this clone, and pushing to it, merging it and pulling from it are denied.
+This fork is named Trommel. Its `origin` remote is `git@github.com:jrmatherly/Trommel.git`, and `develop` was first pushed to it on 2026-12-04. The repository is public, so a push publishes what it carries. Push only when the owner asks. `upstream` is someone else's repository: its push URL is disabled in this clone, and pushing to it, merging it and pulling from it are denied.
 
 Upstream drives the repo with an hourly unattended run that never asks and always pushes. That procedure is kept in [`docs/runbooks/scheduled-run.md`](docs/runbooks/scheduled-run.md) and applies only to a session started for that run.
 

@@ -187,10 +187,10 @@ never merges upstream.
   `upstream-review` skill's section "A fix that starts here" has the rule.
 - A commit that brings an upstream change in ends with `Ported from upstream <full sha>`.
 - Never `git merge` or `git pull` from `upstream`, and never push to it. The fork's own remote is
-  `origin` (`jrmatherly/Trommel`, public). Nothing has been pushed there; push only when the owner asks.
+  `origin` (`jrmatherly/Trommel`, public). `develop` was first pushed there on 2026-12-04; push only when the owner asks.
 - Claude Code: run the `upstream-review` skill. Other agents: follow
   `.claude/skills/upstream-review/SKILL.md` by hand; the driver script it names is plain bash.
 
 ---
 
-_Last revised: 2026-12-04 (§2 and §4 name `.specify/specs/` as the only spec location; §7 Smoke row points at `health.e2e-spec.ts`). Earlier, 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check sets a 4 GB heap)_
+_Last revised: 2026-12-04 (§11 records the first push; §2 and §4 name `.specify/specs/` as the only spec location; §7 Smoke row points at `health.e2e-spec.ts`). Earlier, 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check sets a 4 GB heap)_
