@@ -14,7 +14,7 @@ Acceptance for each task is its rows in the test plan of [the spec](spec.md), §
 - [x] Task 4: The pool parks a scrape that has waited with no slot for `EVER_JOBS_FANOUT_PARK_AFTER_MS`, under the one derived rule and the cap `EVER_JOBS_FANOUT_MAX_STARTED`; the growing join; the two settings and the end-of-search log line (§5.3; T4 to T6, T13)
 - [x] Task 5: The stops with sources parked: deadline, job ceiling, and a disconnected caller polled at every pool event with its parked scrapes aborted (§5.3; T7)
 - [x] Task 6: Paging sources, late events after a finish, two searches at once, multi-location mode, including the disconnect abort of a parked multi-location source, which Task 5 wired for the single-location path only (§5.3; T8 to T10)
-- [ ] Task 7: The Task 7 measurement re-run with the T11 assertions at d = 1 s and d = 0.1 s: no-delay with parking off and on, with-delay with parking on and off; numbers to `docs/log.md`, reported to the owner (§2; T11)
+- [x] Task 7: The Task 7 measurement re-run with the T11 assertions at d = 1 s and d = 0.1 s: no-delay with parking off and on, with-delay with parking on and off; numbers to `docs/log.md`, reported to the owner (§2; T11)
 - [ ] Task 8: `docs/CRAWL_POLICY.md` §12, the search docs' fan-out section, `.env.example`, deviations rows (§5.4)
 - [ ] Task 9: Whole-change review on a second model, the full baseline (T12)
 - [ ] Task 10: Owner steps: push, CI green, the home-cluster session told that the starvation item before `respect` is closed; spec done

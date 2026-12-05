@@ -1063,11 +1063,26 @@ describe('JobsService — multi-location parking (Spec 10008)', () => {
   const saved = process.env.EVER_JOBS_FANOUT_PARK_AFTER_MS;
   beforeEach(() => {
     process.env.EVER_JOBS_FANOUT_PARK_AFTER_MS = '50';
+    // Simulated time: the bounds below hold however loaded the machine is.
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
   });
   afterEach(() => {
+    jest.useRealTimers();
     if (saved === undefined) delete process.env.EVER_JOBS_FANOUT_PARK_AFTER_MS;
     else process.env.EVER_JOBS_FANOUT_PARK_AFTER_MS = saved;
   });
+
+  /** Runs a search on the fake clock, 10 ms a step, until it settles (at most a simulated minute). */
+  async function drive<T>(search: Promise<T>): Promise<T> {
+    let settled = false;
+    search.then(
+      () => (settled = true),
+      () => (settled = true),
+    );
+    for (let ms = 0; !settled && ms < 60_000; ms += 10) await jest.advanceTimersByTimeAsync(10);
+    if (!settled) throw new Error('the search did not settle within a simulated minute');
+    return search;
+  }
 
   /** One request per location on a bucket that serves one request every `minIntervalMs`. */
   const pacedPerLocation = (limiter: HostLimiter, minIntervalMs: number) =>
@@ -1103,9 +1118,9 @@ describe('JobsService — multi-location parking (Spec 10008)', () => {
       { config: { 'search.concurrency': 1 } },
     );
 
-    const out = await service.searchJobsWithDiagnostics(
+    const out = await drive(service.searchJobsWithDiagnostics(
       new ScraperInputDto({ siteType: [Site.THEMUSE, Site.GREENHOUSE], locations: [NEW_YORK, CHICAGO, AUSTIN] }),
-    );
+    ));
     const doneAt = Date.now() - t0;
 
     // The second source ran while the first waited for its second location (granted at about 300 ms).
@@ -1134,10 +1149,10 @@ describe('JobsService — multi-location parking (Spec 10008)', () => {
       { config: { 'search.concurrency': 1 } },
     );
 
-    const out = await service.searchJobsWithDiagnostics(
+    const out = await drive(service.searchJobsWithDiagnostics(
       new ScraperInputDto({ siteType: [Site.THEMUSE, Site.GREENHOUSE], locations: [NEW_YORK, CHICAGO, AUSTIN] }),
       { isCancelled: () => Date.now() - t0 >= 200 },
-    );
+    ));
     const doneAt = Date.now() - t0;
 
     // Without the abort the paced source would wait 1.5 s for its second location.
@@ -1147,6 +1162,13 @@ describe('JobsService — multi-location parking (Spec 10008)', () => {
     expect(paced.scrape).toHaveBeenCalledTimes(2);
     const statuses = inc.mock.calls.filter((c) => c[0].site === Site.THEMUSE).map((c) => c[0].status);
     expect(statuses).toEqual(['success', 'cancelled_aborted', 'cancelled_skipped']);
+    // The same rows as a single source the disconnect stops: the reason the classifier gives, the cause in the detail.
+    const rows = rowsFor(out.perSource, Site.THEMUSE);
+    expect(rows.map((r) => r.reason)).toEqual(['empty', 'unknown', 'unknown']);
+    expect(rows.slice(1).map((r) => r.detail)).toEqual([
+      expect.stringContaining('aborted (caller disconnected)'),
+      expect.stringContaining('skipped (caller disconnected)'),
+    ]);
   });
 
   it('a disconnect that lands in the pause between locations stops the next location', async () => {
@@ -1165,15 +1187,17 @@ describe('JobsService — multi-location parking (Spec 10008)', () => {
         [Site.THEMUSE, leaving],
         [Site.GREENHOUSE, slow],
       ],
-      { config: { 'search.concurrency': 1, 'search.locationIntervalMs': 600 } },
+      { config: { 'search.concurrency': 1, 'search.locationIntervalMs': 5000 } },
     );
 
-    const out = await service.searchJobsWithDiagnostics(
+    const out = await drive(service.searchJobsWithDiagnostics(
       new ScraperInputDto({ siteType: [Site.THEMUSE, Site.GREENHOUSE], locations: [NEW_YORK, CHICAGO, AUSTIN] }),
       // Gone before the source parks: its own park, inside the pause, sees it and aborts it.
       { isCancelled: () => Date.now() - t0 >= 30 },
-    );
+    ));
 
+    // The pause ends at the disconnect, not after its 5 s.
+    expect(Date.now() - t0).toBeLessThan(1000);
     expect(out.cancelled).toBe(true);
     expect(leaving.scrape).toHaveBeenCalledTimes(1);
     expect(slow.scrape).not.toHaveBeenCalled();

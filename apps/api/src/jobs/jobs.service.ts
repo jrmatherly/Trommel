@@ -426,6 +426,8 @@ interface LocationOutcome {
    * outstanding requests were aborted (Spec 1690 §4.6).
    */
   readonly deadlineAborted?: boolean;
+  /** Spec 10008 — aborted or skipped because the caller disconnected. */
+  readonly callerGone?: boolean;
 }
 
 /** A 503 in an error message or a `fetch_error` diagnostic's detail (Spec 1714 FR-14). */
@@ -1093,7 +1095,7 @@ export class JobsService implements OnModuleInit {
             cancel.signal,
           ).finally(run.finish);
           locationOutcomes[index] = outcomes;
-          if (cancel.signal.aborted) {
+          if (outcomes.some((o) => o.callerGone)) {
             // Not a failure: nobody is waiting for this answer (as a cancelled skip).
             cancelledAborted++;
             stopped.add(index);
@@ -1491,13 +1493,13 @@ export class JobsService implements OnModuleInit {
         continue;
       }
       if (attempted && intervalMs > 0 && !deadlineHit && Date.now() < deadlineAt) {
-        await this.pause(Math.min(intervalMs, deadlineAt - Date.now()));
+        await this.pause(Math.min(intervalMs, deadlineAt - Date.now()), cancel);
       }
       // Spec 10008 — the caller went away while this source was parked (checked after
       // the pause, which a disconnect can land in, and with no await before the listener).
       if (cancel?.aborted) {
         this.metrics.scraperRequestsTotal.inc({ site, status: 'cancelled_skipped' });
-        out.push({ location, settled: { status: 'rejected', reason: callerGoneSkip(site) } });
+        out.push({ location, settled: { status: 'rejected', reason: callerGoneSkip(site) }, callerGone: true });
         continue;
       }
       if (deadlineHit || Date.now() >= deadlineAt) {
@@ -1537,6 +1539,7 @@ export class JobsService implements OnModuleInit {
           location,
           settled: { status: 'rejected', reason: callerGone ? controller.signal.reason : err },
           deadlineAborted,
+          callerGone,
         });
         if (err instanceof FanoutDeadlineError) deadlineHit = true;
         const reason = refusalFromError(err, stopOn503);
@@ -1619,9 +1622,18 @@ export class JobsService implements OnModuleInit {
     return rowsBySource;
   }
 
-  /** Politeness pause between one source's location calls. */
-  private pause(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
+  /** Politeness pause between one source's location calls; ends early when `signal` aborts. */
+  private pause(ms: number, signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) return Promise.resolve();
+    return new Promise((resolve) => {
+      const done = (): void => {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', done);
+        resolve();
+      };
+      const timer = setTimeout(done, Math.max(0, ms));
+      signal?.addEventListener('abort', done, { once: true });
+    });
   }
 
   /**

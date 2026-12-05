@@ -7,6 +7,29 @@
 
 ## 2026-12-05 — Spec 10007 Tasks 6 and 7, Spec 10008 drafted, decided and Tasks 2 and 3
 
+### Spec 10008 Task 7: the acceptance measurement
+
+`jobs.service.crawl-delay-fanout.spec.ts` now asserts T11. It runs each delay with fan-out parking on (the defaults: 250 ms, cap 320 at 64 workers) and off. 181 sources share one origin with a `Crawl-delay`, with 100 sources before and 100 after them. Stub answers take 50 ms; one run each.
+
+| d | Parking | After-block last finish | First after-block start | Block span | Whole fan-out | Parked (most at once, most started at once) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 s | on | 1.30 s | 0.82 s | 180.28 s | 180.46 s | 180 (180, 244) |
+| 1 s | off | 122.55 s | 117.41 s | 180.32 s | 180.50 s | none |
+| 0 | on | 1.23 s | 0.77 s | 0.90 s | 1.23 s | 33 (4, 68) |
+| 0 | off | 1.28 s | 0.81 s | 0.98 s | 1.28 s | none |
+| 0.1 s | on | 1.34 s | 0.86 s | 18.34 s | 18.55 s | 178 (172, 236) |
+| 0.1 s | off | 13.90 s | 12.13 s | 18.29 s | 18.49 s | none |
+| 0 (0.1 s run) | on | 1.25 s | 0.78 s | 0.91 s | 1.25 s | 27 (4, 68) |
+| 0 (0.1 s run) | off | 1.31 s | 0.84 s | 0.98 s | 1.31 s | none |
+
+Every T11 bound holds: the after-block finish is at most 2.25 s with the delay at both d values and without it; the first after-block start is under 5 s; the block takes at least (N − 1) × d; the whole fan-out is at most 190 s at d = 1 s; the most started at once, 244, is under the cap of 320. Parking off at d = 1 s reproduces Spec 10007 Task 7 (122.55 s and 117.41 s). Without a delay, parking parks a few scrapes (at most 4 at once) at no cost to the finish times.
+
+### Spec 10008 Task 6 review follow-ups
+
+- The pause between a multi-location source's locations now ends when the caller disconnects. Before, the disconnect was seen only when the pause ran out, and every remaining location waited out a full pause before being skipped (10 s for two at a 5 s interval).
+- The disconnect warning's "aborted N parked" count now counts a multi-location source only when one of its locations was aborted or skipped for the disconnect. A source that had finished every location before the abort no longer counts.
+- The multi-location disconnect test now asserts each location's row (`unknown`, with the cause in the detail, as a single source's rows show). The Spec 10008 multi-location tests run on fake timers, so their time bounds hold on a loaded machine.
+
 ### Spec 10008 Task 6: paging, late events, two searches, multi-location
 
 A multi-location source now gets the same disconnect abort as a single-location one. When the caller goes while it is parked, the location in flight is aborted, and its remaining locations are skipped (`cancelled_skipped`). The check sits after the pause between locations, because a disconnect can land in that pause. The source counts as stopped, not failed. The other Task 6 cases needed no code change, and tests now hold them:
