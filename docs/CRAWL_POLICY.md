@@ -1031,7 +1031,10 @@ resolves with the diagnostic. The breaker takes no sample from it, so a site who
 refuses us is not reported `circuit_open`; the search still counts the source as failed.
 Because the breaker records nothing, `/api/sources/health` shows such a source `closed` with
 no samples and no `lastError`, like an idle one; the search's per-source row, `by_reason`,
-the `robots_disallowed` metric status and a warning log show the refusal instead.
+the `robots_disallowed` metric status and a warning log show the refusal instead. A breaker
+that opened on real failures (a run of 403s) and whose later calls are all refused by
+robots.txt stays half-open, with its old `lastError`: a neutral probe neither closes nor
+re-opens it. Breaker state is per process, so a restart clears it.
 
 Why off by default: fetching robots.txt for every origin a search reaches (a few hundred,
 since most company sources share a handful of ATS hosts) is itself load, and some

@@ -16,5 +16,5 @@ Acceptance for each task is its rows in the test plan of [the spec](spec.md), §
 - [x] Task 6: Softy and SimplifyJobs report `robots_disallowed`; a test per board for the five that robots.txt disallows (§4.1; T6)
 - [x] Task 7: The fan-out measurement at 1 s and scaled, in production order, behind `EVER_JOBS_MEASURE_CRAWL_DELAY=1`, numbers to `docs/log.md`, reported to the owner with the starvation result (§4.2; T7)
 - [x] Task 8: `docs/CRAWL_POLICY.md` §12 and its two `RobotsDisallowedError` → `blocked` rows (the error table and Softy's fallback table), `docs/CRAWLER.md`, `.env.example`, Spec 10005 §4.4's deadline row, deviations rows, audit register (§4.5)
-- [ ] Task 9: Whole-change review on a second model, the full baseline (T11)
+- [x] Task 9: Whole-change review on a second model, the full baseline (T11)
 - [ ] Task 10: Owner steps: push, CI green, the home-cluster session told of the new defaults and the deadline to set, the Assay session told of the new reason; spec done
