@@ -17,4 +17,4 @@ Acceptance for each task is its rows in the test plan of [the spec](spec.md), §
 - [x] Task 7: The Task 7 measurement re-run with the T11 assertions at d = 1 s and d = 0.1 s: no-delay with parking off and on, with-delay with parking on and off; numbers to `docs/log.md`, reported to the owner (§2; T11)
 - [x] Task 8: `docs/CRAWL_POLICY.md` §12, the search docs' fan-out section, `.env.example`, deviations rows (§5.4)
 - [x] Task 9: Whole-change review on a second model, the full baseline (T12)
-- [ ] Task 10: Owner steps: push, CI green, the home-cluster session told that the starvation item before `respect` is closed; spec done
+- [x] Task 10: Owner steps: push, CI green, the home-cluster session told that the starvation item before `respect` is closed; spec done

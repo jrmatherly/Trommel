@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Spec 10007 Tasks 6 and 7, Spec 10008 drafted, decided and Tasks 2 and 3
 
+### Spec 10008 done (Task 10)
+
+Pushed to `origin/develop` at `8e043a64`. CI run 47577317308 failed once on the known timing test in `graphql-security.spec.ts` (1,073 ms against a 1,000 ms bound; 7,090 other tests passed) and passed when its failed job was re-run (attempt 2, still a push run). The home-cluster session was told the new defaults, the memory and job-ceiling bound that now scales with `EVER_JOBS_FANOUT_MAX_STARTED`, the `cancelled_aborted` metric status, and that `respect` now waits only on the deadline value (Spec 10007). The spec, plan and index row say done.
+
 ### Spec 10008 Task 9: whole-change review and baseline
 
 A review of the whole change (2d6c758a..1d7333b0) on a second model (Fable; the task reviews were mostly Opus) found no critical or important issue: the pool's counts converge at every stop, the join cannot miss a worker, a park starts sources in the search's context, aborts stay neutral to the breaker on both paths, and nothing holds the search after it ends. Its one fix: on a disconnect, `FanoutPool` aborts the parked scrapes from a snapshot, and aborting one can let the limiter grant the next in the same call; that scrape is then working and is no longer aborted (a test fails without the check). Left as they are, all noted in spec §7 or harmless: a deadline and a disconnect at the same moment can label one source differently in the result and the metric; a disconnect is noticed at the next pool event, which a long cool-down can delay; joiners of one robots.txt fetch unpark together, once per origin. Baseline (T12): `test:core --maxWorkers=4` 197 suites, 7,090 tests passed; `test:scripts` 447 passed; the type check clean; `lint:docs` clean. The plugin shards run in CI.

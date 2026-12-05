@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10008 |
-| Status       | in progress |
+| Status       | done |
 | Area         | Search fan-out (`JobsService`), per-host limiter, robots.txt cache, scrape context |
 | Last updated | 2026-12-05 |
 
