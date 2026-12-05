@@ -603,7 +603,18 @@ describe('SimplifyJobsService (Spec 1694)', () => {
       expect(res.diagnostics?.reason).toBe('robots_disallowed');
     });
 
-    it('requests nothing when robots.txt is unreachable and was never read', async () => {
+    it('a real refusal on another list wins over robots_disallowed, so the breaker still counts it', async () => {
+      handlers.robots = () => ({ status: 200, headers: {}, data: 'User-agent: *\nDisallow: /SimplifyJobs/New-Grad-Positions/\n' });
+      handlers.internships = () => {
+        throw httpError(403);
+      };
+      const res = await newService().scrape(input());
+      expect(res.jobs).toEqual([]);
+      expect(res.diagnostics?.reason).toBe('blocked');
+      expect(res.diagnostics?.detail).toMatch(/newgrad: .*robots\.txt disallows.*; internships: .*403/);
+    });
+
+        it('requests nothing when robots.txt is unreachable and was never read', async () => {
       handlers.robots = () => {
         throw httpError(503);
       };

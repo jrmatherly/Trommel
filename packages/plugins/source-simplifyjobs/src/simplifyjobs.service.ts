@@ -373,10 +373,12 @@ function diagnosticsForError(err: unknown): ScrapeDiagnostics {
 }
 
 function allFailedDiagnostics(failed: SimplifyFeedOutcome[]): ScrapeDiagnostics {
-  const first = diagnosticsForError(failed[0].error);
-  if (failed.length === 1) return first;
-  const detail = failed.map((o) => `${o.feed}: ${diagnosticsForError(o.error).detail ?? 'failed'}`).join('; ');
-  return new ScrapeDiagnostics(first.reason, detail.slice(0, MAX_DETAIL));
+  const each = failed.map((o) => diagnosticsForError(o.error));
+  if (each.length === 1) return each[0];
+  // A robots refusal is neutral to the circuit breaker (Spec 10007), so it must not hide another list's real failure.
+  const reason = (each.find((d) => d.reason !== 'robots_disallowed') ?? each[0]).reason;
+  const detail = failed.map((o, i) => `${o.feed}: ${each[i].detail ?? 'failed'}`).join('; ');
+  return new ScrapeDiagnostics(reason, detail.slice(0, MAX_DETAIL));
 }
 
 /** `partial` when a feed failed or was served from an older copy; otherwise none. */
