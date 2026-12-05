@@ -52,6 +52,22 @@ describe('FanoutPool', () => {
     expect(p.canStart(true)).toBe(true);
   });
 
+  it('a disconnect does not abort a scrape that an earlier abort just granted a slot', () => {
+    let cancelled = false;
+    const { p } = pool({ concurrency: 1, maxStarted: 4, isCancelled: () => cancelled });
+    const abortB = jest.fn();
+    // Aborting A drops it from the host queue, and the limiter grants B in the same call.
+    const a = p.start(() => b.queueWatcher!.granted(true));
+    const b = p.start(abortB);
+    a.queueWatcher!.queued();
+    b.queueWatcher!.queued();
+    jest.advanceTimersByTime(300);
+    cancelled = true;
+    // Any pool event notices the disconnect.
+    p.start().finish();
+    expect(abortB).not.toHaveBeenCalled();
+  });
+
   it('a disconnect aborts the parked scrapes and any that parks later, not the working ones', () => {
     let cancelled = false;
     const { p, onPark } = pool({ concurrency: 2, isCancelled: () => cancelled });

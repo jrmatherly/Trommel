@@ -66,7 +66,8 @@ export class FanoutPool {
   private poll(): void {
     if (this.cancelled || !this.options.isCancelled?.()) return;
     this.cancelled = true;
-    for (const abort of [...this.parkedAborts]) abort();
+    // An abort can let the limiter grant another parked scrape at once, which is then working.
+    for (const abort of [...this.parkedAborts]) if (this.parkedAborts.has(abort)) abort();
   }
 
   /** `abort` stops the scrape when the caller disconnects while it is parked. */
