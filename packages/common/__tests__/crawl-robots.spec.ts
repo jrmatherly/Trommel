@@ -170,11 +170,11 @@ describe('RobotsTxtCache — Spec 1690 §4.7', () => {
       expect((await cache.check('https://x.example/a', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher)).allowed).toBe(false);
     });
 
-    it('re-fetches after the 6 h TTL', async () => {
+    it('re-fetches after the 24 h TTL (RFC 9309 §2.4, Spec 10007)', async () => {
       const cache = new RobotsTxtCache({ now });
       const fetcher = fetcherReturning(200, ROBOTS);
       await cache.check('https://x.example/', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher);
-      clock += 6 * 60 * 60 * 1000 - 1;
+      clock += 24 * 60 * 60 * 1000 - 1;
       await cache.check('https://x.example/', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher);
       expect(fetcher).toHaveBeenCalledTimes(1);
       clock += 1;
@@ -188,10 +188,13 @@ describe('RobotsTxtCache — Spec 1690 §4.7', () => {
       const cache = new RobotsTxtCache({ now });
       const fetcher = fetcherReturning(status, 'User-agent: *\nDisallow: /');
       expect(await cache.check('https://x.example/p', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher)).toEqual({ allowed: true, sitemaps: [] });
-      clock += 60 * 60 * 1000;
+      clock += 24 * 60 * 60 * 1000 - 1;
       await cache.check('https://x.example/q', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher);
       expect(fetcher).toHaveBeenCalledTimes(1);
       expect(cache.peek('https://x.example')).toMatchObject({ outcome: 'missing', status });
+      clock += 1;
+      await cache.check('https://x.example/q', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher);
+      expect(fetcher).toHaveBeenCalledTimes(2);
     });
 
     it('an unfollowed 3xx is treated as missing', async () => {
@@ -447,6 +450,24 @@ describe('RobotsTxtCache — Spec 1690 §4.7', () => {
         robotsTxtCacheOptionsFromEnv({ [ROBOTS_CACHE_ENV.MAX_ORIGINS]: 'many', [ROBOTS_CACHE_ENV.UNREACHABLE]: 'maybe' }),
       ).toEqual({ maxOrigins: undefined, ttlMs: undefined, errorTtlMs: undefined, maxBytes: undefined });
       expect(warn).toHaveBeenCalledTimes(2);
+    });
+
+    it('honours a TTL over 24 h and warns once that it exceeds RFC 9309 §2.4 (Spec 10007)', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const dayMs = 24 * 60 * 60 * 1000;
+      new RobotsTxtCache({ now });
+      new RobotsTxtCache({ now, ttlMs: dayMs });
+      expect(warn).not.toHaveBeenCalled();
+
+      const cache = new RobotsTxtCache({ now, ttlMs: 2 * dayMs });
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toMatch(/RFC 9309/);
+      const fetcher = fetcherReturning(200, ROBOTS);
+      await cache.check('https://x.example/', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher);
+      clock += 2 * dayMs - 1;
+      await cache.check('https://x.example/', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher);
+      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -3,13 +3,13 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10007 |
-| Status       | draft |
+| Status       | in progress |
 | Last updated | 2026-12-05 |
 
 Acceptance for each task is its rows in the test plan of [the spec](spec.md), §5. Each task is one commit, reviewed before it lands.
 
 - [x] Task 1: Spec folder 10007, Q-146 and Q-147 researched and decided (B and D), index, log and register rows
-- [ ] Task 2: The 24 h cache and the TTL warning (§4.3; T8)
+- [x] Task 2: The 24 h cache and the TTL warning (§4.3; T8)
 - [ ] Task 3: Unreachable → disallow by default, the last good copy up to 30 days (§4.4; T9, T10)
 - [ ] Task 4: The `robots_disallowed` reason, the crawl-code map, the refusal helpers, the multi-location stop, the actionable set, a completeness test, and the reason lists of §4.5 (§4.1; T1, T5)
 - [ ] Task 5: Robots refusals neutral in `exec`, thrown and resolved, whatever `countRefusals` says; the metric status; the detail of a refusal by policy (§4.1, §4.4; T2 to T4)

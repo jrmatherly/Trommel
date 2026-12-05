@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10007 |
-| Status       | draft |
+| Status       | in progress |
 | Area         | Crawl policy (robots.txt cache), circuit breaker, scrape diagnostics, fan-out deadline as a deployment setting, operator docs |
 | Last updated | 2026-12-05 |
 

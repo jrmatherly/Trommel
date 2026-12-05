@@ -314,7 +314,7 @@ the CLI run) after changing it. The `SOFTY_*` variables are read per scrape.
 | `EVER_JOBS_CRAWL_MAX_COOLDOWN_MS` | ceiling on any bucket cool-down (`Retry-After`, `Crawl-delay`) | `3600000` (1 h) |
 | `EVER_JOBS_CRAWL_EGRESS_ALLOW_HOSTS` | comma list of exact hosts, `*.suffix` patterns or IP literals exempt from the egress guard | unset |
 | `EVER_JOBS_CRAWL_ROBOTS_MAX_ORIGINS` | robots.txt cache size (origins, LRU) | `5000` |
-| `EVER_JOBS_CRAWL_ROBOTS_TTL_MS` | lifetime of a fetched or missing robots.txt | `21600000` (6 h) |
+| `EVER_JOBS_CRAWL_ROBOTS_TTL_MS` | lifetime of a fetched or missing robots.txt; over 24 h is honoured and warned (RFC 9309 §2.4) | `86400000` (24 h) |
 | `EVER_JOBS_CRAWL_ROBOTS_ERROR_TTL_MS` | lifetime of an unreachable (5xx/429/network) result | `300000` (5 min) |
 | `EVER_JOBS_CRAWL_ROBOTS_MAX_BYTES` | bytes of robots.txt parsed | `524288` (512 KiB) |
 | `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE` | `allow` \| `disallow` (RFC 9309 §2.3.1.4 reading; only matters in `respect`) | `allow` |
@@ -997,7 +997,7 @@ next grant waits for the gap, and the limiter re-checks the cool-down when it wa
 | `respect` | as `crawl-delay`, and a disallowed URL fails with `RobotsDisallowedError` |
 
 The file is fetched once per origin through the limiter, with the configured UA, and
-cached (5,000 origins, 6 h). Missing (4xx) → everything allowed. Unreachable (5xx, 429,
+cached (5,000 origins, 24 h). Missing (4xx) → everything allowed. Unreachable (5xx, 429,
 network) → allowed for 5 minutes, then retried (`EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow`
 for the strict RFC 9309 reading).
 

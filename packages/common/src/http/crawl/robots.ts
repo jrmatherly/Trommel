@@ -22,7 +22,7 @@ export type RobotsUnreachablePolicy = 'allow' | 'disallow';
 export interface RobotsTxtCacheOptions {
   /** LRU cap on cached origins (default 5000). */
   maxOrigins?: number;
-  /** Lifetime of a fetched (2xx) or missing (4xx) robots.txt, ms (default 6 h). */
+  /** Lifetime of a fetched (2xx) or missing (4xx) robots.txt, ms (default 24 h, RFC 9309 §2.4's ceiling). */
   ttlMs?: number;
   /** Lifetime of an unreachable (5xx / 429 / network error) result, ms (default 5 min). */
   errorTtlMs?: number;
@@ -53,7 +53,7 @@ export interface RobotsTxtCacheOptions {
 
 export const ROBOTS_CACHE_DEFAULTS = {
   maxOrigins: 5000,
-  ttlMs: 6 * 60 * 60 * 1000,
+  ttlMs: 24 * 60 * 60 * 1000,
   errorTtlMs: 5 * 60 * 1000,
   maxBytes: 512 * 1024,
   unreachable: 'allow' as RobotsUnreachablePolicy,
@@ -287,6 +287,11 @@ export class RobotsTxtCache {
   constructor(options: RobotsTxtCacheOptions = {}) {
     this.maxOrigins = positiveInt(options.maxOrigins, ROBOTS_CACHE_DEFAULTS.maxOrigins);
     this.ttlMs = positiveInt(options.ttlMs, ROBOTS_CACHE_DEFAULTS.ttlMs);
+    if (this.ttlMs > ROBOTS_CACHE_DEFAULTS.ttlMs) {
+      logger.warn(
+        `robots.txt cache TTL ${this.ttlMs}ms is over 24 h; RFC 9309 §2.4 says a cached copy SHOULD NOT be used longer`,
+      );
+    }
     this.errorTtlMs = positiveInt(options.errorTtlMs, ROBOTS_CACHE_DEFAULTS.errorTtlMs);
     this.maxBytes = positiveInt(options.maxBytes, ROBOTS_CACHE_DEFAULTS.maxBytes);
     this.unreachable = options.unreachable === 'disallow' ? 'disallow' : 'allow';

@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10007 |
-| Status       | draft |
+| Status       | in progress |
 | Last updated | 2026-12-05 |
 
 This is the outline of [the spec](spec.md)'s work, in landing order. Each phase ends in a check, and each task is one commit with an independent read-only review before it (the owner's practice). Tests come first in each task: the spec's test row fails, then the change makes it pass.
