@@ -74,15 +74,15 @@ Files: `apps/mcp/src/index.ts`, `scripts/__tests__/mcp-sources.spec.ts`.
 
 ### Task 7: Records (§4.6)
 
-- [ ] **Step 1: The register.** For each row the 2026-12-04 triage called stale (FND-1, FND-2, FND-3, line 154, line 105's remainder, line 177, line 142's MCP half) and each of its nine contradictions (the log section lists them), check the code or the commit, then correct the row. Mark the rows Tasks 2 to 6 fixed.
-- [ ] **Step 2: Spec 10005 §4.4**, the `ENABLE_CACHE`, `REDIS_URL` row, rewritten from Task 3's measurements.
-- [ ] **Step 3: `docs/DEPLOYMENT.md`** names `CACHE_OP_TIMEOUT_MS` and `EVER_JOBS_CRAWL_CONTACT`.
-- [ ] **Step 4: Lint, commit.** `docs: bring the audit register and the deployment contract up to date`
+- [x] **Step 1: The register.** For each row the 2026-12-04 triage called stale (FND-1, FND-2, FND-3, line 154, line 105's remainder, line 177, line 142's MCP half) and each of its nine contradictions (the log section lists them), check the code or the commit, then correct the row. Mark the rows Tasks 2 to 6 fixed.
+- [x] **Step 2: Spec 10005 §4.4**, the `ENABLE_CACHE`, `REDIS_URL` row, rewritten from Task 3's measurements.
+- [x] **Step 3: `docs/DEPLOYMENT.md`** names `CACHE_OP_TIMEOUT_MS` and `EVER_JOBS_CRAWL_CONTACT`.
+- [x] **Step 4: Lint, commit.** `docs: bring the audit register and the deployment contract up to date`
 
 ### Task 8: Whole-change review
 
-- [ ] One independent review of the diff from the commit before Task 2 to HEAD, briefed with the spec and the diff, not with conclusions. One fix wave.
-- [ ] The baseline, with counts. Both images rebuilt.
+- [x] One independent review of the diff from the commit before Task 2 to HEAD, briefed with the spec and the diff, not with conclusions. One fix wave.
+- [x] The baseline, with counts. Both images rebuilt.
 
 ### Task 9: Owner steps and close-out (§6)
 

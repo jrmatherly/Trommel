@@ -13,6 +13,11 @@ A release prints each image as `name:version@digest`, and a deployment pins that
 
 What a deployment must set for each image (the port, the probes, the user, the writable paths, the secrets and the Redis URL form) is one table, in [Spec 10005 §4.4](../.specify/specs/10005-release/spec.md). It is not repeated here. Nothing in this repository deploys the images: upstream's deploy workflow is removed, the example manifest `.deploy/k8s/k8s-manifest.prod.yaml` is upstream's and names upstream's images with `latest`, and the snippet further down uses a locally built `ever-jobs-api:latest`. Neither is the fork's released image.
 
+Two settings from Spec 10006 are worth knowing before a first deployment, and both are in that table:
+
+- `CACHE_OP_TIMEOUT_MS` (default 2000) bounds every cache read and write, so a Redis that is wrong or down costs a search at most two limits and never hangs it.
+- `EVER_JOBS_CRAWL_CONTACT` adds a contact to the crawler's User-Agent, which names `Trommel/1.0` and links to [`CRAWLER.md`](CRAWLER.md). Set it to the repository's issues URL or a role address, never a personal e-mail.
+
 ## Docker Compose (recommended)
 
 ```bash
