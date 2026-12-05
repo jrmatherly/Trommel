@@ -8,7 +8,15 @@
 
 Sessions here are interactive. Ask when a requirement is unclear, record the answer in `docs/questions.md` when it settles a standing question, and commit only when asked.
 
+Before reporting a task as ready to commit, review its diff (`/superpowers:requesting-code-review` or `/code-review`), apply the fixes you can confirm and re-run the checks. Report what the review found and what you changed, then wait for the owner's word to commit. A push needs its own yes.
+
+Write repo-relative paths in tracked files, commit messages and PR text, never absolute local ones: the repository is public.
+
 This fork is named Trommel. Its `origin` remote is `git@github.com:jrmatherly/Trommel.git`, and `develop` was first pushed to it on 2026-12-04. The repository is public, so a push publishes what it carries. Push only when the owner asks. `upstream` is someone else's repository: its push URL is disabled in this clone, and pushing to it, merging it and pulling from it are denied.
+
+The sibling fork Assay (`../assay`, `jrmatherly/Assay`) is the reference for the release gate, the rulesets and the Actions policy, and the two match except where the owner has decided otherwise. Before changing one of those here, read Assay's (`gh api repos/jrmatherly/Assay/rulesets`, its `.github/scripts/check-release.sh`) and match it. Tell the owner about any difference you find; the owner decides and records it. Known today: Assay requires CI on `main` and `develop`, and Renovate waits 2 days there and 7 here. Do not edit Assay from here; report a defect in a shared pattern to the owner.
+
+On the owner's machine this repo runs through a Docker stack one level up (`../docker-compose.yml`, `../env.example`). Check it read-only yourself with `docker compose config --quiet` or `--no-interpolate`: a plain `docker compose config` prints the values it substitutes from `.env`, secrets included. Agents are denied `.env` there. For a check that needs it, message the agent session working in that parent folder with the exact command and the result that settles it. Hand a check to the owner only when no agent can run it.
 
 Upstream drives the repo with an hourly unattended run that never asks and always pushes. That procedure is kept in [`docs/runbooks/scheduled-run.md`](docs/runbooks/scheduled-run.md) and applies only to a session started for that run.
 
@@ -24,11 +32,23 @@ npm run test:core                                       # common, plugin, models
 npm run lint:docs                                       # after any change under docs/ or .specify/
 ```
 
+Do not run the whole Jest suite locally (`npm test`, a bare `npx jest`, `npm run test:sources`). `jest.config.js` sets `maxWorkers: 1`, so a full run walks about 1,960 plugin suites one file at a time (31 minutes in one measured run, 2026-12-04). CI runs the source-plugin suites in shards. Locally run the type check, `test:core`, `test:scripts` and the suites of the packages you touched. For a change that reaches every plugin (a lockfile update, `@ever-jobs/common`), say that the plugin suites are left to CI. If a wide local run is needed, pass `--maxWorkers=8` and a `--testPathPatterns` slice.
+
 `npm run lint` has no ESLint config behind it. Do not rely on it.
+
+Releases, the release gate and what to do with a red CI run: [`docs/CI.md`](docs/CI.md).
+
+## Live requests
+
+`POST /api/jobs/search` with a valid body is a real search. With no `siteType` it starts every source against live job sites, and with auth off an empty body is valid.
+
+- To prove auth, routing or rate limiting without scraping, send a known field with a wrong value, such as `{"siteType":["not-a-site"]}`, which `@IsEnum` rejects with a 400 (after the auth and rate-limit guards, so a bad key still gets its 401). Never send an empty body or unknown keys: the global validation pipe drops unknown keys (`whitelist: true`, `forbidNonWhitelisted: false`), so `{"foo":1}` becomes `{}` and crawls every source.
+- Send a real search only when the task is one plugin: name it in `siteType` and keep `resultsWanted` small, as `/new-source-plugin` does. Say in the report that you sent it.
+- Put this rule in the brief of every subagent that starts the API or a container, and check each `curl` line of a script against it before the script runs.
 
 ## Enforced, not advised
 
-- A hook blocks writing `.js`, `.cjs`, `.mjs`, `.jsx` and `.py` files under `apps/`, `packages/` and `scripts/`, except in `__tests__/fixtures/`. It covers the Edit and Write tools and the target of a shell `>`, `>>` or `tee`. A file written by a program (`cp`, `mv`, a script) is not covered.
+- A hook blocks writing `.js`, `.cjs`, `.mjs`, `.jsx` and `.py` files under `apps/`, `packages/` and `scripts/`, except in `__tests__/fixtures/`. It covers the Edit and Write tools and the target of a shell `>`, `>>` or `tee`. A file written by a program (`cp`, `mv`, a script) is not covered. It also refuses an Edit or Write path with a `../` segment, whatever the extension, and a redirect or `tee` target with one when the command mentions `js` or `.py`, so give scratch output an absolute path.
 - Deny rules and `.claude/hooks/guard-git.sh` block a force-push and any push to, merge of, pull from or rebase onto `upstream`, including through `git -C` or `bash -c`. The hook also blocks a merge or rebase of `FETCH_HEAD` and, while any local branch tracks `upstream` or the command's text contains `upstream` anywhere, a `git pull`, `git merge` or `git rebase` given only options (`--abort`, `--continue`, `--skip` and `--quit` pass) and a merge or rebase of `@{u}`; `develop` tracks `origin` and no branch tracks `upstream`, so a bare `git pull` is allowed. They read command text: a script file that runs git is not covered, and a command whose text only mentions one of these is blocked too. A push to `origin` that is not a force-push is not blocked: waiting for the owner is the rule, not a guard.
 - After compaction a hook lists the path-scoped rules to re-read. A Stop hook runs `npm run lint:docs` when `docs/` or `.specify/` changed, if dependencies are installed.
 - `.claude/hooks/test-hooks.sh` checks the hook scripts. Run it after changing one.

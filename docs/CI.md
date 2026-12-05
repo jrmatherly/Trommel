@@ -121,6 +121,10 @@ trusted. A tag pushed before CI is green fails at the gate: wait for CI, then
 re-run the release from the Actions page. Do not delete and re-push the tag.
 If CI failed on the tagged commit, fix it in a new commit and release that as
 the next patch version.
+The exception is a test that passes when re-run (a timing bound on a busy
+runner): re-run the failed jobs of that same run with
+`gh run rerun <run-id> --failed`. The re-run keeps the run's push event, so the
+gate accepts it (run 47474397668, `v0.1.0`).
 The run then pushes, for `linux/amd64`:
 
 | Image | Built from | Tags |

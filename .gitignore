@@ -5,6 +5,7 @@ dist/
 *.d.ts.map
 .cache
 .claude/settings.local.json
+.claude/worktrees/
 .env
 .env.local
 

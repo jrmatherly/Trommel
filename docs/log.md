@@ -24,6 +24,10 @@
 
 Every T11 bound holds: the after-block finish is at most 2.25 s with the delay at both d values and without it; the first after-block start is under 5 s; the block takes at least (N − 1) × d; the whole fan-out is at most 190 s at d = 1 s; the most started at once, 244, is under the cap of 320. Parking off at d = 1 s reproduces Spec 10007 Task 7 (122.55 s and 117.41 s). Without a delay, parking parks a few scrapes (at most 4 at once) at no cost to the finish times.
 
+### Agent rules from the Trommel session review
+
+Lessons from the sessions of 2026-12-03 to 2026-12-05, each checked against the repo before it was written down. `CLAUDE.md` now says: do not run the whole Jest suite locally; a search with a valid body is a real crawl, so prove auth or routing with a known field and a wrong value, never an empty body or unknown keys; review the diff before offering a commit; write repo-relative paths; match Assay's release gate, rulesets and Actions policy unless the owner decided otherwise; run read-only checks on the Docker stack with `docker compose config --quiet` or `--no-interpolate`, since a plain `config` prints values from `.env`; and the source-file hook refuses a path with a `../` segment. `docs/CI.md` says that a red run whose only failure passes on a re-run is re-run with `gh run rerun <id> --failed`, which keeps the push event the release gate requires. `.claude/rules/docs-and-specs.md` says the commit that finishes a task ticks `tasks.md` and the plan, and a finished plan moves to `docs/plans/completed/`. `.claude/worktrees/` is ignored.
+
 ### Spec 10008 Task 6 review follow-ups
 
 - The pause between a multi-location source's locations now ends when the caller disconnects. Before, the disconnect was seen only when the pause ran out, and every remaining location waited out a full pause before being skipped (10 s for two at a 5 s interval).
