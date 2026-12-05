@@ -1240,12 +1240,12 @@ describe('SoftyService (Specs 1691, 1715)', () => {
       expect(res.diagnostics?.reason).toBe('rate_limited');
     });
 
-    it('a 502 then a robots.txt refusal reports blocked, not the earlier 502 (FR-8); the walk goes on', async () => {
+    it('a 502 then a robots.txt refusal reports robots_disallowed (Spec 10007), not the earlier 502 (FR-8); the walk goes on', async () => {
       process.env.SOFTY_MAX_CONSECUTIVE_DETAIL_FAILURES = '3';
       fake.set(OFFER(1005), { status: 502 }).set(OFFER(1001), new RobotsDisallowedError(OFFER(1001)));
       const res = await sitemapScrape();
       expect(res.jobs).toHaveLength(3);
-      expect(res.diagnostics?.reason).toBe('blocked');
+      expect(res.diagnostics?.reason).toBe('robots_disallowed');
     });
 
     /**

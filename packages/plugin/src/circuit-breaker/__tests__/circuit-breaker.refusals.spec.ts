@@ -101,8 +101,11 @@ describe('CircuitBreakerService — refused empty results (Spec 1714 FR-15)', ()
   });
 
   describe('refusedEmptyResult', () => {
-    it('matches only jobs [] with a rate_limited or blocked diagnostic', () => {
-      expect(BREAKER_REFUSAL_REASONS).toEqual(['rate_limited', 'blocked']);
+    it('matches only jobs [] with a rate_limited, blocked or robots_disallowed diagnostic', () => {
+      // robots_disallowed keeps counting, as it did while it was `blocked`, until
+      // Spec 10007 Task 5 makes a robots refusal neutral instead.
+      expect(BREAKER_REFUSAL_REASONS).toEqual(['rate_limited', 'blocked', 'robots_disallowed']);
+      expect(refusedEmptyResult(response([], 'robots_disallowed'))).toEqual({ reason: 'robots_disallowed' });
       expect(refusedEmptyResult(response([], 'rate_limited', '429'))).toEqual({ reason: 'rate_limited', detail: '429' });
       expect(refusedEmptyResult(response([], 'blocked'))).toEqual({ reason: 'blocked' });
       expect(refusedEmptyResult(response([{}], 'rate_limited'))).toBeUndefined();

@@ -143,8 +143,14 @@ export function markCircuitNeutral(err: unknown): unknown {
  */
 export const BREAKER_COUNT_REFUSALS_ENV = 'EVER_JOBS_BREAKER_COUNT_REFUSALS';
 
-/** Diagnostic reasons of a resolved, empty result that count as a failure (Spec 1714 FR-15). */
-export const BREAKER_REFUSAL_REASONS: readonly string[] = Object.freeze(['rate_limited', 'blocked']);
+/**
+ * Diagnostic reasons of a resolved, empty result that count as a failure (Spec 1714 FR-15).
+ * `robots_disallowed` was `blocked` before Spec 10007 and counts the same until
+ * Task 5 of that spec makes a robots refusal neutral instead. Not the same list as
+ * `REFUSAL_SCRAPE_REASONS` in `@ever-jobs/models`, which says when to stop a
+ * source's remaining work.
+ */
+export const BREAKER_REFUSAL_REASONS: readonly string[] = Object.freeze(['rate_limited', 'blocked', 'robots_disallowed']);
 
 /** `code` of the synthetic error recorded as `lastError` for a refused empty result. */
 export const ERR_SOURCE_REFUSED = 'ERR_SOURCE_REFUSED';

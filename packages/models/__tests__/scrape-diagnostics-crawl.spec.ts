@@ -33,8 +33,12 @@ describe('classifyScrapeError — crawl-policy errors (Spec 1690)', () => {
     expect(classifyScrapeError(new HostCoolingDownError('host:acme.softy.pro', 120_000, 429)).reason).toBe('rate_limited');
   });
 
-  it('a robots.txt refusal is blocked', () => {
-    expect(classifyScrapeError(new RobotsDisallowedError('https://acme.example.com/private')).reason).toBe('blocked');
+  it('a robots.txt refusal is robots_disallowed, bare and through a cause chain (Spec 10007)', () => {
+    expect(classifyScrapeError(new RobotsDisallowedError('https://acme.example.com/private')).reason).toBe('robots_disallowed');
+    const wrapped = Object.assign(new Error('Request failed'), {
+      cause: Object.assign(new Error('wrapper'), { cause: new RobotsDisallowedError('https://acme.example.com/429') }),
+    });
+    expect(classifyScrapeError(wrapped).reason).toBe('robots_disallowed');
   });
 
   it('an egress refusal is bad_input, not blocked', () => {
@@ -56,10 +60,11 @@ describe('classifyScrapeError — crawl-policy errors (Spec 1690)', () => {
     expect(CRAWL_ERROR_SCRAPE_REASONS).toEqual({
       [new CrawlQueueTimeoutError('b', 1).code]: 'rate_limited',
       [new HostCoolingDownError('b', 1).code]: 'rate_limited',
-      [new RobotsDisallowedError('u').code]: 'blocked',
+      [new RobotsDisallowedError('u').code]: 'robots_disallowed',
       [new EgressBlockedError('t', 'r').code]: 'bad_input',
     });
     expect(ACTIONABLE_SCRAPE_REASONS).toContain('rate_limited');
+    expect(ACTIONABLE_SCRAPE_REASONS).toContain('robots_disallowed');
   });
 
   it('leaves the existing rules alone for everything else', () => {
@@ -83,8 +88,10 @@ describe('refusalFromScrapeError / isRefusalDiagnostics (Specs 1700, 1690)', () 
     expect(refusalFromScrapeError(new CrawlQueueTimeoutError('host:a.example', 30_000))?.reason).toBe('rate_limited');
   });
 
-  it('a robots.txt refusal is a blocked refusal; an egress refusal is not a refusal', () => {
-    expect(refusalFromScrapeError(new RobotsDisallowedError('https://a.example/x'))?.reason).toBe('blocked');
+  it('a robots.txt refusal is a robots_disallowed refusal; an egress refusal is not a refusal', () => {
+    expect(refusalFromScrapeError(new RobotsDisallowedError('https://a.example/x'))?.reason).toBe('robots_disallowed');
+    // A URL that reads like a rate limit does not turn the refusal into fetch_error.
+    expect(refusalFromScrapeError(new RobotsDisallowedError('https://a.example/rate-limit/429'))?.reason).toBe('robots_disallowed');
     expect(refusalFromScrapeError(new EgressBlockedError('127.0.0.1', 'loopback'))).toBeNull();
   });
 
@@ -95,9 +102,10 @@ describe('refusalFromScrapeError / isRefusalDiagnostics (Specs 1700, 1690)', () 
     expect(refusalFromScrapeError(httpError(503))).toBeNull();
   });
 
-  it('isRefusalDiagnostics accepts rate_limited, blocked, circuit_open and a rate-limit fetch_error', () => {
+  it('isRefusalDiagnostics accepts rate_limited, blocked, robots_disallowed, circuit_open and a rate-limit fetch_error', () => {
     expect(isRefusalDiagnostics(new ScrapeDiagnostics('rate_limited', 'slot not granted'))).toBe(true);
     expect(isRefusalDiagnostics(new ScrapeDiagnostics('blocked'))).toBe(true);
+    expect(isRefusalDiagnostics(new ScrapeDiagnostics('robots_disallowed', 'robots.txt disallows https://a.example/x'))).toBe(true);
     expect(isRefusalDiagnostics(new ScrapeDiagnostics('circuit_open'))).toBe(true);
     expect(isRefusalDiagnostics(new ScrapeDiagnostics('fetch_error', 'HTTP 429 Too Many Requests'))).toBe(true);
     expect(isRefusalDiagnostics(new ScrapeDiagnostics('fetch_error', 'HTTP 500'))).toBe(false);
@@ -137,6 +145,12 @@ describe('preferRefusalError (Spec 1714)', () => {
     const first = e(502);
     const cooling = new HostCoolingDownError('domain:softy.pro', 300_000, 429);
     expect(preferRefusalError(first, cooling)).toBe(cooling);
+  });
+
+  it('a robots.txt refusal wins over an earlier 5xx (Spec 10007)', () => {
+    const first = e(502);
+    const robots = new RobotsDisallowedError('https://a.example/x');
+    expect(preferRefusalError(first, robots)).toBe(robots);
   });
 
   it('a challenge page / captcha message (blocked) wins over an earlier 5xx', () => {

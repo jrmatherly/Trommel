@@ -36,6 +36,13 @@ export type ScrapeReason =
    * are pacing ourselves.
    */
   | 'rate_limited'
+  /**
+   * The site's robots.txt refuses the request, or could not be fetched under the
+   * `unreachable: 'disallow'` policy (Spec 10007). A refusal like `blocked`, but
+   * a fixed property of the site rather than a fault, so it is to be neutral to
+   * the circuit breaker (Spec 10007 Task 5; until then it counts as `blocked` did).
+   */
+  | 'robots_disallowed'
   | 'unknown';
 
 /** Reason a single scrape produced the result it did. Optional on a response. */
@@ -81,8 +88,22 @@ export const ACTIONABLE_SCRAPE_REASONS: readonly ScrapeReason[] = [
   'partial',
   'not_registered',
   'rate_limited',
+  'robots_disallowed',
   'unknown',
 ];
+
+/**
+ * Reasons that mean the source refused us, so the rest of its work (further
+ * locations, detail pages) should stop. Not the circuit breaker's notion,
+ * `BREAKER_REFUSAL_REASONS`: an open breaker is no failure, and a robots
+ * refusal is to be neutral to the breaker (Spec 10007 §4.1).
+ */
+export const REFUSAL_SCRAPE_REASONS: ReadonlySet<ScrapeReason> = new Set<ScrapeReason>([
+  'blocked',
+  'robots_disallowed',
+  'circuit_open',
+  'rate_limited',
+]);
 
 /** How much of the per-source breakdown a caller asked for. */
 export type DiagnosticsMode = 'off' | 'actionable' | 'all';
@@ -194,7 +215,8 @@ function messageOf(err: unknown): string {
  *
  * - `ERR_CRAWL_QUEUE_TIMEOUT` / `ERR_CRAWL_HOST_COOLING_DOWN` → `rate_limited`:
  *   we held the request back (no slot in time / the host's `Retry-After`);
- * - `ERR_CRAWL_ROBOTS_DISALLOWED` → `blocked`: the site's robots.txt refuses us;
+ * - `ERR_CRAWL_ROBOTS_DISALLOWED` → `robots_disallowed`: the site's robots.txt
+ *   refuses us (Spec 10007; `blocked` before);
  * - `ERR_CRAWL_EGRESS_BLOCKED` → `bad_input`: the URL points at a private /
  *   internal address, which no retry will fix.
  *
@@ -204,7 +226,7 @@ function messageOf(err: unknown): string {
 export const CRAWL_ERROR_SCRAPE_REASONS: Readonly<Record<string, ScrapeReason>> = Object.freeze({
   ERR_CRAWL_QUEUE_TIMEOUT: 'rate_limited',
   ERR_CRAWL_HOST_COOLING_DOWN: 'rate_limited',
-  ERR_CRAWL_ROBOTS_DISALLOWED: 'blocked',
+  ERR_CRAWL_ROBOTS_DISALLOWED: 'robots_disallowed',
   ERR_CRAWL_EGRESS_BLOCKED: 'bad_input',
 });
 
@@ -288,8 +310,8 @@ const RATE_LIMIT_TEXT = /\b429\b|too many requests|rate[ -]?limit/i;
 /**
  * Did this error show the host refusing us: an HTTP 429, 401, 403 or 407, a
  * rate-limit message, anything {@link classifyScrapeError} calls `blocked`
- * (captcha, challenge, access denied, a robots.txt refusal under the crawl
- * policy), or a crawl-policy `rate_limited` (Spec 1690: the host asked us to
+ * (captcha, challenge, access denied), a robots.txt refusal under the crawl
+ * policy (`robots_disallowed`), or a crawl-policy `rate_limited` (Spec 1690: the host asked us to
  * back off longer than we wait, or its rate-limit bucket gave no slot in
  * time)? Returns the diagnostic to report — `rate_limited` for the crawl
  * policy's own hold-back, `fetch_error` for a rate limit, `blocked`
@@ -301,7 +323,7 @@ const RATE_LIMIT_TEXT = /\b429\b|too many requests|rate[ -]?limit/i;
 export function refusalFromScrapeError(err: unknown): ScrapeDiagnostics | null {
   const status = (err as { response?: { status?: unknown } } | null | undefined)?.response?.status;
   const diag = classifyScrapeError(err);
-  if (diag.reason === 'rate_limited') return diag;
+  if (diag.reason === 'rate_limited' || diag.reason === 'robots_disallowed') return diag;
   if (status === 429 || (diag.reason !== 'blocked' && RATE_LIMIT_TEXT.test(diag.detail ?? ''))) {
     return new ScrapeDiagnostics('fetch_error', diag.detail ?? 'HTTP 429 Too Many Requests');
   }
@@ -317,7 +339,7 @@ const SERVICE_UNAVAILABLE_TEXT = /\b503\b|service unavailable/i;
 /**
  * Whether `err` is the host pushing back — a throttle or a refusal: HTTP 429 or
  * 503, 401/403/407, a challenge / captcha page, a rate-limit message, or a
- * crawl-policy `rate_limited` / `blocked` (`refusalFromScrapeError`, plus 503).
+ * crawl-policy `rate_limited` / `robots_disallowed` (`refusalFromScrapeError`, plus 503).
  */
 function isPushBackError(err: unknown): boolean {
   if (err === undefined || err === null) return false;
@@ -330,7 +352,7 @@ function isPushBackError(err: unknown): boolean {
 /**
  * The error a scrape should report when it met more than one (Spec 1714, audit
  * G17): `next` replaces `current` when `next` is the host pushing back (429, 503,
- * 401/403/407, a challenge, a crawl-policy `rate_limited` / `blocked`) and
+ * 401/403/407, a challenge, a crawl-policy `rate_limited` / `robots_disallowed`) and
  * `current` is not; otherwise the first error stays. A plugin that keeps the first
  * error of a scrape (a plain 502 on one detail page) would otherwise report
  * `fetch_error` for a scrape that ended on a 429 — and the multi-location loop
@@ -345,12 +367,12 @@ export function preferRefusalError(current: unknown, next: unknown): unknown {
 }
 
 /**
- * The same test for a diagnostic a plugin already built: `blocked`, an open
- * circuit breaker, a crawl-policy `rate_limited`, or a `fetch_error` whose
+ * The same test for a diagnostic a plugin already built: `blocked`,
+ * `robots_disallowed`, an open circuit breaker, a crawl-policy `rate_limited`, or a `fetch_error` whose
  * detail names a rate limit.
  */
 export function isRefusalDiagnostics(diag: ScrapeDiagnostics | null | undefined): boolean {
   if (!diag) return false;
-  if (diag.reason === 'blocked' || diag.reason === 'circuit_open' || diag.reason === 'rate_limited') return true;
+  if (REFUSAL_SCRAPE_REASONS.has(diag.reason)) return true;
   return diag.reason === 'fetch_error' && RATE_LIMIT_TEXT.test(diag.detail ?? '');
 }

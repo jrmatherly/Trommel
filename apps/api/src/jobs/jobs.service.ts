@@ -5,7 +5,7 @@ import {
   Site, ScraperInputDto, JobPostDto, JobResponseDto, IScraper,
   Country,
   ERR_SOURCE_CIRCUIT_OPEN,
-  SourceDiagnosticDto, ScrapeReason, ScrapeDiagnostics, classifyScrapeError,
+  SourceDiagnosticDto, ScrapeReason, ScrapeDiagnostics, classifyScrapeError, isRefusalDiagnostics,
 } from '@ever-jobs/models';
 import {
   postProcessCompensation, postedSortKey, siteFromDomain, deriveSiteToken, resolveCompanyUrl,
@@ -403,17 +403,16 @@ interface LocationOutcome {
   readonly deadlineAborted?: boolean;
 }
 
-const RATE_LIMIT_TEXT = /\b429\b|too many requests|rate[ -]?limit/i;
-
 /** A 503 in an error message or a `fetch_error` diagnostic's detail (Spec 1714 FR-14). */
 const SERVICE_UNAVAILABLE_TEXT = /\b503\b|service unavailable/i;
 
 /**
  * Did this thrown error show the source refusing us (Spec 1700)? A 429, an
  * open circuit breaker, anything `classifyScrapeError` calls `blocked`
- * (401/403/407, captcha, challenge, a robots.txt refusal under the crawl
- * policy) or `rate_limited` (Spec 1690: the host asked us to back off longer
- * than we wait, or its rate-limit bucket gave no slot in time), and — since
+ * (401/403/407, captcha, challenge), `robots_disallowed` (a robots.txt refusal
+ * under the crawl policy, Spec 10007) or `rate_limited` (Spec 1690: the host
+ * asked us to back off longer than we wait, or its rate-limit bucket gave no
+ * slot in time), and — since
  * Spec 1714 (audit G17) — a 503 "Service Unavailable" unless `stopOn503` is off
  * (`EVER_JOBS_SEARCH_STOP_ON_503=false`, the pre-1714 behaviour). Timeouts,
  * other 5xx and 404s are not refusals: the next location may well succeed.
@@ -423,27 +422,18 @@ function refusalFromError(err: unknown, stopOn503 = true): ScrapeReason | undefi
   if (e?.code === ERR_SOURCE_CIRCUIT_OPEN) return 'circuit_open';
   if (e?.response?.status === 429) return 'fetch_error';
   if (stopOn503 && e?.response?.status === 503) return 'fetch_error';
-  const diag = classifyScrapeError(err);
-  if (diag.reason === 'blocked') return 'blocked';
-  if (diag.reason === 'rate_limited') return 'rate_limited';
-  if (diag.reason === 'fetch_error' && RATE_LIMIT_TEXT.test(diag.detail ?? '')) return 'fetch_error';
-  if (stopOn503 && diag.reason === 'fetch_error' && SERVICE_UNAVAILABLE_TEXT.test(diag.detail ?? '')) {
-    return 'fetch_error';
-  }
-  return undefined;
+  return refusalFromDiagnostics(classifyScrapeError(err), stopOn503);
 }
 
 /**
  * The same test for a plugin that swallowed its error and resolved with a
- * diagnostic instead: `rate_limited`, `blocked`, `circuit_open`, a 429
- * `fetch_error` and — unless `stopOn503` is off — a 503 `fetch_error` (Spec 1714).
+ * diagnostic instead: a refusal by `isRefusalDiagnostics` (`blocked`,
+ * `robots_disallowed`, `circuit_open`, `rate_limited`, a 429 `fetch_error`) and
+ * — unless `stopOn503` is off — a 503 `fetch_error` (Spec 1714).
  */
 function refusalFromDiagnostics(diag: ScrapeDiagnostics | undefined, stopOn503 = true): ScrapeReason | undefined {
   if (!diag) return undefined;
-  if (diag.reason === 'blocked' || diag.reason === 'circuit_open' || diag.reason === 'rate_limited') {
-    return diag.reason;
-  }
-  if (diag.reason === 'fetch_error' && RATE_LIMIT_TEXT.test(diag.detail ?? '')) return 'fetch_error';
+  if (isRefusalDiagnostics(diag)) return diag.reason;
   if (stopOn503 && diag.reason === 'fetch_error' && SERVICE_UNAVAILABLE_TEXT.test(diag.detail ?? '')) {
     return 'fetch_error';
   }

@@ -4,6 +4,7 @@ import { AddressInfo } from 'node:net';
 import {
   HTTP_MEMO_ENV,
   HostCoolingDownError,
+  RobotsDisallowedError,
   createHttpClient,
   getScrapeContext,
   resetCrawlPolicyEnvCache,
@@ -352,6 +353,23 @@ describe('JobsService — multi-location search (Spec 1700)', () => {
       );
 
       expect(muse.scrape).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops after a robots.txt refusal, thrown or resolved (Spec 10007)', async () => {
+      const thrown = scraperOf(async () => {
+        throw new RobotsDisallowedError('https://www.themuse.com/api/public/jobs');
+      });
+      const resolved = scraperOf(
+        async () => new JobResponseDto([], new ScrapeDiagnostics('robots_disallowed', 'robots.txt disallows x')),
+      );
+      for (const muse of [thrown, resolved]) {
+        const { service } = createService([[Site.THEMUSE, muse]]);
+        const out = await service.searchJobsWithDiagnostics(
+          new ScraperInputDto({ siteType: [Site.THEMUSE], locations: [NEW_YORK, CHICAGO] }),
+        );
+        expect(muse.scrape).toHaveBeenCalledTimes(1);
+        expect(rowsFor(out.perSource, Site.THEMUSE).map((r) => r.reason)).toEqual(['robots_disallowed', 'robots_disallowed']);
+      }
     });
 
     it('stops after a swallowed rate limit reported as fetch_error', async () => {

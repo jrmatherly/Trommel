@@ -96,8 +96,9 @@ export class MetricsService implements OnModuleInit {
       // `circuit_open` when the breaker short-circuited. Since Spec 1680 a plugin
       // that resolves WITH a diagnostic also reports its ScrapeReason here -
       // `partial` when it still returned jobs, otherwise the reason itself
-      // (`blocked`, `bad_input`, `browser_unavailable`, `fetch_error`, `timeout`,
-      // `empty`, `not_registered`, `unknown`). Previously any resolved promise
+      // (`blocked`, `robots_disallowed`, `bad_input`, `browser_unavailable`,
+      // `fetch_error`, `timeout`, `rate_limited`, `empty`, `not_registered`,
+      // `unknown`). Previously any resolved promise
       // counted as `success`, so a fully-failed scrape was recorded as one.
       labelNames: ['site', 'status'],
       registers: [this.registry],

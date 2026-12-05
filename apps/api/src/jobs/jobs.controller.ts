@@ -25,6 +25,7 @@ import {
   JobPostDto,
   SourceDiagnosticDto,
   summarizeSourceDiagnostics,
+  ACTIONABLE_SCRAPE_REASONS,
   DEFAULT_DIAGNOSTICS_LIMIT,
   type DiagnosticsMode,
   JobAnalysisDto,
@@ -235,7 +236,9 @@ export class JobsController {
     name: 'diagnostics',
     required: false,
     description:
-      'Per-source outcome breakdown. Off by default — a full fan-out covers ~1 800 sources, and returning a row for each put hundreds of KB of mostly-`ok`/`empty` noise on every response. `true` returns only actionable reasons (blocked, browser_unavailable, fetch_error, timeout, bad_input, circuit_open, unknown); `all` returns every row. `per_source_summary` always reports the complete picture, including rows not returned.',
+      'Per-source outcome breakdown. Off by default — a full fan-out covers ~1 800 sources, and returning a row for each put hundreds of KB of mostly-`ok`/`empty` noise on every response. `true` returns only actionable reasons (' +
+      ACTIONABLE_SCRAPE_REASONS.join(', ') +
+      '); `all` returns every row. `per_source_summary` always reports the complete picture, including rows not returned.',
     example: 'true',
   })
   @ApiQuery({
