@@ -331,6 +331,7 @@ the CLI run) after changing it. The `SOFTY_*` variables are read per scrape.
 | `RETRY_DEFAULT_RETRIES` / `RETRY_DEFAULT_DELAY_MS` / `RETRY_DEFAULT_BACKOFF` | pre-1690; mapped to `retries` / `retryBaseDelayMs` / `retryBackoff` in layer 2 **only when set** and the `EVER_JOBS_CRAWL_*` twin is not | unset |
 | `RETRY_PER_SOURCE` | pre-1690 JSON `{ "<site>": { retries, delayMs, backoff, maxDelayMs } }`; mapped into layer 5a, below the policy file and `EVER_JOBS_CRAWL_POLICIES` | unset |
 | `EVER_JOBS_SEARCH_DEADLINE_MS` | search deadline | `120000` |
+| `EVER_JOBS_FANOUT_PARK_AFTER_MS` / `EVER_JOBS_FANOUT_MAX_STARTED` | fan-out parking of a scrape that only waits in a host queue, and the cap on live scrapes ([PERFORMANCE_TUNING](./PERFORMANCE_TUNING.md); Spec 10008) | `250` / 5 × concurrency (at most 512) |
 | `EVER_JOBS_LIVENESS_DEADLINE_MS` | bound on one liveness-enrichment batch; `0` = none | `60000` |
 | `EVER_JOBS_CIRCUIT_MAX_SITES` | sites the circuit breaker tracks; `0` = no cap; `250` = pre-1690 | `4096` |
 | `EVER_JOBS_SEARCH_STOP_ON_503` | a `503` (thrown, or a `fetch_error` naming it) stops the remaining locations of a multi-location search for that source, like `rate_limited` / `blocked` (§15; Spec 1714); `false` = pre-1714 | `true` (`false` under `legacy`) |
@@ -812,7 +813,10 @@ first-in first-out. **Every attempt, retries included, holds a slot.**
   each success decays it by ×0.8 back toward 1.
 - **Queue wait** (`maxQueueWaitMs`): 0 waits as long as it takes (until the search
   deadline aborts the scrape); a positive value fails the request with
-  `CrawlQueueTimeoutError` instead.
+  `CrawlQueueTimeoutError` instead. Since Spec 10008 the search parks a scrape that only
+  waits and starts another, so a block of sources on one host (up to
+  `EVER_JOBS_FANOUT_MAX_STARTED`) queues within about a second; the ones deep in the queue then wait far longer than they did. Leave it at 0, or
+  size it for the whole block (sources on the host × their spacing).
 - A plugin's own delays and concurrency limits still apply on top — they are upper
   bounds, the limiter is the floor of politeness.
 - **The limiter is per process.** With several API replicas (or an API plus CLI runs)
@@ -1024,7 +1028,12 @@ robots.txt cannot stall the process.
 Why off by default: fetching robots.txt for every origin a search reaches (a few hundred,
 since most company sources share a handful of ATS hosts) is itself load, and some
 `Crawl-delay` values would push sources past the search deadline: Lever's `Crawl-delay: 1`
-applies to the whole `api.lever.co` bucket. A robots refusal also counts against the
+applies to the whole `api.lever.co` bucket. Since Spec 10008 that bucket no longer holds the
+fan-out's workers: its sources are parked while they wait, and the other sources run
+(measured with stubs: the sources after a block of 181 on one `Crawl-delay: 1` origin,
+Lever's count, finished at 1.30 s, against 122.55 s before). The host's own sources still
+take (N − 1) × the delay, about 180 s for Lever's 181. That is past the default 120 s search
+deadline, which cuts the rest, so raise the deadline to cover it. A robots refusal also counts against the
 source's circuit breaker (Q-145). Turn it on per
 site, per host or per request where it matters, or globally with the `strict` preset.
 

@@ -8,9 +8,34 @@
 
 ## Concurrency
 
-- Sources run concurrently via `Promise.allSettled` — all sources are queried in parallel
-- Reduce `DEFAULT_RESULTS_WANTED` to lower per-source load
-- Limit `DEFAULT_SITE_NAMES` to only the boards you need
+- A search runs its sources through a pool of workers (Spec 5026). `EVER_JOBS_SEARCH_CONCURRENCY`
+  (default 64, 1-512) bounds the **working** scrapes: those not parked. A parked scrape that gets
+  its slot resumes at once, so the count can pass the limit briefly; no source starts while it
+  does. A request sleeping before a retry (429/503 back-off) is not parked and keeps its worker.
+- **Parking** (Spec 10008). A scrape whose requests have only waited in a per-host limiter queue,
+  with no slot held, for `EVER_JOBS_FANOUT_PARK_AFTER_MS` (default 250, `0` turns parking off) is
+  parked: it stays in its queue, stops counting against the concurrency, and another source
+  starts in its place. So a host paced by a `Crawl-delay` or a slow bucket no longer holds the
+  workers the rest of the search needs.
+- `EVER_JOBS_FANOUT_MAX_STARTED` (default 5 × the concurrency, at most 512) bounds the **live**
+  scrapes, started and not finished, parked or not. That bounds memory, and how far a search can
+  overshoot `EVER_JOBS_MAX_JOBS_PER_SEARCH`: by up to the cap × `resultsWanted`, not the
+  concurrency × `resultsWanted`. When the cap is reached,
+  no source starts until one finishes, and the sources behind the parked ones wait as they did
+  before parking. The default leaves room for 256 parked scrapes at a concurrency of 64, which
+  fits any one of the largest shared ATS groups on its own (Ashby 220, SmartRecruiters 217,
+  Lever 181 company plugins; only the 181 case was measured). Two such hosts slow at once can
+  reach the cap.
+  A value below the concurrency or above 512 is clamped with a warning; a cap at the concurrency
+  turns parking off.
+- A search that parked logs one line at its end: the scrapes parked, the most parked at once, the
+  most started at once, and whether the cap stopped a start. Raise the cap only if that line says
+  it stopped a start and memory allows.
+- Measured (Spec 10008 T11, stubs): with 181 sources on one `Crawl-delay: 1` origin, the 100
+  sources after them finished at 122.55 s without parking, 1.30 s with it (1.28 s with no delay
+  at all). The host's own sources still take (N − 1) × the delay (180 s for those 181).
+- Reduce `resultsWanted` to lower per-source load, and select only the sources you need
+  (`siteType`).
 
 ## Multi-location search (Spec 1700)
 

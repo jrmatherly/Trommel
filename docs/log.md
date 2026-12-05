@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Spec 10007 Tasks 6 and 7, Spec 10008 drafted, decided and Tasks 2 and 3
 
+### Spec 10008 Task 8: operator docs
+
+`docs/PERFORMANCE_TUNING.md` "Concurrency" replaces the pre-5026 text (it still said every source ran at once) with the pool: `EVER_JOBS_SEARCH_CONCURRENCY` bounds working scrapes, `EVER_JOBS_FANOUT_PARK_AFTER_MS` parks a scrape that only waits, `EVER_JOBS_FANOUT_MAX_STARTED` bounds live ones and what happens at the cap, the end-of-search park line, and the T11 numbers. `README.md`'s peak-jobs bound now uses `EVER_JOBS_FANOUT_MAX_STARTED`, not the concurrency, since a parked source finishes after the job ceiling stops new starts. `.env.example` lists the two settings, and `docs/CRAWL_POLICY.md` §5.4 names them. `docs/CRAWL_POLICY.md` §9 says to leave `maxQueueWaitMs` at 0 or size it for a whole block, since a parked block queues at once, and §12 says a `Crawl-delay` host no longer holds the fan-out's workers while its own sources still take (N − 1) × the delay. The deviations row for the fan-out names the location-pause change and the new doc and test files; the rows for `host-limiter.ts`, `robots.ts`, `types.ts` and `http-client.ts` were written in Tasks 2 and 3. The rest of §12 (the robots defaults, breaker neutrality, the deadline to set with `respect`) is Spec 10007 Task 8.
+
 ### Spec 10008 Task 7: the acceptance measurement
 
 `jobs.service.crawl-delay-fanout.spec.ts` now asserts T11. It runs each delay with fan-out parking on (the defaults: 250 ms, cap 320 at 64 workers) and off. 181 sources share one origin with a `Crawl-delay`, with 100 sources before and 100 after them. Stub answers take 50 ms; one run each.

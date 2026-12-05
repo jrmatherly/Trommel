@@ -616,9 +616,10 @@ exhausting the heap, for JSON, CSV, NDJSON and GraphQL alike:
 | `EVER_JOBS_MAX_JOBS_PER_SEARCH` | `40000` | once the fan-out holds this many raw jobs, no further source is **started** (in-flight ones finish, like the deadline); each skipped source gets a `per_source` row with the detail `skipped: per-search job ceiling reached`. `0` = no cap. Lowered from 100 000 until the per-job footprint is measured in a pod |
 | `EVER_JOBS_CACHE_MAX_JOBS` | `5000` | a search whose raw fan-out holds more jobs is served in full but **not cached** (the in-process cache would pin every job for the whole TTL). `0` = never cache |
 
-Peak raw jobs per request ≤ `EVER_JOBS_MAX_JOBS_PER_SEARCH + EVER_JOBS_SEARCH_CONCURRENCY ×
-EVER_JOBS_MAX_RESULTS_WANTED` (40 000 + 64 × 1 000 with the defaults). Size both to your heap
-before raising either.
+Peak raw jobs per request ≤ `EVER_JOBS_MAX_JOBS_PER_SEARCH + EVER_JOBS_FANOUT_MAX_STARTED ×
+EVER_JOBS_MAX_RESULTS_WANTED` (40 000 + 320 × 1 000 with the defaults; 64 × 1 000 with
+`EVER_JOBS_FANOUT_PARK_AFTER_MS=0`), since a parked source is started and finishes after the
+ceiling stops new starts (Spec 10008). Size them to your heap before raising any.
 
 - The request log prints `term=<none>` in list mode (never `term="undefined"`), and `""`,
   whitespace, `null` and an omitted term share one cache entry.
