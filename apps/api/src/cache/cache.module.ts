@@ -6,18 +6,6 @@ import { CacheableMemory } from 'cacheable';
 import { CacheService } from './cache.service';
 
 /**
- * Global cache module with optional Redis support.
- *
- * - When REDIS_URL is set → uses Redis as backing store (scalable, persistent)
- * - When unset → falls back to in-memory store (no extra infra required)
- *
- * Environment variables:
- *   ENABLE_CACHE   – enable/disable caching (default: false)
- *   CACHE_EXPIRY   – TTL in seconds (default: 3600)
- *   REDIS_URL      – Redis connection string (optional, e.g. redis://localhost:6379)
- *   CACHE_MAX_ITEMS – max entries for in-memory store (default: 500)
- */
-/**
  * Logs each distinct store error at warn, at most once a minute (Spec 10006).
  * A failed write used to look like a success because nothing listened.
  */
@@ -37,6 +25,19 @@ export function storeErrorLogger(logger: Logger, maxMessages = 50, intervalMs = 
   };
 }
 
+/**
+ * Global cache module with optional Redis support.
+ *
+ * - When REDIS_URL is set → uses Redis as backing store (scalable, persistent)
+ * - When unset → falls back to in-memory store (no extra infra required)
+ *
+ * Environment variables:
+ *   ENABLE_CACHE   – enable/disable caching (default: false)
+ *   CACHE_EXPIRY   – TTL in seconds (default: 3600)
+ *   REDIS_URL      – Redis connection string (optional, e.g. redis://localhost:6379)
+ *   CACHE_MAX_ITEMS – max entries for in-memory store (default: 500)
+ *   CACHE_OP_TIMEOUT_MS – longest one Redis read or write may take (default: 2000)
+ */
 @Global()
 @Module({
   imports: [
