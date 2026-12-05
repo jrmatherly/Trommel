@@ -407,13 +407,24 @@ describe('JobsService fan-out parking (Spec 10008 §5.3)', () => {
     });
 
     it('a parked plugin that resolves its abort as a diagnostic is still counted as cancelled, not failed', async () => {
-      const { result, doneAt, statuses } = await runPacedLayout(4, { cancelledAfterMs: 2000, resolveFailures: true });
+      const breaker = new CircuitBreakerService();
+      const { result, doneAt, statuses, service } = await runPacedLayout(4, {
+        cancelledAfterMs: 2000,
+        resolveFailures: true,
+        breaker,
+      });
 
       expect(doneAt).toBeLessThan(3100);
       expect(result.cancelled).toBe(true);
       expect(result.completeness.sourcesFailed).toBe(0);
       expect(count(statuses, 'cancelled_aborted')).toBeGreaterThan(0);
       expect(count(statuses, 'fetch_error')).toBe(0);
+      // Neutral, not a success: the breaker took no sample (a parked scrape's latency is at least 250 ms).
+      const abortedSites = service.metrics.scraperRequestsTotal.inc.mock.calls
+        .filter((c) => c[0].status === 'cancelled_aborted')
+        .map((c) => c[0].site as Site);
+      expect(abortedSites.length).toBeGreaterThan(0);
+      expect(abortedSites.map((site) => breaker.health(site).p95LatencyMs)).toEqual(abortedSites.map(() => 0));
     });
 
     it('a disconnected caller has its parked scrapes aborted at the next pool event, not counted as failures', async () => {

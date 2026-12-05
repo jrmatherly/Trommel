@@ -1132,8 +1132,6 @@ export class JobsService implements OnModuleInit {
               if (this.abortAtDeadline(site, controller)) aborted++;
             },
           );
-          // A plugin that caught the disconnect abort resolves; it is still cancelled.
-          if (abortCode(controller.signal) === ERR_SCRAPE_CALLER_GONE) throw controller.signal.reason;
           results[index] = { status: 'fulfilled', value };
           collected += value?.jobs?.length ?? 0;
           reportProgress(value?.jobs?.length ?? 0);
@@ -1676,7 +1674,10 @@ export class JobsService implements OnModuleInit {
           options.sink
             ? runWithRawCapture(options.sink, () => scraper.scrape(scraperInput))
             : scraper.scrape(scraperInput);
-        return await runWithScrapeContext(scrapeContext, run);
+        const response = await runWithScrapeContext(scrapeContext, run);
+        // A plugin that caught our abort resolves; it is still an abort, not a success.
+        if (signal?.aborted) throw signal.reason;
+        return response;
       } catch (err) {
         throw signal?.aborted ? CircuitBreakerService.markNeutral(err) : err;
       }
@@ -1702,14 +1703,7 @@ export class JobsService implements OnModuleInit {
       const outcome = response.diagnostics?.reason;
       this.metrics.scraperRequestsTotal.inc({
         site,
-        status:
-          abortCode(signal) === ERR_SCRAPE_CALLER_GONE
-            ? 'cancelled_aborted'
-            : !outcome
-              ? 'success'
-              : response.jobs.length > 0
-                ? 'partial'
-                : outcome,
+        status: !outcome ? 'success' : response.jobs.length > 0 ? 'partial' : outcome,
       });
       // Tag each job with the site it came from
       for (const job of response.jobs) {
@@ -1727,7 +1721,7 @@ export class JobsService implements OnModuleInit {
       let status = 'error';
       if (isCallerGoneAbort) {
         status = 'cancelled_aborted';
-        this.logger.warn(`${site}: aborted while parked (caller disconnected)`);
+        this.logger.debug(`${site}: aborted while parked (caller disconnected)`);
       } else if (isCircuitOpen) {
         status = 'circuit_open';
         // Breaker short-circuits are an *expected* fan-out outcome
