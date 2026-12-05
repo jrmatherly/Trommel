@@ -10,6 +10,51 @@
 
 ---
 
+## Q-147 — How `respect` copes with Lever's `Crawl-delay: 1` (Spec 10007)
+
+**Context:** Q-145 asked for a longer fan-out deadline so that `respect` (or `crawl-delay`) fits Lever's `Crawl-delay: 1`. Research on 2026-12-05 (code read, no site requested; outside sources read the same day) changed the picture:
+
+- **Who reaches Lever.** 181 company plugins delegate to `source-ats-lever`, one request per company, all `category: 'company'`, none explicit-only. A default search selects them all (`apps/api/src/jobs/jobs.service.ts:740-745`). Assay's keyword sync sends `DEFAULT_KEYWORD_SITE_CATEGORIES`, which leaves out `company`, so it sends nothing to Lever (`assay/packages/triggers/src/ingest/config.ts:18-25`); Assay's full sync, in list mode, reaches all 181 unless `JOBS_SYNC_FULL_SITE_CATEGORIES` narrows it (`config.ts:233-241`; the deployment's value was not read).
+- **The cost is starvation, not 182 s.** The fan-out is a shared-cursor pool of 64 workers walking the registry order (`jobs.service.ts:971-1101`), and the Lever plugins sit almost contiguously in that order (positions about 1187 to 1366 of 1,774, inferred from `packages/plugins/index.ts`). A queued request holds its worker (`maxQueueWaitMs` 0, no limit, `packages/common/src/http/crawl/defaults.ts:60`), so once the cursor reaches the Lever block all 64 workers can end up waiting on `api.lever.co`, finishing about one a second while the rest of the catalogue waits (inferred, not measured).
+- **The deadline has a ceiling.** `EVER_JOBS_FANOUT_DEADLINE_MS` is global, and Assay's keyword run has about 550 s; Assay's spec 01a D19 says keep it near 420 000 ms, not above about 8 minutes (`assay/docs/specs/01a-full-and-keyword-sync/spec.md:313-331`). The "2 h" in an earlier draft of Spec 10007 was the route's ceiling, not the binding one.
+- **A cut costs Assay an alarm.** A source skipped at the deadline is an alarm in Assay's full sync once it has gone unseen for `STALE_SOURCE_DAYS` (`assay/packages/triggers/src/ingest/run-sync.ts:487-552`), and an alarm fails the scheduled full task. The fan-out order is fixed, so the same Lever tail would be cut every run.
+- **Outside practice.** RFC 9309 does not define Crawl-delay; it lets a crawler interpret other records (§2.2.4). Google does not support it ("other fields such as `crawl-delay` aren't supported", Google Search Central, read 2026-12-05); Applebot does not follow it; Common Crawl's CCBot obeys it; Nutch and StormCrawler read it as spacing on a per-host queue and refuse or cap a delay over 30 s. Cloudflare's verified-bot policy (modified 2026-11-12) requires a bot that "obeys `robots.txt` and crawl directives", and lists as a breach "An AI Crawler that does not respect the crawl-delay directive". No source treats an API host differently from HTML pages. Lever's Postings API documents only one-site endpoints and a limit only on application POSTs (github.com/lever/postings-api); that `api.lever.co` still sends `Crawl-delay: 1` is from Spec 1735 §3.1 (2026-09-25) and a third-party listing, not re-read.
+
+**Options:**
+
+- **A. Raise `EVER_JOBS_FANOUT_DEADLINE_MS` as a documented deployment setting**, no code, up to the D19 ceiling (about 420 s). Cheap, but if the measurement shows the Lever block starving the other sources, a longer deadline only lengthens the wait, and the same Lever tail is cut every run.
+- **B. A mode-dependent default in code.** As A, plus a number that drifts with the plugin count; the resolver moves to `@ever-jobs/common` for the Workday hint. Same starvation.
+- **C. A longer default for every search.** Every `off` search may run longer, for no gain. Same starvation.
+- **D. Fairness in the fan-out, then A.** Measure first with a stub that reproduces production order (a contiguous block of N sources on one host, then M others, 64 workers). If the Lever block starves the rest, keep a source that would queue on a saturated host bucket from holding a worker: for example dispatch sources round-robin across their ATS hosts, or cap how many workers may wait on one bucket and move the rest to the back. Then size the deadline (A) within the D19 ceiling, and start the Lever block at a rotating offset so a cut tail differs from run to run. More work, and it may be a spec of its own (10008) before `respect` is turned on.
+- **E. Honour Crawl-delay only up to a ceiling per host**, an operator setting in `EVER_JOBS_CRAWL_POLICIES` (StormCrawler and Nutch cap at 30 s). Does not help at 1 s; listed for completeness.
+
+**Recommendation:** D: the measurement first, inside Spec 10007 (it needs only a local stub), and the fairness change as Spec 10008 if the numbers show starvation; A for the deadline value either way, capped by D19. Honouring the delay keeps Cloudflare verification open; ignoring it, as Google does, is the fallback the owner can choose instead.
+
+**Resolution (owner, 2026-12-05):** D. Spec 10007 measures the fan-out in production order with a local stub; if the Lever block starves the other sources, Spec 10008 adds fairness in the fan-out before `respect` is turned on. The deadline stays a deployment setting, at or under the D19 ceiling.
+
+---
+
+## Q-146 — How a resolved robots refusal is told apart from another `blocked` (Spec 10007)
+
+**Context:** Spec 10007 makes a robots refusal neutral to the circuit breaker. A plugin that follows the plugin rule resolves `new JobResponseDto([], classifyScrapeError(err))`, and a robots refusal then has reason `blocked`, the same as a 403 or a captcha (`packages/models/src/dtos/scrape-diagnostics.dto.ts:204-209`). `ScrapeDiagnostics` carries only `reason` and `detail`. Research on 2026-12-05 (code read in both repositories; outside sources read the same day):
+
+- **Assay alarms on `blocked`.** In a full sync, a source unseen for `STALE_SOURCE_DAYS` and listed with any reason other than `keyword_required` or `results_wanted` is an alarm, and an alarm fails the scheduled full task (`assay/packages/triggers/src/ingest/run-sync.ts:487,534-552`). With `respect` on, the five boards robots.txt disallows go stale and alarm every full run, and with `reason` still `blocked` Assay cannot tell them from a real block. Assay accepts any reason string (`assay/packages/jobs-api/src/stream.ts:67,131-145`, "a newer producer may add reasons") and does not show reasons in its UI.
+- **`code` would be lost on some paths; `reason` is not.** Glassdoor rebuilds its diagnostics in `withTokenNote` (`packages/plugins/source-glassdoor/src/glassdoor.service.ts:101-105`), and `source-company-rdw`, `source-simplifyjobs` and `source-solidjobs` rebuild from `.reason`; each keeps `reason` and would drop a new field. LinkedIn, Indeed, Google and ZipRecruiter reach `classifyScrapeError` on their first refused request.
+- **`ScrapeReason` is a compile-time union**, not validated on the wire (`scrape-diagnostics.dto.ts:10-39`). Places in Trommel that test literal reasons: the multi-location stop (`jobs.service.ts:427-428,443`), `refusalFromScrapeError` and its two siblings (`scrape-diagnostics.dto.ts:301-356`), `BREAKER_REFUSAL_REASONS`, `ACTIONABLE_SCRAPE_REASONS` (read by 84 company plugins), `search-completeness.ts:128-139`, and the metrics `status` label, which takes the reason verbatim.
+- **Outside practice treats a robots refusal as a skip with its own count.** Scrapy raises `IgnoreRequest` and counts `robotstxt/forbidden` apart from its error stats; Crawlee calls `onSkippedRequest`; none counts it as a failure.
+
+**Options:**
+
+- **A. An optional `code` field on `ScrapeDiagnostics`, in-process only.** The breaker reads it; nothing on the wire changes. Glassdoor's `withTokenNote` must pass it through. Assay still sees `blocked` and keeps alarming on the five boards.
+- **B. A new reason, `robots_disallowed`.** `classifyScrapeError` maps `ERR_CRAWL_ROBOTS_DISALLOWED` to it. The breaker makes that reason neutral; the multi-location stop and the refusal helpers treat it like `blocked`; it survives every rebuild because rebuilders keep `reason`; the metrics label and `by_reason` show it for free. On the wire it is a new value: Assay alarms on it exactly as on `blocked` today, until Assay adds it to `STALE_WARN_REASONS`, a one-line change in Assay that is Assay's call. About eight places in Trommel change.
+- **C. Match the detail text** (`robots.txt disallows`). No new field and it survives rebuilds, but the breaker depends on a message that is truncated, enriched and redacted on the way.
+
+**Recommendation:** B. It is what other crawlers do (a refusal is its own kind of outcome), it survives every rebuild without touching plugins, and it is the only option that lets Assay stop alarming on boards that obey robots.txt. A remains the smaller change if the owner wants no new wire value; then Assay's alarm needs another answer before `respect` is turned on. Neutral to the breaker: robots refusals only. `HostCoolingDownError` follows the site's own 429 and stays counted (Spec 1714 FR-15); `CrawlQueueTimeoutError` is our own congestion and could be neutral too, but it cannot fire at the default `maxQueueWaitMs` of 0, so it stays as it is.
+
+**Resolution (owner, 2026-12-05):** B, a `robots_disallowed` reason. Only robots refusals are neutral to the breaker. Whether Assay stops alarming on it is Assay's call.
+
+---
+
 ## Q-145 — Careerjet, robots.txt and the crawler contact for the first deployment (Spec 10006)
 
 **Context:** Before the first push of Spec 10006, the owner asked for research on three items left open by Q-143 and the whole-change review. All three were researched on 2026-12-04 and checked against the code, the GitHub API and the providers' own pages.
