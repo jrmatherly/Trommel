@@ -20,12 +20,12 @@ Written 2026-12-04, after the first push. Not started.
 
 Files: `apps/api/src/config/env-check.ts`, `apps/api/src/config/__tests__/env-check.spec.ts` (find the spec with `git ls-files '*env-check*'`).
 
-- [ ] **Step 1: Write the failing tests** for each row of §5 Task 2, including one that asserts the thrown message does not contain the made-up password.
-- [ ] **Step 2: Add the check** after the `API_KEY_HEADER_NAME` check: when `REDIS_URL` is set and not blank, `new URL(value)` in a `try`; require `redis:` or `rediss:`, a non-empty `hostname`, a `pathname` matching `/^\/?\d*$/`, an empty `search` and `hash`; and `decodeURIComponent` the username and password. On any failure push the fixed problem text. Catch without using the error: Node's error carries the URL. Before relying on the no-query rule, confirm in `node_modules/@redis/client/dist/lib/client/index.js` (the URL parser, near lines 128 to 166) that the client reads no query parameter; if it reads one, allow it and say so in the spec.
-- [ ] **Step 2b: Trim in `configuration.ts:108`** so a whitespace `REDIS_URL` is `null`, with one test.
-- [ ] **Step 3: Run** `npx jest apps/api/src/config --maxWorkers=2`. Expected: PASS.
-- [ ] **Step 4: Live box.** Build the API image, run it with `--network none` and a `REDIS_URL` whose password holds an unencoded `/`, and count the password in the output with `grep -c`. Expected: exit 1, count 0.
-- [ ] **Step 5: Records.** Extend the deviations row on `configuration.ts` and the boot check (it begins "`configuration.ts` `parseBool`"). Log section. Commit: `fix(api): stop the boot on a REDIS_URL that does not parse, without printing it`
+- [x] **Step 1: Write the failing tests** for each row of §5 Task 2, including one that asserts the thrown message does not contain the made-up password.
+- [x] **Step 2: Add the check** after the `API_KEY_HEADER_NAME` check: when `REDIS_URL` is set and not blank, `new URL(value)` in a `try`; require `redis:` or `rediss:`, a non-empty `hostname`, a `pathname` matching `/^\/?\d*$/`, an empty `search` and `hash`; and `decodeURIComponent` the username and password. On any failure push the fixed problem text. Catch without using the error: Node's error carries the URL. Before relying on the no-query rule, confirm in `node_modules/@redis/client/dist/lib/client/index.js` (the URL parser, near lines 128 to 166) that the client reads no query parameter; if it reads one, allow it and say so in the spec.
+- [x] **Step 2b: Trim in `configuration.ts:108`** so a whitespace `REDIS_URL` is `null`, with one test.
+- [x] **Step 3: Run** `npx jest apps/api/src/config --maxWorkers=2`. Expected: PASS.
+- [x] **Step 4: Live box.** Build the API image, run it with `--network none` and a `REDIS_URL` whose password holds an unencoded `/`, and count the password in the output with `grep -c`. Expected: exit 1, count 0.
+- [x] **Step 5: Records.** Extend the deviations row on `configuration.ts` and the boot check (it begins "`configuration.ts` `parseBool`"). Log section. Commit: `fix(api): stop the boot on a REDIS_URL that does not parse, without printing it`
 
 ### Task 3: Cache time limit, client options, errors (§4.2)
 

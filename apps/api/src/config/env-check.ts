@@ -37,6 +37,25 @@ const MAX_RATE_LIMIT_TIMEFRAME_SEC = 2147483;
 
 const isBlank = (v: string | undefined): boolean => v === undefined || v.trim() === '';
 
+/** `new URL` alone accepts `redis://u:123/pw@h`, a password with an unencoded `/`, as host `u`. */
+function isRedisUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    decodeURIComponent(url.username);
+    decodeURIComponent(url.password);
+    return (
+      (url.protocol === 'redis:' || url.protocol === 'rediss:') &&
+      url.hostname !== '' &&
+      /^\/?\d*$/.test(url.pathname) &&
+      url.search === '' &&
+      url.hash === ''
+    );
+  } catch {
+    // Not rethrown: Node's error carries the URL.
+    return false;
+  }
+}
+
 export function assertEnv(env: Env): void {
   const problems: string[] = [];
 
@@ -80,6 +99,12 @@ export function assertEnv(env: Env): void {
   // The key header and `Authorization: Bearer` would be one header, so every Bearer request a conflict.
   if (env.API_KEY_HEADER_NAME?.trim().toLowerCase() === 'authorization') {
     problems.push('API_KEY_HEADER_NAME cannot be Authorization, which carries the Bearer key; use another name or leave it unset');
+  }
+
+  // The cache module hands this to the Redis client, whose parse error prints the whole URL.
+  const redisUrl = env.REDIS_URL?.trim();
+  if (redisUrl && !isRedisUrl(redisUrl)) {
+    problems.push('REDIS_URL is not a valid redis:// or rediss:// URL (value not shown)');
   }
 
   if (problems.length > 0) {

@@ -105,7 +105,7 @@ export default () => {
     cache: {
       enabled: parseBool(process.env.ENABLE_CACHE, false),
       expirySec: parseInt(process.env.CACHE_EXPIRY, 3600),
-      redisUrl: process.env.REDIS_URL || null,
+      redisUrl: process.env.REDIS_URL?.trim() || null,
       maxItems: parseInt(process.env.CACHE_MAX_ITEMS, 500),
       /**
        * Spec 1720 / FR-13 — `EVER_JOBS_CACHE_MAX_JOBS` (default 5000): a raw

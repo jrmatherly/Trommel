@@ -89,6 +89,57 @@ describe('assertEnv', () => {
     expect(() => assertEnv({ API_KEY_HEADER_NAME: value })).not.toThrow();
   });
 
+  describe('REDIS_URL (Spec 10006)', () => {
+    const SECRET = 'Xq7pw';
+    const thrown = (env: Record<string, string>): string => {
+      try {
+        assertEnv(env);
+      } catch (e) {
+        return (e as Error).message;
+      }
+      return '';
+    };
+
+    it.each([undefined, '', '   ', '\n'])('skips the check for %j', (value) => {
+      expect(() => assertEnv({ REDIS_URL: value })).not.toThrow();
+    });
+
+    it.each([
+      'redis://redis:6379',
+      `redis://default:${SECRET}@redis:6379/2`,
+      `rediss://user:${SECRET}%2Fz@cache.example:6380/0`,
+      'redis://h/',
+      ' redis://h:6379 ',
+      `rediss://u:${SECRET}@[2001:db8::1]:6380/3`,
+      'redis://user@h',
+      `redis://:${SECRET}@h:6379`,
+    ])('accepts %j', (value) => {
+      expect(() => assertEnv({ REDIS_URL: value })).not.toThrow();
+    });
+
+    it.each([
+      `redis://default:${SECRET}/z@h:6379`,
+      `redis://default:123/${SECRET}@h:6379`,
+      `redis://default:12345?${SECRET}@h`,
+      `redis://default:${SECRET}#z@h:6379`,
+      `redis://default:${SECRET}@h:99999`,
+      `http://default:${SECRET}@h:6379`,
+      `redis://${SECRET}/abc`,
+      `redis:${SECRET}`,
+      'redis://',
+      SECRET,
+      `redis://default:${SECRET}%zz@h`,
+    ])('refuses %j without printing it', (value) => {
+      const message = thrown({ REDIS_URL: value });
+      expect(message).toContain('REDIS_URL is not a valid redis:// or rediss:// URL (value not shown)');
+      expect(message.split(SECRET).length - 1).toBe(0);
+    });
+
+    it('checks it with the cache off', () => {
+      expect(() => assertEnv({ ENABLE_CACHE: 'false', REDIS_URL: 'redis:' })).toThrow('REDIS_URL');
+    });
+  });
+
   it('names every bad variable in one error', () => {
     expect(() => assertEnv({ ENABLE_API_KEY_AUTH: '"true"', RATE_LIMIT_TIMEFRAME: '0' })).toThrow(
       /ENABLE_API_KEY_AUTH.*RATE_LIMIT_TIMEFRAME/,
@@ -141,5 +192,10 @@ describe('configuration() with sloppy flags', () => {
   it('reads a blank RATE_LIMIT_REQUESTS as the default', () => {
     process.env.RATE_LIMIT_REQUESTS = ' ';
     expect(configuration().rateLimit.maxRequests).toBe(100);
+  });
+
+  it('reads a whitespace REDIS_URL as no Redis (Spec 10006)', () => {
+    process.env.REDIS_URL = ' ';
+    expect(configuration().cache.redisUrl).toBeNull();
   });
 });
