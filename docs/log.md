@@ -7,6 +7,19 @@
 
 ## 2026-12-05 — Specs 10005 and 10006 done
 
+### Spec 10007 Task 7: the fan-out under a Crawl-delay, measured
+
+`apps/api/src/jobs/__tests__/jobs.service.crawl-delay-fanout.spec.ts` (run with `EVER_JOBS_MEASURE_CRAWL_DELAY=1`, delay in seconds from `EVER_JOBS_MEASURE_CRAWL_DELAY_S`, default 0.1) drives the real `HttpClient`, `HostLimiter`, `RobotsTxtCache` and `JobsService` fan-out (64 workers, no deadline, `respect`) against loopback stubs: N = 181 sources share one origin whose robots.txt sends `Crawl-delay: d`, under Lever's limits (12 in flight, no interval), with 100 sources on their own origins before the block and 100 after; every stub answers in 50 ms. Lever's limits come in as the plugin layer, because the builtin host entry cannot match a loopback host. Measured once each (the 0.1 s run twice, within 0.05 s):
+
+| d | Pass | All N done | Whole fan-out | Before-block finish p50 / max | After-block finish p50 / max | First after-block start |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 s | with delay | 180.47 s | 180.47 s | 0.18 / 0.33 s | 120.88 / 122.55 s | 117.41 s |
+| 1 s | without | 1.11 s | 1.25 s | 0.17 / 0.32 s | 1.14 / 1.25 s | 0.78 s |
+| 0.1 s | with delay | 18.47 s | 18.47 s | 0.18 / 0.33 s | 13.38 / 13.88 s | 12.11 s |
+| 0.1 s | without | 1.14 s | 1.30 s | 0.18 / 0.33 s | 1.18 / 1.30 s | 0.81 s |
+
+The block holds all 64 workers: the first source after it starts at (181 − 64) × d. The sources after the block finish 98 times later at 1 s, far past the one-quarter bound of §4.2, so the measurement shows starvation, which by §4.2 calls for Spec 10008. The §4.2 formula gives 180.47 s × 1.25, rounded up to 240 s; in production the sources around the block are many more and slower than the stubs, so 240 s is a floor, not the value (inferred, not measured). The test row T7 now reads (N − 1) × d, as §4.2 does: the first delayed request is not delayed. Reported to the owner.
+
 ### Spec 10007 Task 6: Softy and SimplifyJobs report `robots_disallowed`
 
 Softy's root-sitemap stop under `SOFTY_SITEMAP_FALLBACK=empty` and its nested-sitemap stop now name `robots_disallowed` for a robots.txt refusal, where they named `blocked`; a refused detail page already read `robots_disallowed` through `classifyScrapeError`. SimplifyJobs' own `RobotsDisallowedError` now carries the code `ERR_CRAWL_ROBOTS_DISALLOWED`, so `classifyScrapeError` reads it as `robots_disallowed` and the hand mapping to `blocked` is gone. When every list fails, a reason other than `robots_disallowed` wins, so a robots refusal on one list cannot hide a real 403 on the other from the circuit breaker. LinkedIn, Indeed, Glassdoor, Google and ZipRecruiter each get a test that a refused request comes out as `robots_disallowed`; they needed no code change. Glassdoor's test refuses the GraphQL search: a refused homepage only costs the CSRF token, and the search is still sent, as for any homepage failure.
