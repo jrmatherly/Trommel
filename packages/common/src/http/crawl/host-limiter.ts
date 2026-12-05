@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { getDomain } from 'tldts';
 
 import { CrawlQueueTimeoutError, HostCoolingDownError } from './errors';
-import { HostBucketSnapshot, HostLimiterAcquireOptions, HostOutcome, RateLimitScope } from './types';
+import { HostBucketSnapshot, HostLimiterAcquireOptions, HostOutcome, HostQueueWatcher, RateLimitScope } from './types';
 
 /**
  * Tunables of the process-wide limiter. Every field is optional; the defaults
@@ -116,6 +116,9 @@ interface Waiter {
   timeout?: Timer;
   signal?: AbortSignal;
   onAbort?: () => void;
+  watcher?: HostQueueWatcher;
+  /** `queued` was reported to the watcher. */
+  reportedQueued: boolean;
 }
 
 interface Bucket {
@@ -239,7 +242,7 @@ export class HostLimiter {
     }
 
     return new Promise<() => void>((resolve, reject) => {
-      const waiter: Waiter = { limits, enqueuedAt: now, settled: false, resolve, reject };
+      const waiter: Waiter = { limits, enqueuedAt: now, settled: false, resolve, reject, watcher: options.watcher, reportedQueued: false };
       bucket.queue.push(waiter);
 
       if (limits.maxWaitMs > 0) {
@@ -253,6 +256,10 @@ export class HostLimiter {
       }
 
       this.pump(bucket);
+      if (!waiter.settled && waiter.watcher) {
+        waiter.reportedQueued = true;
+        notify(() => waiter.watcher?.queued());
+      }
     });
   }
 
@@ -425,6 +432,8 @@ export class HostLimiter {
     bucket.nextStartAt = now + this.gapFor(bucket, waiter.limits);
 
     const minGapMs = waiter.limits.minGapMs;
+    const watcher = waiter.watcher;
+    if (watcher) notify(() => watcher.granted(waiter.reportedQueued));
     let released = false;
     const release = (): void => {
       if (released) return;
@@ -433,6 +442,8 @@ export class HostLimiter {
       // Spec 1714 FR-9: an idle gap after completion, on top of the start-to-start interval.
       if (minGapMs > 0) bucket.nextStartAt = Math.max(bucket.nextStartAt, this.now() + minGapMs);
       this.pump(bucket);
+      // Last, so a watcher that reacts by acquiring sees the slot already free.
+      if (watcher) notify(() => watcher.released());
     };
     waiter.resolve(release);
   }
@@ -449,6 +460,7 @@ export class HostLimiter {
     const index = bucket.queue.indexOf(waiter);
     if (index >= 0) bucket.queue.splice(index, 1);
     this.settle(waiter);
+    if (waiter.reportedQueued) notify(() => waiter.watcher?.dropped());
     waiter.reject(reason);
     // The head may have changed (and with it maxConcurrent), so re-evaluate.
     this.pump(bucket);
@@ -464,6 +476,15 @@ export class HostLimiter {
 }
 
 const logger = new Logger('HostLimiter');
+
+/** A watcher that throws must not stop a grant, a drop or a release half-way (Spec 10008 §5.1). */
+function notify(event: () => void): void {
+  try {
+    event();
+  } catch (err) {
+    logger.warn(`queue watcher threw: ${(err as Error)?.message ?? err}`);
+  }
+}
 let singleton: HostLimiter | undefined;
 
 /** A positive-integer variable: unset → undefined; invalid → undefined with a warning. */

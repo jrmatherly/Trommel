@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Specs 10005 and 10006 done
 
+### Spec 10008 Task 2: the limiter reports each waiter's transitions
+
+`HostLimiter` tells an optional `HostQueueWatcher` when a waiter is queued, granted (every grant, an immediate one included, with whether it was queued), dropped without a slot (abort, expiry, cool-down) and released. `ScrapeContext.queueWatcher` carries it, and `crawlAcquireOptions` passes it on, so `HttpClient` requests, the robots.txt fetch, a company plugin's delegated ATS call and `BrowserPool` navigations all report with no change at their call sites. A watcher that throws is caught and logged. Grants are unchanged: the same script gives the same grant order and times with and without a watcher. Nothing sets a watcher yet; the fan-out pool does from Task 4.
+
 ### Q-148 decided: B2 revised, on by default
 
 The owner chose each recommendation: B2 revised, parking on by default at 250 ms (`EVER_JOBS_FANOUT_PARK_AFTER_MS`), and a cap of 5 × concurrency on live scrapes (`EVER_JOBS_FANOUT_MAX_STARTED`, 320 at 64 workers, never above 512). Spec 10008 moves from draft to in progress; Task 1 is done.

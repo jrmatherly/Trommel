@@ -236,7 +236,7 @@ Written for B2 revised, the option Q-148 chose.
 
 ### 5.1 The limiter reports each waiter's transitions
 
-- `ScrapeContext` gains one optional field, a watcher (`packages/common/src/http/crawl/types.ts:242`). `crawlAcquireOptions` passes it from the context in scope into the acquire options, so `HttpClient` requests, the robots.txt fetch and `BrowserPool` navigations are all covered with no change at their call sites.
+- `ScrapeContext` gains one optional field, `queueWatcher`, a `HostQueueWatcher` (`packages/common/src/http/crawl/types.ts:242`); `HostLimiterAcquireOptions` gains `watcher`. `crawlAcquireOptions` passes it from the context in scope into the acquire options, so `HttpClient` requests, the robots.txt fetch and `BrowserPool` navigations are all covered with no change at their call sites.
 - `HostLimiter` reports four events per waiter:
 
   | Event | When | Emitted from |
@@ -246,8 +246,9 @@ Written for B2 revised, the option Q-148 chose.
   | `dropped` | a queued waiter leaves without a slot: abort, expiry, or a cool-down that drops it | `drop` |
   | `released` | a granted slot is given back | the release function |
 
-  The events are emitted from `grant` and `drop`, not from `settle`: `settle` runs for both (`host-limiter.ts:423,451`) and cannot tell them apart, and a grant made at once happens inside the first `pump`, before `acquire` could report `queued` (every waiter is pushed and shifted off in the same synchronous call, `host-limiter.ts:243,383-384`), so three events could not track the slots a scrape holds.
+  The events are emitted from `grant` and `drop`, not from `settle`: `settle` runs for both (`host-limiter.ts:469`, from `grant` at 429 and `drop` at 458) and cannot tell them apart, and a grant made at once happens inside the first `pump`, before `acquire` could report `queued` (every waiter is pushed and shifted off in the same synchronous call, `host-limiter.ts:246,390`), so three events could not track the slots a scrape holds.
 - A waiter reports `queued` at most once, then exactly one of `granted` or `dropped`, and `released` exactly once after `granted`. A waiter refused before it is queued (a cool-down longer than it may wait) reports nothing.
+- A watcher that throws is caught and logged, so a grant, a drop or a release is never stopped half-way. `released` is reported after the slot is freed and the queue pumped, so a watcher that reacts by acquiring sees the slot free.
 - With no watcher the limiter behaves byte for byte as today. The watcher is told nothing about buckets, hosts or other scrapes.
 - A watcher changes no grant: the same sequence of `acquire`, `release` and `penalize` calls at the same times yields the same grants with and without one.
 

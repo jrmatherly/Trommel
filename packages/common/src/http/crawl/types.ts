@@ -269,6 +269,27 @@ export interface ScrapeContext {
    * context inherits its parent's, like every field it leaves out).
    */
   proxyPin?: ScrapeProxyPin;
+  /**
+   * Spec 10008 §5.1 — told when this scrape's limiter requests queue, get a slot,
+   * leave the queue without one, or give the slot back (inherited, like every field).
+   */
+  queueWatcher?: HostQueueWatcher;
+}
+
+/**
+ * Spec 10008 §5.1 — a waiter's transitions in `HostLimiter`. Per waiter: `queued` at
+ * most once, then exactly one of `granted` or `dropped`, then `released` once after
+ * `granted`. A waiter refused before it is queued reports nothing.
+ */
+export interface HostQueueWatcher {
+  /** Still in the queue after the limiter tried to grant it. */
+  queued(): void;
+  /** Holds a slot; `wasQueued` when `queued` was reported first. */
+  granted(wasQueued: boolean): void;
+  /** Left the queue without a slot: abort, expiry, or a cool-down. */
+  dropped(): void;
+  /** Gave its slot back. */
+  released(): void;
 }
 
 /** Input to `resolveCrawlPolicy`. */
@@ -291,6 +312,8 @@ export interface HostLimiterAcquireOptions {
   maxWaitMs: number;
   adaptive: boolean;
   signal?: AbortSignal;
+  /** Spec 10008 §5.1 — told of this waiter's transitions; changes no grant. */
+  watcher?: HostQueueWatcher;
 }
 
 export type HostOutcome = 'ok' | 'throttled' | 'error';

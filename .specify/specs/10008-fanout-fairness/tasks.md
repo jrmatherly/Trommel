@@ -9,7 +9,7 @@
 Acceptance for each task is its rows in the test plan of [the spec](spec.md), §6. Each task is one commit, reviewed before it lands. Tasks 2 to 10 build the default of spec §4.5, which Q-148 chose on 2026-12-05. The prototype branch `worktree-agent-afaea62423d477143` (`030afc38`) is a reference only and is not merged.
 
 - [x] Task 1: Spec folder 10008, Q-148 in `docs/questions.md` with the owner's decisions (a) to (d), index and log rows
-- [ ] Task 2: The limiter reports queued, granted (every grant), dropped and released to a watcher from the scrape context, emitted from `acquire`, `grant`, `drop` and the release function; `crawlAcquireOptions` passes it; grants unchanged (§5.1; T1, T2, and T3 without the robots join)
+- [x] Task 2: The limiter reports queued, granted (every grant), dropped and released to a watcher from the scrape context, emitted from `acquire`, `grant`, `drop` and the release function; `crawlAcquireOptions` passes it; grants unchanged (§5.1; T1, T2, and T3 without the robots join)
 - [ ] Task 3: A caller that joins a pending robots.txt fetch reports queued, then dropped when it settles; a background refresh runs with no watcher (§5.2; T3's robots rows)
 - [ ] Task 4: The pool parks a scrape that has waited with no slot for `EVER_JOBS_FANOUT_PARK_AFTER_MS`, under the one derived rule and the cap `EVER_JOBS_FANOUT_MAX_STARTED`; the growing join; the two settings and the end-of-search log line (§5.3; T4 to T6, T13)
 - [ ] Task 5: The stops with sources parked: deadline, job ceiling, and a disconnected caller polled at every pool event with its parked scrapes aborted (§5.3; T7)

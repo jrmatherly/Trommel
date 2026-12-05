@@ -42,7 +42,7 @@ import { HostLimiter, bucketKeyFor, getHostLimiter, resetHostLimiter } from '../
 import { explainCrawlPolicy } from '../src/http/crawl/resolve';
 import { ROBOTS_CACHE_ENV, resetRobotsTxtCache } from '../src/http/crawl/robots';
 import { resetEffectiveCrawlPolicyCache, runWithScrapeContext } from '../src/http/crawl/scrape-context';
-import { CrawlPolicy, CrawlPolicyOverride, ScrapeContext } from '../src/http/crawl/types';
+import { CrawlPolicy, CrawlPolicyOverride, HostQueueWatcher, ScrapeContext } from '../src/http/crawl/types';
 
 /**
  * Spec 1690 §4.2–§4.9 — `HttpClient` under the crawl policy. Requests go through
@@ -2693,5 +2693,63 @@ describe('Spec 1715 audit C0 — a caller timeout is gated per request HOST and 
 
       expect(getHostLimiter().coolingDownUntil(BUCKET) - Date.now()).toBe(30_000);
     });
+  });
+});
+
+// ── Spec 10008 §5.1: the scrape context's queue watcher ─────────────────────
+
+describe('queue watcher from the scrape context (Spec 10008 §5.1, T3)', () => {
+  function recorder(): { log: string[]; watcher: HostQueueWatcher } {
+    const log: string[] = [];
+    return {
+      log,
+      watcher: {
+        queued: () => log.push('queued'),
+        granted: (wasQueued) => log.push(wasQueued ? 'granted:was-queued' : 'granted'),
+        dropped: () => log.push('dropped'),
+        released: () => log.push('released'),
+      },
+    };
+  }
+
+  it('a request inside a scrape context reports to its watcher; outside one, nothing does', async () => {
+    const client = new HttpClient();
+    attach(client);
+    const { log, watcher } = recorder();
+
+    await settle(inScrape({ site: 'acme', queueWatcher: watcher }, () => client.get(URL_A)));
+    expect(log).toEqual(['granted', 'released']);
+
+    await settle(client.get(URL_A));
+    expect(log).toEqual(['granted', 'released']);
+  });
+
+  it('a second request to a busy host reports queued, then granted (was queued)', async () => {
+    const client = new HttpClient();
+    attach(client, () => ({ status: 200, delayMs: 50 }));
+    const { log, watcher } = recorder();
+
+    await settle(
+      inScrape({ site: 'acme', queueWatcher: watcher, caller: { maxConcurrentPerHost: 1 } }, () =>
+        Promise.all([client.get(`${URL_A}/1`), client.get(`${URL_A}/2`)]),
+      ),
+    );
+
+    expect(log).toEqual(['granted', 'queued', 'released', 'granted:was-queued', 'released']);
+  });
+
+  it("the robots.txt fetch reports too, and a delegated scrape (a company plugin calling its ATS) reports under the company's watcher", async () => {
+    setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect' });
+    const client = new HttpClient();
+    const h = attach(client, (c) => (String(c.url).endsWith('/robots.txt') ? { status: 200, data: 'User-agent: *\nAllow: /' } : { status: 200 }));
+    const { log, watcher } = recorder();
+
+    await settle(
+      inScrape({ site: 'acme', queueWatcher: watcher }, () => inScrape({ site: 'lever' }, () => client.get(URL_A))),
+    );
+
+    expect(h.sent.map((s) => new URL(s.url).pathname)).toEqual(['/robots.txt', '/jobs']);
+    // The page waits out the host's polite interval behind the robots.txt fetch.
+    expect(log).toEqual(['granted', 'released', 'queued', 'granted:was-queued', 'released']);
   });
 });

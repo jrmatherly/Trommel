@@ -9,7 +9,7 @@ import {
   hostLimiterOptionsFromEnv,
   resetHostLimiter,
 } from '../src/http/crawl/host-limiter';
-import { HostLimiterAcquireOptions } from '../src/http/crawl/types';
+import { HostLimiterAcquireOptions, HostQueueWatcher } from '../src/http/crawl/types';
 
 const T0 = 1_700_000_000_000;
 
@@ -687,5 +687,162 @@ describe('bucketKeyFor — Spec 1690 §4.3', () => {
   it('never throws on garbage', () => {
     expect(bucketKeyFor('', 'host')).toBe('host:');
     expect(bucketKeyFor('::::', 'domain')).toBe('domain:::::');
+  });
+});
+
+describe('HostLimiter — queue watcher (Spec 10008 §5.1)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: T0 });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    resetHostLimiter();
+  });
+
+  /** A watcher that appends `<name>:<event>` to a shared log. */
+  function watcher(log: string[], name: string): HostQueueWatcher {
+    return {
+      queued: () => log.push(`${name}:queued`),
+      granted: (wasQueued) => log.push(`${name}:granted${wasQueued ? ':was-queued' : ''}`),
+      dropped: () => log.push(`${name}:dropped`),
+      released: () => log.push(`${name}:released`),
+    };
+  }
+
+  it('a grant made at once reports granted (not queued), then released once', async () => {
+    const log: string[] = [];
+    const release = await new HostLimiter().acquire('k', opts({ watcher: watcher(log, 'a') }));
+    expect(log).toEqual(['a:granted']);
+    release();
+    release();
+    expect(log).toEqual(['a:granted', 'a:released']);
+  });
+
+  it('a queued waiter reports queued, granted (was queued), released', async () => {
+    const limiter = new HostLimiter();
+    const log: string[] = [];
+    const first = await limiter.acquire('k', opts({ maxConcurrent: 1 }));
+    const second = limiter.acquire('k', opts({ maxConcurrent: 1, watcher: watcher(log, 'b') }));
+    await flush();
+    expect(log).toEqual(['b:queued']);
+
+    first();
+    (await second)();
+    expect(log).toEqual(['b:queued', 'b:granted:was-queued', 'b:released']);
+  });
+
+  it('a queued waiter dropped by abort reports dropped once and nothing after', async () => {
+    const limiter = new HostLimiter();
+    const log: string[] = [];
+    const hold = await limiter.acquire('k', opts({ maxConcurrent: 1 }));
+    const controller = new AbortController();
+    const waiting = limiter.acquire('k', opts({ maxConcurrent: 1, signal: controller.signal, watcher: watcher(log, 'c') })).catch((e) => e);
+    await flush();
+    controller.abort();
+    await waiting;
+    hold();
+    await flush();
+    expect(log).toEqual(['c:queued', 'c:dropped']);
+  });
+
+  it('a queued waiter dropped at maxWaitMs reports dropped once', async () => {
+    const limiter = new HostLimiter();
+    const log: string[] = [];
+    await limiter.acquire('k', opts({ maxConcurrent: 1 }));
+    const waiting = limiter.acquire('k', opts({ maxConcurrent: 1, maxWaitMs: 1000, watcher: watcher(log, 'd') })).catch((e) => e);
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(await waiting).toBeInstanceOf(CrawlQueueTimeoutError);
+    expect(log).toEqual(['d:queued', 'd:dropped']);
+  });
+
+  it('a penalize that drops many queued waiters reports dropped once for each', async () => {
+    const limiter = new HostLimiter();
+    const log: string[] = [];
+    await limiter.acquire('k', opts({ maxConcurrent: 1 }));
+    const waiting = ['e1', 'e2', 'e3'].map((name) =>
+      limiter.acquire('k', opts({ maxConcurrent: 1, maxWaitMs: 1000, watcher: watcher(log, name) })).catch((e) => e),
+    );
+    await flush();
+    limiter.penalize('k', 5000);
+    for (const w of waiting) expect(await w).toBeInstanceOf(HostCoolingDownError);
+    expect(log.filter((e) => e.endsWith(':dropped')).sort()).toEqual(['e1:dropped', 'e2:dropped', 'e3:dropped']);
+    expect(log).toHaveLength(6);
+  });
+
+  it('a waiter refused before it is queued (a cool-down longer than it may wait) reports nothing', async () => {
+    const limiter = new HostLimiter();
+    const log: string[] = [];
+    limiter.penalize('k', 5000);
+    await expect(limiter.acquire('k', opts({ maxWaitMs: 1000, watcher: watcher(log, 'f') }))).rejects.toBeInstanceOf(HostCoolingDownError);
+    expect(log).toEqual([]);
+  });
+
+  it('a waiter whose signal is already aborted reports nothing', async () => {
+    const log: string[] = [];
+    const controller = new AbortController();
+    controller.abort();
+    await expect(new HostLimiter().acquire('k', opts({ signal: controller.signal, watcher: watcher(log, 'g') }))).rejects.toBeDefined();
+    expect(log).toEqual([]);
+  });
+
+  it('a watcher that throws on every event changes nothing: grants, releases and the queue behind still work', async () => {
+    const limiter = new HostLimiter();
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const thrower: HostQueueWatcher = {
+      queued: () => {
+        throw new Error('q');
+      },
+      granted: () => {
+        throw new Error('g');
+      },
+      dropped: () => {
+        throw new Error('d');
+      },
+      released: () => {
+        throw new Error('r');
+      },
+    };
+    const first = await limiter.acquire('k', opts({ maxConcurrent: 1, watcher: thrower }));
+    const second = limiter.acquire('k', opts({ maxConcurrent: 1, watcher: thrower }));
+    await flush();
+    first();
+    const releaseSecond = await second;
+    releaseSecond();
+    expect(limiter.snapshot()[0]).toMatchObject({ active: 0, queued: 0 });
+  });
+
+  it('a watcher changes no grant: the same script gives the same grant order and times without one', async () => {
+    async function run(withWatcher: boolean): Promise<{ starts: number[]; order: number[]; rejected: number[] }> {
+      jest.setSystemTime(T0);
+      const limiter = new HostLimiter({ random: () => 0 });
+      const log: string[] = [];
+      // Odd waiters may wait 2 s, so the penalize below drops some of them.
+      const o = (i: number) =>
+        opts({ maxConcurrent: 2, minIntervalMs: 1000, ...(i % 2 ? { maxWaitMs: 2000 } : {}), ...(withWatcher ? { watcher: watcher(log, String(i)) } : {}) });
+      const starts: number[] = [];
+      const order: number[] = [];
+      const rejected: number[] = [];
+      const all = Array.from({ length: 8 }, (_, i) =>
+        limiter.acquire('k', o(i)).then(
+          (release) => {
+            starts.push(Date.now() - T0);
+            order.push(i);
+            setTimeout(release, 300);
+          },
+          () => rejected.push(i),
+        ),
+      );
+      await jest.advanceTimersByTimeAsync(2500);
+      limiter.penalize('k', 3000);
+      await jest.advanceTimersByTimeAsync(20_000);
+      await Promise.all(all);
+      return { starts, order, rejected };
+    }
+    const without = await run(false);
+    const withOne = await run(true);
+    expect(without.rejected.length).toBeGreaterThan(0);
+    expect(without.starts.length + without.rejected.length).toBe(8);
+    expect(withOne).toEqual(without);
   });
 });

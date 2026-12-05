@@ -161,6 +161,21 @@ describe('BrowserPool.navigate (Spec 1690)', () => {
       expect(bucketOf('host:jobs.example.com')?.active).toBe(0);
     });
 
+    it("reports to the scrape context's queue watcher (Spec 10008 §5.1, T3)", async () => {
+      const log: string[] = [];
+      const queueWatcher = {
+        queued: () => log.push('queued'),
+        granted: (wasQueued: boolean) => log.push(wasQueued ? 'granted:was-queued' : 'granted'),
+        dropped: () => log.push('dropped'),
+        released: () => log.push('released'),
+      };
+      const page = fakePage();
+
+      await runWithScrapeContext({ site: 'acme', queueWatcher }, () => BrowserPool.navigate(page as never, 'https://jobs.example.com/a'));
+
+      expect(log).toEqual(['granted', 'released']);
+    });
+
     it('releases the slot when goto rejects', async () => {
       const page = { goto: jest.fn().mockRejectedValue(new Error('net::ERR_TIMED_OUT')) };
 

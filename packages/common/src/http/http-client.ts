@@ -877,6 +877,7 @@ export function crawlAcquireOptions(
   crawlDelayMs = 0,
   fleetSize: number = crawlFleetSize(readCrawlPolicyEnv()),
 ): HostLimiterAcquireOptions & HostLimiterAcquireExtraOptions {
+  const watcher = getScrapeContext()?.queueWatcher;
   const fleet = typeof fleetSize === 'number' && Number.isFinite(fleetSize) && fleetSize > 1 ? Math.floor(fleetSize) : 1;
   const minGapMs = typeof policy.minGapMs === 'number' && policy.minGapMs > 0 ? policy.minGapMs * fleet : 0;
   return {
@@ -888,6 +889,7 @@ export function crawlAcquireOptions(
     maxCoolDownWaitMs: policy.maxQueueWaitMs > 0 ? 0 : Math.max(1, policy.maxRetryAfterMs),
     ...(minGapMs > 0 ? { minGapMs } : {}),
     ...(signal ? { signal } : {}),
+    ...(watcher ? { watcher } : {}),
   };
 }
 
