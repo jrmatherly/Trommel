@@ -1025,6 +1025,11 @@ like any request; a hop followed in the slot is not (as before). Downloads are c
 512 KiB, and rule count, pattern length and matcher work are bounded, so a hostile
 robots.txt cannot stall the process.
 
+**A robots refusal is neutral to the circuit breaker** (Spec 10007, Q-146): its reason is
+`robots_disallowed`, not `blocked`, whether the plugin throws `RobotsDisallowedError` or
+resolves with the diagnostic. The breaker takes no sample from it, so a site whose robots.txt
+refuses us is not reported `circuit_open`; the search still counts the source as failed.
+
 Why off by default: fetching robots.txt for every origin a search reaches (a few hundred,
 since most company sources share a handful of ATS hosts) is itself load, and some
 `Crawl-delay` values would push sources past the search deadline: Lever's `Crawl-delay: 1`
@@ -1033,9 +1038,27 @@ fan-out's workers: its sources are parked while they wait, and the other sources
 (measured with stubs: the sources after a block of 181 on one `Crawl-delay: 1` origin,
 Lever's count, finished at 1.30 s, against 122.55 s before). The host's own sources still
 take (N − 1) × the delay, about 180 s for Lever's 181. That is past the default 120 s search
-deadline, which cuts the rest, so raise the deadline to cover it. A robots refusal also counts against the
-source's circuit breaker (Q-145). Turn it on per
-site, per host or per request where it matters, or globally with the `strict` preset.
+deadline, which cuts the rest, so raise the deadline to cover it.
+
+**Before turning `respect` on for every search:**
+
+- **Raise `EVER_JOBS_FANOUT_DEADLINE_MS`.** The whole fan-out took 180.5 s in the stub
+  measurement at `Crawl-delay: 1` (Spec 10007 Task 7, Spec 10008 T11). Plus a quarter,
+  rounded up to a whole minute, that is **240000 (240 s)**. Treat it as a floor: real
+  sources around the Lever block are more and slower than the stubs. Keep it at or under
+  about 420 s, the ceiling Assay's keyword sync allows, and under the ingress and MCP
+  timeouts in front of the API. The shutdown drain follows it (deadline + 30 s by
+  default), so the orchestrator's grace period must rise too.
+- **Five large boards report `robots_disallowed` on every search.** LinkedIn, Indeed,
+  Glassdoor, Google and ZipRecruiter disallow the paths their plugins call. Select them out,
+  or accept the five failed rows.
+- **SimplifyJobs keeps its own check.** It reads its feed host's robots.txt in every mode,
+  `off` included, and reports `robots_disallowed` itself.
+- **A cold start with an unreachable robots.txt refuses its host for 5 minutes.** The cache
+  is per process, so after a restart there is no last good copy to fall back on.
+
+Turn it on per site, per host or per request where it matters, or globally with the
+`strict` preset.
 
 ---
 
@@ -1397,7 +1420,7 @@ Crawl-policy refusals carry a stable `code`, and search diagnostics
 |---|---|---|---|
 | `HostCoolingDownError` (`ERR_CRAWL_HOST_COOLING_DOWN`) | `rate_limited` | the host sent a `Retry-After` longer than `maxRetryAfterMs` (60 s), or its bucket is still cooling down from one for longer than the request may wait | Usually: wait — the server asked for it. The message names the bucket and the time. To wait longer instead of failing: raise `maxRetryAfterMs` (and/or `maxQueueWaitMs`) for that host; to retry after the maximum anyway: `retryAfterOverMax: "cap"`. If it keeps happening, lower `maxConcurrentPerHost` / raise `minIntervalMs` for that host. |
 | `CrawlQueueTimeoutError` (`ERR_CRAWL_QUEUE_TIMEOUT`) | `rate_limited` | no slot within `maxQueueWaitMs` (only when it is > 0) | raise `maxQueueWaitMs`, or the host's `maxConcurrentPerHost`, or lower the number of sources searched at once |
-| `RobotsDisallowedError` (`ERR_CRAWL_ROBOTS_DISALLOWED`) | `blocked` | `robotsTxt: respect` and the site's robots.txt disallows the URL for `Trommel` (or, with no `Trommel` group, the old `EverJobs`) | respect it, or use `crawl-delay`/`off` for that site if you have permission |
+| `RobotsDisallowedError` (`ERR_CRAWL_ROBOTS_DISALLOWED`) | `robots_disallowed` (neutral to the circuit breaker; Spec 10007) | `robotsTxt: respect` and the site's robots.txt disallows the URL for `Trommel` (or, with no `Trommel` group, the old `EverJobs`) | respect it, or use `crawl-delay`/`off` for that site if you have permission |
 | `EgressBlockedError` (`ERR_CRAWL_EGRESS_BLOCKED`) | `bad_input` | the URL, a redirect or a caller proxy points at a private/internal address | fix the input; for local mocks see §13; for split-horizon DNS allow-list the host |
 
 Common symptoms:
@@ -1607,7 +1630,7 @@ polite, never less (§7.2).
 | `503` | stop, `rate_limited` | stop, `rate_limited` | list pages |
 | `500` / `502` / `504`, timeout, reset, other network error | stop, diagnostic | stop, diagnostic | list pages |
 | `ENOTFOUND` on the first request (unknown tenant) | stop, `bad_input` "unknown Softy tenant", negative cache | same | list pages, no negative cache |
-| robots.txt refusal | stop, `blocked` | list pages | list pages |
+| robots.txt refusal | stop, `robots_disallowed` | list pages | list pages |
 | crawl-policy refusal (cool-down, queue timeout, egress), abort | stop | stop | stop |
 
 "Stop" means no further request of any kind in that scrape. An explicit

@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Spec 10007 Tasks 6 and 7, Spec 10008 drafted, decided and Tasks 2 and 3
 
+### Spec 10007 Task 8: operator docs for `respect`
+
+`docs/CRAWL_POLICY.md` §12 says a robots refusal is `robots_disallowed` and neutral to the circuit breaker, and replaces "a robots refusal also counts against the source's circuit breaker" with what is left before `respect` goes on for every search: raise `EVER_JOBS_FANOUT_DEADLINE_MS` to at least 240 s (the §4.2 formula on the measured 180.5 s; a floor, since real sources are more and slower than the stubs) and keep it at or under about 420 s; the five boards that report `robots_disallowed` on every search; SimplifyJobs' own check; a cold start with an unreachable robots.txt refusing its host for 5 minutes. The error table (§18) and Softy's fallback table (§21) map a robots refusal to `robots_disallowed`. `.env.example` puts the deadline beside `EVER_JOBS_CRAWL_ROBOTS_TXT`. Spec 10005 §4.4 updates the robots row and adds the deadline row tied to it. The audit register row that called `respect` unusable is fixed in code, with turning it on and the deadline left to the owner. Already done by earlier tasks and checked: the top of §12 (24 h, disallow, the last good copy), the env table rows, `docs/CRAWLER.md`, the deviations rows, the Swagger reason list (built from `ACTIONABLE_SCRAPE_REASONS`), the metric and completeness comments and `docs/API_CHANGELOG.md`.
+
 ### Spec 10008 done (Task 10)
 
 Pushed to `origin/develop` at `8e043a64`. CI run 47577317308 failed once on the known timing test in `graphql-security.spec.ts` (1,073 ms against a 1,000 ms bound; 7,090 other tests passed) and passed when its failed job was re-run (attempt 2, still a push run). The home-cluster session was told the new defaults, the memory and job-ceiling bound that now scales with `EVER_JOBS_FANOUT_MAX_STARTED`, the `cancelled_aborted` metric status, and that `respect` now waits only on the deadline value (Spec 10007). The spec, plan and index row say done.
