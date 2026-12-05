@@ -160,3 +160,60 @@ export function resolveLivenessConfig(env: Env): LivenessConfig {
 
   return { enabled, maxUrls };
 }
+
+export const FANOUT_PARK_AFTER_ENV_VAR = 'EVER_JOBS_FANOUT_PARK_AFTER_MS';
+export const FANOUT_MAX_STARTED_ENV_VAR = 'EVER_JOBS_FANOUT_MAX_STARTED';
+export const DEFAULT_FANOUT_PARK_AFTER_MS = 250;
+const MIN_FANOUT_PARK_AFTER_MS = 50;
+/** Largest delay `setTimeout` honours; above it Node fires after 1 ms. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+
+export interface FanoutParking {
+  /** A scrape that only waits this long gives its worker back; `0` = never. */
+  readonly parkAfterMs: number;
+  /** Most scrapes started and not finished. */
+  readonly maxStarted: number;
+  /** One line per setting that was out of range, for the caller to log. */
+  readonly warnings: string[];
+}
+
+/**
+ * Resolve the fan-out's parking settings (Spec 10008 §5.3) for one search.
+ *
+ * `EVER_JOBS_FANOUT_PARK_AFTER_MS`: unset/blank → 250, `0` → off, 1 to 49 or
+ * not a non-negative number → 50 with a warning.
+ * `EVER_JOBS_FANOUT_MAX_STARTED`: unset/blank → 5 × concurrency; clamped to
+ * `[concurrency, ceiling]`, a non-number → the default, either with a warning.
+ * Parking is off when the cap is no higher than `concurrency`.
+ */
+export function resolveFanoutParking(env: Env, concurrency: number, ceiling: number): FanoutParking {
+  const warnings: string[] = [];
+  const rawPark = env[FANOUT_PARK_AFTER_ENV_VAR];
+  let parkAfterMs = DEFAULT_FANOUT_PARK_AFTER_MS;
+  if (rawPark?.trim()) {
+    const n = parseFiniteNumber(rawPark);
+    if (n === 0 || (n !== undefined && n >= MIN_FANOUT_PARK_AFTER_MS && n <= MAX_TIMER_MS)) {
+      parkAfterMs = n;
+    } else {
+      parkAfterMs = n !== undefined && n > MAX_TIMER_MS ? MAX_TIMER_MS : MIN_FANOUT_PARK_AFTER_MS;
+      warnings.push(
+        `${FANOUT_PARK_AFTER_ENV_VAR}=${rawPark} is not 0 or ${MIN_FANOUT_PARK_AFTER_MS} to ${MAX_TIMER_MS}; using ${parkAfterMs}`,
+      );
+    }
+  }
+
+  const fallback = Math.min(5 * concurrency, ceiling);
+  const rawMax = env[FANOUT_MAX_STARTED_ENV_VAR];
+  let maxStarted = fallback;
+  if (rawMax?.trim()) {
+    const parsed = parseFiniteNumber(rawMax);
+    const n = parsed === undefined ? undefined : Math.floor(parsed);
+    maxStarted = n === undefined ? fallback : Math.min(ceiling, Math.max(concurrency, n));
+    if (n === undefined || n < concurrency || n > ceiling) {
+      warnings.push(`${FANOUT_MAX_STARTED_ENV_VAR}=${rawMax} is outside ${concurrency} to ${ceiling}; using ${maxStarted}`);
+    }
+  }
+  // A cap at `concurrency` leaves a parked scrape nothing to start.
+  if (maxStarted <= concurrency) parkAfterMs = 0;
+  return { parkAfterMs, maxStarted, warnings };
+}

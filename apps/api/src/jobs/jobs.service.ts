@@ -15,7 +15,7 @@ import {
   runWithScrapeContext, readCrawlPolicyEnv, getEffectiveCrawlPolicy, crawlCallerProxiesAllowed,
   crawlCallerProxiesAllowedFor, resolveCallerOverrides, scrubRawErrorText, scrubRawUrl,
   type CallerOverridesResolution, type RawCaptureScrubber, type CrawlPolicyEnvConfig,
-  type CrawlPolicyOverride, type PluginCrawlPolicy, type ScrapeContext,
+  type CrawlPolicyOverride, type PluginCrawlPolicy, type ScrapeContext, type HostQueueWatcher,
 } from '@ever-jobs/common';
 import type { RawCaptureSink, RawHttpEntry } from '@ever-jobs/models';
 import { ConfigService } from '@nestjs/config';
@@ -31,7 +31,8 @@ import {
   normalizeSearchInput,
   parseSiteCategories,
 } from './search-input';
-import { DEFAULT_MAX_JOBS_PER_SEARCH, DEFAULT_MAX_RESULTS_WANTED } from '../config/search-config';
+import { DEFAULT_MAX_JOBS_PER_SEARCH, DEFAULT_MAX_RESULTS_WANTED, resolveFanoutParking } from '../config/search-config';
+import { FanoutPool } from './fanout-pool';
 import { INCLUDE_RAW_ENABLED_ENV_VAR } from '../config/include-raw-config';
 import { collectRawCaptureSecrets, redactRawEntry } from './raw-entry-redaction';
 import {
@@ -206,6 +207,8 @@ interface ScrapeOneOptions {
   signal?: AbortSignal;
   /** Spec 5161 — raw capture sink; when set the scrape runs under `runWithRawCapture`. */
   sink?: RawCaptureSink;
+  /** Spec 10008 — the fan-out's park state for this scrape, passed into its scrape context. */
+  queueWatcher?: HostQueueWatcher;
 }
 
 /**
@@ -499,6 +502,8 @@ function settledDiagnostic(
 @Injectable()
 export class JobsService implements OnModuleInit {
   private readonly logger = new Logger(JobsService.name);
+  /** Spec 10008 — the parking settings warn once, not on every search. */
+  private fanoutSettingsWarned = false;
 
   constructor(
     private readonly registry: PluginRegistry,
@@ -955,14 +960,38 @@ export class JobsService implements OnModuleInit {
       reportProgress(0);
     };
 
+    // Spec 10008 §5.3 — a scrape whose requests have only waited in a limiter
+    // queue is parked and stops counting against `concurrency`, so another
+    // source starts in its place, up to `maxStarted` scrapes not finished.
+    const { parkAfterMs, maxStarted, warnings } = resolveFanoutParking(
+      process.env,
+      concurrency,
+      MAX_SEARCH_CONCURRENCY,
+    );
+    if (!this.fanoutSettingsWarned) {
+      this.fanoutSettingsWarned = true;
+      for (const warning of warnings) this.logger.warn(warning);
+    }
+    const workers: Promise<void>[] = [];
+    const pool = new FanoutPool({
+      concurrency,
+      maxStarted,
+      parkAfterMs,
+      onPark: () => fill(),
+    });
+    const canStart = (): boolean => pool.canStart(cursor < selectedScrapers.length);
+    const fill = (): void => {
+      // The handler goes on at once: the join reaches a late worker only after the earlier ones.
+      while (canStart()) workers.push(worker().catch(() => undefined));
+    };
+
     // Shared-cursor worker pool — same shape as
     // `LivenessHttpService.checkBatch` (Spec 721), which is the established
-    // in-repo pattern for bounded fan-out.
+    // in-repo pattern for bounded fan-out. Since Spec 10008 a worker takes the
+    // next source only while `canStart` holds, and a park starts more workers.
     const worker = async (): Promise<void> => {
-      for (;;) {
+      while (canStart()) {
         const index = cursor++;
-        if (index >= selectedScrapers.length) return;
-
         const { site, scraper } = selectedScrapers[index];
 
         // Past the deadline we stop STARTING work and drain the remaining
@@ -1015,6 +1044,7 @@ export class JobsService implements OnModuleInit {
         // conversations with one source. The loop applies the same deadline
         // rule per location and never throws.
         if (multi) {
+          const run = pool.start();
           const outcomes = await this.scrapeSiteAcrossLocations(
             site,
             scraper,
@@ -1024,7 +1054,8 @@ export class JobsService implements OnModuleInit {
             intervalMs,
             callerCrawl,
             sink,
-          );
+            run.queueWatcher,
+          ).finally(run.finish);
           locationOutcomes[index] = outcomes;
           let found = 0;
           let cut = false;
@@ -1056,12 +1087,18 @@ export class JobsService implements OnModuleInit {
         // the scrape context; the deadline aborts it so the abandoned source's
         // queued and in-flight requests stop.
         const controller = new AbortController();
+        const run = pool.start();
         try {
           // Race against the deadline as well as checking it before starting:
           // a source that never settles would otherwise keep this worker (and
           // therefore the whole handler) pending indefinitely.
           const value = await withDeadline(
-            this.scrapeOne(site, scraper, input, { callerCrawl, signal: controller.signal, sink }),
+            this.scrapeOne(site, scraper, input, {
+              callerCrawl,
+              signal: controller.signal,
+              sink,
+              queueWatcher: run.queueWatcher,
+            }),
             deadlineAt,
             site,
             () => {
@@ -1080,15 +1117,17 @@ export class JobsService implements OnModuleInit {
             stopped.add(index);
           }
           reportProgress(0);
+        } finally {
+          run.finish();
         }
       }
     };
 
-    await Promise.allSettled(
-      Array.from({ length: Math.min(concurrency, selectedScrapers.length) }, () =>
-        worker(),
-      ),
-    );
+    fill();
+    // A park starts workers while earlier ones run, so walk the list as it grows.
+    for (let i = 0; i < workers.length; i++) await workers[i];
+    const parkSummary = pool.summary();
+    if (parkSummary) this.logger.log(parkSummary);
 
     if (skipped > 0) {
       this.logger.warn(
@@ -1346,11 +1385,12 @@ export class JobsService implements OnModuleInit {
     intervalMs: number,
     callerCrawl?: CrawlPolicyOverride,
     sink?: RawCaptureSink,
+    queueWatcher?: HostQueueWatcher,
   ): Promise<LocationOutcome[]> {
     // Optional call: test doubles of the registry often omit getMetadata.
     const pauseMs = locationPauseMs(intervalMs, this.registry.getMetadata?.(site)?.minRequestIntervalMs);
     const { result, stats } = await runWithHttpMemo(
-      () => this.runLocationLoop(site, scraper, input, locations, deadlineAt, pauseMs, callerCrawl, sink),
+      () => this.runLocationLoop(site, scraper, input, locations, deadlineAt, pauseMs, callerCrawl, sink, queueWatcher),
       { methods: httpMemoMethodsFromEnv() },
     );
     if (stats.hits > 0) {
@@ -1381,6 +1421,7 @@ export class JobsService implements OnModuleInit {
     intervalMs: number,
     callerCrawl?: CrawlPolicyOverride,
     sink?: RawCaptureSink,
+    queueWatcher?: HostQueueWatcher,
   ): Promise<LocationOutcome[]> {
     const out: LocationOutcome[] = [];
     let refusal: LocationRefusal | undefined;
@@ -1418,7 +1459,7 @@ export class JobsService implements OnModuleInit {
       let deadlineAborted = false;
       try {
         const value = await withDeadline(
-          this.scrapeOne(site, scraper, perLocation, { callerCrawl, signal: controller.signal, sink }),
+          this.scrapeOne(site, scraper, perLocation, { callerCrawl, signal: controller.signal, sink, queueWatcher }),
           deadlineAt,
           site,
           () => {
@@ -1578,6 +1619,7 @@ export class JobsService implements OnModuleInit {
       caller: 'callerCrawl' in options ? options.callerCrawl : this.buildCallerCrawl(input),
       signal,
       proxies,
+      ...(options.queueWatcher ? { queueWatcher: options.queueWatcher } : {}),
       // Spec 1715 audit C0 — the (site-gated) caller timeout, so HttpClient can gate it
       // again per request HOST: an unlocked plugin (e.g. jsonld with a Softy
       // companyUrl) cannot carry a tiny caller timeout to a locked host, and a short

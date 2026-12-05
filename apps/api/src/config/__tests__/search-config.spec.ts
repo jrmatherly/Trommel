@@ -7,6 +7,7 @@ import {
   isCacheableJobCount,
   resolveCacheMaxJobs,
   resolveFanoutDeadlineMs,
+  resolveFanoutParking,
   resolveLivenessConfig,
   resolveResultCaps,
 } from '../search-config';
@@ -190,5 +191,66 @@ describe('resolveCacheMaxJobs / isCacheableJobCount (Spec 1720 / FR-13)', () => 
       if (saved === undefined) delete process.env.EVER_JOBS_CACHE_MAX_JOBS;
       else process.env.EVER_JOBS_CACHE_MAX_JOBS = saved;
     }
+  });
+});
+
+/** Spec 10008 §5.3 (T13) — the parking threshold and the cap on live scrapes. */
+describe('resolveFanoutParking (Spec 10008)', () => {
+  const resolve = (env: Record<string, string>, concurrency = 64) => resolveFanoutParking(env, concurrency, 512);
+
+  it('defaults to 250 ms and 5 × concurrency, with no warning', () => {
+    expect(resolve({})).toEqual({ parkAfterMs: 250, maxStarted: 320, warnings: [] });
+    expect(resolve({ EVER_JOBS_FANOUT_PARK_AFTER_MS: ' ', EVER_JOBS_FANOUT_MAX_STARTED: '' }).warnings).toEqual([]);
+  });
+
+  it('0 turns parking off; 50 and up are kept', () => {
+    expect(resolve({ EVER_JOBS_FANOUT_PARK_AFTER_MS: '0' })).toMatchObject({ parkAfterMs: 0, warnings: [] });
+    expect(resolve({ EVER_JOBS_FANOUT_PARK_AFTER_MS: '50' })).toMatchObject({ parkAfterMs: 50, warnings: [] });
+    expect(resolve({ EVER_JOBS_FANOUT_PARK_AFTER_MS: '500' })).toMatchObject({ parkAfterMs: 500, warnings: [] });
+  });
+
+  it.each(['1', '49', 'abc', '-5'])('raises %p to 50 with a warning', (raw) => {
+    const r = resolve({ EVER_JOBS_FANOUT_PARK_AFTER_MS: raw });
+    expect(r.parkAfterMs).toBe(50);
+    expect(r.warnings).toHaveLength(1);
+    expect(r.warnings[0]).toContain('EVER_JOBS_FANOUT_PARK_AFTER_MS');
+  });
+
+  it('the default cap never passes 512, and equals concurrency at 512', () => {
+    expect(resolve({}, 102).maxStarted).toBe(510);
+    expect(resolve({}, 103).maxStarted).toBe(512);
+    expect(resolve({}, 512).maxStarted).toBe(512);
+  });
+
+  it.each([
+    ['10', 64],
+    ['900', 512],
+    ['abc', 320],
+  ])('clamps EVER_JOBS_FANOUT_MAX_STARTED=%p to %p with a warning', (raw, expected) => {
+    const r = resolve({ EVER_JOBS_FANOUT_MAX_STARTED: raw });
+    expect(r.maxStarted).toBe(expected);
+    expect(r.warnings).toHaveLength(1);
+    expect(r.warnings[0]).toContain('EVER_JOBS_FANOUT_MAX_STARTED');
+  });
+
+  it('turns parking off when the cap is no higher than concurrency', () => {
+    expect(resolve({}, 512)).toMatchObject({ parkAfterMs: 0, maxStarted: 512 });
+    expect(resolve({ EVER_JOBS_FANOUT_MAX_STARTED: '64' })).toMatchObject({ parkAfterMs: 0, maxStarted: 64, warnings: [] });
+  });
+
+  it('clamps a threshold past the largest timer delay with a warning', () => {
+    const r = resolve({ EVER_JOBS_FANOUT_PARK_AFTER_MS: '3000000000' });
+    expect(r.parkAfterMs).toBe(2 ** 31 - 1);
+    expect(r.warnings).toHaveLength(1);
+  });
+
+  it('floors a fractional cap before the range check', () => {
+    const r = resolve({ EVER_JOBS_FANOUT_MAX_STARTED: '63.5' });
+    expect(r).toMatchObject({ maxStarted: 64, parkAfterMs: 0 });
+    expect(r.warnings).toHaveLength(1);
+  });
+
+  it('keeps an in-range cap', () => {
+    expect(resolve({ EVER_JOBS_FANOUT_MAX_STARTED: '100' })).toMatchObject({ maxStarted: 100, warnings: [] });
   });
 });
