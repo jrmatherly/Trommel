@@ -9,7 +9,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { RemoteOkModule, RemoteOkService } from '@ever-jobs/source-remoteok';
 import { DescriptionFormat, ScraperInputDto, Site } from '@ever-jobs/models';
 
-const HONEST_UA = 'Mozilla/5.0 (compatible; EverJobs/1.0; +https://github.com/ever-jobs/ever-jobs)';
+const HONEST_UA = 'Mozilla/5.0 (compatible; Trommel/1.0; +https://github.com/jrmatherly/Trommel/blob/develop/docs/CRAWLER.md)';
 const MOJIBAKE = /[\xC2-\xF4][\x80-\xBF]/;
 const LIVE_TIMEOUT_MS = 120_000;
 

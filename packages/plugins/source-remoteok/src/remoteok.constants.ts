@@ -4,10 +4,11 @@ export const REMOTEOK_API_URL = 'https://remoteok.com/api';
 
 /**
  * Our identifying User-Agent, sent by default (Spec 1707). A live request with
- * it on 2026-09-25 got HTTP 200 and the JSON feed.
+ * upstream's `EverJobs/1.0` form of it on 2026-09-25 got HTTP 200 and the JSON feed.
+ * Spec 10006 renamed it to Trommel; the new string was not sent to the site.
  */
 export const REMOTEOK_USER_AGENT =
-  'Mozilla/5.0 (compatible; EverJobs/1.0; +https://github.com/ever-jobs/ever-jobs)';
+  'Mozilla/5.0 (compatible; Trommel/1.0; +https://github.com/jrmatherly/Trommel/blob/develop/docs/CRAWLER.md)';
 
 /** The browser User-Agent sent before; `EVER_JOBS_REMOTEOK_LEGACY=ua` restores it. */
 export const REMOTEOK_LEGACY_USER_AGENT =

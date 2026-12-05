@@ -93,7 +93,7 @@ With no configuration at all (preset `polite`):
 
 | Topic | Default |
 |---|---|
-| User-Agent | `Mozilla/5.0 (compatible; EverJobs/1.0; +https://github.com/ever-jobs/ever-jobs)` on every request, except plugins that opt in with a stated reason (USAJobs and HeadHunter: their API requires its own UA; SimplyHired: 403s our UA, live A/B 2026-09-25) |
+| User-Agent | `Mozilla/5.0 (compatible; Trommel/1.0; +https://github.com/jrmatherly/Trommel/blob/develop/docs/CRAWLER.md)` on every request, except plugins that opt in with a stated reason (USAJobs and HeadHunter: their API requires its own UA; SimplyHired: 403s our UA, live A/B 2026-09-25) |
 | Client hints | `sec-ch-ua*` headers removed whenever our own UA is sent |
 | Pacing | per exact hostname: at most **4** requests in flight, at least **100 ms** between request starts; adaptive slow-down after `429`/`503`; no idle gap after an answer (`minGapMs` 0) and no cool-down after a `5xx` (`serverErrorCooldownMs` 0) — both on for Softy |
 | Bulk ATS APIs | `api.greenhouse.io` / `boards-api.greenhouse.io` 16 in flight, `api.lever.co` / `api.ashbyhq.com` / `api.smartrecruiters.com` 12, no gap |
@@ -254,7 +254,7 @@ the CLI run) after changing it. The `SOFTY_*` variables are read per scrape.
 | Variable | Values | Default (`polite`) |
 |---|---|---|
 | `EVER_JOBS_CRAWL_PRESET` | `polite` \| `legacy` \| `strict` | `polite` |
-| `EVER_JOBS_CRAWL_USER_AGENT` | any string, or `default`/`everjobs` (Ever Jobs UA) / `browser`/`legacy` (pre-1690 Chrome/120 UA) | `default` |
+| `EVER_JOBS_CRAWL_USER_AGENT` | any string, or `default`/`trommel`/`everjobs` (the default UA) / `browser`/`legacy` (pre-1690 Chrome/120 UA) | `default` |
 | `EVER_JOBS_CRAWL_USER_AGENT_MODE` | `identify` \| `strict` \| `plugin` (§8) | `identify` |
 | `EVER_JOBS_CRAWL_CONTACT` | text inserted into the default UA's comment (e-mail or URL) | unset |
 | `EVER_JOBS_CRAWL_FROM` | value of a `From:` request header (an e-mail address) | unset |
@@ -719,17 +719,18 @@ field in `crawl` wins over its flat equivalent.
 ## 8. Identity: User-Agent, contact, `From`
 
 The default UA follows the crawler convention used by Googlebot and bingbot: it names
-the project, links to it, and does not pretend to be a browser.
+the project, links to a page for site operators ([`CRAWLER.md`](CRAWLER.md)), and does not
+pretend to be a browser. It named upstream's `EverJobs/1.0` and repository until Spec 10006.
 
 ```
-Mozilla/5.0 (compatible; EverJobs/1.0; +https://github.com/ever-jobs/ever-jobs)
+Mozilla/5.0 (compatible; Trommel/1.0; +https://github.com/jrmatherly/Trommel/blob/develop/docs/CRAWLER.md)
 ```
 
 **Let site operators reach you.** `EVER_JOBS_CRAWL_CONTACT=crawler-ops@example.com`
 turns it into
 
 ```
-Mozilla/5.0 (compatible; EverJobs/1.0; +https://github.com/ever-jobs/ever-jobs; crawler-ops@example.com)
+Mozilla/5.0 (compatible; Trommel/1.0; +https://github.com/jrmatherly/Trommel/blob/develop/docs/CRAWLER.md; crawler-ops@example.com)
 ```
 
 (parentheses are stripped from the contact; it is inserted wherever any layer uses the
@@ -741,10 +742,10 @@ a startup warning says so).
 **Set a contact if you run Ever Jobs against sites you do not own.** Every installation
 sends the same default UA, so without `EVER_JOBS_CRAWL_CONTACT` / `EVER_JOBS_CRAWL_FROM`
 a site operator can tell which project is calling but not which installation, nor whom to
-write to. The link in the UA leads to the README's
-[For website operators](../README.md#for-website-operators) section: what the UA means,
-the default pace, that many people run their own copy, how to reach the project, and how a
-site can get a site-owner policy like Softy's (§6.4, §21).
+write to. The link in the UA leads to [`CRAWLER.md`](CRAWLER.md), written for site
+operators: what the UA means, that many people run their own copy, the default pace and
+back-off, how robots.txt is treated, and how to ask for less traffic or a rule for their
+hosts, like Softy's site-owner policy (§6.4, §21).
 
 **Which UA goes on the wire** — the *configured* UA (above) or one a plugin
 *declared* (`setHeaders({'User-Agent': …})`, a per-request header, or the `userAgent`
@@ -992,7 +993,7 @@ next grant waits for the gap, and the limiter re-checks the cool-down when it wa
 | `robotsTxt` | Behaviour |
 |---|---|
 | `off` (default) | robots.txt is never fetched |
-| `crawl-delay` | the `Crawl-delay` for our product token `EverJobs` (else `*`) becomes a floor on that bucket's `minIntervalMs` (capped at 1 h) |
+| `crawl-delay` | the `Crawl-delay` for our product token `Trommel` (else a group for the old `EverJobs`, else `*`) becomes a floor on that bucket's `minIntervalMs` (capped at 1 h) |
 | `respect` | as `crawl-delay`, and a disallowed URL fails with `RobotsDisallowedError` |
 
 The file is fetched once per origin through the limiter, with the configured UA, and
@@ -1285,7 +1286,7 @@ curl 'http://localhost:3001/api/sources/softy/crawl-policy?host=acme.softy.pro'
 {
   "site": "softy",
   "host": "acme.softy.pro",
-  "userAgent": "Mozilla/5.0 (compatible; EverJobs/1.0; +https://github.com/ever-jobs/ever-jobs)",
+  "userAgent": "Mozilla/5.0 (compatible; Trommel/1.0; +https://github.com/jrmatherly/Trommel/blob/develop/docs/CRAWLER.md)",
   "userAgentMode": "identify",
   "stripClientHints": true,
   "proxyRotation": "per-host",
@@ -1376,7 +1377,7 @@ Crawl-policy refusals carry a stable `code`, and search diagnostics
 |---|---|---|---|
 | `HostCoolingDownError` (`ERR_CRAWL_HOST_COOLING_DOWN`) | `rate_limited` | the host sent a `Retry-After` longer than `maxRetryAfterMs` (60 s), or its bucket is still cooling down from one for longer than the request may wait | Usually: wait — the server asked for it. The message names the bucket and the time. To wait longer instead of failing: raise `maxRetryAfterMs` (and/or `maxQueueWaitMs`) for that host; to retry after the maximum anyway: `retryAfterOverMax: "cap"`. If it keeps happening, lower `maxConcurrentPerHost` / raise `minIntervalMs` for that host. |
 | `CrawlQueueTimeoutError` (`ERR_CRAWL_QUEUE_TIMEOUT`) | `rate_limited` | no slot within `maxQueueWaitMs` (only when it is > 0) | raise `maxQueueWaitMs`, or the host's `maxConcurrentPerHost`, or lower the number of sources searched at once |
-| `RobotsDisallowedError` (`ERR_CRAWL_ROBOTS_DISALLOWED`) | `blocked` | `robotsTxt: respect` and the site's robots.txt disallows the URL for `EverJobs` | respect it, or use `crawl-delay`/`off` for that site if you have permission |
+| `RobotsDisallowedError` (`ERR_CRAWL_ROBOTS_DISALLOWED`) | `blocked` | `robotsTxt: respect` and the site's robots.txt disallows the URL for `Trommel` (or, with no `Trommel` group, the old `EverJobs`) | respect it, or use `crawl-delay`/`off` for that site if you have permission |
 | `EgressBlockedError` (`ERR_CRAWL_EGRESS_BLOCKED`) | `bad_input` | the URL, a redirect or a caller proxy points at a private/internal address | fix the input; for local mocks see §13; for split-horizon DNS allow-list the host |
 
 Common symptoms:

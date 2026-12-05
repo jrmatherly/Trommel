@@ -11,7 +11,7 @@ Acceptance for each task is its row in the test plan of [the spec](spec.md), §5
 - [x] Task 1: Spec folder 10006
 - [x] Task 2: `assertEnv` refuses a `REDIS_URL` that does not parse, without printing it (§4.1)
 - [x] Task 3: A time limit on cache reads and writes, fail-fast client options, Redis errors logged (§4.2)
-- [ ] Task 4: The crawler identifies itself as Trommel, with a page for site operators (§4.3; Q-143 answered, option E)
+- [x] Task 4: The crawler identifies itself as Trommel, with a page for site operators (§4.3; Q-143 answered, option E)
 - [ ] Task 5: Real source ids in the MCP guide, and a test that holds them (§4.4)
 - [ ] Task 6: `setupSteps`, the version literals test and the IPv6 tracker (§4.5)
 - [ ] Task 7: The audit register and Spec 10005 §4.4 brought up to date (§4.6)

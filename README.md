@@ -7,7 +7,7 @@
 [![NestJS](https://img.shields.io/badge/NestJS-10.x-e0234e.svg)](https://nestjs.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-> **Run a website and saw `EverJobs/1.0` in your logs?** See [For website operators](#for-website-operators): what it is, how it paces itself, and how to reach us.
+> **Run a website and saw `Trommel/1.0` in your logs?** See [`docs/CRAWLER.md`](docs/CRAWLER.md): what it is, how it paces itself, and how to ask it to slow down or stop.
 
 ## ⭐️ Overview
 
@@ -230,48 +230,10 @@ Direct integrations with major tech companies' career APIs.
 If your server logs show requests with a User-Agent like
 
 ```text
-Mozilla/5.0 (compatible; EverJobs/1.0; +https://github.com/ever-jobs/ever-jobs)
+Mozilla/5.0 (compatible; Trommel/1.0; +https://github.com/jrmatherly/Trommel/blob/develop/docs/CRAWLER.md)
 ```
 
-they come from an installation of Ever Jobs, this open-source job aggregator.
-
-- **What `EverJobs/1.0` means.** The name and version of the crawler, with a link to
-  this page. It reads only public, unauthenticated job pages (boards, offer pages,
-  sitemaps). An installation may add its own contact to the UA
-  (`EVER_JOBS_CRAWL_CONTACT`) and a `From:` header with an e-mail address
-  (`EVER_JOBS_CRAWL_FROM`); if you see one, that is the fastest way to reach whoever runs it.
-- **Many people run it.** The code is MIT-licensed and self-hosted: anyone can run
-  their own copy, and every copy sends the same UA. Traffic with this UA is therefore
-  not necessarily ours. Our own hosted deployment, for example, does not read Softy
-  (`*.softy.pro`) boards at all.
-- **How it paces itself by default.** Per host: at most 4 requests in flight and at
-  least 100 ms between request starts (a source or a site-owner policy may be slower; a
-  few bulk job-board APIs allow more in flight). A `429` or `503` makes it back off (at
-  least 5 s, then longer), `Retry-After` is always honoured, and a `Retry-After` longer
-  than it is willing to wait (60 s) makes it give up and hold back every request to that
-  host for that long (up to an hour). It never contacts private or internal addresses.
-  robots.txt is honoured when the installation turns it on. Every knob is documented in
-  [`docs/CRAWL_POLICY.md`](docs/CRAWL_POLICY.md).
-- **Want less traffic now?** Answer `429` (or `503`) with a `Retry-After`: an
-  installation on its default settings does not ask your host again before that time,
-  and a value over 60 s pauses every request to your host for the whole period (up to
-  an hour at a time, in each process that received it). Then tell us, or the
-  installation's contact, what pace you need.
-- **How to reach the project.** Open an issue at
-  <https://github.com/ever-jobs/ever-jobs/issues>: name the host, the time window, and
-  the User-Agent and `From:` header you saw, and say what you would like us to change.
-- **A policy for your site, in every installation.** We can ship a site-owner policy
-  for your hosts, as we did for Softy (one shared server for all its clients): one
-  request at a time across the whole domain, at least 1 s between requests and 0.5 s of
-  idle time after each answer, one stable IP, a stop at the first `401`/`403`, `429`/`503`
-  (after at most one retry) or server error, and offers read from `/sitemap.xml` instead
-  of list pages. The pace and back-off apply to every request to your hosts (a redirect
-  into them included), whichever part of the code makes it, and the person calling the
-  API of an installation can only
-  make them stricter
-  ([`docs/CRAWL_POLICY.md`](docs/CRAWL_POLICY.md) §6.4 and §21). Installations pick it up
-  when they upgrade; each installation's operator keeps the final say over their own copy.
-  Ask for it in an issue with the pace your server needs.
+they come from an installation of Trommel, this open-source job search API, a fork of Ever Jobs run by its own operators. [`docs/CRAWLER.md`](docs/CRAWLER.md) says what it fetches, how it paces itself, how it treats robots.txt, and how to ask it to slow down or stop. The short version: answer `429` with a `Retry-After` and it will not ask your host again before that time, and open an issue at <https://github.com/jrmatherly/Trommel/issues> to reach the project. Requests naming `EverJobs/1.0` and linking to `github.com/ever-jobs/ever-jobs` come from Ever Jobs or another copy of it; a Trommel installation on its default settings does not send that string.
 
 ---
 
@@ -433,6 +395,7 @@ All settings are configurable via environment variables. Copy `.env.example` to 
 | `TRUST_PROXY`          | (unset)     | Reverse proxies whose `X-Forwarded-For` sets the client IP: a hop count (`1`), or comma-separated addresses / CIDRs / `loopback`, `linklocal`, `uniquelocal`. Unset: the header is ignored, so behind a proxy every caller without a valid API key shares the proxy's rate limit bucket. **`true` lets any client spoof `X-Forwarded-For`** and so its rate limit bucket. A hop count does the same for a client that reaches the API port directly, so prefer the proxy's addresses; use a hop count only when the port is reachable only through the proxy. An invalid address stops the API at startup. Requests with a valid API key (auth on) are limited per key whatever their IP |
 | `ENABLE_CACHE`         | `false`     | Enable response caching        |
 | `CACHE_EXPIRY`         | `3600`      | Cache TTL in seconds           |
+| `CACHE_OP_TIMEOUT_MS`  | `2000`      | Longest one cache read or write may take, in ms; past it a read is a miss |
 | `CORS_ORIGINS`         | `*`         | Allowed CORS origins           |
 | `LOG_LEVEL`            | `info`      | Logging level                  |
 | `ENABLE_SWAGGER`       | `true` (app and `.env.example`); `false` in the image | Enable Swagger UI              |
@@ -1112,7 +1075,7 @@ After searching, the orchestrator applies post-processing:
 
 A custom `HttpClient` wraps Axios. Every request is governed by a **crawl policy** ([Spec 1690](.specify/specs/1690-crawl-policy/spec.md), operator guide [`docs/CRAWL_POLICY.md`](docs/CRAWL_POLICY.md)) resolved per request from a preset, environment variables, builtin limits for bulk ATS APIs, the plugin's manifest, operator per-site/per-host policies, and the search request's `crawl` object:
 
-- **Honest identity** — By default a User-Agent that names the project and links to it (`Mozilla/5.0 (compatible; EverJobs/1.0; +https://github.com/ever-jobs/ever-jobs)`), optionally with your contact (`EVER_JOBS_CRAWL_CONTACT`) and a `From:` header. Plugins send their own UA only when their API requires it and they say why (USAJobs, HeadHunter). The pre-1690 browser UA is `EVER_JOBS_CRAWL_USER_AGENT=browser`.
+- **Honest identity** — By default a User-Agent that names the project and links to it (`Mozilla/5.0 (compatible; Trommel/1.0; +https://github.com/jrmatherly/Trommel/blob/develop/docs/CRAWLER.md)`), optionally with your contact (`EVER_JOBS_CRAWL_CONTACT`) and a `From:` header. Plugins send their own UA only when their API requires it and they say why (USAJobs, HeadHunter). The pre-1690 browser UA is `EVER_JOBS_CRAWL_USER_AGENT=browser`.
 - **Per-host pacing** — A process-wide limiter caps requests in flight and spaces request starts per host (or registrable domain, or site): 4 in flight and 100 ms by default, higher builtin limits for the Greenhouse, Lever, Ashby and SmartRecruiters APIs, adaptive slow-down after 429/503. `rateDelayMin`/`rateDelayMax` are enforced through it. Optional idle gap after each answer (`minGapMs`), whole-host cool-down after a server error (`serverErrorCooldownMs`), and `EVER_JOBS_CRAWL_FLEET_SIZE` to keep several replicas within one policy (Spec 1714).
 - **Site-owner policies** — A host's own pace applies to every request to it, whichever plugin makes it (liveness probes and redirect hops included): `*.softy.pro` runs one request at a time across the domain, 1 s apart plus 0.5 s idle, and is locked so an API caller can only make it more polite; the operator can still override it per site or host ([Spec 1714](.specify/specs/1714-crawl-caller-lock-and-host-policies/spec.md), [For website operators](#for-website-operators)).
 - **Proxy rotation modes** — HTTP/HTTPS/SOCKS5 proxies with `per-host` (default: one stable proxy per site), `per-scrape`, `per-request` (round-robin, the pre-1690 behaviour) or `off`.

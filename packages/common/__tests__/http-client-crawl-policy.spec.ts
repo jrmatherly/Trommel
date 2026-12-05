@@ -407,7 +407,7 @@ describe('identity — the User-Agent table (Spec 1690 §4.2)', () => {
     const hb = attach(b);
     await settle(b.get(URL_A));
 
-    expect(ha.sent[0].header('User-Agent')).toContain('EverJobs/1.0');
+    expect(ha.sent[0].header('User-Agent')).toContain('Trommel/1.0');
     expect(ha.sent[0].header('User-Agent')).toContain('ops@acme.example');
     expect(hb.sent[0].header('User-Agent')).toBe(LEGACY_BROWSER_USER_AGENT);
   });

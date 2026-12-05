@@ -45,15 +45,15 @@ Files: `apps/api/src/cache/cache.service.ts`, `cache.module.ts`, the existing `c
 
 Q-143 is answered (owner, 2026-12-04): option E. Files: `packages/common/src/http/crawl/defaults.ts`, `robots.ts`, a new `docs/CRAWLER.md`, `README.md`, `docs/CRAWL_POLICY.md`, the two plugin constants, and every spec that types the old default in.
 
-- [ ] **Step 1: Find every place the old value is asserted or sent**: `git grep -n "EverJobs\|ever-jobs/ever-jobs" -- packages apps scripts ':!*.md'`. Most hits are not the User-Agent (`everjobs://` URIs, the cache key prefix, the spec-ranges rows): leave those. List the ones changed in the commit body.
-- [ ] **Step 2: Write `docs/CRAWLER.md`** with the content §4.3 names, and its row in `docs/index.md`. It names no person.
-- [ ] **Step 3: Write the failing tests**: the cases of §5 Task 4, and a script test that `docs/CRAWLER.md` exists and the default's URL ends with its path.
-- [ ] **Step 4: Change `defaults.ts`**: the product, the URL (the version stays) and the `trommel` keyword. Keep `everjobs`.
-- [ ] **Step 5: `robots.ts`**: `OUR_PRODUCT` matches `Trommel` or `EverJobs`; `robotsProductToken` returns the current product for either. Check how a robots.txt group is matched against the returned token, so a group written for `EverJobs` is still selected: if matching is on one token only, match the group against both names.
-- [ ] **Step 6: The two plugin constants** (`wttj.constants.ts:160`, `remoteok.constants.ts:10`) take the new string. Run each plugin's suite: `npx jest --testPathPatterns 'packages/plugins/source-ats-wttj/' --testPathIgnorePatterns e2e-spec`, and the same for `source-remoteok`.
-- [ ] **Step 7: Update the specs and the golden fixture** found in Step 1, the README's operator section and its top note, and `docs/CRAWL_POLICY.md` where it shows the default.
-- [ ] **Step 8: Run** `npx jest packages/common --maxWorkers=4`, `npm run test:scripts` and `npm run test:core -- --maxWorkers=4`.
-- [ ] **Step 9: Records.** Deviations rows for `defaults.ts`, `robots.ts`, the README section and the two plugin files. A register row for the seven plugin copies left alone. Spec 10005 §4.4 gains the `EVER_JOBS_CRAWL_CONTACT`, `EVER_JOBS_CRAWL_FROM` and `EVER_JOBS_CRAWL_USER_AGENT` rows. Commit: `feat(common): identify the crawler as Trommel, with a page for site operators`
+- [x] **Step 1: Find every place the old value is asserted or sent**: `git grep -n "EverJobs\|ever-jobs/ever-jobs" -- packages apps scripts ':!*.md'`. Most hits are not the User-Agent (`everjobs://` URIs, the cache key prefix, the spec-ranges rows): leave those. List the ones changed in the commit body.
+- [x] **Step 2: Write `docs/CRAWLER.md`** with the content §4.3 names, and its row in `docs/index.md`. It names no person.
+- [x] **Step 3: Write the failing tests**: the cases of §5 Task 4, and a script test that `docs/CRAWLER.md` exists and the default's URL ends with its path.
+- [x] **Step 4: Change `defaults.ts`**: the product, the URL (the version stays) and the `trommel` keyword. Keep `everjobs`.
+- [x] **Step 5: `robots.ts`**: `OUR_PRODUCT` matches `Trommel` or `EverJobs`; `robotsProductToken` returns the current product for either. Check how a robots.txt group is matched against the returned token, so a group written for `EverJobs` is still selected: if matching is on one token only, match the group against both names.
+- [x] **Step 6: The two plugin constants** (`wttj.constants.ts:160`, `remoteok.constants.ts:10`) take the new string. Run each plugin's suite: `npx jest --testPathPatterns 'packages/plugins/source-ats-wttj/' --testPathIgnorePatterns e2e-spec`, and the same for `source-remoteok`.
+- [x] **Step 7: Update the specs and the golden fixture** found in Step 1, the README's operator section and its top note, and `docs/CRAWL_POLICY.md` where it shows the default.
+- [x] **Step 8: Run** `npx jest packages/common --maxWorkers=4`, `npm run test:scripts` and `npm run test:core -- --maxWorkers=4`.
+- [x] **Step 9: Records.** Deviations rows for `defaults.ts`, `robots.ts`, the README section and the two plugin files. A register row for the seven plugin copies left alone. Spec 10005 §4.4 gains the `EVER_JOBS_CRAWL_CONTACT`, `EVER_JOBS_CRAWL_FROM` and `EVER_JOBS_CRAWL_USER_AGENT` rows. Commit: `feat(common): identify the crawler as Trommel, with a page for site operators`
 
 ### Task 5: MCP guide (§4.4)
 

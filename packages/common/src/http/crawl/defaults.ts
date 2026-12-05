@@ -1,13 +1,16 @@
 import { CrawlPolicy, CrawlPolicyOverride, CrawlPreset } from './types';
 
-/** Product token used in the default UA and for robots.txt group matching. */
-export const EVER_JOBS_UA_PRODUCT = 'EverJobs';
+/** Product token used in the default UA and for robots.txt group matching (Spec 10006: the fork's own name). */
+export const EVER_JOBS_UA_PRODUCT = 'Trommel';
+
+/** The token upstream sent; a robots.txt group written for it still applies (Spec 10006). */
+export const EVER_JOBS_UA_LEGACY_PRODUCT = 'EverJobs';
 
 /** Bumped when the crawler's observable behaviour changes materially. */
 export const EVER_JOBS_UA_VERSION = '1.0';
 
 /** Where a site operator can read who we are and how to reach us. */
-export const EVER_JOBS_UA_INFO_URL = 'https://github.com/ever-jobs/ever-jobs';
+export const EVER_JOBS_UA_INFO_URL = 'https://github.com/jrmatherly/Trommel/blob/develop/docs/CRAWLER.md';
 
 /**
  * The honest default User-Agent, in the de-facto crawler convention
@@ -29,6 +32,7 @@ export const LEGACY_BROWSER_USER_AGENT =
 export const USER_AGENT_KEYWORDS: Record<string, string> = {
   default: EVER_JOBS_DEFAULT_USER_AGENT,
   everjobs: EVER_JOBS_DEFAULT_USER_AGENT,
+  trommel: EVER_JOBS_DEFAULT_USER_AGENT,
   browser: LEGACY_BROWSER_USER_AGENT,
   legacy: LEGACY_BROWSER_USER_AGENT,
 };

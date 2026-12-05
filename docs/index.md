@@ -43,6 +43,7 @@
 | [`CLI.md`](./CLI.md)                                     | CLI command reference.           |
 | [`CI.md`](./CI.md)                                       | CI: which jobs block a run and which (live-site e2e) only report, and why. |
 | [`CRAWL_POLICY.md`](./CRAWL_POLICY.md)                   | Crawl policy operator guide: identity, per-host pacing, proxies, back-off, robots.txt, egress guard, every `EVER_JOBS_CRAWL_*` variable (Spec 1690); site-owner caller lock, builtin host policies (`*.softy.pro`), idle gap, server-error cool-down, fleet size and the Softy section (Specs 1714, 1715); redirect pacing, per-host caller timeouts, what `legacy` restores and the pre-1715 Softy recipe (review round 2). |
+| [`CRAWLER.md`](./CRAWLER.md)                             | For site operators: what the Trommel crawler is, what it fetches, how it paces itself, how it treats robots.txt, and how to ask it to slow down or stop. The default User-Agent links here (Spec 10006). |
 
 ## 3. Roadmap & Product
 

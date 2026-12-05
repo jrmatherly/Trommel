@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import * as robotsParserModule from 'robots-parser';
 
-import { EVER_JOBS_UA_PRODUCT } from './defaults';
+import { EVER_JOBS_UA_LEGACY_PRODUCT, EVER_JOBS_UA_PRODUCT } from './defaults';
 import { isCrawlPolicyError } from './errors';
 import { RobotsDecision, RobotsTxtMode } from './types';
 
@@ -200,13 +200,19 @@ const ALLOW_ALL: Readonly<RobotsDecision> = Object.freeze({ allowed: true, sitem
 
 const logger = new Logger('RobotsTxtCache');
 
-/** `EverJobs` as a product token (`EverJobs/1.0`, `(compatible; EverJobs; …)`), not inside a URL or word. */
-const OUR_PRODUCT = new RegExp(`(?:^|[\\s(;])${EVER_JOBS_UA_PRODUCT}(?:[/;)\\s]|$)`, 'i');
+/**
+ * `Trommel` or the old `EverJobs` as a product token (`Trommel/1.0`,
+ * `(compatible; EverJobs; …)`), not inside a URL or word.
+ */
+const OUR_PRODUCT = new RegExp(
+  `(?:^|[\\s(;])(?:${EVER_JOBS_UA_PRODUCT}|${EVER_JOBS_UA_LEGACY_PRODUCT})(?:[/;)\\s]|$)`,
+  'i',
+);
 
 /**
- * The robots.txt product token for a User-Agent: `EverJobs` whenever the UA is
- * ours (contains the `EverJobs` token, e.g. the default or a contact-extended
- * one), otherwise the UA's first product token (`Mozilla/5.0 …` → `Mozilla`), so
+ * The robots.txt product token for a User-Agent: `Trommel` whenever the UA is
+ * ours (contains the `Trommel` or old `EverJobs` token, e.g. the default or a
+ * contact-extended one), otherwise the UA's first product token (`Mozilla/5.0 …` → `Mozilla`), so
  * a plugin that sends its own UA is matched the way a site would see it.
  * Matching is case-insensitive and ignores the `/version`; groups that do not
  * name the token fall back to `User-agent: *`.
@@ -216,6 +222,16 @@ export function robotsProductToken(userAgent: string | undefined): string {
   if (!ua || OUR_PRODUCT.test(ua)) return EVER_JOBS_UA_PRODUCT;
   const first = ua.split(/[\s(]/, 1)[0].split('/', 1)[0].trim();
   return first || '*';
+}
+
+/**
+ * robots-parser selects a group by one token, so for our token fall back to a
+ * group written for the old `EverJobs` name when the file has none for `Trommel`.
+ */
+function groupToken(entry: RobotsEntry, token: string): string {
+  if (token !== EVER_JOBS_UA_PRODUCT || !entry.costs) return token;
+  const legacy = robotsGroupKey(EVER_JOBS_UA_LEGACY_PRODUCT);
+  return !entry.costs.has(robotsGroupKey(token)) && entry.costs.has(legacy) ? EVER_JOBS_UA_LEGACY_PRODUCT : token;
 }
 
 function positiveInt(value: unknown, fallback: number): number {
@@ -340,7 +356,7 @@ export class RobotsTxtCache {
       const refuse = mode === 'respect' && entry.outcome === 'unreachable' && this.unreachable === 'disallow';
       return { allowed: !refuse, sitemaps: [] };
     }
-    const token = robotsProductToken(userAgent);
+    const token = groupToken(entry, robotsProductToken(userAgent));
     const decision: RobotsDecision = { allowed: true, sitemaps: entry.robot.getSitemaps() };
 
     const delaySeconds = entry.robot.getCrawlDelay(token);

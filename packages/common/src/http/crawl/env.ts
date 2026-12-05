@@ -498,9 +498,9 @@ export function resetCrawlPolicyEnvCache(): void {
 }
 
 /**
- * Expand a configured UA: keywords (`default`, `everjobs`, `browser`, `legacy`) map
+ * Expand a configured UA: keywords (`default`, `trommel`, `everjobs`, `browser`, `legacy`) map
  * to `USER_AGENT_KEYWORDS`; a `contact` is inserted into the default UA's comment,
- * e.g. `Mozilla/5.0 (compatible; EverJobs/1.0; +https://...; ops@acme.example)`.
+ * e.g. `Mozilla/5.0 (compatible; Trommel/1.0; +https://...; ops@acme.example)`.
  *
  * Keywords are case-insensitive. Empty/whitespace → the default UA. The literal
  * default UA string is treated like the `default` keyword (gets the contact).
@@ -585,7 +585,7 @@ function parseCrawlPolicyEnv(env: NodeJS.ProcessEnv): ParsedCrawlPolicyEnv {
   }
   if (contact !== undefined && !takesContact(uaInForce)) {
     warnings.push(
-      `${CRAWL_ENV.CONTACT}: the configured User-Agent is not the Ever Jobs default, so the contact is not inserted ` +
+      `${CRAWL_ENV.CONTACT}: the configured User-Agent is not the default, so the contact is not inserted ` +
         'into it (it is still applied wherever a layer sets the "default" keyword)',
     );
   }

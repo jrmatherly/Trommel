@@ -121,10 +121,29 @@ describe('RobotsTxtCache — Spec 1690 §4.7', () => {
       const cache = new RobotsTxtCache({ now });
       const body = 'User-agent: AcmeJobs\nDisallow: /\n\nUser-agent: EverJobs\nDisallow: /nope\n';
       const fetcher = fetcherReturning(200, body);
-      const contact = 'Mozilla/5.0 (compatible; EverJobs/1.0; +https://github.com/ever-jobs/ever-jobs; ops@acme.example)';
+      const contact = 'Mozilla/5.0 (compatible; Trommel/1.0; +https://github.com/jrmatherly/Trommel/blob/develop/docs/CRAWLER.md; ops@acme.example)';
       expect((await cache.check('https://x.example/nope', contact, 'respect', fetcher)).allowed).toBe(false);
       expect((await cache.check('https://x.example/ok', contact, 'respect', fetcher)).allowed).toBe(true);
       expect((await cache.check('https://x.example/ok', 'AcmeJobs/2.0 (+ops@acme.example)', 'respect', fetcher)).allowed).toBe(false);
+    });
+
+    it.each([
+      ['a Trommel group', 'User-agent: Trommel\nDisallow: /nope\n\nUser-agent: *\nDisallow: /\n'],
+      ['an EverJobs group, the old name', 'User-agent: EverJobs\nDisallow: /nope\n\nUser-agent: *\nDisallow: /\n'],
+      ['both, Trommel first', 'User-agent: Trommel\nDisallow: /nope\n\nUser-agent: EverJobs\nDisallow: /\n'],
+      ['both, EverJobs first', 'User-agent: EverJobs\nDisallow: /\n\nUser-agent: Trommel\nDisallow: /nope\n'],
+    ])('obeys %s for the default UA (Spec 10006)', async (_name, body) => {
+      const cache = new RobotsTxtCache({ now });
+      const fetcher = fetcherReturning(200, body);
+      expect((await cache.check('https://x.example/nope', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher)).allowed).toBe(false);
+      expect((await cache.check('https://x.example/ok', EVER_JOBS_DEFAULT_USER_AGENT, 'respect', fetcher)).allowed).toBe(true);
+    });
+
+    it('takes the crawl delay of an EverJobs group for the default UA (Spec 10006)', async () => {
+      const cache = new RobotsTxtCache({ now });
+      const body = 'User-agent: EverJobs\nCrawl-delay: 3\n\nUser-agent: *\nCrawl-delay: 9\n';
+      const decision = await cache.check('https://x.example/', EVER_JOBS_DEFAULT_USER_AGENT, 'crawl-delay', fetcherReturning(200, body));
+      expect(decision.crawlDelayMs).toBe(3000);
     });
 
     it('accepts a Buffer body', async () => {
@@ -433,12 +452,14 @@ describe('RobotsTxtCache — Spec 1690 §4.7', () => {
 });
 
 describe('robotsProductToken', () => {
-  it('is EverJobs for our UA in every configured form', () => {
-    expect(robotsProductToken(EVER_JOBS_DEFAULT_USER_AGENT)).toBe('EverJobs');
-    expect(robotsProductToken('EverJobs/2.0')).toBe('EverJobs');
-    expect(robotsProductToken('Mozilla/5.0 (compatible; everjobs; +mailto:ops@acme.example)')).toBe('EverJobs');
-    expect(robotsProductToken(undefined)).toBe('EverJobs');
-    expect(robotsProductToken('')).toBe('EverJobs');
+  it('is Trommel for our UA in every configured form, the old EverJobs name included (Spec 10006)', () => {
+    expect(robotsProductToken(EVER_JOBS_DEFAULT_USER_AGENT)).toBe('Trommel');
+    expect(robotsProductToken('Trommel/2.0')).toBe('Trommel');
+    expect(robotsProductToken('EverJobs/2.0')).toBe('Trommel');
+    expect(robotsProductToken('Mozilla/5.0 (compatible; EverJobs/1.0; +https://github.com/ever-jobs/ever-jobs)')).toBe('Trommel');
+    expect(robotsProductToken('Mozilla/5.0 (compatible; everjobs; +mailto:ops@acme.example)')).toBe('Trommel');
+    expect(robotsProductToken(undefined)).toBe('Trommel');
+    expect(robotsProductToken('')).toBe('Trommel');
   });
 
   it('is the first product token of any other UA', () => {
@@ -451,5 +472,6 @@ describe('robotsProductToken', () => {
   it('does not mistake a URL or a longer word for our token', () => {
     expect(robotsProductToken('Bot/1.0 (+https://everjobs.example)')).toBe('Bot');
     expect(robotsProductToken('NotEverJobs/1.0')).toBe('NotEverJobs');
+    expect(robotsProductToken('Trommelbot/1.0')).toBe('Trommelbot');
   });
 });

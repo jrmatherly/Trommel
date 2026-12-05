@@ -7,6 +7,18 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### Spec 10006 Task 4: the crawler identifies itself as Trommel, with a page for site operators
+
+The default User-Agent is now `Mozilla/5.0 (compatible; Trommel/1.0; +https://github.com/jrmatherly/Trommel/blob/develop/docs/CRAWLER.md)`, as Q-143 option E and Spec 10006 §4.3 say. `docs/CRAWLER.md` is new and names no person. The README's top note and its "For website operators" section point at it, and `docs/CRAWL_POLICY.md` shows the new default and the both-names robots.txt rule. The README also gains the `CACHE_OP_TIMEOUT_MS` row that Task 3 left for this commit.
+
+**Found with `git grep -n "EverJobs\|ever-jobs/ever-jobs" -- packages apps scripts ':!*.md'`.** Changed: `defaults.ts` and `robots.ts`; the specs and the golden fixture that type the default in (`crawl-robots.spec.ts`, `crawl-env.spec.ts`, `http-client-crawl-policy.spec.ts`, `crawl-resolve-golden-1690.json`, 15 occurrences); the WTTJ and RemoteOK constants and their three specs; the Softy integration spec, which reads the default UA off a loopback server (found by the review: no `git grep` for the URL reaches it, and none of the three suites this task ran covers plugins). Left as they are: the `everjobs:` cache key prefix and URIs, the spec-ranges rows naming `ever-jobs/ever-jobs`, the `EverJobs-SourceVerifier` probe script (a one-off tool that names upstream's repository), a log-redaction spec whose `EverJobs/1.0` is sample data, robots.txt fixtures that still say `EverJobs` (they now exercise the old-name rule), and seven plugin copies of the old string (a register row).
+
+**robots.txt.** robots-parser selects a group by one token, so for our token `robots.ts` passes `EverJobs` when the file has a group for it and none for `Trommel`. A mutation that drops the fallback fails 7 tests. The comments above the two plugin constants said a live request with the string had succeeded; they now say that was upstream's form, and that the new string was not sent to either site.
+
+**Checks.** `packages/common`: 55 suites, 4,064 tests. `test:scripts`: 29 suites, 444 tests (a new `crawler-page.spec.ts`). The WTTJ and RemoteOK suites: 330 tests. Docs lint passes. Spec 10005 §4.4 gains rows for `EVER_JOBS_CRAWL_CONTACT`, `EVER_JOBS_CRAWL_FROM` and `EVER_JOBS_CRAWL_USER_AGENT`. The Softy and SimplyJobs suites: 652 tests.
+
+**Review.** An independent review checked each claim in `docs/CRAWLER.md` against the code. Fixed from it: the Softy spec above, which would have failed CI's source-scraper job; the page said the crawler reads nothing behind a login, but a caller may supply a service's own API key, and it now says so; "never connects to private addresses" is qualified by the default settings; the robots.txt sentence names the one source (SimplyJobs) that always reads its feed host's robots.txt; the old default string in the README's "Honest identity" bullet, `docs/FAQ.md` and a `CRAWL_POLICY.md` paragraph that sent the reader to the old README section; and two `env.ts` comments. The register row also names seven plugins that set a bare `EverJobs/1.0` header (replaced under `identify`), Careerjet's `user_agent` query parameter, which does name upstream on a Careerjet search, and SimplyJobs' own robots.txt token `everjobs`.
+
 ### Spec 10006 Task 3: every cache read and write has a time limit, and Redis errors reach the log
 
 `CacheService` gives the store at most `CACHE_OP_TIMEOUT_MS` (2000 by default) per `get` and `set`, the Redis client fails fast while it is offline, and the module logs store errors once a minute per message. The option names were read from the installed types first: `connectionTimeout` in `@keyv/redis/dist/index.d.ts`, `socket.connectTimeout` and `disableOfflineQueue` in `@redis/client`.

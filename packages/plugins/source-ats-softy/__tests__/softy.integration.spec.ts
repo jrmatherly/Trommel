@@ -254,7 +254,7 @@ describe('SoftyService with the real HttpClient and limiter (Spec 1715 §8.2)', 
     expect(res.diagnostics).toBeUndefined();
     // Ask (A): the honest, configured UA — the declared browser UA is not sent.
     for (const hit of hits) {
-      expect(hit.userAgent).toContain('EverJobs');
+      expect(hit.userAgent).toContain('Trommel/1.0');
       expect(hit.userAgent).not.toContain('Chrome');
     }
   }, 10_000);

@@ -154,10 +154,11 @@ export const WTTJ_DEFAULT_TIMEOUT_SECONDS = 15;
 
 /**
  * Identifying user agent (Spec 1705 §7). Both the Algolia DSN and the public web host
- * answered it normally on 2026-09-24, so it is the default.
+ * answered upstream's `EverJobs/1.0` form of it normally on 2026-09-24, so it is the
+ * default. Spec 10006 renamed it to Trommel; the new string was not sent to either host.
  */
 export const WTTJ_HONEST_USER_AGENT =
-  'Mozilla/5.0 (compatible; EverJobs/1.0; +https://github.com/ever-jobs/ever-jobs)';
+  'Mozilla/5.0 (compatible; Trommel/1.0; +https://github.com/jrmatherly/Trommel/blob/develop/docs/CRAWLER.md)';
 
 /**
  * The user agent this plugin sent before Spec 1705. Kept only so the earlier behaviour
