@@ -26,11 +26,15 @@ fi
 if hasi "${git}(merge|rebase)[[:space:]]${rest}FETCH_HEAD"; then
   block "FETCH_HEAD may hold upstream's branch, so merging or rebasing onto it can merge upstream (AGENTS.md §11). Name the branch, or use the upstream-review skill."
 fi
-# While the current branch tracks upstream, a pull or merge of the tracking branch is an upstream merge.
+# A bare pull, merge or rebase, or one of @{u}, acts on the tracked branch. The command may switch
+# branch first, so the rule is on while any local branch tracks upstream or the command names upstream.
 p="${CLAUDE_PROJECT_DIR:-.}"
-tracked="$(git -C "$p" config "branch.$(git -C "$p" branch --show-current 2>/dev/null).remote" 2>/dev/null)"
-if [ "$tracked" = upstream ] && { has "${git}pull([[:space:]]+-[^[:space:]]+)*[[:space:]]*(\$|[;&|)\"'\`])" || has "${git}(merge|rebase)[[:space:]]${rest}@\{u(pstream)?\}"; }; then
-  block "this branch tracks upstream, so that command merges upstream (AGENTS.md §11). Use the upstream-review skill."
+if git -C "$p" config --get-regexp '^branch\..*\.remote$' 2>/dev/null | grep -q ' upstream$' || has '(^|[^{])upstream'; then
+  # --abort, --continue, --skip and --quit only finish or drop a merge already under way.
+  bare="$(printf '%s\n' "$cmd" | sed -E 's/(merge|rebase)[[:space:]]+--(abort|continue|skip|quit)//g')"
+  if printf '%s\n' "$bare" | grep -Eq -- "${git}(pull|merge|rebase)([[:space:]]+-[^[:space:]]+)*[[:space:]]*(\$|[;&|)\"'\`<>]|[0-9]+>)" || hasi "${git}(merge|rebase)[[:space:]]${rest}@\{u(pstream)?\}"; then
+    block "a branch here tracks upstream, or this command names it, so that command can merge upstream (AGENTS.md §11). Name the branch, or use the upstream-review skill."
+  fi
 fi
 if has "${git}push${rest}[[:space:]](--force[^[:space:]]*|-[a-zA-Z]*f[a-zA-Z]*|\+[^[:space:]]+)${end}"; then
   block "force-pushing is not allowed in this repo (AGENTS.md §8)."
