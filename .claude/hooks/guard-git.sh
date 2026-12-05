@@ -17,15 +17,19 @@ git='(^|[;&|("'"'"'`[:space:]])git([[:space:]]+(-[cC][[:space:]]+[^[:space:]]+|-
 rest='[^;&|]*'
 end='($|[;&|)"'"'"'`[:space:]])'
 has() { printf '%s\n' "$cmd" | grep -Eq -- "$1"; }
+hasi() { printf '%s\n' "$cmd" | grep -Eiq -- "$1"; } # case-insensitive: macOS resolves fetch_head too
 
-if has "${git}(push|pull|merge|rebase)${rest}[[:space:]]upstream(/|${end})"; then
+if has "${git}(push|pull|merge|rebase)([[:space:]]${rest})?[[:space:]]upstream(/|${end})"; then
   block "this fork ports upstream commits one at a time and never pushes to, merges, pulls or rebases from upstream (AGENTS.md §11). Use the upstream-review skill."
 fi
+# FETCH_HEAD holds whatever was fetched last, upstream included, whatever the branch tracks.
+if hasi "${git}(merge|rebase)[[:space:]]${rest}FETCH_HEAD"; then
+  block "FETCH_HEAD may hold upstream's branch, so merging or rebasing onto it can merge upstream (AGENTS.md §11). Name the branch, or use the upstream-review skill."
+fi
 # While the current branch tracks upstream, a pull or merge of the tracking branch is an upstream merge.
-tracked="$(git config "branch.$(git branch --show-current 2>/dev/null).remote" 2>/dev/null)"
-if [ "$tracked" != upstream ]; then
-  :
-elif has "${git}pull([[:space:]]+-[^[:space:]]+)*[[:space:]]*(\$|[;&|)\"'\`])" || has "${git}(merge|rebase)${rest}(FETCH_HEAD|@\{u(pstream)?\})"; then
+p="${CLAUDE_PROJECT_DIR:-.}"
+tracked="$(git -C "$p" config "branch.$(git -C "$p" branch --show-current 2>/dev/null).remote" 2>/dev/null)"
+if [ "$tracked" = upstream ] && { has "${git}pull([[:space:]]+-[^[:space:]]+)*[[:space:]]*(\$|[;&|)\"'\`])" || has "${git}(merge|rebase)[[:space:]]${rest}@\{u(pstream)?\}"; }; then
   block "this branch tracks upstream, so that command merges upstream (AGENTS.md §11). Use the upstream-review skill."
 fi
 if has "${git}push${rest}[[:space:]](--force[^[:space:]]*|-[a-zA-Z]*f[a-zA-Z]*|\+[^[:space:]]+)${end}"; then

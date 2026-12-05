@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Specs 10005 and 10006 done
 
+### The git guard after `develop` moved to tracking `origin`
+
+`develop` now tracks `origin/develop` (set 2026-12-05 in this clone's `.git/config`). `.claude/hooks/guard-git.sh` blocked a bare `git pull` and a merge of `FETCH_HEAD` or `@{u}` only while the current branch tracks `upstream`, so `git fetch upstream && git merge FETCH_HEAD` became allowed, and `test-hooks.sh` failed three cases. A merge or rebase of `FETCH_HEAD` is now blocked whatever the branch tracks, since `FETCH_HEAD` can hold upstream's branch; the bare-pull and `@{u}` rule still applies only while tracking `upstream`. `test-hooks.sh` sets the tracked remote for those cases through `GIT_CONFIG_*`, so it checks both states and no longer depends on the clone's config. An independent review found two older gaps, both fixed: `merge` matched as a prefix, so read-only `git merge-base HEAD upstream/develop` was blocked, and the `FETCH_HEAD` test was case-sensitive, where macOS resolves `git merge fetch_head` to it. Still not blocked, and noted here only: `git merge refs/remotes/upstream/develop` and `git reset --hard FETCH_HEAD`. A second review (another model) found the branch lookup ran in the hook's working directory and so failed open outside the repo; it now reads `$CLAUDE_PROJECT_DIR`. The tracking rule still reads the branch at hook time, so `git switch other && git pull` is judged by the branch before the switch. `CLAUDE.md` no longer says `develop` tracks `upstream`, and says the `FETCH_HEAD` and bare-pull rules are the hook's, not the deny rules'.
+
 ### Step 5 closed: the published images measured on the home cluster
 
 The owner closed plan 5 Task 12 Step 5 on the home cluster's report of its rollout (home-cluster `914946e6`, live since 2026-12-05 00:15 EST), which ran the published `linux/amd64` images pinned by the two index digests given below, under restricted pod security with every capability dropped and seccomp `RuntimeDefault`. Measured there and reported by that session:

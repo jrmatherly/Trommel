@@ -44,8 +44,20 @@ git_ 2 "bash -c 'git merge upstream/develop'"
 git_ 2 'git pull --rebase upstream develop'
 git_ 2 'git rebase upstream/develop'
 git_ 2 'git fetch upstream && git merge FETCH_HEAD'
-git_ 2 'git pull'
-git_ 2 'cd x && git pull --ff-only'
+git_ 2 'git rebase FETCH_HEAD'
+git_ 2 'git merge fetch_head'
+git_ 0 'git merge-base HEAD FETCH_HEAD'
+git_ 0 'git merge-base HEAD upstream/develop'
+# The bare-pull rule depends on what the current branch tracks, so set it for these cases only.
+branch="$(git branch --show-current)"
+tracking() { # remote, expected exit, command
+  GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="branch.$branch.remote" GIT_CONFIG_VALUE_0="$1" git_ "$2" "$3"
+}
+tracking upstream 2 'git pull'
+tracking upstream 2 'cd x && git pull --ff-only'
+tracking upstream 2 'git merge @{u}'
+tracking origin 0 'git pull'
+tracking origin 0 'git merge @{upstream}'
 git_ 2 'git push --force origin develop'
 git_ 2 'git push origin develop --force-with-lease'
 git_ 2 'git push -uf origin x'
