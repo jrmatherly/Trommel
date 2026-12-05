@@ -4,6 +4,7 @@ import { AddressInfo } from 'node:net';
 import {
   HTTP_MEMO_ENV,
   HostCoolingDownError,
+  HostLimiter,
   RobotsDisallowedError,
   createHttpClient,
   getScrapeContext,
@@ -1056,3 +1057,126 @@ describe('Spec 1700 config helpers', () => {
     expect(readMaxSearchLocations({ get: () => '1e9' })).toBe(10);
   });
 });
+
+/** Spec 10008 §5.3 (T10) — a multi-location source parks and resumes per location. */
+describe('JobsService — multi-location parking (Spec 10008)', () => {
+  const saved = process.env.EVER_JOBS_FANOUT_PARK_AFTER_MS;
+  beforeEach(() => {
+    process.env.EVER_JOBS_FANOUT_PARK_AFTER_MS = '50';
+  });
+  afterEach(() => {
+    if (saved === undefined) delete process.env.EVER_JOBS_FANOUT_PARK_AFTER_MS;
+    else process.env.EVER_JOBS_FANOUT_PARK_AFTER_MS = saved;
+  });
+
+  /** One request per location on a bucket that serves one request every `minIntervalMs`. */
+  const pacedPerLocation = (limiter: HostLimiter, minIntervalMs: number) =>
+    scraperOf(async () => {
+      const ctx = getScrapeContext();
+      const release = await limiter.acquire('host:paced.test', {
+        maxConcurrent: 1,
+        minIntervalMs,
+        jitterMs: 0,
+        maxWaitMs: 0,
+        adaptive: false,
+        signal: ctx?.signal,
+        watcher: ctx?.queueWatcher,
+      });
+      release();
+      return new JobResponseDto([]);
+    });
+
+  it('a paced source parks and resumes per location while a second source runs', async () => {
+    const limiter = new HostLimiter();
+    const paced = pacedPerLocation(limiter, 300);
+    let otherStartedAt = -1;
+    const t0 = Date.now();
+    const other = scraperOf(async () => {
+      if (otherStartedAt < 0) otherStartedAt = Date.now() - t0;
+      return new JobResponseDto([]);
+    });
+    const { service, log } = createService(
+      [
+        [Site.THEMUSE, paced],
+        [Site.GREENHOUSE, other],
+      ],
+      { config: { 'search.concurrency': 1 } },
+    );
+
+    const out = await service.searchJobsWithDiagnostics(
+      new ScraperInputDto({ siteType: [Site.THEMUSE, Site.GREENHOUSE], locations: [NEW_YORK, CHICAGO, AUSTIN] }),
+    );
+    const doneAt = Date.now() - t0;
+
+    // The second source ran while the first waited for its second location (granted at about 300 ms).
+    expect(otherStartedAt).toBeGreaterThanOrEqual(0);
+    expect(otherStartedAt).toBeLessThan(300);
+    expect(doneAt).toBeGreaterThanOrEqual(550);
+    expect(rowsFor(out.perSource, Site.THEMUSE).map((r) => r.reason)).toEqual(['empty', 'empty', 'empty']);
+    expect(paced.scrape).toHaveBeenCalledTimes(3);
+    expect(log.mock.calls.map((c) => String(c[0])).filter((l) => l.startsWith('Fan-out parked'))).toHaveLength(1);
+  });
+
+  it('a disconnected caller has a parked multi-location source aborted, its remaining locations skipped, and no failure counted', async () => {
+    const limiter = new HostLimiter();
+    const paced = pacedPerLocation(limiter, 1500);
+    const t0 = Date.now();
+    // Its finish after the disconnect is the pool event that notices it.
+    const slow = scraperOf(async () => {
+      await sleep(300);
+      return new JobResponseDto([]);
+    });
+    const { service, inc } = createService(
+      [
+        [Site.THEMUSE, paced],
+        [Site.GREENHOUSE, slow],
+      ],
+      { config: { 'search.concurrency': 1 } },
+    );
+
+    const out = await service.searchJobsWithDiagnostics(
+      new ScraperInputDto({ siteType: [Site.THEMUSE, Site.GREENHOUSE], locations: [NEW_YORK, CHICAGO, AUSTIN] }),
+      { isCancelled: () => Date.now() - t0 >= 200 },
+    );
+    const doneAt = Date.now() - t0;
+
+    // Without the abort the paced source would wait 1.5 s for its second location.
+    expect(doneAt).toBeLessThan(1000);
+    expect(out.cancelled).toBe(true);
+    expect(out.completeness.sourcesFailed).toBe(0);
+    expect(paced.scrape).toHaveBeenCalledTimes(2);
+    const statuses = inc.mock.calls.filter((c) => c[0].site === Site.THEMUSE).map((c) => c[0].status);
+    expect(statuses).toEqual(['success', 'cancelled_aborted', 'cancelled_skipped']);
+  });
+
+  it('a disconnect that lands in the pause between locations stops the next location', async () => {
+    // Location 1 leaves a waiter behind (a request still queued), so the source counts as parked in the pause.
+    const leaving = scraperOf(async () => {
+      getScrapeContext()?.queueWatcher?.queued();
+      return new JobResponseDto([]);
+    });
+    const t0 = Date.now();
+    const slow = scraperOf(async () => {
+      await sleep(300);
+      return new JobResponseDto([]);
+    });
+    const { service } = createService(
+      [
+        [Site.THEMUSE, leaving],
+        [Site.GREENHOUSE, slow],
+      ],
+      { config: { 'search.concurrency': 1, 'search.locationIntervalMs': 600 } },
+    );
+
+    const out = await service.searchJobsWithDiagnostics(
+      new ScraperInputDto({ siteType: [Site.THEMUSE, Site.GREENHOUSE], locations: [NEW_YORK, CHICAGO, AUSTIN] }),
+      // Gone before the source parks: its own park, inside the pause, sees it and aborts it.
+      { isCancelled: () => Date.now() - t0 >= 30 },
+    );
+
+    expect(out.cancelled).toBe(true);
+    expect(leaving.scrape).toHaveBeenCalledTimes(1);
+    expect(slow.scrape).not.toHaveBeenCalled();
+  });
+});
+

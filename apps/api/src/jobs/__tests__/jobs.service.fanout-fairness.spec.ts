@@ -443,5 +443,93 @@ describe('JobsService fan-out parking (Spec 10008 §5.3)', () => {
       expect(LAYOUT_SITES.filter((site) => breaker.health(site).lastError !== undefined)).toEqual([]);
     });
   });
-});
 
+  /** A scraper that takes `pages` grants in turn from `bucket`, recording the order it asked and was served in. */
+  function pagedScraper(
+    limiter: HostLimiter,
+    tag: string,
+    pages: number,
+    minIntervalMs: number,
+    order: { asked: string[]; served: string[] },
+    live?: Live,
+  ): IScraper {
+    const scrape = async (): Promise<JobResponseDto> => {
+      const ctx = getScrapeContext();
+      for (let page = 0; page < pages; page++) {
+        order.asked.push(`${tag}:${page}`);
+        const release = await limiter.acquire('host:paced.test', {
+          maxConcurrent: 1,
+          minIntervalMs,
+          jitterMs: 0,
+          maxWaitMs: 0,
+          adaptive: false,
+          signal: ctx?.signal,
+          watcher: ctx?.queueWatcher,
+        });
+        order.served.push(`${tag}:${page}`);
+        await sleep(10);
+        release();
+      }
+      return new JobResponseDto([]);
+    };
+    return { scrape: () => (live ? live.run(scrape) : scrape()) };
+  }
+
+  describe('T8: a source that pages through a paced bucket', () => {
+    it('parks and resumes per page while the others run, and the cap holds', async () => {
+      const limiter = new HostLimiter();
+      const order = { asked: [] as string[], served: [] as string[] };
+      const live = new Live();
+      const quickStarts: number[] = [];
+      const t0 = Date.now();
+      const sites = SITES.slice(0, 8);
+      const entries: [Site, IScraper][] = sites.map((site, i) => [
+        site,
+        i < 4
+          ? pagedScraper(limiter, site, 5, 400, order, live)
+          : { scrape: () => live.run(async () => (quickStarts.push(Date.now() - t0), new JobResponseDto([]))) },
+      ]);
+      process.env.EVER_JOBS_FANOUT_MAX_STARTED = '6';
+      const service = createService(entries, 2);
+      const done = service.searchJobsWithDiagnostics(new ScraperInputDto({ siteType: sites }));
+      await jest.advanceTimersByTimeAsync(30_000);
+      const result = await done;
+
+      expect(order.served).toHaveLength(20);
+      // Without parking the quick sources would wait for two paging sources to finish (about 4 s).
+      expect(Math.max(...quickStarts)).toBeLessThan(1000);
+      expect(live.peak).toBeLessThanOrEqual(6);
+      expect(result.perSource.map((row: SourceDiagnosticDto) => row.reason)).toEqual(sites.map(() => 'empty'));
+    });
+  });
+
+  describe('T9: two searches at once over the same paced bucket', () => {
+    it('two searches on one service both resolve with their own counts, and the bucket serves first in, first out', async () => {
+      const limiter = new HostLimiter();
+      const order = { asked: [] as string[], served: [] as string[] };
+      const sites = SITES.slice(0, 12);
+      let call = 0;
+      const service = createService(
+        sites.map((site): [Site, IScraper] => [
+          site,
+          { scrape: () => pagedScraper(limiter, `${site}#${call++}`, 1, 200, order).scrape(new ScraperInputDto({})) },
+        ]),
+        2,
+      );
+      const first = service.searchJobsWithDiagnostics(new ScraperInputDto({ siteType: sites }));
+      const second = service.searchJobsWithDiagnostics(new ScraperInputDto({ siteType: sites }));
+      await jest.advanceTimersByTimeAsync(30_000);
+      const [a, b] = await Promise.all([first, second]);
+
+      for (const result of [a, b]) {
+        expect(result.perSource.map((row: SourceDiagnosticDto) => row.reason)).toEqual(sites.map(() => 'empty'));
+      }
+      expect(order.served).toHaveLength(24);
+      expect(order.served).toEqual(order.asked);
+      // Each search keeps its own counts: two park lines, each with a peak within its own cap of 10.
+      const lines = parkLines(service);
+      expect(lines).toHaveLength(2);
+      for (const line of lines) expect(Number(/most started at once (\d+)/.exec(line)![1])).toBeLessThanOrEqual(10);
+    });
+  });
+});

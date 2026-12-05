@@ -211,6 +211,12 @@ function scrapeAbortReason(site: Site, code: string, why: string): Error {
   return Object.assign(new Error(`${site}: aborted (${why})`), { name: 'AbortError', code, site });
 }
 
+/** Spec 10008 — the abort a parked scrape gets when its caller disconnected. */
+const callerGoneReason = (site: Site): Error => scrapeAbortReason(site, ERR_SCRAPE_CALLER_GONE, 'caller disconnected');
+
+/** Spec 1721 — the rejection of a source, or a location, not started because the caller went away. */
+const callerGoneSkip = (site: Site): Error => new Error(`${site}: skipped (caller disconnected)`);
+
 /** Per-dispatch options for {@link JobsService} `scrapeOne` (Spec 1690). */
 interface ScrapeOneOptions {
   /**
@@ -1039,7 +1045,7 @@ export class JobsService implements OnModuleInit {
           // discarded by the caller (FR-14) and its record never reaches one.
           stopped.add(index);
           this.metrics.scraperRequestsTotal.inc({ site, status: 'cancelled_skipped' });
-          notStarted(index, new Error(`${site}: skipped (caller disconnected)`));
+          notStarted(index, callerGoneSkip(site));
           continue;
         }
         // Spec 1720 / FR-12 — a memory bound, handled like the deadline: stop
@@ -1069,7 +1075,11 @@ export class JobsService implements OnModuleInit {
         // conversations with one source. The loop applies the same deadline
         // rule per location and never throws.
         if (multi) {
-          const run = pool.start();
+          // Aborts the location in flight and skips the rest when the caller goes while it is parked.
+          const cancel = new AbortController();
+          const run = pool.start(() =>
+            cancel.abort(callerGoneReason(site)),
+          );
           const outcomes = await this.scrapeSiteAcrossLocations(
             site,
             scraper,
@@ -1080,8 +1090,14 @@ export class JobsService implements OnModuleInit {
             callerCrawl,
             sink,
             run.queueWatcher,
+            cancel.signal,
           ).finally(run.finish);
           locationOutcomes[index] = outcomes;
+          if (cancel.signal.aborted) {
+            // Not a failure: nobody is waiting for this answer (as a cancelled skip).
+            cancelledAborted++;
+            stopped.add(index);
+          }
           let found = 0;
           let cut = false;
           for (const outcome of outcomes) {
@@ -1113,7 +1129,7 @@ export class JobsService implements OnModuleInit {
         // queued and in-flight requests stop.
         const controller = new AbortController();
         const run = pool.start(() =>
-          controller.abort(scrapeAbortReason(site, ERR_SCRAPE_CALLER_GONE, 'caller disconnected')),
+          controller.abort(callerGoneReason(site)),
         );
         try {
           // Race against the deadline as well as checking it before starting:
@@ -1420,11 +1436,12 @@ export class JobsService implements OnModuleInit {
     callerCrawl?: CrawlPolicyOverride,
     sink?: RawCaptureSink,
     queueWatcher?: HostQueueWatcher,
+    cancel?: AbortSignal,
   ): Promise<LocationOutcome[]> {
     // Optional call: test doubles of the registry often omit getMetadata.
     const pauseMs = locationPauseMs(intervalMs, this.registry.getMetadata?.(site)?.minRequestIntervalMs);
     const { result, stats } = await runWithHttpMemo(
-      () => this.runLocationLoop(site, scraper, input, locations, deadlineAt, pauseMs, callerCrawl, sink, queueWatcher),
+      () => this.runLocationLoop(site, scraper, input, locations, deadlineAt, pauseMs, callerCrawl, sink, queueWatcher, cancel),
       { methods: httpMemoMethodsFromEnv() },
     );
     if (stats.hits > 0) {
@@ -1456,6 +1473,7 @@ export class JobsService implements OnModuleInit {
     callerCrawl?: CrawlPolicyOverride,
     sink?: RawCaptureSink,
     queueWatcher?: HostQueueWatcher,
+    cancel?: AbortSignal,
   ): Promise<LocationOutcome[]> {
     const out: LocationOutcome[] = [];
     let refusal: LocationRefusal | undefined;
@@ -1475,6 +1493,13 @@ export class JobsService implements OnModuleInit {
       if (attempted && intervalMs > 0 && !deadlineHit && Date.now() < deadlineAt) {
         await this.pause(Math.min(intervalMs, deadlineAt - Date.now()));
       }
+      // Spec 10008 — the caller went away while this source was parked (checked after
+      // the pause, which a disconnect can land in, and with no await before the listener).
+      if (cancel?.aborted) {
+        this.metrics.scraperRequestsTotal.inc({ site, status: 'cancelled_skipped' });
+        out.push({ location, settled: { status: 'rejected', reason: callerGoneSkip(site) } });
+        continue;
+      }
       if (deadlineHit || Date.now() >= deadlineAt) {
         this.metrics.scraperRequestsTotal.inc({ site, status: 'deadline_skipped' });
         out.push({
@@ -1490,6 +1515,8 @@ export class JobsService implements OnModuleInit {
       attempted = true;
       const perLocation = new ScraperInputDto({ ...input, location, locations: undefined });
       const controller = new AbortController();
+      const onCancel = (): void => controller.abort(cancel!.reason);
+      cancel?.addEventListener('abort', onCancel, { once: true });
       let deadlineAborted = false;
       try {
         const value = await withDeadline(
@@ -1504,10 +1531,18 @@ export class JobsService implements OnModuleInit {
         const reason = refusalFromDiagnostics(value.diagnostics, stopOn503);
         if (reason) refusal = { reason, trigger: location };
       } catch (err) {
-        out.push({ location, settled: { status: 'rejected', reason: err }, deadlineAborted });
+        const callerGone =
+          !(err instanceof FanoutDeadlineError) && abortCode(controller.signal) === ERR_SCRAPE_CALLER_GONE;
+        out.push({
+          location,
+          settled: { status: 'rejected', reason: callerGone ? controller.signal.reason : err },
+          deadlineAborted,
+        });
         if (err instanceof FanoutDeadlineError) deadlineHit = true;
         const reason = refusalFromError(err, stopOn503);
         if (reason) refusal = { reason, trigger: location };
+      } finally {
+        cancel?.removeEventListener('abort', onCancel);
       }
       if (refusal) {
         this.logger.warn(

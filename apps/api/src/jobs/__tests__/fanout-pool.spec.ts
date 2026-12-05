@@ -1,0 +1,77 @@
+import { FanoutPool } from '../fanout-pool';
+
+/** Spec 10008 §5.3 (T8) — the pool's counts under paging and late events. */
+describe('FanoutPool', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const pool = (over: Partial<ConstructorParameters<typeof FanoutPool>[0]> = {}) => {
+    const onPark = jest.fn();
+    const p = new FanoutPool({ concurrency: 1, maxStarted: 4, parkAfterMs: 250, onPark, ...over });
+    return { p, onPark };
+  };
+
+  it('a source that pages through a paced bucket parks and unparks once per page, and the bounds hold', () => {
+    const { p, onPark } = pool();
+    const run = p.start();
+    const w = run.queueWatcher!;
+    for (let page = 0; page < 5; page++) {
+      w.queued();
+      jest.advanceTimersByTime(300);
+      // Parked: it no longer counts against concurrency 1.
+      expect(p.canStart(true)).toBe(true);
+      w.granted(true);
+      // Unparked: working again, the pool is full.
+      expect(p.canStart(true)).toBe(false);
+      w.released();
+    }
+    expect(onPark).toHaveBeenCalledTimes(5);
+    run.finish();
+    expect(p.canStart(true)).toBe(true);
+    expect(p.summary()).toContain('parked 1 scrape(s) (most at once 1, most started at once 1');
+  });
+
+  it('an event after the scrape finished changes no count and arms no timer', () => {
+    const { p, onPark } = pool();
+    // A parks, B starts in its place, then A finishes while parked.
+    const a = p.start();
+    a.queueWatcher!.queued();
+    jest.advanceTimersByTime(300);
+    const b = p.start();
+    a.finish();
+    // Late events for A: a grant that would unpark it again, and a new wait.
+    a.queueWatcher!.granted(true);
+    a.queueWatcher!.released();
+    a.queueWatcher!.queued();
+    jest.advanceTimersByTime(1000);
+    expect(onPark).toHaveBeenCalledTimes(1);
+    expect(jest.getTimerCount()).toBe(0);
+    // B works, so concurrency 1 is full; once B finishes nothing is live.
+    expect(p.canStart(true)).toBe(false);
+    b.finish();
+    expect(p.canStart(true)).toBe(true);
+  });
+
+  it('a disconnect aborts the parked scrapes and any that parks later, not the working ones', () => {
+    let cancelled = false;
+    const { p, onPark } = pool({ concurrency: 2, isCancelled: () => cancelled });
+    const aborts = [jest.fn(), jest.fn(), jest.fn()];
+    const runs = aborts.map((abort) => p.start(abort));
+    runs[0].queueWatcher!.queued();
+    jest.advanceTimersByTime(300);
+    expect(onPark).toHaveBeenCalledTimes(1);
+
+    cancelled = true;
+    runs[1].queueWatcher!.granted(false);
+    runs[1].queueWatcher!.released();
+    runs[1].finish();
+    expect(aborts[0]).toHaveBeenCalledTimes(1);
+    expect(aborts[1]).not.toHaveBeenCalled();
+
+    // Parks after the disconnect: aborted at once, and it starts nothing.
+    runs[2].queueWatcher!.queued();
+    jest.advanceTimersByTime(300);
+    expect(aborts[2]).toHaveBeenCalledTimes(1);
+    expect(onPark).toHaveBeenCalledTimes(1);
+  });
+});
