@@ -883,8 +883,8 @@ export class JobsController {
     const writer = new NdjsonWriter();
     // A client that goes away stops the writer and, through `isCancelled`
     // below, stops the fan-out from STARTING further sources (Spec 1721 /
-    // FR-14). In-flight scrapers cannot be aborted (no AbortSignal in the
-    // plugin contract) and finish detached, as they do at the deadline.
+    // FR-14). Working scrapers finish detached, as they do at the deadline;
+    // parked ones (only waiting on a host queue) are aborted (Spec 10008).
     res?.once?.('close', () => {
       if (!writer.isClosed) {
         this.logger.warn('NDJSON client disconnected before the end line');

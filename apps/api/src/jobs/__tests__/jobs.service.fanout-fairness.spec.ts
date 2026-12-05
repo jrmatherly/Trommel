@@ -1,6 +1,15 @@
 import 'reflect-metadata';
-import { IScraper, JobResponseDto, ScraperInputDto, Site, SourceDiagnosticDto } from '@ever-jobs/models';
+import {
+  IScraper,
+  JobPostDto,
+  JobResponseDto,
+  ScrapeDiagnostics,
+  ScraperInputDto,
+  Site,
+  SourceDiagnosticDto,
+} from '@ever-jobs/models';
 import { HostLimiter, HostQueueWatcher, getScrapeContext } from '@ever-jobs/common';
+import { CircuitBreakerInterceptor, CircuitBreakerService } from '@ever-jobs/plugin';
 import { JobsService } from '../jobs.service';
 
 /**
@@ -25,9 +34,17 @@ afterEach(() => {
 });
 
 type Logger = { log: jest.Mock; warn: jest.Mock; error: jest.Mock; debug: jest.Mock };
-type TestService = Pick<JobsService, 'searchJobsWithDiagnostics'> & { logger: Logger };
+type TestService = Pick<JobsService, 'searchJobsWithDiagnostics'> & {
+  logger: Logger;
+  metrics: { scraperRequestsTotal: { inc: jest.Mock } };
+};
 
-function createService(entries: [Site, IScraper][], concurrency: number): TestService {
+function createService(
+  entries: [Site, IScraper][],
+  concurrency: number,
+  config: Record<string, unknown> = {},
+  circuitBreaker?: CircuitBreakerInterceptor,
+): TestService {
   const bySite = new Map(entries);
   const service: any = Object.create(JobsService.prototype);
   service.logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
@@ -42,6 +59,7 @@ function createService(entries: [Site, IScraper][], concurrency: number): TestSe
   };
   service.configService = {
     get: (key: string, def?: unknown) => {
+      if (key in config) return config[key];
       if (key === 'retry') return { defaultRetries: 0, defaultDelayMs: 0, defaultBackoff: 'linear', perSource: {} };
       if (key === 'search.concurrency') return concurrency;
       if (key === 'search.deadlineMs') return 0;
@@ -52,6 +70,7 @@ function createService(entries: [Site, IScraper][], concurrency: number): TestSe
     scraperDuration: { startTimer: () => () => undefined },
     scraperRequestsTotal: { inc: jest.fn() },
   };
+  service.circuitBreaker = circuitBreaker;
   return service;
 }
 
@@ -77,20 +96,36 @@ class Live {
  * 20 sources on one bucket paced at 1 s, then 10 on their own (T4's layout).
  * Returns when the fan-out resolves.
  */
-async function runPacedLayout(concurrency: number) {
+interface LayoutOptions {
+  config?: Record<string, unknown>;
+  /** The caller's disconnect, by elapsed virtual ms. */
+  cancelledAfterMs?: number;
+  /** Jobs each source returns. */
+  jobsEach?: number;
+  breaker?: CircuitBreakerService;
+  /** Paced sources catch their failure and resolve with a diagnostic, as many plugins do. */
+  resolveFailures?: boolean;
+}
+
+async function runPacedLayout(concurrency: number, opts: LayoutOptions = {}) {
   const limiter = new HostLimiter();
   const live = new Live();
   const t0 = Date.now();
   const grants: number[] = [];
   const otherStarts: number[] = [];
+  const starts: number[] = [];
+  const finishes: number[] = [];
+  const jobs = (): JobPostDto[] =>
+    Array.from({ length: opts.jobsEach ?? 0 }, (_, j) => Object.assign(new JobPostDto(), { title: `t${j}`, jobUrl: `https://jobs.test/${j}` }));
   const entries: [Site, IScraper][] = LAYOUT_SITES.map((site, i) => [
     site,
     {
       scrape: () =>
         live.run(async () => {
+          starts.push(Date.now() - t0);
           if (i < 20) {
             const ctx = getScrapeContext();
-            const release = await limiter.acquire('host:paced.test', {
+            const acquire = limiter.acquire('host:paced.test', {
               maxConcurrent: 1,
               minIntervalMs: 1000,
               jitterMs: 0,
@@ -99,6 +134,13 @@ async function runPacedLayout(concurrency: number) {
               signal: ctx?.signal,
               watcher: ctx?.queueWatcher,
             });
+            let release: () => void;
+            try {
+              release = await acquire;
+            } catch (err) {
+              if (!opts.resolveFailures) throw err;
+              return new JobResponseDto([], new ScrapeDiagnostics('fetch_error', String(err)));
+            }
             grants.push(Date.now() - t0);
             await sleep(10);
             release();
@@ -106,15 +148,25 @@ async function runPacedLayout(concurrency: number) {
             otherStarts.push(Date.now() - t0);
             await sleep(10);
           }
-          return new JobResponseDto([]);
+          finishes.push(Date.now() - t0);
+          return new JobResponseDto(jobs());
         }),
     },
   ]);
-  const service = createService(entries, concurrency);
-  const done = service.searchJobsWithDiagnostics(new ScraperInputDto({ siteType: LAYOUT_SITES }));
+  const breaker = opts.breaker && new CircuitBreakerInterceptor(opts.breaker, opts.breaker);
+  const service = createService(entries, concurrency, opts.config, breaker);
+  const cancelAt = opts.cancelledAfterMs;
+  let doneAt = -1;
+  const done = service
+    .searchJobsWithDiagnostics(
+      new ScraperInputDto({ siteType: LAYOUT_SITES }),
+      cancelAt === undefined ? {} : { isCancelled: () => Date.now() - t0 >= cancelAt },
+    )
+    .finally(() => (doneAt = Date.now() - t0));
   await jest.advanceTimersByTimeAsync(60_000);
   const result = await done;
-  return { result, grants, otherStarts, live, service };
+  const statuses = service.metrics.scraperRequestsTotal.inc.mock.calls.map((c) => String(c[0].status));
+  return { result, grants, otherStarts, starts, finishes, doneAt, statuses, live, service };
 }
 
 const parkLines = (service: TestService) =>
@@ -322,6 +374,62 @@ describe('JobsService fan-out parking (Spec 10008 §5.3)', () => {
 
       expect(seen[1]).toBeDefined();
       expect(seen[1].pin).not.toBe(seen[0].pin);
+    });
+  });
+
+  describe('T7: the stops with sources parked', () => {
+    const count = (statuses: string[], status: string) => statuses.filter((s) => s === status).length;
+
+    it('the deadline aborts parked scrapes, reports them as timed out and starts nothing after it', async () => {
+      const { result, starts, doneAt, statuses } = await runPacedLayout(4, { config: { 'search.deadlineMs': 3000 } });
+
+      expect(doneAt).toBeLessThan(3100);
+      expect(Math.max(...starts)).toBeLessThan(3000);
+      expect(count(statuses, 'deadline_aborted')).toBeGreaterThan(0);
+      expect(count(statuses, 'error')).toBe(0);
+      const reasons = new Set(result.perSource.map((row: SourceDiagnosticDto) => row.reason));
+      expect([...reasons].sort()).toEqual(['empty', 'timeout']);
+      expect(result.completeness.stopReason).toBe('deadline');
+      expect(result.completeness.sourcesFailed).toBe(0);
+    });
+
+    it('the job ceiling starts no source once it is reached, and the fan-out resolves', async () => {
+      const { result, starts, finishes } = await runPacedLayout(4, {
+        config: { 'search.maxJobsPerSearch': 5 },
+        jobsEach: 1,
+      });
+
+      const fifth = [...finishes].sort((a, b) => a - b)[4];
+      expect(starts.filter((t) => t > fifth)).toEqual([]);
+      expect(starts.length).toBeLessThan(30);
+      expect(result.completeness.stopReason).toBe('job_ceiling');
+      expect(result.perSource).toHaveLength(30);
+    });
+
+    it('a parked plugin that resolves its abort as a diagnostic is still counted as cancelled, not failed', async () => {
+      const { result, doneAt, statuses } = await runPacedLayout(4, { cancelledAfterMs: 2000, resolveFailures: true });
+
+      expect(doneAt).toBeLessThan(3100);
+      expect(result.cancelled).toBe(true);
+      expect(result.completeness.sourcesFailed).toBe(0);
+      expect(count(statuses, 'cancelled_aborted')).toBeGreaterThan(0);
+      expect(count(statuses, 'fetch_error')).toBe(0);
+    });
+
+    it('a disconnected caller has its parked scrapes aborted at the next pool event, not counted as failures', async () => {
+      const breaker = new CircuitBreakerService();
+      const { result, starts, doneAt, statuses, service } = await runPacedLayout(4, { cancelledAfterMs: 2000, breaker });
+
+      // Without the abort the paced sources would hold the search for about 20 s.
+      expect(doneAt).toBeLessThan(3100);
+      expect(Math.max(...starts)).toBeLessThan(2000);
+      expect(count(statuses, 'cancelled_aborted')).toBeGreaterThan(0);
+      expect(count(statuses, 'error')).toBe(0);
+      expect(result.cancelled).toBe(true);
+      expect(result.completeness.sourcesFailed).toBe(0);
+      expect(service.logger.warn).toHaveBeenCalledWith(expect.stringMatching(/aborted \d+ parked/));
+      // Circuit-neutral: no source's breaker recorded the abort as an error.
+      expect(LAYOUT_SITES.filter((site) => breaker.health(site).lastError !== undefined)).toEqual([]);
     });
   });
 });

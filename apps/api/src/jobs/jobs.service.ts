@@ -195,6 +195,22 @@ export const MAX_SEARCH_CONCURRENCY = 512;
  */
 export const ERR_SCRAPE_DEADLINE_ABORTED = 'ERR_SCRAPE_DEADLINE_ABORTED';
 
+/**
+ * `code` of the `AbortSignal` reason a parked scrape receives when the caller
+ * disconnected (Spec 10008 §5.3). Like a deadline abort it is circuit-neutral,
+ * and the source counts as stopped, not failed.
+ */
+export const ERR_SCRAPE_CALLER_GONE = 'ERR_SCRAPE_CALLER_GONE';
+
+/** The `code` of an aborted signal's reason (`ERR_SCRAPE_*`), if any. */
+const abortCode = (signal: AbortSignal | undefined): unknown =>
+  signal?.aborted ? (signal.reason as { code?: unknown } | undefined)?.code : undefined;
+
+/** The reason a scrape's signal is aborted with: an `AbortError` carrying `code` and the site. */
+function scrapeAbortReason(site: Site, code: string, why: string): Error {
+  return Object.assign(new Error(`${site}: aborted (${why})`), { name: 'AbortError', code, site });
+}
+
 /** Per-dispatch options for {@link JobsService} `scrapeOne` (Spec 1690). */
 interface ScrapeOneOptions {
   /**
@@ -896,6 +912,8 @@ export class JobsService implements OnModuleInit {
     let aborted = 0;
     // Spec 1721 / FR-14 — sources not started because the caller went away.
     let cancelledSkipped = 0;
+    // Spec 10008 §5.3 — parked sources aborted because the caller went away.
+    let cancelledAborted = 0;
     // Spec 1720 / FR-12 — raw jobs collected so far, and sources not started
     // because that reached EVER_JOBS_MAX_JOBS_PER_SEARCH.
     let collected = 0;
@@ -978,6 +996,7 @@ export class JobsService implements OnModuleInit {
       maxStarted,
       parkAfterMs,
       onPark: () => fill(),
+      isCancelled,
     });
     const canStart = (): boolean => pool.canStart(cursor < selectedScrapers.length);
     const fill = (): void => {
@@ -1093,7 +1112,9 @@ export class JobsService implements OnModuleInit {
         // the scrape context; the deadline aborts it so the abandoned source's
         // queued and in-flight requests stop.
         const controller = new AbortController();
-        const run = pool.start();
+        const run = pool.start(() =>
+          controller.abort(scrapeAbortReason(site, ERR_SCRAPE_CALLER_GONE, 'caller disconnected')),
+        );
         try {
           // Race against the deadline as well as checking it before starting:
           // a source that never settles would otherwise keep this worker (and
@@ -1111,12 +1132,20 @@ export class JobsService implements OnModuleInit {
               if (this.abortAtDeadline(site, controller)) aborted++;
             },
           );
+          // A plugin that caught the disconnect abort resolves; it is still cancelled.
+          if (abortCode(controller.signal) === ERR_SCRAPE_CALLER_GONE) throw controller.signal.reason;
           results[index] = { status: 'fulfilled', value };
           collected += value?.jobs?.length ?? 0;
           reportProgress(value?.jobs?.length ?? 0);
         } catch (err) {
-          results[index] = { status: 'rejected', reason: err };
-          if (err instanceof FanoutDeadlineError) {
+          const callerGone =
+            !(err instanceof FanoutDeadlineError) && abortCode(controller.signal) === ERR_SCRAPE_CALLER_GONE;
+          results[index] = { status: 'rejected', reason: callerGone ? controller.signal.reason : err };
+          if (callerGone) {
+            // Not a failure: nobody is waiting for this answer (as a cancelled skip).
+            cancelledAborted++;
+            stopped.add(index);
+          } else if (err instanceof FanoutDeadlineError) {
             deadlinePassed = true;
             firstStop ??= 'deadline';
             boundStopped.add(index);
@@ -1154,10 +1183,11 @@ export class JobsService implements OnModuleInit {
           `lets them run on detached).`,
       );
     }
-    if (cancelledSkipped > 0) {
+    const cancelled = cancelledSkipped > 0 || cancelledAborted > 0;
+    if (cancelled) {
       this.logger.warn(
         `Caller disconnected — did not start ${cancelledSkipped} of ${selectedScrapers.length} sources ` +
-          `(in-flight sources were allowed to finish).`,
+          `and aborted ${cancelledAborted} parked (working sources were allowed to finish).`,
       );
     }
     if (capSkipped > 0) {
@@ -1314,7 +1344,7 @@ export class JobsService implements OnModuleInit {
     this.logger.log(`Total aggregated jobs: ${allJobs.length}`);
     // `cancelled` marks a PARTIAL result (sources were not started): callers
     // must not cache or persist it as if it were the answer to the request.
-    return cancelledSkipped > 0
+    return cancelled
       ? { jobs: allJobs, perSource, completeness, rawBySource, cancelled: true }
       : { jobs: allJobs, perSource, completeness, rawBySource };
   }
@@ -1672,7 +1702,14 @@ export class JobsService implements OnModuleInit {
       const outcome = response.diagnostics?.reason;
       this.metrics.scraperRequestsTotal.inc({
         site,
-        status: !outcome ? 'success' : response.jobs.length > 0 ? 'partial' : outcome,
+        status:
+          abortCode(signal) === ERR_SCRAPE_CALLER_GONE
+            ? 'cancelled_aborted'
+            : !outcome
+              ? 'success'
+              : response.jobs.length > 0
+                ? 'partial'
+                : outcome,
       });
       // Tag each job with the site it came from
       for (const job of response.jobs) {
@@ -1685,9 +1722,13 @@ export class JobsService implements OnModuleInit {
       const isCircuitOpen = err?.code === ERR_SOURCE_CIRCUIT_OPEN;
       // Spec 1690 §4.6 — we cancelled it at the search deadline; nobody is
       // waiting for this result any more.
-      const isDeadlineAbort = !isCircuitOpen && signal?.aborted === true;
+      const isCallerGoneAbort = !isCircuitOpen && abortCode(signal) === ERR_SCRAPE_CALLER_GONE;
+      const isDeadlineAbort = !isCircuitOpen && !isCallerGoneAbort && signal?.aborted === true;
       let status = 'error';
-      if (isCircuitOpen) {
+      if (isCallerGoneAbort) {
+        status = 'cancelled_aborted';
+        this.logger.warn(`${site}: aborted while parked (caller disconnected)`);
+      } else if (isCircuitOpen) {
         status = 'circuit_open';
         // Breaker short-circuits are an *expected* fan-out outcome
         // for a degraded source — log at warn, not error, and keep
@@ -1791,11 +1832,7 @@ export class JobsService implements OnModuleInit {
     if (controller.signal.aborted || !readCrawlPolicyEnv().abortOnDeadline) {
       return false;
     }
-    const reason = Object.assign(
-      new Error(`${site}: aborted (search deadline exceeded)`),
-      { name: 'AbortError', code: ERR_SCRAPE_DEADLINE_ABORTED, site },
-    );
-    controller.abort(reason);
+    controller.abort(scrapeAbortReason(site, ERR_SCRAPE_DEADLINE_ABORTED, 'search deadline exceeded'));
     this.logger.debug(`${site}: search deadline passed — aborted its outstanding requests`);
     return true;
   }

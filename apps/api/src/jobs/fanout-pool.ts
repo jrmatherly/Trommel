@@ -9,6 +9,8 @@ export interface FanoutPoolOptions {
   parkAfterMs: number;
   /** Called when a scrape parks, so the fan-out can start another source. */
   onPark: () => void;
+  /** Has the caller gone? Polled at every park, unpark and finish. */
+  isCancelled?: () => boolean;
 }
 
 /** One started scrape: the watcher to put in its scrape context, and `finish` to call once it settles. */
@@ -34,6 +36,9 @@ export class FanoutPool {
   private peakParked = 0;
   private peakStarted = 0;
   private capStopped = false;
+  private cancelled = false;
+  /** The abort of each scrape parked now. */
+  private readonly parkedAborts = new Set<() => void>();
 
   private readonly options: FanoutPoolOptions;
 
@@ -53,11 +58,25 @@ export class FanoutPool {
     return false;
   }
 
-  start(): FanoutScrape {
+  /**
+   * Polls `isCancelled`. On the first disconnect it reports, every parked
+   * scrape is aborted; working ones run to their end. A scrape that parks
+   * later is aborted when it parks.
+   */
+  private poll(): void {
+    if (this.cancelled || !this.options.isCancelled?.()) return;
+    this.cancelled = true;
+    for (const abort of [...this.parkedAborts]) abort();
+  }
+
+  /** `abort` stops the scrape when the caller disconnects while it is parked. */
+  start(onCancel?: () => void): FanoutScrape {
     this.started++;
     this.peakStarted = Math.max(this.peakStarted, this.started - this.finished);
     // Cleared at `finish`: a late event, or a watcher kept alive past the scrape, reaches nothing.
     let pool: FanoutPool | undefined = this;
+    // Cleared at `finish` too: it closes over the search that started the scrape.
+    let abort = onCancel;
     let waiting = 0;
     let held = 0;
     let isParked = false;
@@ -71,6 +90,12 @@ export class FanoutPool {
       if (!everParked) pool.parkedScrapes++;
       everParked = true;
       pool.peakParked = Math.max(pool.peakParked, pool.parked);
+      pool.poll();
+      if (pool.cancelled) {
+        abort?.();
+        return;
+      }
+      if (abort) pool.parkedAborts.add(abort);
       pool.options.onPark();
     };
     const event = (dWaiting: number, dHeld: number): void => {
@@ -86,14 +111,19 @@ export class FanoutPool {
       if (isParked) {
         isParked = false;
         pool.parked--;
+        if (abort) pool.parkedAborts.delete(abort);
+        pool.poll();
       }
     };
     const finish = (): void => {
       if (!pool) return;
       clearTimeout(timer);
       if (isParked) pool.parked--;
+      if (abort) pool.parkedAborts.delete(abort);
       pool.finished++;
+      pool.poll();
       pool = undefined;
+      abort = undefined;
     };
     if (this.options.parkAfterMs === 0) return { finish };
     return {
