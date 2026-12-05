@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Spec 10007 Tasks 6 and 7, Spec 10008 drafted, decided and Tasks 2 and 3
 
+### The GraphQL timing test times only the cap rule
+
+`maxSearchFieldsRule performance` in `apps/api/src/config/__tests__/graphql-security.spec.ts` failed three CI runs (`94357c41`, `8e043a64`, `20776fa6`) at 1.05-1.07 ms against its 1 ms average. It timed `validate()` with graphql-js's built-in rules as well as the cap rule Spec 10002 added for SEC-7. Measured locally per validation: 0.27 ms with all rules, 0.26 ms with the built-in rules alone, 0.09 ms with the cap rule alone (mostly `validate()`'s own walk), so the cap rule adds about 0.01 ms and the bound was charging it for code that is not ours. The test now checks that the full rule set accepts the query, then times the cap rule alone after 50 warm-up runs and takes the best of five batches of 200 against the same 1 ms budget plan 2 set. A cap rule slowed to about 10 ms per validation fails it. The audit register row is marked fixed. The prototype worktree of Spec 10008 (`worktree-agent-afaea62423d477143`, `030afc38`) is removed, at the owner's word, since the spec is done and its numbers are in spec §4.3.
+
 ### Spec 10009 drafted and decided (Q-149)
 
 The Assay session, through the washplant coordinator, found that an unreachable robots.txt under `respect` is reported `robots_disallowed`, the reason Assay now only warns on. Research (Trommel and Assay code read; RFC 9309, Google's robots.txt and Search Console pages, Scrapy, Crawlee, crawler-commons, Nutch and StormCrawler read 2026-12-05; Bing and Heritrix not verified) found the standards and the larger crawlers keep the two apart, and that Assay alarms on an unknown reason with no code change. The owner chose Q-149 A: a new reason `robots_unreachable` on a new code, neutral to the breaker, with "too costly to evaluate" left as `robots_disallowed`, and Softy and SimplifyJobs moved with it. Spec 10009 holds the contract and the test plan. Also corrected: the status rows of Specs 10007 and 10008 `tasks.md`, which still said in progress.

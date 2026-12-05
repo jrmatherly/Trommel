@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-05 |
 
-Acceptance for each task is its rows in the test plan of [the spec](spec.md), §6. Each task is one commit, reviewed before it lands. Tasks 2 to 10 build the default of spec §4.5, which Q-148 chose on 2026-12-05. The prototype branch `worktree-agent-afaea62423d477143` (`030afc38`) is a reference only and is not merged.
+Acceptance for each task is its rows in the test plan of [the spec](spec.md), §6. Each task is one commit, reviewed before it lands. Tasks 2 to 10 build the default of spec §4.5, which Q-148 chose on 2026-12-05. The prototype branch `worktree-agent-afaea62423d477143` (`030afc38`) was a reference only, never merged, and was removed once the spec was done.
 
 - [x] Task 1: Spec folder 10008, Q-148 in `docs/questions.md` with the owner's decisions (a) to (d), index and log rows
 - [x] Task 2: The limiter reports queued, granted (every grant), dropped and released to a watcher from the scrape context, emitted from `acquire`, `grant`, `drop` and the release function; `crawlAcquireOptions` passes it; grants unchanged (§5.1; T1, T2, and T3 without the robots join)
