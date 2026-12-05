@@ -10,6 +10,49 @@
 
 ---
 
+## Q-144 — Whether the first-deploy fixes go into `v0.1.0` or follow it as `v0.1.1` (Spec 10006)
+
+**Context:** On 2026-12-04 `origin/develop` is at `94cff53e` with CI green, and the release gate would accept a `v0.1.0` tag on it. Research the same day found defects a first deployment would meet (Spec 10006): a wrong or dead Redis hangs every search, a `REDIS_URL` that does not parse prints its password, and the crawler names upstream's URL to every site. `release-image.yml` has never run, and a release tag cannot be moved or deleted once the tag rulesets hold it.
+
+**Options:**
+
+- **A. Tag `v0.1.0` first, as the tree stands, and release the fixes as `v0.1.1`.** The release workflow is proven at once, on a version nothing deploys. The cluster's first version is `v0.1.1`. One more version bump, in the places the version test holds.
+- **B. Do Spec 10006 first and tag `v0.1.0` with the fixes in it.** One release. A fault in the release workflow is found later, after the fix work.
+
+**Default:** A.
+
+**Resolution:** B. The owner decided on 2026-12-04: the fixes are folded into `v0.1.0`. No tag is cut until Spec 10006's tasks are on `origin` with CI green, and Spec 10005 Task 12 Steps 3 to 6 then run on that commit. The release workflow's first run comes after the fix work.
+
+---
+
+## Q-143 — How the crawler identifies itself (Spec 10006)
+
+**Context:** The default User-Agent is `Mozilla/5.0 (compatible; EverJobs/1.0; +https://github.com/ever-jobs/ever-jobs)` (`packages/common/src/http/crawl/defaults.ts`). The URL is where a site operator is told to read who is crawling and how to reach them. The fork does not own it: it redirects to `ever-co/ever-jobs` (measured, 2026-12-04). The fork's README repeats upstream's "For website operators" section, which names `EverJobs/1.0` and sends complaints to upstream.
+
+What the code does today (read from code): `EVER_JOBS_CRAWL_USER_AGENT` replaces the whole string and `EVER_JOBS_CRAWL_CONTACT` is inserted into the default one only, not into a custom string (`policy-schema.ts:405-415`). The product token selects the robots.txt group the crawler obeys (`robots.ts`, `robotsProductToken`), and a custom string in the `Mozilla/5.0 (compatible; …)` form is matched as `Mozilla`, not by its own name. robots.txt is not read at all under the default preset (`defaults.ts:77`); only `strict` reads it. Two plugins, WTTJ and RemoteOK, declare a copy of the old default as their own User-Agent and send it when an operator switches their opt-in on; seven more plugin source files hold the string and send it only under the `legacy` preset or `plugin` mode. `docs/upstream-review/deviations.md` records the rename to Trommel as decided and not landed.
+
+Current practice (read from the documents on 2026-12-04): RFC 9309 says the product token should be a substring of the User-Agent and that a group falls back to `*`. The IETF crawler best-practices draft (`draft-illyes-webbotauth-cbcp-01`, 2026-10-22, an individual draft, not adopted) asks for a unique identifier in the User-Agent, a URL to a page that says how to block the crawler, what the data is used for and a contact, support for robots.txt, and back-off; its example is in the `Mozilla/5.0 (compatible; Name/ver; +URL)` form. RFC 9110 says a `From` header carries the e-mail of the person in control and should not be sent unless configured. Signed requests (`draft-ietf-webbotauth-httpsig-protocol-01`, a working-group draft) need a key directory on a host the operator controls, and Cloudflare is the verifier found. Sources: <https://www.rfc-editor.org/rfc/rfc9309.html>, <https://datatracker.ietf.org/doc/draft-illyes-webbotauth-cbcp/>, <https://www.rfc-editor.org/rfc/rfc9110.html>, <https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/>, <https://developers.cloudflare.com/bots/concepts/bot/verified-bots/policy/>.
+
+The cost that every honest option shares: the repository is under the owner's personal account, so its address appears beside his cluster's outgoing address in the logs of every site the crawler visits, and anyone else who runs the public image sends the same address.
+
+**Options:**
+
+- **A. Change the default in code**: product `Trommel`, URL `https://github.com/jrmatherly/Trommel`, with `everjobs` kept as a keyword. Every deployment is honest without a setting. A visitor lands on a README that still talks about `EverJobs` and sends them to upstream, the two plugin copies keep naming upstream, and a robots.txt rule written for `EverJobs` stops matching.
+- **B. Change the URL only.** The string reads `EverJobs/1.0; +https://github.com/jrmatherly/Trommel`: the right place to reach, under upstream's product name. robots.txt matching is unchanged. The same tests and docs change as in A.
+- **C. No code change; the deployment sets `EVER_JOBS_CRAWL_USER_AGENT`.** Nothing diverges from upstream. A deployment that forgets the setting names upstream, a contact is not inserted into a custom string, and a string in the usual form is matched in robots.txt as `Mozilla`.
+- **D. Leave it.** Misattributed: upstream is named and cannot stop this deployment.
+- **E. A, completed.** The URL points at a new `docs/CRAWLER.md` written for a site operator (what this is, that it is a fork, what it fetches, how it paces, how to ask it to stop; it names no person). The README's operator section is rewritten to match. The robots.txt matcher accepts both `Trommel` and the old `EverJobs`, so a site's existing rule still holds. The WTTJ and RemoteOK copies take the new string. The deployment sets `EVER_JOBS_CRAWL_CONTACT` to the repository's issues URL or a role address, never a personal e-mail, and leaves `EVER_JOBS_CRAWL_FROM` and `EVER_JOBS_CRAWL_USER_AGENT` unset. Cost: two upstream source files, two plugin files, the README section, four test files and one golden fixture change, and one new docs file.
+
+**Default:** E.
+
+**Recommendation (2026-12-04):** E. It is the only option where a site operator who reads a log line reaches a page written for them, about the deployment that is actually crawling them. A on its own leaves that page saying `EverJobs` and leaves two plugins naming upstream. C costs nothing in code and fails silently when the setting is missing. Not recommended in any option: a personal e-mail in the User-Agent or a `From` header; refusing to start without a contact; signed requests or published address ranges, which need a domain and a stable outgoing address.
+
+Two further choices are the owner's and are not part of E: whether the deployment turns robots.txt on (the draft and Cloudflare's policy expect it; `docs/CRAWL_POLICY.md` says it costs a fetch per host and can break the search deadline), and whether `Trommel` is free of clashes with an existing crawler's name, which was not checked.
+
+**Resolution:** Open. Spec 10006 §4.3 is written for E, and its Task 4 waits for the answer.
+
+---
+
 ## Q-142 — Which repository settings guard the first push and the first release (Spec 10005)
 
 **Context:** Spec 10005 §6 listed the Actions settings and one tag ruleset for the owner to apply. Before applying them the owner asked for a check against GitHub's current documentation. Three points came out of it: "allow actions created by GitHub" admits every action in two organisations where the workflows use two; a single tag ruleset the owner bypasses lets the owner's own credentials move or delete a release tag; and nothing stopped a deletion of, or a force-push to, `main` or `develop`.
