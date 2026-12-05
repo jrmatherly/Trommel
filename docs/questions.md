@@ -32,14 +32,14 @@
 - **E. Dispatch the known shared-ATS groups last.** About 15 lines and a generated list of 644 sites. Fixes the measured Lever case only: not a cool-down, not a host off the list, and the four groups still wait behind one another. The ATS-backed company plugins become the tail a deadline cuts. Not run.
 - **D. Combinations.** E now and B2 later; or B2 with E's order, which saves about 36 s of whole-fan-out time in the model for the cost of the list.
 
-**Default:** B2 revised `(default — pending the owner)`, on by default, with `EVER_JOBS_FANOUT_PARK_AFTER_MS` = 250 (0 = off) and `EVER_JOBS_FANOUT_MAX_STARTED` = 5 × concurrency (320 at 64 workers, never above 512). Acceptance is the Task 7 measurement re-run: the sources after the block finish within 2.25 s, the paced sources still take (N − 1) × d, and live scrapes stay at or under the cap. The owner decides four things:
+**Default:** B2 revised `(decided 2026-12-05)`, on by default, with `EVER_JOBS_FANOUT_PARK_AFTER_MS` = 250 (0 = off) and `EVER_JOBS_FANOUT_MAX_STARTED` = 5 × concurrency (320 at 64 workers, never above 512). Acceptance is the Task 7 measurement re-run: the sources after the block finish within 2.25 s, the paced sources still take (N − 1) × d, and live scrapes stay at or under the cap. The owner decides four things:
 
 - **(a) The option:** B2 revised, or B3, E, B1, or E now and B2 later.
 - **(b) On or off by default.** Recommended on. Off by default, and on where `respect` is on, keeps every other search exactly as today.
 - **(c) The cap.** Recommended 5 × concurrency (320). Once the cap less `concurrency` sources are parked (256), the sources behind them wait as today. That fits the largest known shared group, Ashby's 220, as well as SmartRecruiters' 217 and Lever's 181 (inferred from plugin counts; only Lever's was run). 4 × (192 parked) fits Lever only; 512 is the ceiling.
 - **(d) The threshold.** Recommended 250 ms. 500 ms also passes and parks nothing in a healthy search; 1000 ms fails the bound.
 
-**Resolution:** open.
+**Resolution (owner, 2026-12-05):** B2 revised, on by default: `EVER_JOBS_FANOUT_PARK_AFTER_MS` = 250 (0 = off) and `EVER_JOBS_FANOUT_MAX_STARTED` = 5 × concurrency (320 at 64 workers, never above 512). Decided after the measured prototype, the adversarial review and the prior-art research recorded in Spec 10008 §4.3 to §4.6.
 
 ---
 

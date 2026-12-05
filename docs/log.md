@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Specs 10005 and 10006 done
 
+### Q-148 decided: B2 revised, on by default
+
+The owner chose each recommendation: B2 revised, parking on by default at 250 ms (`EVER_JOBS_FANOUT_PARK_AFTER_MS`), and a cap of 5 × concurrency on live scrapes (`EVER_JOBS_FANOUT_MAX_STARTED`, 320 at 64 workers, never above 512). Spec 10008 moves from draft to in progress; Task 1 is done.
+
 ### Spec 10008 revised with measured research
 
 Before Q-148 is decided, three checks ran. A throwaway prototype of B2 (branch `worktree-agent-afaea62423d477143`, not merged) re-ran the Task 7 measurement: with parking at 250 ms the sources after the Lever block finish at 1.30 s instead of 122.57 s, the paced host keeps its 180.3 s pacing, and up to 245 scrapes are started at once while 65 work. 50 and 100 ms park even with no Crawl-delay, and 1000 ms misses the 2.25 s bound. Parking also triggers on any saturated shared host (500 ms answers, no Crawl-delay: 10.45 s to 5.00 s, 209 started) and on many sources sharing one self-paced host (370 of 381 started). An adversarial review found that three limiter events cannot tell a grant from a drop, that a spawn and retire ledger can drift, and that a joined robots.txt fetch, the retry back-off sleep and a cancelled search all still hold workers. Prior art (Nutch, StormCrawler, Heritrix, Crawlee 4.0.0, Bottleneck; Scrapy as the counterexample) keeps politeness waits off global slots and caps every waiting layer. The spec now proposes B2 revised: four limiter events, one derived worker rule, a cap on live scrapes of 5 × concurrency (320; never above 512), parked scrapes aborted on cancel, the robots.txt join reported as waiting. Q-148 lists four decisions for the owner.

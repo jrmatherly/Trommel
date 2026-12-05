@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10008 |
-| Status       | draft |
+| Status       | in progress |
 | Area         | Search fan-out (`JobsService`), per-host limiter, robots.txt cache, scrape context |
 | Last updated | 2026-12-05 |
 
@@ -199,7 +199,7 @@ With parking on, three things change even while `respect` is off, because a satu
 
 ### 4.5 Recommended default
 
-**B2 revised, on by default (default — pending Q-148).** B2 as §4.2 describes it, with what the prototype, an adversarial review and a security review of the prototype changed:
+**B2 revised, on by default (decided by the owner, Q-148, 2026-12-05).** B2 as §4.2 describes it, with what the prototype, an adversarial review and a security review of the prototype changed:
 
 1. **Four limiter events** (queued, granted, dropped, released), with every grant reported, so the pool can tell a scrape that holds a slot from one that only waits (§5.1).
 2. **One derived rule for the pool** in place of a ledger of workers started and retired (§5.3).
@@ -322,7 +322,7 @@ No test requests a real site, and `EVER_JOBS_E2E` stays unset.
 ## 8. Owner decisions
 
 - **Q-147** (`docs/questions.md`), decided 2026-12-05: D. The measurement showed starvation, so this spec follows.
-- **Q-148** (`docs/questions.md`, open). The row there carries the options A, B1, B2 revised, B3, C, E and D and the default. The owner decides four things:
+- **Q-148** (`docs/questions.md`), decided 2026-12-05: (a) B2 revised, (b) on by default, (c) cap 5 × concurrency, (d) 250 ms, each the recommendation below. The row there carries the options A, B1, B2 revised, B3, C, E and D. The four decisions as they were put:
   - **(a) The option.** B2 revised (§4.5), or B3, E, B1, or E now and B2 later.
   - **(b) On or off by default.** Recommended: on at 250 ms. The alternative is off by default and on where `respect` is on. §4.4 lists what changes with `respect` off.
   - **(c) The cap on live scrapes.** Recommended: 5 × concurrency (320 at 64), never above 512. §7 says which host groups fit under it.
