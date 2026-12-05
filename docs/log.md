@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Specs 10005 and 10006 done
 
+### Spec 10008 drafted: fairness in the search fan-out
+
+Spec 10007 Task 7 showed starvation, so by Q-147 D Spec 10008 is drafted (status draft) with Q-148 open. Plugin metadata names no host or backend, so the fan-out cannot tell before a source starts which bucket it will use: 784 company plugins delegate to an ATS inside `scrape()`, 644 of them to four shared hosts (Ashby 220, SmartRecruiters 217, Lever 181, Greenhouse 26). The proposed default (B2) needs no such map: a scrape whose requests only wait in a limiter queue gives its worker back after 250 ms and takes one again when granted, with per-host pacing unchanged. Its cost is a looser memory bound, since `concurrency` then counts working scrapes, not started ones. The options were compared in a what-if model of the pool, not measured; the acceptance check is the Task 7 measurement re-run. The same research found that `EVER_JOBS_SEARCH_CONCURRENCY` is read correctly: `parseInt` in `configuration.ts` is a local `(value, fallback)` helper, so the audit register row and Spec 10007 §3 that called it ignored carry a correction.
+
 ### Spec 10007 Task 7: the fan-out under a Crawl-delay, measured
 
 `apps/api/src/jobs/__tests__/jobs.service.crawl-delay-fanout.spec.ts` (run with `EVER_JOBS_MEASURE_CRAWL_DELAY=1`, delay in seconds from `EVER_JOBS_MEASURE_CRAWL_DELAY_S`, default 0.1) drives the real `HttpClient`, `HostLimiter`, `RobotsTxtCache` and `JobsService` fan-out (64 workers, no deadline, `respect`) against loopback stubs: N = 181 sources share one origin whose robots.txt sends `Crawl-delay: d`, under Lever's limits (12 in flight, no interval), with 100 sources on their own origins before the block and 100 after; every stub answers in 50 ms. Lever's limits come in as the plugin layer, because the builtin host entry cannot match a loopback host. Measured once each (the 0.1 s run twice, within 0.05 s):

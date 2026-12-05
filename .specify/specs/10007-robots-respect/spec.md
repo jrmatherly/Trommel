@@ -42,7 +42,7 @@ Every changed upstream file gets or extends a row in `docs/upstream-review/devia
 - **Following robots.txt redirects** (RFC 9309 §2.3.1.2, up to five). An unfollowed 3xx is treated as missing (allow), as today.
 - **A robots cache shared across processes (Redis).** The cache stays per process.
 - **Fairness in the fan-out itself.** If the measurement in §4.2 shows a queue on one host starving the rest, the change (round-robin dispatch across ATS hosts, or a cap on the workers waiting on one host bucket, and a rotating start offset) is Spec 10008 (Q-147 D), drafted from the measured numbers. `respect` is not turned on before it lands.
-- **The `EVER_JOBS_SEARCH_CONCURRENCY` bug** found during this research: `apps/api/src/config/configuration.ts:125` calls `parseInt(…, 64)`, and a radix above 36 always yields `NaN`, so the variable is ignored and concurrency is always 64. It is in the audit register as its own fix.
+- **Correction, 2026-12-05 (Spec 10008 research): there is no bug.** `parseInt` in `configuration.ts:45-49` is a local `(value, fallback)` helper, so 64 is the default and the variable is read. The original note follows. **The `EVER_JOBS_SEARCH_CONCURRENCY` bug** found during this research: `apps/api/src/config/configuration.ts:125` calls `parseInt(…, 64)`, and a radix above 36 always yields `NaN`, so the variable is ignored and concurrency is always 64. It is in the audit register as its own fix.
 
 ## 4. Contracts
 

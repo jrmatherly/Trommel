@@ -10,6 +10,24 @@
 
 ---
 
+## Q-148 — How the fan-out stays fair when one host bucket is slow (Spec 10008)
+
+**Context:** Spec 10007 Task 7 measured the fan-out under `Crawl-delay: 1` on a host shared by 181 sources: the block held all 64 workers, the first source after it started at 117.41 s, and the sources after it finished 98 times later than without the delay (`docs/log.md`, 2026-12-05). Q-147 D asked for fairness in the fan-out before `respect` is turned on. Research on 2026-12-05 (code read at `7b3f2130`, no site requested): plugin metadata names no host and no backend, so `JobsService` cannot tell before a source starts which bucket it will use. 784 company plugins delegate to an ATS inside `scrape()`; 644 of them reach four shared hosts (Ashby 220, SmartRecruiters 217, Lever 181, Greenhouse 26), knowable only by scanning source. The limiter knows at run time which requests wait and which hold a slot. A what-if model of the pool (Spec 10008 §4.2) compared the options.
+
+**Options:**
+
+- **A. Round-robin dispatch by host group.** Needs a group map. Does not fix it: the paced host's waiters still fill the pool, later (others finish at up to 135 s in the model against 50 s).
+- **B1. A cap on the workers one group may hold, the rest deferred.** Fixes it for groups it knows. Needs the map: a field on 784 upstream plugin files, a generated map of the four ATS hosts with a freshness check, or a map learned per process that still starves after each restart.
+- **B2. A source whose requests only wait in a limiter queue gives its worker back** after 250 ms, and a worker retires when it is granted. Needs no map and covers every bucket, cool-downs included. Per-host pacing is untouched. `concurrency` then bounds working scrapes, not started ones.
+- **C. A rotating start offset.** Does not fix it, and varies a deadline's cut only about one search in ten; a per-search shuffle would vary it and changes which sources every stop skips.
+- **D. B2 with a group map on top** (known paced groups first, or a shuffle inside them). Saves about 36 s of whole-fan-out time in the model, for the cost of the map.
+
+**Default:** B2 alone `(default — pending the owner)`, with three settings: the threshold 250 ms as `EVER_JOBS_FANOUT_PARK_AFTER_MS` (0 = off); no ceiling on parked scrapes beyond the number of selected sources; no rotating offset. Acceptance is the Task 7 measurement re-run: the sources after the block finish within the larger of 25 % and 1 s of the no-delay run, and the paced sources still take (N − 1) × d.
+
+**Resolution:** open.
+
+---
+
 ## Q-147 — How `respect` copes with Lever's `Crawl-delay: 1` (Spec 10007)
 
 **Context:** Q-145 asked for a longer fan-out deadline so that `respect` (or `crawl-delay`) fits Lever's `Crawl-delay: 1`. Research on 2026-12-05 (code read, no site requested; outside sources read the same day) changed the picture:
