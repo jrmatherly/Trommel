@@ -592,8 +592,15 @@ describe('SimplifyJobsService (Spec 1694)', () => {
       expect(res.jobs).toHaveLength(13);
       expect(res.diagnostics?.reason).toBe('partial');
       expect(res.diagnostics?.detail).toContain(
-        'internships: blocked: simplifyjobs: robots.txt disallows /SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json',
+        'internships: robots_disallowed: simplifyjobs: robots.txt disallows /SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json',
       );
+    });
+
+    it('reports robots_disallowed when robots.txt refuses every list (Spec 10007)', async () => {
+      handlers.robots = () => ({ status: 200, headers: {}, data: 'User-agent: *\nDisallow: /\n' });
+      const res = await newService().scrape(input());
+      expect(feedCalls()).toEqual([]);
+      expect(res.diagnostics?.reason).toBe('robots_disallowed');
     });
 
     it('requests nothing when robots.txt is unreachable and was never read', async () => {

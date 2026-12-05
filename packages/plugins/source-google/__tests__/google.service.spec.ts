@@ -27,6 +27,7 @@ jest.mock('@ever-jobs/common', () => {
   };
 });
 
+import { RobotsDisallowedError } from '@ever-jobs/common';
 import {
   GOOGLE_CURSOR_NO_RECORDS_DETAIL,
   GOOGLE_LEGACY_PARSER_ENV,
@@ -262,6 +263,13 @@ describe('Spec 1704 — GoogleService', () => {
         expect(result.jobs).toEqual([]);
         expect(result.diagnostics?.reason).toBe('blocked');
       }
+    });
+
+    it('a robots.txt refusal of the first page is robots_disallowed (Spec 10007)', async () => {
+      mockGet.mockRejectedValueOnce(new RobotsDisallowedError('https://www.google.com/search'));
+      const result = await new GoogleService().scrape(input());
+      expect(result.jobs).toEqual([]);
+      expect(result.diagnostics?.reason).toBe('robots_disallowed');
     });
 
     it('a first page redirected to /sorry/ is blocked', async () => {

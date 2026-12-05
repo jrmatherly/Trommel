@@ -507,11 +507,11 @@ describe('SoftyService (Specs 1691, 1715)', () => {
       expect(res.diagnostics?.reason).toBe(reason);
     });
 
-    it('a robots.txt refusal stops as blocked (empty); missing and any-error fall back', async () => {
+    it('a robots.txt refusal stops as robots_disallowed (empty, Spec 10007); missing and any-error fall back', async () => {
       fake.set(SITEMAP, new RobotsDisallowedError(SITEMAP));
       const res = await service.scrape(input({ resultsWanted: 2 }));
       expect(fake.calls).toEqual([SITEMAP]);
-      expect(res.diagnostics?.reason).toBe('blocked');
+      expect(res.diagnostics?.reason).toBe('robots_disallowed');
 
       for (const mode of ['missing', 'any-error']) {
         process.env.SOFTY_SITEMAP_FALLBACK = mode;
@@ -566,6 +566,14 @@ describe('SoftyService (Specs 1691, 1715)', () => {
       const res = await service.scrape(input({ resultsWanted: 2 }));
       expect(fake.calls).toEqual([SITEMAP, `${BASE}/s1.xml`]);
       expect(res.diagnostics?.reason).toBe('blocked');
+    });
+
+    it('a nested sitemap that robots.txt refuses stops the scrape as robots_disallowed (Spec 10007)', async () => {
+      const INDEX = `<sitemapindex><sitemap><loc>${BASE}/s1.xml</loc></sitemap><sitemap><loc>${BASE}/s2.xml</loc></sitemap></sitemapindex>`;
+      fake.set(SITEMAP, INDEX).set(`${BASE}/s1.xml`, new RobotsDisallowedError(`${BASE}/s1.xml`)).set(`${BASE}/s2.xml`, fixture('sitemap.xml'));
+      const res = await service.scrape(input({ resultsWanted: 2 }));
+      expect(fake.calls).toEqual([SITEMAP, `${BASE}/s1.xml`]);
+      expect(res.diagnostics?.reason).toBe('robots_disallowed');
     });
 
     it('a nested sitemap that is gone (404) is skipped and the walk goes on', async () => {

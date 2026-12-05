@@ -14,7 +14,7 @@ jest.mock('@ever-jobs/common', () => ({
   randomSleep: (...args: unknown[]) => mockRandomSleep(...args),
 }));
 
-import { POSTED_TIME_DETAIL_ENV } from '@ever-jobs/common';
+import { POSTED_TIME_DETAIL_ENV, RobotsDisallowedError } from '@ever-jobs/common';
 import {
   CompensationInterval,
   DatePostedBasis,
@@ -288,6 +288,13 @@ describe('LinkedInService diagnostics (Spec 1701 §7)', () => {
     expect(jobs).toEqual([]);
     expect(diagnostics?.reason).toBe('blocked');
     expect(diagnostics?.detail).toContain('start=0');
+  });
+
+  it('a robots.txt refusal on page 1 is robots_disallowed (Spec 10007), with no jobs', async () => {
+    install({ search: [new RobotsDisallowedError('https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search')] });
+    const { jobs, diagnostics } = await scrape();
+    expect(jobs).toEqual([]);
+    expect(diagnostics?.reason).toBe('robots_disallowed');
   });
 
   it('an authwall served as a 200 is blocked, not empty', async () => {

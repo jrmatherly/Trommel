@@ -102,7 +102,7 @@ const BLOCK_STATUSES: ReadonlySet<number> = new Set([401, 403, 407]);
 const SOFTY_TENANT_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 /** Why a scrape stopped early, when the site pushed back (Spec 1715 §7.5). */
-type SoftyStopReason = 'blocked' | 'rate_limited';
+type SoftyStopReason = 'blocked' | 'rate_limited' | 'robots_disallowed';
 
 /** State of one scrape. */
 interface SoftyRun {
@@ -770,7 +770,7 @@ export class SoftyService implements IScraper {
     const mode = run.config.sitemapFallback;
     const explicit = run.discovery === 'sitemap';
     const status = this.httpStatus(err);
-    type Action = 'fallback' | 'empty' | 'blocked' | 'rate_limited' | 'unknown-tenant' | 'not-found' | 'error';
+    type Action = 'fallback' | 'empty' | SoftyStopReason | 'unknown-tenant' | 'not-found' | 'error';
     let action: Action;
     if (err instanceof SoftyChallengeError) {
       // `any-error` = shipped: a challenge page was just a sitemap without offers.
@@ -780,7 +780,7 @@ export class SoftyService implements IScraper {
     } else if (run.requests === 1 && this.isUnknownHost(err)) {
       action = mode === 'any-error' ? 'fallback' : 'unknown-tenant';
     } else if (this.isRobotsRefusal(err)) {
-      action = mode === 'empty' ? 'blocked' : 'fallback';
+      action = mode === 'empty' ? 'robots_disallowed' : 'fallback';
     } else if (mode === 'any-error') {
       action = 'fallback';
     } else if (status === 404 || status === 410) {
@@ -810,6 +810,7 @@ export class SoftyService implements IScraper {
         return { kind: 'stop' };
       case 'blocked':
       case 'rate_limited':
+      case 'robots_disallowed':
         this.stopScrape(run, err, action, 'sitemap');
         return { kind: 'stop' };
       case 'not-found':
@@ -845,7 +846,7 @@ export class SoftyService implements IScraper {
     } else if (this.httpStatus(err) === 503) {
       this.stopScrape(run, err, 'rate_limited', `nested sitemap ${url}`);
     } else if (this.isRobotsRefusal(err)) {
-      this.stopScrape(run, err, 'blocked', `nested sitemap ${url}`);
+      this.stopScrape(run, err, 'robots_disallowed', `nested sitemap ${url}`);
     } else {
       this.stopScrape(run, err, undefined, `nested sitemap ${url}`);
     }

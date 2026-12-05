@@ -27,6 +27,7 @@ import {
   ScraperInputDto,
   Site,
 } from '@ever-jobs/models';
+import { RobotsDisallowedError } from '@ever-jobs/common';
 import { ZipRecruiterService } from '../src/ziprecruiter.service';
 import {
   GEO_BLOCK_MEMO_MAX_ENTRIES,
@@ -712,6 +713,16 @@ describe('ZipRecruiterService (Spec 1713)', () => {
       expect(result.diagnostics?.detail).toMatch(/outside North America/);
       // States the fact; never advises how to get around the restriction.
       expect(result.diagnostics?.detail).not.toMatch(/proxy|route via/i);
+    });
+
+    it('a robots.txt refusal of the search is robots_disallowed (Spec 10007)', async () => {
+      mockGet.mockRejectedValueOnce(new RobotsDisallowedError('https://api.ziprecruiter.com/jobs-app/jobs'));
+      const { service } = newService();
+
+      const result = await service.scrape(input());
+
+      expect(result.jobs).toEqual([]);
+      expect(result.diagnostics?.reason).toBe('robots_disallowed');
     });
 
     it('a cf-waf 403 on the session skips the search', async () => {

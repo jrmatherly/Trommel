@@ -26,6 +26,7 @@ jest.mock('@ever-jobs/common', () => {
   };
 });
 
+import { RobotsDisallowedError } from '@ever-jobs/common';
 import { IndeedModule, IndeedService } from '../src';
 import {
   INDEED_ATTRIBUTE_MAPPING_ENV,
@@ -355,6 +356,15 @@ describe('IndeedService — Spec 1702', () => {
       expect(jobs).toEqual([]);
       expect(diagnostics?.reason).toBe('blocked');
       expect(diagnostics?.detail).toContain('cloudflare');
+    });
+
+    it('a robots.txt refusal is robots_disallowed (Spec 10007)', async () => {
+      mockPost.mockRejectedValueOnce(new RobotsDisallowedError('https://apis.indeed.com/graphql'));
+
+      const { jobs, diagnostics } = await service.scrape(input());
+
+      expect(jobs).toEqual([]);
+      expect(diagnostics?.reason).toBe('robots_disallowed');
     });
 
     it('a 200 block page is blocked, not a silent empty', async () => {

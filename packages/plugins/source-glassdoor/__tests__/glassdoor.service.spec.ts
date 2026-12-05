@@ -13,7 +13,7 @@ jest.mock('@ever-jobs/common', () => ({
 }));
 
 import { Country, DescriptionFormat, ScraperInputDto } from '@ever-jobs/models';
-import { toDateOnly } from '@ever-jobs/common';
+import { RobotsDisallowedError, toDateOnly } from '@ever-jobs/common';
 import { GlassdoorService } from '../src/glassdoor.service';
 import {
   FALLBACK_CSRF_TOKEN,
@@ -99,6 +99,16 @@ describe('GlassdoorService (Spec 1703)', () => {
       expect(result.diagnostics?.detail).toBe('homepage challenge (HTTP 403, cf-mitigated: challenge)');
       expect(mockGet).toHaveBeenCalledTimes(1);
       expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it('a robots.txt refusal of the search is robots_disallowed (Spec 10007)', async () => {
+      mockGet.mockResolvedValue(ok(HOME_WITH_TOKEN_HTML));
+      mockPost.mockRejectedValue(new RobotsDisallowedError('https://www.glassdoor.com/graph'));
+
+      const result = await new GlassdoorService().scrape(input());
+
+      expect(result.jobs).toEqual([]);
+      expect(result.diagnostics?.reason).toBe('robots_disallowed');
     });
 
     it('a challenge page served with 200 is treated the same way', async () => {

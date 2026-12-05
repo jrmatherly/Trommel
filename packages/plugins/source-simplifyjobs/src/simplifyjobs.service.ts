@@ -368,7 +368,6 @@ function errorMessage(err: unknown): string {
 /** The diagnostic one failed feed stands for. */
 function diagnosticsForError(err: unknown): ScrapeDiagnostics {
   if (err instanceof SimplifyFeedFormatError) return new ScrapeDiagnostics('fetch_error', err.message.slice(0, MAX_DETAIL));
-  if (err instanceof RobotsDisallowedError) return new ScrapeDiagnostics('blocked', err.message.slice(0, MAX_DETAIL));
   if (err instanceof RobotsUnreachableError) return new ScrapeDiagnostics('fetch_error', err.message.slice(0, MAX_DETAIL));
   return classifyScrapeError(err);
 }

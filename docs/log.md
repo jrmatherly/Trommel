@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Specs 10005 and 10006 done
 
+### Spec 10007 Task 6: Softy and SimplifyJobs report `robots_disallowed`
+
+Softy's root-sitemap stop under `SOFTY_SITEMAP_FALLBACK=empty` and its nested-sitemap stop now name `robots_disallowed` for a robots.txt refusal, where they named `blocked`; a refused detail page already read `robots_disallowed` through `classifyScrapeError`. SimplifyJobs' own `RobotsDisallowedError` now carries the code `ERR_CRAWL_ROBOTS_DISALLOWED`, so `classifyScrapeError` reads it as `robots_disallowed` and the hand mapping to `blocked` is gone. LinkedIn, Indeed, Glassdoor, Google and ZipRecruiter each get a test that a refused request comes out as `robots_disallowed`; they needed no code change. Glassdoor's test refuses the GraphQL search: a refused homepage only costs the CSRF token, and the search is still sent, as for any homepage failure.
+
 ### Spec 10007 Task 5: robots refusals neutral to the circuit breaker
 
 A robots.txt refusal no longer counts against a source's circuit breaker (Q-146 B). `isCircuitNeutralError` matches `ERR_CRAWL_ROBOTS_DISALLOWED` on the thrown error or its `cause` chain, and `exec` treats a resolved empty result with reason `robots_disallowed` as neutral before the refusal check, whether `EVER_JOBS_BREAKER_COUNT_REFUSALS` is on or off. Neutral records no sample and no failure and gives a half-open probe slot back; it never closes a half-open breaker, because a refused source has not shown that it works. `BREAKER_REFUSAL_REASONS` is back to `rate_limited` and `blocked`, so a 403 still counts. A thrown robots refusal is metric status `robots_disallowed` (it was `error`) and logs a warning. This supersedes the interim note in the Task 4 entry below. The deviations table has a row for it.

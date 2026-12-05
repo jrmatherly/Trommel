@@ -14,6 +14,9 @@ export interface RobotsRule {
 
 /** robots.txt forbids the path we were about to fetch. */
 export class RobotsDisallowedError extends Error {
+  /** The crawl-policy code, so `classifyScrapeError` reports it as `robots_disallowed`. */
+  readonly code = 'ERR_CRAWL_ROBOTS_DISALLOWED';
+
   constructor(readonly path: string) {
     super(`simplifyjobs: robots.txt disallows ${path}`);
     this.name = 'RobotsDisallowedError';
