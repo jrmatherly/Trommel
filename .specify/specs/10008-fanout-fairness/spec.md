@@ -254,7 +254,7 @@ Written for B2 revised, the option Q-148 chose.
 
 ### 5.2 A joined robots.txt fetch reports as waiting
 
-In `respect` mode the first source to need an origin's robots.txt fetches it, and every later source awaits that fetch's promise from the cache's `pending` map (`packages/common/src/http/crawl/robots.ts:461-474`). That wait is not in a limiter queue, so §5.1 does not see it, and up to 63 sources of one origin hold their workers for as long as the fetch takes.
+In `respect` and `crawl-delay` modes the first source to need an origin's robots.txt fetches it, and every later source awaits that fetch's promise from the cache's `pending` map (`packages/common/src/http/crawl/robots.ts:461-474`). That wait is not in a limiter queue, so §5.1 does not see it, and up to 63 sources of one origin hold their workers for as long as the fetch takes.
 
 - `RobotsTxtCache` reports `queued` to the watcher in scope when a caller starts awaiting another caller's pending fetch, and `dropped` when that promise settles. The caller's own request then goes through the limiter as usual.
 - The caller that does the fetch reports through the limiter as any request does.
@@ -311,6 +311,7 @@ No test requests a real site, and `EVER_JOBS_E2E` stays unset.
 
 ## 7. Risks the owner should weigh
 
+- **A joined robots.txt wait does not watch the joiner's own signal.** A scrape aborted while it waits on another caller's robots.txt fetch reports `queued` until that fetch settles, bounded by the fetch's own timeout. Task 5's abort of parked scrapes must expect it to linger that long, or race the join against the caller's signal.
 - **A source that joins a robots.txt fetch parks twice.** Under §5.2 it reports `dropped` when the joined fetch settles and `queued` when its own request queues; in between it has nothing queued, so it unparks, counts as working, and needs another `parkAfterMs` to park again. It can briefly push `working` over `concurrency` (§5.3's bound counts it). Once per origin per cache lifetime.
 - **More live scrapes.** Spec 5026 made peak memory O(concurrency). With B2 it is O(concurrency) for working scrapes plus one parked scrape per waiting source, up to the cap. The prototype, which had no cap, peaked at 245 live scrapes in the Task 7 layout, 209 with slow answers and no Crawl-delay, and 370 of 381 when the other sources shared one self-paced origin (measured). A parked scrape that has sent nothing holds its input and a promise; one parked between pages holds the pages it has. What that costs in bytes was not measured: Jest's memory figures were not usable (§4.3).
 - **The cap brings the starvation back when it is reached.** Once `maxStarted − concurrency` sources are parked (256 at the defaults), no source starts until one finishes, and the sources behind them wait as today. The default is 5 × so that the largest known shared group fits: Ashby's 220, SmartRecruiters' 217 and Lever's 181 all fit under 256 (inferred from the counts in §4.1; only Lever's was run). 4 × (192 parked) would fit Lever only; 512 is the ceiling. This is decision (c).

@@ -3,6 +3,8 @@ import * as robotsParserModule from 'robots-parser';
 
 import { EVER_JOBS_UA_LEGACY_PRODUCT, EVER_JOBS_UA_PRODUCT } from './defaults';
 import { isCrawlPolicyError } from './errors';
+import { notifyQueueWatcher } from './host-limiter';
+import { getScrapeContext, runWithScrapeContext } from './scrape-context';
 import { RobotsDecision, RobotsTxtMode } from './types';
 
 export type RobotsFetcher = (robotsUrl: string) => Promise<{ status: number; body: string } | null>;
@@ -460,9 +462,14 @@ export class RobotsTxtCache {
 
     const inflight = this.pending.get(origin);
     if (inflight) {
-      return inflight.catch((err) => {
+      const joined = inflight.catch((err) => {
         throw isLocalFailure(err) ? new JoinedFetchFailure(err) : err;
       });
+      // Spec 10008 §5.2: waiting on another caller's fetch is a wait, though no limiter queue sees it.
+      const watcher = getScrapeContext()?.queueWatcher;
+      if (!watcher) return joined;
+      notifyQueueWatcher(() => watcher.queued());
+      return joined.finally(() => notifyQueueWatcher(() => watcher.dropped()));
     }
 
     const promise = this.fetchEntry(origin, fetcher)
@@ -482,7 +489,9 @@ export class RobotsTxtCache {
    */
   private refreshStale(origin: string, stale: RobotsEntry, fetcher: RobotsFetcher): void {
     if (this.pending.has(origin)) return;
-    const promise = this.fetchEntry(origin, fetcher)
+    // Spec 10008 §5.2: the caller does not wait for this refresh, so its watcher must not hear it.
+    const refetch = () => this.fetchEntry(origin, fetcher);
+    const promise = (getScrapeContext()?.queueWatcher ? runWithScrapeContext({ queueWatcher: undefined }, refetch) : refetch())
       .then((fresh) => {
         if (fresh.outcome !== 'unreachable') {
           this.store(origin, fresh);

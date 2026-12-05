@@ -2752,4 +2752,72 @@ describe('queue watcher from the scrape context (Spec 10008 §5.1, T3)', () => {
     // The page waits out the host's polite interval behind the robots.txt fetch.
     expect(log).toEqual(['granted', 'released', 'queued', 'granted:was-queued', 'released']);
   });
+
+  it('a scrape that joins another scrape\'s pending robots.txt fetch reports queued, then dropped when it settles (§5.2)', async () => {
+    setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect' });
+    const client = new HttpClient();
+    attach(client, (c) => (String(c.url).endsWith('/robots.txt') ? { status: 200, delayMs: 500, data: 'User-agent: *\nAllow: /' } : { status: 200 }));
+    const { log, watcher } = recorder();
+
+    const first = inScrape({ site: 'first' }, () => client.get(`${URL_A}/1`));
+    await jest.advanceTimersByTimeAsync(10);
+    const second = inScrape({ site: 'second', queueWatcher: watcher }, () => client.get(`${URL_A}/2`));
+    await jest.advanceTimersByTimeAsync(10);
+    expect(log).toEqual(['queued']);
+
+    await settle(Promise.all([first, second]));
+    expect(log.slice(0, 2)).toEqual(['queued', 'dropped']);
+    expect(log.filter((e) => e === 'released')).toHaveLength(1);
+  });
+
+  it('two requests of one scrape that join the same pending fetch report two queued and two dropped (§5.2)', async () => {
+    setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect' });
+    const client = new HttpClient();
+    attach(client, (c) => (String(c.url).endsWith('/robots.txt') ? { status: 200, delayMs: 500, data: 'User-agent: *\nAllow: /' } : { status: 200 }));
+    const { log, watcher } = recorder();
+
+    const first = inScrape({ site: 'first' }, () => client.get(`${URL_A}/1`));
+    await jest.advanceTimersByTimeAsync(10);
+    const mine = inScrape({ site: 'acme', queueWatcher: watcher }, () => Promise.all([client.get(`${URL_A}/2`), client.get(`${URL_A}/3`)]));
+    await jest.advanceTimersByTimeAsync(10);
+    expect(log).toEqual(['queued', 'queued']);
+
+    await settle(Promise.all([first, mine]));
+    expect(log.filter((e) => e === 'dropped')).toHaveLength(2);
+    expect(log.filter((e) => e === 'released')).toHaveLength(2);
+  });
+
+  it('a joiner whose joined fetch fails locally refetches it: queued, dropped, then its own robots.txt and page (§5.2)', async () => {
+    setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect' });
+    const client = new HttpClient();
+    const h = attach(client, (c) => (String(c.url).endsWith('/robots.txt') ? { status: 200, delayMs: 500, data: 'User-agent: *\nAllow: /' } : { status: 200 }));
+    const { log, watcher } = recorder();
+    const controller = new AbortController();
+
+    const first = inScrape({ site: 'first', signal: controller.signal }, () => client.get(`${URL_A}/1`));
+    await jest.advanceTimersByTimeAsync(10);
+    const second = inScrape({ site: 'acme', queueWatcher: watcher }, () => client.get(`${URL_A}/2`));
+    await jest.advanceTimersByTimeAsync(10);
+    controller.abort();
+
+    expect(await settle(first)).toBeInstanceOf(Error);
+    expect(await settle(second)).not.toBeInstanceOf(Error);
+    expect(log.slice(0, 2)).toEqual(['queued', 'dropped']);
+    expect(log.filter((e) => e === 'released')).toHaveLength(2);
+    expect(h.sent.filter((s) => s.url.endsWith('/robots.txt'))).toHaveLength(2);
+  });
+
+  it('a background refresh of a stale robots.txt reports nothing to the scrape that triggered it (§5.2)', async () => {
+    setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect', [ROBOTS_CACHE_ENV.TTL_MS]: '1000' });
+    const client = new HttpClient();
+    const h = attach(client, (c) => (String(c.url).endsWith('/robots.txt') ? { status: 200, data: 'User-agent: *\nAllow: /' } : { status: 200 }));
+    await settle(inScrape({ site: 'warm' }, () => client.get(`${URL_A}/1`)));
+    await jest.advanceTimersByTimeAsync(5000);
+    const { log, watcher } = recorder();
+
+    await settle(inScrape({ site: 'acme', queueWatcher: watcher }, () => client.get(`${URL_A}/2`)));
+
+    expect(h.sent.filter((s) => s.url.endsWith('/robots.txt'))).toHaveLength(2);
+    expect(log.filter((e) => e === 'released')).toHaveLength(1);
+  });
 });
