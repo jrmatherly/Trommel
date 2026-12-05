@@ -6,7 +6,7 @@ Written 2026-12-04, after the first push. Not started.
 
 **Order (owner, 2026-12-04, Q-144).** These changes go into `v0.1.0`. No tag is cut until Tasks 2 to 8 are on `origin` with CI green; then Spec 10005 Task 12 Steps 3 to 6 run.
 
-**Read first.** [The spec](../../.specify/specs/10006-first-deploy-fixes/spec.md) §1 to §4 and §6, and Q-143 and Q-144 in [`docs/questions.md`](../questions.md). The measurements behind the spec are in [`docs/log.md`](../log.md), "Research after the first push".
+**Read first.** [The spec](../../.specify/specs/10006-first-deploy-fixes/spec.md) §1 to §4 and §6, and Q-143 and Q-144, both answered, in [`docs/questions.md`](../questions.md). The measurements behind the spec are in [`docs/log.md`](../log.md), "Research after the first push".
 
 **Rules for every task.** No request to a real job site, and `EVER_JOBS_E2E` is never set. A container runs with `--network none` and no published port, or on a network made with `--internal`. A password is made up and never printed. `npm run test:core -- --maxWorkers=4`, never a bare `npx jest`. Each task ends with `npm run lint:docs` when it changes a doc, and a commit only when the owner asks.
 
@@ -43,7 +43,7 @@ Files: `apps/api/src/cache/cache.service.ts`, `cache.module.ts`, the existing `c
 
 ### Task 4: Crawler identity (§4.3)
 
-Blocked on Q-143. Written for option E. Files: `packages/common/src/http/crawl/defaults.ts`, `robots.ts`, a new `docs/CRAWLER.md`, `README.md`, `docs/CRAWL_POLICY.md`, the two plugin constants, and every spec that types the old default in.
+Q-143 is answered (owner, 2026-12-04): option E. Files: `packages/common/src/http/crawl/defaults.ts`, `robots.ts`, a new `docs/CRAWLER.md`, `README.md`, `docs/CRAWL_POLICY.md`, the two plugin constants, and every spec that types the old default in.
 
 - [ ] **Step 1: Find every place the old value is asserted or sent**: `git grep -n "EverJobs\|ever-jobs/ever-jobs" -- packages apps scripts ':!*.md'`. Most hits are not the User-Agent (`everjobs://` URIs, the cache key prefix, the spec-ranges rows): leave those. List the ones changed in the commit body.
 - [ ] **Step 2: Write `docs/CRAWLER.md`** with the content §4.3 names, and its row in `docs/index.md`. It names no person.

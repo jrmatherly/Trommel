@@ -14,7 +14,7 @@ The implementation plan is [`docs/plans/2026-12-04-plan-6-first-deploy-fixes.md`
 | Phase | Tasks | What it leaves | Needs the owner |
 | --- | --- | --- | --- |
 | A. Redis | 2, 3 | A boot check for `REDIS_URL`, and a cache that costs time and never a hang | no |
-| B. Identity and guide | 4, 5 | The fork's own crawler identity, and an MCP guide with real source ids | Q-143 before Task 4 |
+| B. Identity and guide | 4, 5 | The fork's own crawler identity, and an MCP guide with real source ids | no (Q-143 answered: option E) |
 | C. Tests and records | 6, 7 | Two script tests that hold what they say, the IPv6 tracker, and the register up to date | no |
 | D. Review | 8 | One whole-change review, the baseline, both images rebuilt and re-measured | no |
 | E. Push and hand back | 9 | The changes on `origin` with CI green, ready for Spec 10005's tag of `v0.1.0`; the spec closed | yes, each push |

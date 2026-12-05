@@ -49,7 +49,7 @@ The cost that every honest option shares: the repository is under the owner's pe
 
 Two further choices are the owner's and are not part of E: whether the deployment turns robots.txt on (the draft and Cloudflare's policy expect it; `docs/CRAWL_POLICY.md` says it costs a fetch per host and can break the search deadline), and whether `Trommel` is free of clashes with an existing crawler's name, which was not checked.
 
-**Resolution:** Open. Spec 10006 §4.3 is written for E, and its Task 4 waits for the answer.
+**Resolution:** E. The owner decided on 2026-12-04, on the recommendation above. Spec 10006 §4.3 is the contract and its Task 4 is no longer blocked. Still the owner's to decide, and not part of E: whether the deployment turns robots.txt on, and the check of `Trommel` against existing crawler names.
 
 ---
 

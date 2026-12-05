@@ -82,7 +82,7 @@ The time limit is the guard. The client options make the common outage cheap, an
 
 ### 4.3 Crawler identity
 
-Written for option E of `docs/questions.md`, Q-143, the recommended one. The owner has not answered yet, and Task 4 waits for him.
+Option E of `docs/questions.md`, Q-143, which the owner chose on 2026-12-04.
 
 | Item | Value |
 | --- | --- |
@@ -100,7 +100,7 @@ Written for option E of `docs/questions.md`, Q-143, the recommended one. The own
 | Constant and variable names | Unchanged (`EVER_JOBS_UA_PRODUCT`, `EVER_JOBS_CRAWL_USER_AGENT`, `EVER_JOBS_CRAWL_CONTACT`): the rename is a non-goal |
 | What the deployment sets | `EVER_JOBS_CRAWL_CONTACT` to the repository's issues URL or a role address, never a personal e-mail. `EVER_JOBS_CRAWL_FROM` unset. `EVER_JOBS_CRAWL_USER_AGENT` unset: a custom string in the `Mozilla/5.0 (compatible; …)` form is matched in robots.txt as `Mozilla`, not by its own name (`robots.ts:216-218`). Spec 10005 §4.4 gains these rows |
 
-What the owner should know before he answers. An honest identity puts the repository's address, which is under his personal account, beside his cluster's outgoing address in the logs of every site the crawler visits. The two ways to avoid that are to keep naming upstream, who cannot stop this deployment, or to send a browser's string. A contact that is the issues URL or a role address keeps a personal e-mail out of those logs. Anyone else who runs the public image sends the same URL.
+What the owner accepted with this choice. An honest identity puts the repository's address, which is under his personal account, beside his cluster's outgoing address in the logs of every site the crawler visits. The two ways to avoid that are to keep naming upstream, who cannot stop this deployment, or to send a browser's string. A contact that is the issues URL or a role address keeps a personal e-mail out of those logs. Anyone else who runs the public image sends the same URL.
 
 Not in this spec: turning robots.txt on for the deployment, which the same draft and Cloudflare's verified-bot policy expect and which costs a fetch per host against the search deadline (`docs/CRAWL_POLICY.md`); signed requests (Web Bot Auth), which need a key directory on a host the owner controls; and published address ranges.
 
@@ -147,7 +147,7 @@ No task runs a `*.e2e-spec.ts` or sends a request to a real job site. A containe
 Each push and each tag needs its own yes.
 
 1. **The release order is decided** (`docs/questions.md`, Q-144, owner, 2026-12-04): these changes go into `v0.1.0`. No version is bumped, and no tag is cut before this spec's tasks land. The cost the owner accepted: `release-image.yml` runs for the first time after the fix work, so a fault in it is found later.
-2. **The crawler's identity** (Q-143), before Task 4 lands.
+2. **The crawler's identity is decided** (Q-143, owner, 2026-12-04): option E, as §4.3 states it. What the deployment sets for the contact is the owner's to supply: the repository's issues URL or a role address.
 3. **Push `develop`** when the tasks are committed and the baseline holds, and read the CI run.
 4. **Then Spec 10005 §6 items 6 to 8**: tag `v0.1.0` on the commit pushed last once CI is green, make the two packages public, and hand over the two pinned references with Spec 10005 §4.4.
 
