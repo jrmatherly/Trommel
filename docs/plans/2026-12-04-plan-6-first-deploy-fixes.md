@@ -59,18 +59,18 @@ Q-143 is answered (owner, 2026-12-04): option E. Files: `packages/common/src/htt
 
 Files: `apps/mcp/src/index.ts`, `scripts/__tests__/mcp-sources.spec.ts`.
 
-- [ ] **Step 1: Write the failing test.** Read `index.ts` as text, take the ids on each line of the guide that begins `- **` under its source-type heading, drop the trailing words that are not ids (the ATS line ends `recruiterflow, and more`: strip a final `and more` and any entry holding a space), and expect each to be a `Site` value. Expected: FAIL on `ziprecruiter` and `sercanto` only; a replay without the strip rule also failed on `and more`.
-- [ ] **Step 2: Fix the two ids** in the guide, and drop Sercanto from the `search_jobs` description.
-- [ ] **Step 3: Run** `npm run test:scripts` and `npx jest apps/mcp --maxWorkers=2`. Expected: PASS.
-- [ ] **Step 4: Records.** Extend the deviations row on the MCP source list. Commit: `fix(mcp): name only source ids that exist in the guide`
+- [x] **Step 1: Write the failing test.** Read `index.ts` as text, take the ids on each line of the guide that begins `- **` under its source-type heading, drop the trailing words that are not ids (the ATS line ends `recruiterflow, and more`: strip a final `and more` and any entry holding a space), and expect each to be a `Site` value. Expected: FAIL on `ziprecruiter` and `sercanto` only; a replay without the strip rule also failed on `and more`.
+- [x] **Step 2: Fix the two ids** in the guide, and drop Sercanto from the `search_jobs` description.
+- [x] **Step 3: Run** `npm run test:scripts` and `npx jest apps/mcp --maxWorkers=2`. Expected: PASS.
+- [x] **Step 4: Records.** Extend the deviations row on the MCP source list. Commit: `fix(mcp): name only source ids that exist in the guide`
 
 ### Task 6: Script tests and the tracker (§4.5)
 
-- [ ] **Step 1: `setupSteps`.** Cut at the line matching `/^\s*npm ci\s*$/m`, and add `expect(setupSteps(core)).toContain('npm ci')`. Run `npx jest scripts/__tests__/ci-workflow.spec.ts --maxWorkers=2`. Expected: PASS; the research found the three blocks identical (441 characters each).
-- [ ] **Step 2: Version literals.** Add `apps/mcp/package.json`, the lockfile's root `version`, `packages[""].version` and `packages["apps/mcp"].version`, and the `'0.1.0'` fallback in `health.controller.ts` to the existing test.
-- [ ] **Step 3: Tracker.** `return normalizeIp(req.ip, this.ipv6SubnetPrefix)` with the import from `@nestjs/throttler`; check the import path against `node_modules/@nestjs/throttler/dist/index.d.ts` first. Two cases in the guard's spec.
-- [ ] **Step 4: Run** `npm run test:scripts` and `npx jest apps/api/src/auth --maxWorkers=2`.
-- [ ] **Step 5: Records.** Deviations rows extended for `ci-workflow.spec.ts` and the guard. Commit: `test: make the setup-steps and version checks hold, and group IPv6 clients by /64`
+- [x] **Step 1: `setupSteps`.** Cut at the line matching `/^\s*npm ci\s*$/m`, and add `expect(setupSteps(core)).toContain('npm ci')`. Run `npx jest scripts/__tests__/ci-workflow.spec.ts --maxWorkers=2`. Expected: PASS; the research found the three blocks identical (441 characters each).
+- [x] **Step 2: Version literals.** Add `apps/mcp/package.json`, the lockfile's root `version`, `packages[""].version` and `packages["apps/mcp"].version`, and the `'0.1.0'` fallback in `health.controller.ts` to the existing test.
+- [x] **Step 3: Tracker.** `return normalizeIp(req.ip, this.ipv6SubnetPrefix)` with the import from `@nestjs/throttler`; check the import path against `node_modules/@nestjs/throttler/dist/index.d.ts` first. One case in the guard's spec covers both (done that way: two addresses in one /64, and an IPv4-mapped address).
+- [x] **Step 4: Run** `npm run test:scripts` and `npx jest apps/api/src/auth --maxWorkers=2`.
+- [x] **Step 5: Records.** Deviations rows extended for `ci-workflow.spec.ts` and the guard. Commit: `test: make the setup-steps and version checks hold, and group IPv6 clients by /64`
 
 ### Task 7: Records (§4.6)
 

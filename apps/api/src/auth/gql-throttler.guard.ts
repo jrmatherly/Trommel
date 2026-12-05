@@ -5,6 +5,7 @@ import { Reflector } from '@nestjs/core';
 import {
   InjectThrottlerOptions,
   InjectThrottlerStorage,
+  normalizeIp,
   ThrottlerGuard,
   ThrottlerModuleOptions,
   ThrottlerStorage,
@@ -29,7 +30,8 @@ import { resolveRequestKey } from './request-key';
  * (`key:<sha256 of the key>`, never the raw key), so callers behind one
  * reverse proxy do not share a bucket. Every other request, including one with
  * a missing or unknown key or with both headers, is counted per client IP
- * (`req.ip`; see `TRUST_PROXY`), so rotating made-up keys buys no extra budget.
+ * (`req.ip`, an IPv6 address by its /64 as the stock tracker does; see
+ * `TRUST_PROXY`), so rotating made-up keys or addresses buys no extra budget.
  */
 @Injectable()
 export class GqlThrottlerGuard extends ThrottlerGuard {
@@ -50,7 +52,7 @@ export class GqlThrottlerGuard extends ThrottlerGuard {
         return `key:${createHash('sha256').update(key.value).digest('hex')}`;
       }
     }
-    return req.ip;
+    return normalizeIp(req.ip, this.ipv6SubnetPrefix);
   }
 
   protected getRequestResponse(context: ExecutionContext): {

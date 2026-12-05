@@ -50,11 +50,15 @@ function jobBlocks(text: string): Map<string, string> {
   return blocks;
 }
 
-/** The job's steps up to and including `npm ci`, comments stripped. */
+/**
+ * The job's steps up to and including `npm ci`, comments stripped. `ci.yml` writes
+ * `run: |` with `npm ci` on its own line (Spec 10006: a `run: npm ci` search matched nothing).
+ */
 function setupSteps(block: string): string {
-  const cut = block.indexOf('run: npm ci');
+  const npmCi = /^\s*npm ci\s*$/m.exec(block);
+  if (!npmCi) return '';
   return block
-    .slice(block.indexOf('steps:'), cut + 'run: npm ci'.length)
+    .slice(block.indexOf('steps:'), npmCi.index + npmCi[0].length)
     .split('\n')
     .filter((l) => !/^\s*#/.test(l))
     .join('\n');
@@ -111,6 +115,7 @@ describe('ci.yml Test (Core) job (Spec 1689)', () => {
   });
 
   it('uses the same checkout / node / install steps as the other test jobs', () => {
+    expect(setupSteps(core)).toContain('npm ci'); // control: an empty match cannot pass
     expect(setupSteps(core)).toBe(setupSteps(jobs.get('test-fast') ?? ''));
     expect(setupSteps(core)).toBe(
       setupSteps(jobs.get('test-feature-plugins') ?? ''),

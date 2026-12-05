@@ -165,6 +165,17 @@ describe('GqlThrottlerGuard', () => {
       ).getTracker(req);
     }
 
+    // Spec 10006: the stock tracker groups IPv6 by /64; the override used to return `req.ip` as it was.
+    it('counts a keyless IPv6 client by its /64 and an IPv4-mapped address as IPv4', async () => {
+      const guard = await makeGuard(1, AUTH_ON);
+      const a = await trackerOf(guard, { ip: '2001:db8:1:2::1', headers: {} });
+      const b = await trackerOf(guard, { ip: '2001:db8:1:2:ffff::9', headers: {} });
+      expect(a).toBe(b);
+      expect(a).not.toBe(await trackerOf(guard, { ip: '2001:db8:1:3::1', headers: {} }));
+      expect(await trackerOf(guard, { ip: '::ffff:10.0.0.7', headers: {} })).toBe('10.0.0.7');
+      expect(await trackerOf(guard, { ip: IP, headers: {} })).toBe(IP);
+    });
+
     it('gives each valid key its own bucket: k1 then k2 from one IP both pass', async () => {
       const guard = await makeGuard(1, AUTH_ON);
       await expect(guard.canActivate(rest('k1'))).resolves.toBe(true);

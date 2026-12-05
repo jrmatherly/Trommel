@@ -324,4 +324,13 @@ describe('the version literals a release bumps (Spec 10005 §3)', () => {
     expect(/\.setVersion\('([^']+)'\)/.exec(read('apps', 'api', 'src', 'openapi.ts'))?.[1]).toBe(pkg);
     expect(/const SERVER_VERSION = '([^']+)'/.exec(read('apps', 'mcp', 'src', 'index.ts'))?.[1]).toBe(pkg);
   });
+
+  // Spec 10006: the image starts with `node`, not npm, so `/health` reports the fallback.
+  it('also agree with apps/mcp/package.json, the lockfile and the /health fallback', () => {
+    const pkg = JSON.parse(read('package.json')).version;
+    expect(JSON.parse(read('apps', 'mcp', 'package.json')).version).toBe(pkg);
+    const lock = JSON.parse(read('package-lock.json'));
+    expect([lock.version, lock.packages[''].version, lock.packages['apps/mcp'].version]).toEqual([pkg, pkg, pkg]);
+    expect(/'npm_package_version', '([^']+)'/.exec(read('apps', 'api', 'src', 'health', 'health.controller.ts'))?.[1]).toBe(pkg);
+  });
 });

@@ -7,6 +7,12 @@
 
 ## 2026-12-04 — Spec 10005: release
 
+### Spec 10006 Tasks 5 and 6: real source ids in the MCP guide, two script tests that hold, and the IPv6 tracker
+
+**Task 5.** A new case in `scripts/__tests__/mcp-sources.spec.ts` reads every id on the guide's source-type lines in `apps/mcp/src/index.ts` (after dropping a trailing `and more`) and expects each to be a `Site` value. Before the fix it failed on exactly `ziprecruiter` and `sercanto`. The guide now says `zip_recruiter`, and Sercanto is gone from the guide and from the `search_jobs` description, with a second case that fails if it comes back. Jest on `apps/mcp`: 176 tests.
+
+**Task 6.** `setupSteps` in `ci-workflow.spec.ts` cuts at the line that is `npm ci` alone (8 such lines in `ci.yml`) and the "same setup steps" case first asserts the block contains `npm ci`, so an empty match cannot pass again. The version test also holds `apps/mcp/package.json`, the lockfile's root `version`, `packages[""]` and `packages["apps/mcp"]`, and the `'0.1.0'` fallback in `health.controller.ts`; all read 0.1.0. `GqlThrottlerGuard.getTracker` returns `normalizeIp(req.ip, this.ipv6SubnetPrefix)`, imported from `@nestjs/throttler`'s index (checked in `dist/index.d.ts`); a new case shows two addresses in one /64 share a tracker, a third /64 does not, and `::ffff:10.0.0.7` is tracked as `10.0.0.7`. It failed before the change. `test:scripts`: 29 suites, 447 tests; `apps/api/src/auth`: 118 tests. The register rows for `setupSteps` and the IPv6 tracker are marked fixed, and the version row notes the added places.
+
 ### Spec 10006 Task 4: the crawler identifies itself as Trommel, with a page for site operators
 
 The default User-Agent is now `Mozilla/5.0 (compatible; Trommel/1.0; +https://github.com/jrmatherly/Trommel/blob/develop/docs/CRAWLER.md)`, as Q-143 option E and Spec 10006 §4.3 say. `docs/CRAWLER.md` is new and names no person. The README's top note and its "For website operators" section point at it, and `docs/CRAWL_POLICY.md` shows the new default and the both-names robots.txt rule. The README also gains the `CACHE_OP_TIMEOUT_MS` row that Task 3 left for this commit.
