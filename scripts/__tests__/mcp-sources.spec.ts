@@ -71,4 +71,25 @@ describe('MCP source ids (Spec 10005 §4.3)', () => {
     );
     expect(hits).toEqual([]);
   });
+
+  // Spec 10006 §4.4: the guide named `ziprecruiter` and `sercanto`, which a caller then sent and got a 400.
+  it('the guide names only source ids that are Site values', () => {
+    const source = fs.readFileSync(path.join(MCP, 'src', 'index.ts'), 'utf8');
+    const lines = source.split('\n').filter((line) => /^- \*\*[^*]+\*\*: /.test(line));
+    expect(lines.length).toBeGreaterThanOrEqual(5);
+    const ids = lines.flatMap((line) =>
+      line
+        .replace(/^- \*\*[^*]+\*\*: /, '')
+        .replace(/,?\s*and more\s*$/, '')
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean),
+    );
+    expect(ids.length).toBeGreaterThan(50);
+    expect(ids.filter((id) => !enumIds.has(id))).toEqual([]);
+  });
+
+  it('the search_jobs description does not name Sercanto, which has no source', () => {
+    expect(fs.readFileSync(path.join(MCP, 'src', 'index.ts'), 'utf8')).not.toMatch(/sercanto/i);
+  });
 });
