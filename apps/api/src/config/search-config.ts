@@ -214,6 +214,11 @@ export function resolveFanoutParking(env: Env, concurrency: number, ceiling: num
     }
   }
   // A cap at `concurrency` leaves a parked scrape nothing to start.
-  if (maxStarted <= concurrency) parkAfterMs = 0;
+  if (maxStarted <= concurrency && parkAfterMs > 0) {
+    if (rawPark?.trim()) {
+      warnings.push(`${FANOUT_PARK_AFTER_ENV_VAR}=${rawPark} has no effect: the cap of ${maxStarted} live scrapes leaves no room to park`);
+    }
+    parkAfterMs = 0;
+  }
   return { parkAfterMs, maxStarted, warnings };
 }

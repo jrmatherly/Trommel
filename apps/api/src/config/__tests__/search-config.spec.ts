@@ -238,6 +238,12 @@ describe('resolveFanoutParking (Spec 10008)', () => {
     expect(resolve({ EVER_JOBS_FANOUT_MAX_STARTED: '64' })).toMatchObject({ parkAfterMs: 0, maxStarted: 64, warnings: [] });
   });
 
+  it('warns when an explicit threshold is turned off by the cap', () => {
+    const r = resolve({ EVER_JOBS_FANOUT_PARK_AFTER_MS: '500', EVER_JOBS_FANOUT_MAX_STARTED: '64' });
+    expect(r).toMatchObject({ parkAfterMs: 0, maxStarted: 64 });
+    expect(r.warnings).toEqual([expect.stringContaining('has no effect')]);
+  });
+
   it('clamps a threshold past the largest timer delay with a warning', () => {
     const r = resolve({ EVER_JOBS_FANOUT_PARK_AFTER_MS: '3000000000' });
     expect(r.parkAfterMs).toBe(2 ** 31 - 1);

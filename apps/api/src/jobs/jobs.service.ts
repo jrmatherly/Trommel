@@ -820,8 +820,8 @@ export class JobsService implements OnModuleInit {
     // transform: true })` runs that constructor, the default selection is the
     // ENTIRE catalogue — so a single request opened ~1.8k concurrent HTTP
     // conversations and held every response body, parsed DOM and result array
-    // in memory simultaneously. Peak memory is now O(concurrency), not
-    // O(sources).
+    // in memory simultaneously. Peak memory is now O(maxStarted) live scrapes
+    // (Spec 10008: parked ones included), not O(sources).
     // Clamped, not just floored. `Math.max(1, x)` alone would happily accept
     // `Infinity` or `1e9` — and since the pool spawns
     // `Math.min(concurrency, sources)` workers, either value silently restores
@@ -982,7 +982,13 @@ export class JobsService implements OnModuleInit {
     const canStart = (): boolean => pool.canStart(cursor < selectedScrapers.length);
     const fill = (): void => {
       // The handler goes on at once: the join reaches a late worker only after the earlier ones.
-      while (canStart()) workers.push(worker().catch(() => undefined));
+      while (canStart()) {
+        workers.push(
+          worker().catch((err) => {
+            this.logger.error(`fan-out worker failed: ${err instanceof Error ? err.message : err}`);
+          }),
+        );
+      }
     };
 
     // Shared-cursor worker pool — same shape as
@@ -1019,7 +1025,7 @@ export class JobsService implements OnModuleInit {
         }
         // Spec 1720 / FR-12 — a memory bound, handled like the deadline: stop
         // STARTING sources; in-flight ones finish, so the peak is at most the
-        // ceiling plus `concurrency × resultsWanted` (× locations). The detail
+        // ceiling plus `maxStarted × resultsWanted` (× locations). The detail
         // deliberately carries no number or site name, so the error classifier
         // cannot read it as an HTTP status.
         if (maxJobsPerSearch > 0 && collected >= maxJobsPerSearch) {
