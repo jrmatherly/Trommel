@@ -1638,20 +1638,24 @@ export class JobsService implements OnModuleInit {
       // Spec 1690 §4.6 — we cancelled it at the search deadline; nobody is
       // waiting for this result any more.
       const isDeadlineAbort = !isCircuitOpen && signal?.aborted === true;
-      this.metrics.scraperRequestsTotal.inc({
-        site,
-        status: isCircuitOpen ? 'circuit_open' : isDeadlineAbort ? 'deadline_aborted' : 'error',
-      });
+      let status = 'error';
       if (isCircuitOpen) {
+        status = 'circuit_open';
         // Breaker short-circuits are an *expected* fan-out outcome
         // for a degraded source — log at warn, not error, and keep
         // the message terse so logs stay readable.
         this.logger.warn(`${site}: skipped (circuit open)`);
       } else if (isDeadlineAbort) {
+        status = 'deadline_aborted';
         this.logger.warn(`${site}: aborted at the search deadline (${err?.message ?? err})`);
+      } else if (classifyScrapeError(err).reason === 'robots_disallowed') {
+        // Spec 10007 — the site's robots.txt refused us: not a fault of the source.
+        status = 'robots_disallowed';
+        this.logger.warn(`${site}: refused by robots.txt (${err?.message ?? err})`);
       } else {
         this.logger.error(`${site} search failed: ${err.message}`);
       }
+      this.metrics.scraperRequestsTotal.inc({ site, status });
       throw err;
     }
   }

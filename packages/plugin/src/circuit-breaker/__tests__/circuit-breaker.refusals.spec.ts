@@ -1,5 +1,5 @@
 import { DEFAULT_CIRCUIT_POLICY, ERR_SOURCE_CIRCUIT_OPEN, Site } from '@ever-jobs/models';
-import { CRAWL_ENV, resetCrawlPolicyEnvCache } from '@ever-jobs/common';
+import { CRAWL_ENV, RobotsDisallowedError, resetCrawlPolicyEnvCache } from '@ever-jobs/common';
 import {
   BREAKER_COUNT_REFUSALS_ENV,
   BREAKER_REFUSAL_REASONS,
@@ -101,11 +101,10 @@ describe('CircuitBreakerService — refused empty results (Spec 1714 FR-15)', ()
   });
 
   describe('refusedEmptyResult', () => {
-    it('matches only jobs [] with a rate_limited, blocked or robots_disallowed diagnostic', () => {
-      // robots_disallowed keeps counting, as it did while it was `blocked`, until
-      // Spec 10007 Task 5 makes a robots refusal neutral instead.
-      expect(BREAKER_REFUSAL_REASONS).toEqual(['rate_limited', 'blocked', 'robots_disallowed']);
-      expect(refusedEmptyResult(response([], 'robots_disallowed'))).toEqual({ reason: 'robots_disallowed' });
+    it('matches only jobs [] with a rate_limited or blocked diagnostic', () => {
+      expect(BREAKER_REFUSAL_REASONS).toEqual(['rate_limited', 'blocked']);
+      // A robots refusal is neutral instead (Spec 10007), not a refusal the breaker counts.
+      expect(refusedEmptyResult(response([], 'robots_disallowed'))).toBeUndefined();
       expect(refusedEmptyResult(response([], 'rate_limited', '429'))).toEqual({ reason: 'rate_limited', detail: '429' });
       expect(refusedEmptyResult(response([], 'blocked'))).toEqual({ reason: 'blocked' });
       expect(refusedEmptyResult(response([{}], 'rate_limited'))).toBeUndefined();
@@ -256,5 +255,103 @@ describe('CircuitBreakerService — refused empty results (Spec 1714 FR-15)', ()
       await service.exec(SITE, async () => response([], 'blocked'));
     }
     expect(service.state(SITE)).toBe('open');
+  });
+});
+
+/**
+ * Spec 10007 §4.1 (T2, T3) — a robots.txt refusal is a fixed property of the
+ * site, not a fault: neutral to the breaker whether the plugin throws it or
+ * resolves an empty `robots_disallowed` result. Neutral is not success: it
+ * never closes a half-open breaker, and the probe slot is given back.
+ */
+describe('CircuitBreakerService — robots.txt refusals are neutral (Spec 10007)', () => {
+  const saved = process.env[BREAKER_COUNT_REFUSALS_ENV];
+  let now: number;
+
+  function breaker(countRefusals?: string): CircuitBreakerService {
+    if (countRefusals === undefined) delete process.env[BREAKER_COUNT_REFUSALS_ENV];
+    else process.env[BREAKER_COUNT_REFUSALS_ENV] = countRefusals;
+    const service = new CircuitBreakerService();
+    now = 1_000_000;
+    service.setClock(() => now);
+    return service;
+  }
+
+  async function openThenHalfOpen(service: CircuitBreakerService): Promise<void> {
+    for (let i = 0; i < DEFAULT_CIRCUIT_POLICY.failureThreshold; i++) {
+      await service.exec(SITE, async () => {
+        throw new Error('HTTP 500');
+      }).catch(() => undefined);
+    }
+    now += DEFAULT_CIRCUIT_POLICY.cooldownMs;
+    expect(service.state(SITE)).toBe('half-open');
+  }
+
+  afterEach(() => {
+    if (saved === undefined) delete process.env[BREAKER_COUNT_REFUSALS_ENV];
+    else process.env[BREAKER_COUNT_REFUSALS_ENV] = saved;
+  });
+
+  const bare = () => new RobotsDisallowedError('https://acme.example/jobs');
+  const wrapped = () => Object.assign(new Error('Request failed'), { cause: Object.assign(new Error('x'), { cause: bare() }) });
+
+  it.each([
+    ['bare', bare],
+    ['wrapped as a cause', wrapped],
+  ])('a thrown refusal (%s) counts nothing: 10 calls leave the breaker closed', async (_label, make) => {
+    const service = breaker();
+    for (let i = 0; i < 10; i++) {
+      await expect(service.exec(SITE, async () => {
+        throw make();
+      })).rejects.toBeDefined();
+    }
+    expect(service.state(SITE)).toBe('closed');
+    expect(service.health(SITE).lastError).toBeUndefined();
+  });
+
+  it('a thrown refusal in half-open gives the probe slot back and stays half-open', async () => {
+    const service = breaker();
+    await openThenHalfOpen(service);
+    const fn = jest.fn(async () => {
+      throw bare();
+    });
+    for (let i = 0; i < DEFAULT_CIRCUIT_POLICY.halfOpenProbes + 2; i++) {
+      await expect(service.exec(SITE, fn)).rejects.toBeInstanceOf(RobotsDisallowedError);
+    }
+    expect(fn).toHaveBeenCalledTimes(DEFAULT_CIRCUIT_POLICY.halfOpenProbes + 2);
+    expect(service.state(SITE)).toBe('half-open');
+  });
+
+  it.each([['on', undefined], ['off', 'false']])(
+    'a resolved robots_disallowed empty result is neutral with countRefusals %s',
+    async (_label, env) => {
+      const service = breaker(env);
+      const refused = response([], 'robots_disallowed', 'robots.txt disallows https://acme.example/jobs');
+      for (let i = 0; i < 10; i++) {
+        await expect(service.exec(SITE, async () => refused)).resolves.toBe(refused);
+      }
+      expect(service.state(SITE)).toBe('closed');
+      expect(service.health(SITE).lastError).toBeUndefined();
+
+      // Not a success either: a half-open breaker stays half-open, its slot given back.
+      await openThenHalfOpen(service);
+      for (let i = 0; i < DEFAULT_CIRCUIT_POLICY.halfOpenProbes + 2; i++) {
+        await expect(service.exec(SITE, async () => refused)).resolves.toBe(refused);
+      }
+      expect(service.state(SITE)).toBe('half-open');
+    },
+  );
+
+  it('a 403 (an empty blocked result) still counts as before: a failure with countRefusals on, a success off', async () => {
+    const on = breaker();
+    for (let i = 0; i < DEFAULT_CIRCUIT_POLICY.failureThreshold; i++) {
+      await on.exec(SITE, async () => response([], 'blocked', 'HTTP 403'));
+    }
+    expect(on.state(SITE)).toBe('open');
+
+    const off = breaker('false');
+    await openThenHalfOpen(off);
+    await off.exec(SITE, async () => response([], 'blocked', 'HTTP 403'));
+    expect(off.state(SITE)).toBe('closed');
   });
 });

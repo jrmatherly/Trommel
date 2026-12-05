@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Specs 10005 and 10006 done
 
+### Spec 10007 Task 5: robots refusals neutral to the circuit breaker
+
+A robots.txt refusal no longer counts against a source's circuit breaker (Q-146 B). `isCircuitNeutralError` matches `ERR_CRAWL_ROBOTS_DISALLOWED` on the thrown error or its `cause` chain, and `exec` treats a resolved empty result with reason `robots_disallowed` as neutral before the refusal check, whether `EVER_JOBS_BREAKER_COUNT_REFUSALS` is on or off. Neutral records no sample and no failure and gives a half-open probe slot back; it never closes a half-open breaker, because a refused source has not shown that it works. `BREAKER_REFUSAL_REASONS` is back to `rate_limited` and `blocked`, so a 403 still counts. A thrown robots refusal is metric status `robots_disallowed` (it was `error`) and logs a warning. This supersedes the interim note in the Task 4 entry below. The deviations table has a row for it.
+
 ### Spec 10007 Task 4: the `robots_disallowed` reason
 
 A robots.txt refusal now has its own scrape reason, `robots_disallowed` (Q-146 B), where it was `blocked`. `CRAWL_ERROR_SCRAPE_REASONS` maps `ERR_CRAWL_ROBOTS_DISALLOWED` to it, so `classifyScrapeError` returns it for a `RobotsDisallowedError` anywhere in the `cause` chain. It is actionable, and the refusal helpers and the multi-location stop treat it as they treat `blocked`; a robots refusal whose URL reads like a rate limit stays `robots_disallowed`. Search completeness counts it as failed with no change. The Swagger text of `?diagnostics=`, the metric help and the `sourcesFailed` comment list it, and `docs/API_CHANGELOG.md` records the new wire value. Until Task 5 the circuit breaker counts it as it counted `blocked`: thrown, and resolved in an empty result (`BREAKER_REFUSAL_REASONS` lists it for now, or the resolved path would have counted as a success). RemoteOK stops its tag requests on `blocked` only, so a robots refusal there now falls through to its global feed (§4.1 leaves it so). The deviations table has a row for it.

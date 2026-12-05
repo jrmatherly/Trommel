@@ -9,6 +9,7 @@ import {
   Site,
   SourceHealth,
   SourceHealthError,
+  classifyScrapeError,
 } from '@ever-jobs/models';
 import { readCrawlPolicyEnv } from '@ever-jobs/common';
 
@@ -89,13 +90,18 @@ export function readCircuitMaxSites(
  */
 export const CIRCUIT_NEUTRAL_ERROR_KEY = 'circuitNeutral';
 
-/** True when `err` carries {@link CIRCUIT_NEUTRAL_ERROR_KEY} `=== true`. */
+/**
+ * True when `err` carries {@link CIRCUIT_NEUTRAL_ERROR_KEY} `=== true`, or when
+ * it or an error on its `cause` chain is a robots.txt refusal (Spec 10007 §4.1):
+ * the site's robots.txt says no, which is not the source failing. The first
+ * crawl-policy code on the chain decides (`classifyScrapeError`), so a host
+ * cool-down wrapping a robots refusal still counts.
+ */
 export function isCircuitNeutralError(err: unknown): boolean {
-  return (
-    !!err &&
-    typeof err === 'object' &&
-    (err as Record<string, unknown>)[CIRCUIT_NEUTRAL_ERROR_KEY] === true
-  );
+  if (!!err && typeof err === 'object' && (err as Record<string, unknown>)[CIRCUIT_NEUTRAL_ERROR_KEY] === true) {
+    return true;
+  }
+  return classifyScrapeError(err).reason === 'robots_disallowed';
 }
 
 /**
@@ -145,12 +151,18 @@ export const BREAKER_COUNT_REFUSALS_ENV = 'EVER_JOBS_BREAKER_COUNT_REFUSALS';
 
 /**
  * Diagnostic reasons of a resolved, empty result that count as a failure (Spec 1714 FR-15).
- * `robots_disallowed` was `blocked` before Spec 10007 and counts the same until
- * Task 5 of that spec makes a robots refusal neutral instead. Not the same list as
- * `REFUSAL_SCRAPE_REASONS` in `@ever-jobs/models`, which says when to stop a
- * source's remaining work.
+ * Not the same list as `REFUSAL_SCRAPE_REASONS` in `@ever-jobs/models`, which says
+ * when to stop a source's remaining work: `robots_disallowed` stops it but is
+ * neutral here (Spec 10007).
  */
-export const BREAKER_REFUSAL_REASONS: readonly string[] = Object.freeze(['rate_limited', 'blocked', 'robots_disallowed']);
+export const BREAKER_REFUSAL_REASONS: readonly string[] = Object.freeze(['rate_limited', 'blocked']);
+
+/** An empty result whose diagnostic is `robots_disallowed`: neutral to the breaker (Spec 10007). */
+function isRobotsRefusedResult(result: unknown): boolean {
+  if (!result || typeof result !== 'object') return false;
+  const { jobs, diagnostics } = result as { jobs?: unknown; diagnostics?: { reason?: unknown } };
+  return Array.isArray(jobs) && jobs.length === 0 && diagnostics?.reason === 'robots_disallowed';
+}
 
 /** `code` of the synthetic error recorded as `lastError` for a refused empty result. */
 export const ERR_SOURCE_REFUSED = 'ERR_SOURCE_REFUSED';
@@ -341,7 +353,9 @@ export class CircuitBreakerService implements ICircuitBreakerService {
    *      *refused empty result* ({@link refusedEmptyResult}: jobs `[]` and a
    *      `rate_limited` / `blocked` diagnostic) is recorded as a failure — and
    *      still returned unchanged — unless `EVER_JOBS_BREAKER_COUNT_REFUSALS=false`
-   *      (Spec 1714 FR-15). Half-open probes follow the same rule.
+   *      (Spec 1714 FR-15). Half-open probes follow the same rule. An empty
+   *      result with a `robots_disallowed` diagnostic, and a thrown robots.txt
+   *      refusal, are neutral instead, whatever that switch says (Spec 10007).
    */
   async exec<T>(site: Site, fn: () => Promise<T>): Promise<T> {
     const entry = this.getOrCreate(site);
@@ -389,7 +403,8 @@ export class CircuitBreakerService implements ICircuitBreakerService {
       result = await fn();
     } catch (err) {
       if (isCircuitNeutralError(err)) {
-        // Spec 1690 §4.6 — e.g. a scrape we aborted at the search deadline.
+        // Spec 1690 §4.6 — e.g. a scrape we aborted at the search deadline, or
+        // a robots.txt refusal (Spec 10007).
         // Not the source's fault: record nothing, and hand a half-open probe
         // slot back so the next call can still probe.
         this.onNeutral(entry);
@@ -397,6 +412,12 @@ export class CircuitBreakerService implements ICircuitBreakerService {
       }
       this.onFailure(site, entry, this.clock() - startedAt, err);
       throw err;
+    }
+    // Spec 10007 — a robots.txt refusal resolved into an empty response: neutral,
+    // whatever countRefusals says, and never a success that closes a half-open breaker.
+    if (isRobotsRefusedResult(result)) {
+      this.onNeutral(entry);
+      return result;
     }
     // Spec 1714 FR-15 — the plugin swallowed a refusal into an empty response.
     const refusal = this.countRefusals ? refusedEmptyResult(result) : undefined;

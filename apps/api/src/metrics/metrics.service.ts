@@ -92,8 +92,10 @@ export class MetricsService implements OnModuleInit {
     this.scraperRequestsTotal = new Counter({
       name: 'ever_jobs_scraper_requests_total',
       help: 'Total number of scraper requests',
-      // `status` is `success` for a clean scrape, `error` for a rejected one and
-      // `circuit_open` when the breaker short-circuited. Since Spec 1680 a plugin
+      // `status` is `success` for a clean scrape, `error` for a rejected one,
+      // `circuit_open` when the breaker short-circuited, `deadline_aborted` when
+      // the search deadline cancelled it and `robots_disallowed` when it threw a
+      // robots.txt refusal (Spec 10007). Since Spec 1680 a plugin
       // that resolves WITH a diagnostic also reports its ScrapeReason here -
       // `partial` when it still returned jobs, otherwise the reason itself
       // (`blocked`, `robots_disallowed`, `bad_input`, `browser_unavailable`,

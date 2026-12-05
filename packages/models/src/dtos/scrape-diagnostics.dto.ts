@@ -39,8 +39,8 @@ export type ScrapeReason =
   /**
    * The site's robots.txt refuses the request, or could not be fetched under the
    * `unreachable: 'disallow'` policy (Spec 10007). A refusal like `blocked`, but
-   * a fixed property of the site rather than a fault, so it is to be neutral to
-   * the circuit breaker (Spec 10007 Task 5; until then it counts as `blocked` did).
+   * a fixed property of the site rather than a fault, so the circuit breaker
+   * counts it neither as a failure nor as a success.
    */
   | 'robots_disallowed'
   | 'unknown';

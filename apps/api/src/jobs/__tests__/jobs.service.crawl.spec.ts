@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { createServer, Server } from 'node:http';
+import { AddressInfo } from 'node:net';
 import {
   CrawlPolicyDto,
   IScraper,
@@ -6,6 +8,8 @@ import {
   ScrapeDiagnostics,
   ScraperInputDto,
   Site,
+  classifyScrapeError,
+  summarizeSourceDiagnostics,
 } from '@ever-jobs/models';
 import {
   CRAWL_ENV,
@@ -13,8 +17,12 @@ import {
   POLITE_CRAWL_POLICY,
   PluginCrawlPolicy,
   ScrapeContext,
+  createHttpClient,
   getScrapeContext,
   resetCrawlPolicyEnvCache,
+  resetEffectiveCrawlPolicyCache,
+  resetHostLimiter,
+  resetRobotsTxtCache,
 } from '@ever-jobs/common';
 import { CircuitBreakerInterceptor, CircuitBreakerService } from '@ever-jobs/plugin';
 import { ERR_SCRAPE_DEADLINE_ABORTED, JobsService } from '../jobs.service';
@@ -538,6 +546,95 @@ describe('JobsService — circuit breaker sees refused empty results (Spec 1714 
 
     expect(scraper.scrape).toHaveBeenCalledTimes(6);
     expect(sixth.perSource.map((r) => r.reason)).toEqual(['rate_limited']);
+  });
+});
+
+/**
+ * Spec 10007 §4.1 (T4) — end to end: a plugin whose HttpClient is refused by a
+ * local robots.txt under `respect`, six searches. The breaker stays closed, the
+ * row and `by_reason` read `robots_disallowed`, and so does the metric status,
+ * whether the plugin throws the refusal or resolves it.
+ */
+describe('JobsService — robots.txt refusals and the circuit breaker (Spec 10007)', () => {
+  let server: Server;
+  let base: string;
+  const hits: string[] = [];
+  const savedRobots = process.env[CRAWL_ENV.ROBOTS_TXT];
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      hits.push(req.url ?? '');
+      if (req.url === '/robots.txt') {
+        res.setHeader('content-type', 'text/plain');
+        res.end('User-agent: *\nDisallow: /jobs\n');
+        return;
+      }
+      res.setHeader('content-type', 'application/json');
+      res.end('[]');
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  afterAll(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    if (savedRobots === undefined) delete process.env[CRAWL_ENV.ROBOTS_TXT];
+    else process.env[CRAWL_ENV.ROBOTS_TXT] = savedRobots;
+    resetCrawlPolicyEnvCache();
+    resetEffectiveCrawlPolicyCache();
+    resetHostLimiter();
+    resetRobotsTxtCache();
+  });
+  beforeEach(() => {
+    hits.length = 0;
+    process.env[CRAWL_ENV.ROBOTS_TXT] = 'respect';
+    resetCrawlPolicyEnvCache();
+    resetEffectiveCrawlPolicyCache();
+    resetHostLimiter();
+    resetRobotsTxtCache();
+  });
+
+  const fetchJobs = () => createHttpClient({ retries: 0, timeout: 5, egressAllowHosts: ['127.0.0.1'] }).get(`${base}/jobs`);
+  const throwing = (): IScraper & { scrape: jest.Mock } => ({
+    scrape: jest.fn(async () => {
+      await fetchJobs();
+      return new JobResponseDto([]);
+    }),
+  });
+  const resolving = (): IScraper & { scrape: jest.Mock } => ({
+    scrape: jest.fn(async () => {
+      try {
+        await fetchJobs();
+        return new JobResponseDto([]);
+      } catch (err) {
+        return new JobResponseDto([], classifyScrapeError(err));
+      }
+    }),
+  });
+
+  it.each([
+    ['throws', throwing],
+    ['resolves', resolving],
+  ])('a plugin that %s the refusal: six searches, the breaker stays closed', async (_label, make) => {
+    const breaker = new CircuitBreakerService();
+    const interceptor = new CircuitBreakerInterceptor(breaker, breaker);
+    const scraper = make();
+    let last: Awaited<ReturnType<JobsService['searchJobsWithDiagnostics']>> | undefined;
+    let inc: jest.Mock | undefined;
+    for (let i = 0; i < 6; i++) {
+      const service = createService([[Site.SOFTY, scraper]], { circuitBreaker: interceptor });
+      last = await service.searchJobsWithDiagnostics(new ScraperInputDto({ siteType: [Site.SOFTY] }));
+      inc = service.spies.inc;
+    }
+
+    expect(scraper.scrape).toHaveBeenCalledTimes(6);
+    expect(breaker.state(Site.SOFTY)).toBe('closed');
+    expect(breaker.health(Site.SOFTY).lastError).toBeUndefined();
+    expect(hits).toContain('/robots.txt');
+    expect(hits).not.toContain('/jobs');
+    expect(last!.perSource.map((r) => r.reason)).toEqual(['robots_disallowed']);
+    expect(last!.perSource[0].detail).toContain('robots.txt disallows');
+    expect(summarizeSourceDiagnostics(last!.perSource, 'actionable').summary.by_reason).toEqual({ robots_disallowed: 1 });
+    expect(inc).toHaveBeenCalledWith({ site: Site.SOFTY, status: 'robots_disallowed' });
   });
 });
 
