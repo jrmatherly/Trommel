@@ -139,7 +139,7 @@ Tasks 2 to 9 and 11 ran their containers with the port published on `127.0.0.1`.
 | 6 | `npm run test:scripts` (`shipped-defaults.spec.ts` reads the `ENV` lines and both compose files) | No environment: a search POST answers 503 and the log names the empty key list. With a key: no key answers 403, and a keyed request to `/swg` and `/docs` answers 404. With auth off: a bad body answers 400. The workspace stack check is an owner step | n/a |
 | 7 | Jest on `apps/mcp`, 135 tests or more | `/health` answers 200 (through a port published on `127.0.0.1` when Task 7 ran), `id -u` prints `1000`, the SDK version equals the lockfile's, a `tools/list` call with the token returns six tools, and a run with no token exits 1 | The image is at most 20 MB larger than before |
 | 8 | n/a | The shared live check on the rebuilt image | The build context is at least 600 MB smaller than 836 MB |
-| 9 | `npm run test:scripts`. `js-yaml` reads `permissions.contents` as `read` | Unverified until a push to `origin` runs CI | n/a |
+| 9 | `npm run test:scripts`. `js-yaml` reads `permissions.contents` as `read` | Verified on 2026-12-04: CI on `origin` passed from the first push | n/a |
 | 10 | `npm run test:scripts` | `make -n` prints the new recipes, `make lint` exits 0, and `npm run start:dev` reaches `/health` 200 in the `builder` image within 180 s | n/a |
 | 11 | Jest on `apps/cli` still passes | `npm run cli -- --help` exits 0 and prints the command list. No search is run | n/a |
 

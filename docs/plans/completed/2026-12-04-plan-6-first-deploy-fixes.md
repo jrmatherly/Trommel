@@ -1,12 +1,12 @@
 # Plan 6: first-deploy fixes (Spec 10006)
 
-Written 2026-12-04, after the first push. Not started.
+Written 2026-12-04, after the first push. Done 2026-12-05: released as `v0.1.0` on `94357c41`.
 
 **Goal.** `v0.1.0`, the first release and the first version the cluster deploys, does not hang when Redis is wrong or down, does not print a Redis password, tells a site operator who is really crawling, and gives an MCP caller source ids that exist.
 
 **Order (owner, 2026-12-04, Q-144).** These changes go into `v0.1.0`. No tag is cut until Tasks 2 to 8 are on `origin` with CI green; then Spec 10005 Task 12 Steps 3 to 6 run.
 
-**Read first.** [The spec](../../.specify/specs/10006-first-deploy-fixes/spec.md) §1 to §4 and §6, and Q-143 and Q-144, both answered, in [`docs/questions.md`](../questions.md). The measurements behind the spec are in [`docs/log.md`](../log.md), "Research after the first push".
+**Read first.** [The spec](../../../.specify/specs/10006-first-deploy-fixes/spec.md) §1 to §4 and §6, and Q-143 and Q-144, both answered, in [`docs/questions.md`](../../questions.md). The measurements behind the spec are in [`docs/log.md`](../../log.md), "Research after the first push".
 
 **Rules for every task.** No request to a real job site, and `EVER_JOBS_E2E` is never set. A container runs with `--network none` and no published port, or on a network made with `--internal`. A password is made up and never printed. `npm run test:core -- --maxWorkers=4`, never a bare `npx jest`. Each task ends with `npm run lint:docs` when it changes a doc, and a commit only when the owner asks.
 
@@ -86,9 +86,10 @@ Files: `apps/mcp/src/index.ts`, `scripts/__tests__/mcp-sources.spec.ts`.
 
 ### Task 9: Owner steps and close-out (§6)
 
-- [ ] **Step 1: Push `develop`**, on the owner's word, and read the CI run. A red job is fixed in a new commit.
-- [ ] **Step 2: Hand back to Spec 10005 Task 12.** Its Step 3 tags `v0.1.0` on the commit pushed last, on the owner's word; its Step 5 measures the published images, and here it also re-measures the cache rows of Spec 10005 §4.4 that Task 3 changed. No version is bumped.
-- [ ] **Step 3: Close-out.** Status `done` in the three spec files, this file moved to `docs/plans/completed/`, links updated, log and register notes, commit. This commit comes after the tag or before it; if before, it is pushed and CI is green on it first, because the tag goes on the commit pushed last.
+- [x] **Step 1: Push `develop`**, on the owner's word, and read the CI run. A red job is fixed in a new commit.
+- [x] **Step 2: Hand back to Spec 10005 Task 12.** Its Step 3 tags `v0.1.0` on the commit pushed last, on the owner's word; its Step 5 measures the published images, and here it also re-measures the cache rows of Spec 10005 §4.4 that Task 3 changed. No version is bumped.
+  - The hand-back is done and `v0.1.0` is tagged. The re-measure of the cache rows on the published image is carried forward with Spec 10005 Task 12 Step 5 (audit register).
+- [x] **Step 3: Close-out.** Status `done` in the three spec files, this file moved to `docs/plans/completed/`, links updated, log and register notes, commit. This commit comes after the tag or before it; if before, it is pushed and CI is green on it first, because the tag goes on the commit pushed last.
 
 ## Not in this plan
 

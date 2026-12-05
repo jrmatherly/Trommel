@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-05 — Specs 10005 and 10006 done
+
+`v0.1.0` is released: a signed tag on `94357c41`, created and pushed 2026-12-04 23:32 EST on the owner's word. The CI run on that commit (47474397668) is green on its second attempt (the first failed one timing test, now a register row), and the release run (47479168537) passed its gate and published `ghcr.io/jrmatherly/trommel-api:0.1.0@sha256:bb4c63b1d28cfa82761c73142140ee1abb5b0db8b8de5f4efce8380a9bed12b1` and `ghcr.io/jrmatherly/trommel-mcp:0.1.0@sha256:0d0f6d3d7a2e958026268281417c789f05928efa77c039d9603828bacb4cf2a1`, `linux/amd64`, each digest an OCI image index. Both packages are public: the GitHub API reports it and an anonymous manifest fetch answers 200; the home-cluster session also resolved both and verified the tag's signature. The two pinned references and Spec 10005 §4.4 were handed to the home-cluster session, with the one check only the cluster can make (a request through the internal gateway to the MCP route keeps `Host` and `Authorization`); it found nothing in §4.4 that conflicts with its deployment. It asked whether the 100-requests-an-hour limit throttles Assay: no, read from code: one NDJSON request per search term, never retried, about 4 to 5 an hour, and `/health`, `/ready` and `/metrics` skip the throttler.
+
+Both specs are `done`, and plans 5 and 6 are in `docs/plans/completed/`. Carried forward, not done: plan 5 Task 12 Step 5, measuring the published images; the cluster rollout is to report the image rows and the first cache calls. The register gains that row and three from the last reviews: the flaky 1 ms timing test, the unthrottled cache timeout warning, and the possible second reconnect loop in `@redis/client`.
+
+---
+
 ## 2026-12-04 — Spec 10005: release
 
 ### Q-145: Careerjet, robots.txt and the crawler contact, researched and decided

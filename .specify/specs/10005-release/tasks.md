@@ -3,8 +3,8 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10005 |
-| Status       | accepted |
-| Last updated | 2026-12-04 |
+| Status       | done |
+| Last updated | 2026-12-05 |
 
 Acceptance for each task is its row in the test plan of [the spec](spec.md), §5.
 
@@ -19,5 +19,5 @@ Acceptance for each task is its row in the test plan of [the spec](spec.md), §5
 - [x] Task 9: Remove `docker-build-publish.yml` and `deploy-do-prod.yml`
 - [x] Task 10: Measure the Redis URL form, a read-only root on each image, header logging and cache key size
 - [x] Task 11: Fill in the deployment contract (§4.4) and `docs/DEPLOYMENT.md`
-- [ ] Task 12: Owner steps: repository settings, first push, tag `v0.1.0`, packages public, published images measured (§6)
-- [ ] Task 13: Spec 10005 done, plan moved to `docs/plans/completed/`
+- [x] Task 12: Owner steps: repository settings, first push, tag `v0.1.0`, packages public, published images measured (§6). The measurement of the published images (Step 5) is carried forward to the cluster rollout (register row)
+- [x] Task 13: Spec 10005 done, plan moved to `docs/plans/completed/`

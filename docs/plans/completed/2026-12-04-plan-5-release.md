@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript, NestJS, Jest, GitHub Actions, Docker Buildx, bash for the one gate script. No new dependency.
 
-**Spec:** [`.specify/specs/10005-release/`](../../.specify/specs/10005-release/spec.md). Section numbers below (§4.1 and so on) are the spec's.
+**Spec:** [`.specify/specs/10005-release/`](../../../.specify/specs/10005-release/spec.md). Section numbers below (§4.1 and so on) are the spec's.
 
 ## What changes, and the order
 
@@ -279,17 +279,18 @@ Each push and each tag needs its own yes from the owner. The agent prepares and 
 
 - [x] **Step 1: Before the push.** Run the whole baseline once more and the docs lint, and report the counts. Confirm Assay's client still sends one header: `grep -n "x-api-key\|[Aa]uthorization" ../assay/packages/jobs-api/src/index.ts`. Give the owner the settings of the spec's §6 items 1 and 2 to apply, ask for his decision on Dependabot (§6 item 3), and give him the tag ruleset of §6 item 4 to add before the first tag.
 - [x] **Step 2: First push**, on the owner's word: `git push origin develop`. No `-u`: `develop` tracks the read-only remote on purpose, and the git guards rely on that. Then confirm the default branch on GitHub is the one the owner wants, bind CI status and read the first run. A red job is fixed in a new commit before any tag.
-- [ ] **Step 3: Tag `v0.1.0`**, on the owner's word, after Spec 10006's Tasks 2 to 8 are on `origin` (Q-144) and once CI is green on the commit that was pushed last: `git tag v0.1.0` and `git push origin v0.1.0`. The gate refuses a commit with no successful `ci.yml` run, so a tag pushed too early fails and is re-run, not re-tagged. Read the release run's summary for the two `name:version@digest` lines.
-- [ ] **Step 4: The owner makes both packages public.** A first publish from `GITHUB_TOKEN` is private.
+- [x] **Step 3: Tag `v0.1.0`**, on the owner's word, after Spec 10006's Tasks 2 to 8 are on `origin` (Q-144) and once CI is green on the commit that was pushed last: `git tag v0.1.0` and `git push origin v0.1.0`. The gate refuses a commit with no successful `ci.yml` run, so a tag pushed too early fails and is re-run, not re-tagged. Read the release run's summary for the two `name:version@digest` lines.
+- [x] **Step 4: The owner makes both packages public.** A first publish from `GITHUB_TOKEN` is private.
 - [ ] **Step 5: Measure the published images.** Pull each by digest. `docker buildx imagetools inspect <name>@<digest>` shows whether the digest names an image index with an attestation manifest beside the `linux/amd64` image; record which, since that digest is what the cluster pins. Run each image with `--network none` and re-measure its rows of §4.4: port, health and ready routes, uid, PID 1, writable paths, read-only root. Update any cell that differs and say so.
-- [ ] **Step 6: Hand over.** Give the owner the two pinned references and §4.4 for the cluster repository's session, and name the one check that needs the cluster: a request through the internal gateway to the MCP route arrives with `Host` and `Authorization` unchanged.
+  - Carried forward, not done at close-out (2026-12-05): the home-cluster rollout is to report what this step measures, from the published image; the owner decides whether that closes it. The audit register row lists the items.
+- [x] **Step 6: Hand over.** Give the owner the two pinned references and §4.4 for the cluster repository's session, and name the one check that needs the cluster: a request through the internal gateway to the MCP route arrives with `Host` and `Authorization` unchanged.
 
 ### Task 13: Close-out
 
-- [ ] Set Status to `done` in the three spec files and tick every task.
-- [ ] Move this file to `docs/plans/completed/` and update its links in `docs/index.md` and the spec's `plan.md`.
-- [ ] Add the completion section to `docs/log.md` and a dated note to the audit register.
-- [ ] `npm run lint:docs`, then commit: `docs(plans): mark Spec 10005 done and move plan 5 to docs/plans/completed`
+- [x] Set Status to `done` in the three spec files and tick every task.
+- [x] Move this file to `docs/plans/completed/` and update its links in `docs/index.md` and the spec's `plan.md`.
+- [x] Add the completion section to `docs/log.md` and a dated note to the audit register.
+- [x] `npm run lint:docs`, then commit: `docs(plans): mark Spec 10005 done and move plan 5 to docs/plans/completed`
 
 ## Not in this plan
 
@@ -304,11 +305,11 @@ Each push and each tag needs its own yes from the owner. The agent prepares and 
 ## Unproven
 
 - **`ci.yml` on GitHub.** Settled on 2026-12-04: its first run, on the first push at `aec0c75d`, passed.
-- **`release-image.yml`.** Its first real run is the `v0.1.0` tag. Task 8 Step 5 builds both images locally with the same arguments; the login, the push and the attestations are not rehearsed.
-- **Which digest the workflow prints.** With provenance and an SBOM on, the pushed object is expected to be an image index. That is from memory of the build-push-action's behaviour, not fetched; Task 12 Step 5 measures it.
+- **`release-image.yml`.** Its first real run is the `v0.1.0` tag. Task 8 Step 5 builds both images locally with the same arguments; the login, the push and the attestations are not rehearsed. Settled on 2026-12-05: run 47479168537 on the `v0.1.0` tag passed its gate, logged in, pushed both images and attached provenance and SBOM.
+- **Which digest the workflow prints.** With provenance and an SBOM on, the pushed object is expected to be an image index. That is from memory of the build-push-action's behaviour, not fetched; Task 12 Step 5 measures it. Settled on 2026-12-05 from the release log and an anonymous manifest fetch: each printed digest names an OCI image index.
 - **The default branch after the first push.** `origin` is empty and nominally defaults to `main`. Whether pushing `develop` alone makes `develop` the default was a guess. Settled on 2026-12-04: it does.
 - **The MCP route.** That the internal gateway passes `Host` and `Authorization` through unchanged is inferred from code and needs one request through the gateway.
-- **One full Assay sync against the rate limit.** Nobody has run one. The contract says to size the limit and does not say to what.
+- **One full Assay sync against the rate limit.** Nobody has run one. The contract says to size the limit and does not say to what. Answered from code on 2026-12-05, not run: a sync opens one NDJSON request per search term and never retries it, about 4 to 5 requests an hour, and the probes and `/metrics` skip the limiter, so the default of 100 an hour holds.
 - **Claude Code's limit on an MCP tool result** (25,000 tokens by default). Read from a summary of its documentation, not verbatim. Task 6 keeps responses far below it either way.
 
 ## Review record

@@ -3,9 +3,9 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10006 |
-| Status       | accepted |
+| Status       | done |
 | Area         | Search cache and Redis, boot check, crawler identity and its operator page, MCP guide text, script tests, audit register |
-| Last updated | 2026-12-04 |
+| Last updated | 2026-12-05 |
 
 ## 1. Problem
 

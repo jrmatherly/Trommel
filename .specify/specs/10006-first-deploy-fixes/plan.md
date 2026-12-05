@@ -3,11 +3,11 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10006 |
-| Status       | accepted |
-| Last updated | 2026-12-04 |
-| Plan         | [docs/plans/2026-12-04-plan-6-first-deploy-fixes.md](../../../docs/plans/2026-12-04-plan-6-first-deploy-fixes.md) |
+| Status       | done |
+| Last updated | 2026-12-05 |
+| Plan         | [docs/plans/completed/2026-12-04-plan-6-first-deploy-fixes.md](../../../docs/plans/completed/2026-12-04-plan-6-first-deploy-fixes.md) |
 
-The implementation plan is [`docs/plans/2026-12-04-plan-6-first-deploy-fixes.md`](../../../docs/plans/2026-12-04-plan-6-first-deploy-fixes.md). It holds the tasks in landing order, each task's files, checks and commit, what is left out and what is unproven. This file is the outline of [the spec](spec.md)'s work.
+The implementation plan is [`docs/plans/completed/2026-12-04-plan-6-first-deploy-fixes.md`](../../../docs/plans/completed/2026-12-04-plan-6-first-deploy-fixes.md). It holds the tasks in landing order, each task's files, checks and commit, what is left out and what is unproven. This file is the outline of [the spec](spec.md)'s work.
 
 ## Phases
 
