@@ -88,7 +88,7 @@ Files: `apps/mcp/src/index.ts`, `scripts/__tests__/mcp-sources.spec.ts`.
 
 - [x] **Step 1: Push `develop`**, on the owner's word, and read the CI run. A red job is fixed in a new commit.
 - [x] **Step 2: Hand back to Spec 10005 Task 12.** Its Step 3 tags `v0.1.0` on the commit pushed last, on the owner's word; its Step 5 measures the published images, and here it also re-measures the cache rows of Spec 10005 §4.4 that Task 3 changed. No version is bumped.
-  - The hand-back is done and `v0.1.0` is tagged. The re-measure of the cache rows on the published image is carried forward with Spec 10005 Task 12 Step 5 (audit register).
+  - The hand-back is done and `v0.1.0` is tagged. The cache rows were re-measured on the published image with Spec 10005 Task 12 Step 5 on 2026-12-05: a write and a hit through Redis 8, no timeout warning; the failure timings stay from the arm64 builds.
 - [x] **Step 3: Close-out.** Status `done` in the three spec files, this file moved to `docs/plans/completed/`, links updated, log and register notes, commit. This commit comes after the tag or before it; if before, it is pushed and CI is green on it first, because the tag goes on the commit pushed last.
 
 ## Not in this plan

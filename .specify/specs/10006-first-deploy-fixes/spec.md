@@ -159,4 +159,4 @@ Each push and each tag needs its own yes.
 - **A site that knows the old name.** A site that allowed `EverJobs` by name in a firewall or an allow-list does not know `Trommel`; none is known. A robots.txt rule for `EverJobs` is still obeyed (§4.3).
 - **The name.** `Trommel` was not checked against the names of existing crawlers.
 - **Upstream ports.** `cache.module.ts`, `cache.service.ts`, `defaults.ts` and `apps/mcp/src/index.ts` are upstream's. Each change is a deviations row and a hand merge on a later port.
-- **Timings are from arm64.** The published image is `linux/amd64`. Task 8 measures on the image built locally; the published one is measured in Spec 10005 Task 12 Step 5.
+- **Timings are from arm64.** The published image is `linux/amd64`. Task 8 measures on the image built locally; the published one is measured in Spec 10005 Task 12 Step 5 (done 2026-12-05 for the success path; the failure timings stay from arm64).

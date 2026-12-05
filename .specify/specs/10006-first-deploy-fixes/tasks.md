@@ -16,4 +16,4 @@ Acceptance for each task is its row in the test plan of [the spec](spec.md), §5
 - [x] Task 6: `setupSteps`, the version literals test and the IPv6 tracker (§4.5)
 - [x] Task 7: The audit register and Spec 10005 §4.4 brought up to date (§4.6)
 - [x] Task 8: Whole-change review, the baseline, both images rebuilt and re-measured
-- [x] Task 9: Owner steps: push, CI green, hand back to Spec 10005 Task 12 for the `v0.1.0` tag, spec done (§6). The cache-row re-measure on the published image is carried forward with Spec 10005 Task 12 Step 5
+- [x] Task 9: Owner steps: push, CI green, hand back to Spec 10005 Task 12 for the `v0.1.0` tag, spec done (§6); the cache rows were re-measured on the published image with Spec 10005 Task 12 Step 5 (success path; failure timings arm64 only)

@@ -7,6 +7,23 @@
 
 ## 2026-12-05 — Specs 10005 and 10006 done
 
+### Step 5 closed: the published images measured on the home cluster
+
+The owner closed plan 5 Task 12 Step 5 on the home cluster's report of its rollout (home-cluster `914946e6`, live since 2026-12-05 00:15 EST), which ran the published `linux/amd64` images pinned by the two index digests given below, under restricted pod security with every capability dropped and seccomp `RuntimeDefault`. Measured there and reported by that session:
+
+- **Probes.** Startup and liveness `GET /health` and readiness `GET /ready` answered 200 without a key; the API was Ready about 30 s after creation; no restarts in either pod. The MCP server's readiness passed once the API answered.
+- **User.** `id` printed uid=1000(node) gid=1000(node) in both containers.
+- **Read-only root.** Both ran with `readOnlyRootFilesystem: true`. The API had only an emptyDir at `/tmp` (writing `/x` failed, `/tmp/x` worked); the MCP server had no writable mount at all and ran.
+- **Boot.** API key auth enabled, "Rate limiting: ENABLED", "Cache enabled — TTL 3600s, store: Redis", no ERROR line; idle RSS 218.5 MB.
+- **Cache.** Redis 8.12.1 with a password, the URL built with it percent-encoded. One single-source search answered 201 in 491 ms and wrote one `keyv::keyv:everjobs:` key; the same search again answered 201 in 123 ms with `"cached": true`; no cache timeout warning.
+- **Auth.** No key 403 "Missing API Key"; `x-api-key` alone and Bearer alone each passed the guard (400 from body validation on a deliberately bad body); both headers 400; the Prometheus scrape with Bearer up.
+- **The MCP route through the internal gateway**: 401 without the token, 403 with an `Origin` header, 200 on `tools/list` (six tools) with the token, so `Host` and `Authorization` arrive unchanged.
+- **Assay.** One keyword sync through the API: 650 jobs received, 517 inserted, complete, 61.2 s.
+
+Not measured there, and still from the arm64 builds: tini as PID 1, and the cache failure timings (wrong password, unreachable host, Redis stopped). Not measured anywhere: a wide search, its memory peak and its use of `/tmp`. Spec 10005 §4.4, both plans, both task lists, the index and the register row now say Step 5 is closed.
+
+### Close-out: `v0.1.0` released, both specs done
+
 `v0.1.0` is released: a signed tag on `94357c41`, created and pushed 2026-12-04 23:32 EST on the owner's word. The CI run on that commit (47474397668) is green on its second attempt (the first failed one timing test, now a register row), and the release run (47479168537) passed its gate and published `ghcr.io/jrmatherly/trommel-api:0.1.0@sha256:bb4c63b1d28cfa82761c73142140ee1abb5b0db8b8de5f4efce8380a9bed12b1` and `ghcr.io/jrmatherly/trommel-mcp:0.1.0@sha256:0d0f6d3d7a2e958026268281417c789f05928efa77c039d9603828bacb4cf2a1`, `linux/amd64`, each digest an OCI image index. Both packages are public: the GitHub API reports it and an anonymous manifest fetch answers 200; the home-cluster session also resolved both and verified the tag's signature. The two pinned references and Spec 10005 §4.4 were handed to the home-cluster session, with the one check only the cluster can make (a request through the internal gateway to the MCP route keeps `Host` and `Authorization`); it found nothing in §4.4 that conflicts with its deployment. It asked whether the 100-requests-an-hour limit throttles Assay: no, read from code: one NDJSON request per search term, never retried, about 4 to 5 an hour, and `/health`, `/ready` and `/metrics` skip the throttler.
 
 Both specs are `done`, and plans 5 and 6 are in `docs/plans/completed/`. Carried forward, not done: plan 5 Task 12 Step 5, measuring the published images; the cluster rollout is to report the image rows and the first cache calls. The register gains that row and three from the last reviews: the flaky 1 ms timing test, the unthrottled cache timeout warning, and the possible second reconnect loop in `@redis/client`.

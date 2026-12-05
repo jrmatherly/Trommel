@@ -16,7 +16,7 @@ The implementation plan is [`docs/plans/completed/2026-12-04-plan-5-release.md`]
 | A. Code | 2 to 6 | Bearer support in the API and the three MCP fixes, each with tests | no |
 | B. Workflows | 7 to 9 | `ci.yml` with no upstream dependency, `release-image.yml`, and upstream's two workflows gone | no |
 | C. Contract | 10, 11 | The four measurements and §4.4 of the spec filled in | no |
-| D. Release | 12 | The repository pushed, `v0.1.0` published, the published images measured (carried forward to the cluster rollout at close-out, 2026-12-05) | yes, each step |
+| D. Release | 12 | The repository pushed, `v0.1.0` published, the published images measured (on the home cluster's rollout, 2026-12-05) | yes, each step |
 | E. Close-out | 13 | The spec marked done and the plan moved to `docs/plans/completed/` | no |
 
 The tasks land one at a time, in order. Phase B does not need Phase A's code, but tasks in both edit the same records (`docs/upstream-review/deviations.md`, `docs/log.md`, `docs/CI.md`), and Tasks 4 to 6 edit the same two MCP files. C needs A, because the images it measures must carry the Bearer and MCP changes. D needs everything before it.

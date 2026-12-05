@@ -62,7 +62,7 @@
 | [`completed/2026-12-03-plan-2-security-correctness.md`](./plans/completed/2026-12-03-plan-2-security-correctness.md) | Fixes to the API, the HTTP client, the MCP server and a few plugins. |
 | [`completed/2026-12-03-plan-3-dependencies-container.md`](./plans/completed/2026-12-03-plan-3-dependencies-container.md) | Advisories, Node version, images and their defaults, CI permissions. |
 | [`completed/2026-12-03-plan-4-docs-rule-checks.md`](./plans/completed/2026-12-03-plan-4-docs-rule-checks.md) | Corrections to the documents, and tests that hold the plugin rules. |
-| [`completed/2026-12-04-plan-5-release.md`](./plans/completed/2026-12-04-plan-5-release.md) | Spec 10005, done 2026-12-05: the release workflow, `ci.yml` with no upstream dependency, the API key as a Bearer credential, three MCP server fixes and the deployment contract. Released as `v0.1.0`; the measurement of the published images is carried forward to the cluster rollout. |
+| [`completed/2026-12-04-plan-5-release.md`](./plans/completed/2026-12-04-plan-5-release.md) | Spec 10005, done 2026-12-05: the release workflow, `ci.yml` with no upstream dependency, the API key as a Bearer credential, three MCP server fixes and the deployment contract. Released as `v0.1.0`; the published images were measured on the home cluster's rollout. |
 | [`completed/2026-12-04-plan-6-first-deploy-fixes.md`](./plans/completed/2026-12-04-plan-6-first-deploy-fixes.md) | Spec 10006, done 2026-12-05: a cache that never hangs a search, a boot check for `REDIS_URL`, the fork's own crawler identity, real source ids in the MCP guide, two script tests fixed and the audit register brought up to date. In `v0.1.0`. |
 
 ## 5. ADRs (`docs/adr/`)
