@@ -31,6 +31,8 @@ import * as path from 'path';
 import {
   extractSpecNumber,
   findOverlaps,
+  findRangeForRepo,
+  inRange,
   loadRanges,
   rangeForNumber,
 } from './spec-ranges';
@@ -50,6 +52,8 @@ export interface DocLintResult {
   outOfBandSpecs: string[];
   duplicateSpecNumbers: string[];
   conflictMarkers: string[];
+  absolutePaths: string[];
+  openTasksInDoneSpecs: string[];
   ok: boolean;
 }
 
@@ -127,6 +131,13 @@ const CONFLICT_CLOSE_RE = /^>{7}(?: |$)/;
 // conflict is open AND a closing `>>>>>>>` follows it (see findConflictMarkers).
 const CONFLICT_SEPARATOR_RE = /^={7}[ \t]*$/;
 const CONFLICT_TEXT_MAX = 80;
+// A path into a macOS home directory: the repository is public, so docs use repo-relative
+// paths. `/home/` is left out: upstream's specs quote job-board URL paths such as `/home/jobboerse/`.
+const HOME_PATH_RE = /(^|[\s`'"(=])\/Users\/[A-Za-z0-9._-]+\//;
+// The open-task check covers this fork's own specs; upstream's keep their history as is.
+const FORK_REPO = 'jrmatherly/Trommel';
+const SPEC_DONE_RE = /^\|\s*Status\s*\|\s*done\b/im;
+const OPEN_TASK_RE = /^\s*- \[ \]/;
 
 function toPosix(p: string): string {
   return p.split(path.sep).join('/');
@@ -365,6 +376,8 @@ export async function lintDocs(repoRoot: string): Promise<DocLintResult> {
     outOfBandSpecs: [],
     duplicateSpecNumbers: [],
     conflictMarkers: [],
+    absolutePaths: [],
+    openTasksInDoneSpecs: [],
     ok: true,
   };
 
@@ -489,6 +502,23 @@ export async function lintDocs(repoRoot: string): Promise<DocLintResult> {
     }
   }
 
+  // 9. Absolute home paths, and 10. unticked tasks in one of this fork's specs whose status is done.
+  const bodies = new Map(docs.map((d) => [d.relPath, d.body]));
+  const ownBand = ranges ? findRangeForRepo(ranges, FORK_REPO) : null;
+  for (const doc of docs) {
+    doc.body.split(/\r?\n/).forEach((line, i) => {
+      if (HOME_PATH_RE.test(line)) result.absolutePaths.push(`${doc.relPath}:${i + 1}`);
+    });
+    const m = /^(\.specify\/specs\/([^/]+))\/tasks\.md$/.exec(doc.relPath);
+    const n = m ? extractSpecNumber(m[2]) : null;
+    const own = ownBand !== null && n !== null && inRange(n, ownBand);
+    if (m && own && SPEC_DONE_RE.test(bodies.get(`${m[1]}/spec.md`) ?? '')) {
+      doc.body.split(/\r?\n/).forEach((line, i) => {
+        if (OPEN_TASK_RE.test(line)) result.openTasksInDoneSpecs.push(`${doc.relPath}:${i + 1}`);
+      });
+    }
+  }
+
   result.ok =
     result.brokenLinks.length === 0 &&
     result.unindexedDocs.length === 0 &&
@@ -498,7 +528,9 @@ export async function lintDocs(repoRoot: string): Promise<DocLintResult> {
     result.overlappingRanges.length === 0 &&
     result.outOfBandSpecs.length === 0 &&
     result.duplicateSpecNumbers.length === 0 &&
-    result.conflictMarkers.length === 0;
+    result.conflictMarkers.length === 0 &&
+    result.absolutePaths.length === 0 &&
+    result.openTasksInDoneSpecs.length === 0;
 
   return result;
 }
@@ -554,6 +586,18 @@ export function formatResult(result: DocLintResult): string {
       `✗ ${result.conflictMarkers.length} leftover git conflict marker(s):`,
     );
     for (const c of result.conflictMarkers) lines.push(`    ${c}`);
+  }
+  if (result.absolutePaths.length) {
+    lines.push(
+      `✗ ${result.absolutePaths.length} absolute home path(s); write a repo-relative path:`,
+    );
+    for (const a of result.absolutePaths) lines.push(`    ${a}`);
+  }
+  if (result.openTasksInDoneSpecs.length) {
+    lines.push(
+      `✗ ${result.openTasksInDoneSpecs.length} open task(s) in specs marked done; tick them or reopen the spec:`,
+    );
+    for (const t of result.openTasksInDoneSpecs) lines.push(`    ${t}`);
   }
   if (result.ok) lines.push('✓ Doc-lint passed — no issues.');
   return lines.join('\n');

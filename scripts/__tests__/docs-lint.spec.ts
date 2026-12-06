@@ -570,6 +570,8 @@ describe('formatResult', () => {
       outOfBandSpecs: [],
       duplicateSpecNumbers: [],
       conflictMarkers: [],
+      absolutePaths: [],
+      openTasksInDoneSpecs: [],
       ok: true,
     });
     expect(out).toContain('Doc-lint passed');
@@ -588,6 +590,8 @@ describe('formatResult', () => {
       outOfBandSpecs: ['9001-foo (number 9001 is outside every reserved band)'],
       duplicateSpecNumbers: ['5090: 5090-first, 5090-second'],
       conflictMarkers: ['docs/questions.md:45 ' + '|'.repeat(7) + ' 062a1346'],
+      absolutePaths: [],
+      openTasksInDoneSpecs: [],
       ok: false,
     });
     expect(out).toContain('1 broken link(s)');
@@ -600,5 +604,79 @@ describe('formatResult', () => {
     expect(out).toContain('duplicate spec number');
     expect(out).toContain('1 leftover git conflict marker(s)');
     expect(out).toContain('docs/questions.md:45');
+  });
+});
+
+describe('lintDocs: home paths and open tasks in done specs (agent-setup audit)', () => {
+  let tempRoot: string | null = null;
+  afterEach(async () => {
+    await rmRf(tempRoot);
+    tempRoot = null;
+  });
+
+  const spec = (status: string): string =>
+    `# Spec 10099 — x\n\n| Field | Value |\n| --- | --- |\n| Status | ${status} |\n`;
+  const indexed = '# Index\n[s](../.specify/specs/10099-x/spec.md) [t](../.specify/specs/10099-x/tasks.md)\n';
+
+  it('flags an absolute home path in a doc, and not a repo-relative one', async () => {
+    tempRoot = await makeRepo({
+      'docs/index.md': '# Index\n[n](./notes.md)\n',
+      'docs/notes.md': '# Notes\nRun it from `/Users/someone/dev/repo`.\nSee `apps/api/src`.\n',
+    });
+    const r = await lintDocs(tempRoot);
+    expect(r.absolutePaths).toEqual(['docs/notes.md:2']);
+    expect(r.ok).toBe(false);
+    expect(formatResult(r)).toContain('absolute home path');
+  });
+
+  const ranges = JSON.stringify({
+    ranges: [
+      { fork: 'ever-jobs', repo: 'ever-jobs/ever-jobs', start: 1, end: 4999 },
+      { fork: 'jrmatherly', repo: 'jrmatherly/Trommel', start: 10000, end: 19999 },
+    ],
+  });
+
+  it('flags an unticked task in one of the fork\'s specs marked done', async () => {
+    tempRoot = await makeRepo({
+      '.specify/ranges.json': ranges,
+      'docs/index.md': indexed,
+      '.specify/specs/10099-x/spec.md': spec('done'),
+      '.specify/specs/10099-x/tasks.md': '# Tasks\n- [x] Task 1\n- [ ] Task 2\n',
+    });
+    const r = await lintDocs(tempRoot);
+    expect(r.openTasksInDoneSpecs).toEqual(['.specify/specs/10099-x/tasks.md:3']);
+    expect(r.ok).toBe(false);
+    expect(formatResult(r)).toContain('open task(s) in specs marked done');
+  });
+
+  it('leaves open tasks alone while the spec is not done', async () => {
+    tempRoot = await makeRepo({
+      '.specify/ranges.json': ranges,
+      'docs/index.md': indexed,
+      '.specify/specs/10099-x/spec.md': spec('draft'),
+      '.specify/specs/10099-x/tasks.md': '# Tasks\n- [ ] Task 1\n',
+    });
+    const r = await lintDocs(tempRoot);
+    expect(r.openTasksInDoneSpecs).toEqual([]);
+    expect(r.ok).toBe(true);
+  });
+
+  it('leaves an upstream spec marked done alone', async () => {
+    tempRoot = await makeRepo({
+      '.specify/ranges.json': ranges,
+      'docs/index.md': '# Index\n[s](../.specify/specs/325-x/spec.md) [t](../.specify/specs/325-x/tasks.md)\n',
+      '.specify/specs/325-x/spec.md': spec('done'),
+      '.specify/specs/325-x/tasks.md': '# Tasks\n- [ ] Task 1\n',
+    });
+    const r = await lintDocs(tempRoot);
+    expect(r.openTasksInDoneSpecs).toEqual([]);
+  });
+
+  it('leaves a URL path under /home alone', async () => {
+    tempRoot = await makeRepo({
+      'docs/index.md': '# Index\n[n](./notes.md)\n',
+      'docs/notes.md': '# Notes\nThe board answers at `/home/jobboerse/?xml=1`.\n',
+    });
+    expect((await lintDocs(tempRoot)).absolutePaths).toEqual([]);
   });
 });

@@ -7,6 +7,12 @@
 
 ## 2026-12-06 — Spec 10011 drafted, Q-152 decided
 
+### Agent-setup audit, row 5: rule text that contradicted the fork, and two docs-lint checks
+
+`AGENTS.md` §2.5 said "always prefer the latest stable versions" while Renovate waits 7 days and any other bump is its own decision. It now says that. §2.8 named `p-limit`, which is not a dependency, and so did `.claude/rules/performance.md`; both now name `Promise.allSettled` with a limit, and the rule file names `search.concurrency` and the search gate. §2.9 "No deletion" contradicted the removal of upstream's publish workflows and `dependabot.yml`. It now says to move outdated docs to `docs/_archive/` and to remove unused upstream tooling in its own commit with a deviations row; a new deviations row records all three. `performance.md` said both "max 3 retries" and "default 2". The 3 is the legacy crawl preset (`EVER_JOBS_CRAWL_PRESET=legacy`: 3 linear retries, on 500 too), and the line now says so; the breaker's threshold of 5 is checked against `DEFAULT_CIRCUIT_POLICY`.
+
+`scripts/docs-lint.ts` gains two checks, tests first. A `/Users/<name>/` path in any doc fails, because the repository is public. `/home/` is left out: upstream's Rexx spec quotes a job board's `/home/jobboerse/` URL path. The six such paths, in an old log entry and in plan 3, now point at the parent folder (`..`). An unticked task in one of this fork's specs (10000 to 19999, from `.specify/ranges.json`) whose status is done also fails. Upstream's specs are left out, since 34 of their boxes are open under "done", and so are the step boxes in `docs/plans/completed/`. `.claude/rules/docs-and-specs.md` names both checks.
+
 ### Agent-setup audit, row 4: the plugin-reviewer's shell is an allowlist
 
 `plugin-reviewer` is described as read-only, but its Bash guard was a list of write patterns. It let through a live search POST, `npm test`, a bare `npx jest`, the dev server, `docker compose up -d`, `git branch -D`, `git worktree add` and `prettier --write`, and it blocked a harmless `grep -n "=>"`. `readonly-bash.sh` is now an allowlist. Every command in the line, split on `|`, `;`, `&&` and `||`, must be a read command. `git` is limited to diff, log, show, status, blame, grep, ls-files, rev-parse, merge-base and cat-file. `npm run` is limited to `test:scripts` and `lint:docs`. `npx jest` must name `--testPathPatterns`, and `npx tsc` must pass `--noEmit`. `sed`, `find`, `sort` and `rg` have their writing flags refused. Each may sit behind `mise exec <tool> --` or `NODE_OPTIONS=`. Quoted text is read as data, command substitution is refused, and no redirect may write a file. The refusal lists what is allowed. `test-hooks.sh` gains the audit's cases and the allowed forms, and the agent file says what its shell allows.
@@ -688,7 +694,7 @@ Added `.specify/specs/10004-docs-rule-checks/` (spec, plan, tasks), status Appro
 
 ### Plan 3 checked against the tree before it runs
 
-**Change.** `docs/plans/2026-12-03-plan-3-dependencies-container.md` names the workspace at `/Users/jason/dev/washplant`, its Task 2 records both `npm audit` forms (67 from the lockfile, 56 from the installed tree) and checks that `express` loads under `apps/mcp`, and a Task 11 fixes the `npm run cli` script. In the register's "Found while fixing", the `PORT` row is refuted (`parseInt` in `configuration.ts` is a local helper), and the `express` and CLI rows name their cause and task. Spec 10001's `notes.md` says `origin` now exists and nothing has been pushed.
+**Change.** `docs/plans/2026-12-03-plan-3-dependencies-container.md` names the workspace at `..` (the parent folder), its Task 2 records both `npm audit` forms (67 from the lockfile, 56 from the installed tree) and checks that `express` loads under `apps/mcp`, and a Task 11 fixes the `npm run cli` script. In the register's "Found while fixing", the `PORT` row is refuted (`parseInt` in `configuration.ts` is a local helper), and the `express` and CLI rows name their cause and task. Spec 10001's `notes.md` says `origin` now exists and nothing has been pushed.
 
 ### Spec 10002 done, and plan 2 moved to `docs/plans/completed/`
 

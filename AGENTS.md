@@ -44,19 +44,23 @@ job scraping & analysis. It must be:
    `packages/plugins/<plugin-id>/`. The core (`apps/api`, `apps/cli`) only orchestrates.
 4. **Replaceable contracts.** Every plugin implements an interface from `@ever-jobs/models`
    or `@ever-jobs/plugin`; no plugin imports another plugin directly.
-5. **Latest deps.** Always prefer the latest stable versions of dependencies; record
-   non-trivial bumps in `docs/log.md`.
+5. **Current deps, deliberately.** Keep dependencies on current stable versions through
+   Renovate, which waits 7 days after a release (`renovate.json` `minimumReleaseAge`). A bump
+   outside it is its own decision, recorded in `docs/log.md`; lockfile and `overrides` changes
+   follow their rows in `docs/upstream-review/deviations.md`.
 6. **Reuse existing libs** when popular & well-maintained (Cheerio, Playwright, Axios,
    Cache Manager, BullMQ, Zod, etc.) — do not reinvent.
 7. **Tests required.** Unit tests live next to plugin source (self-contained packages);
    e2e tests collocate under `apps/api/__tests__/e2e/` or `apps/<app>/__tests__/e2e/`.
 8. **Performance.** Default to: streaming responses, async iterators, connection pools,
-   bounded concurrency (`p-limit`/`Promise.allSettled`), Redis cache, structured indexes.
+   bounded concurrency (`Promise.allSettled` with a limit), Redis cache, structured indexes.
    *Since Spec 1690:* load on any one host is bounded centrally by the crawl-policy
    per-host limiter in `@ever-jobs/common`; plugins declare site needs in
    `@SourcePlugin({ crawl })` instead of hand-rolling delays.
-9. **No deletion.** Do not delete user-authored files; *move* or *improve* in place.
-   Mark deprecated code with `@deprecated` and a removal target.
+9. **Move, don't delete.** Move an outdated doc or spec to `docs/_archive/`
+   and improve code in place; mark deprecated code with `@deprecated` and a removal target.
+   Upstream tooling the fork does not use (a workflow, a bot config) is removed in its own
+   commit with a row in `docs/upstream-review/deviations.md`.
 10. **Security.** All HTTP I/O goes through `@ever-jobs/common` HTTP client (~~UA rotation~~,
     timeouts, retries, redacted logging). Never log secrets.
     *Amended 2026-09-25 (Spec 1690) — "UA rotation" is superseded by:* a **configurable
@@ -193,4 +197,4 @@ never merges upstream.
 
 ---
 
-_Last revised: 2026-12-04 (§11 records the first push; §2 and §4 name `.specify/specs/` as the only spec location; §7 Smoke row points at `health.e2e-spec.ts`). Earlier, 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check sets a 4 GB heap)_
+_Last revised: 2026-12-06 (§2.5 points at Renovate's release age, §2.8 drops `p-limit`, §2.9 says move instead of delete and how unused upstream tooling goes). Earlier, 2026-12-04 (§11 records the first push; §2 and §4 name `.specify/specs/` as the only spec location; §7 Smoke row points at `health.e2e-spec.ts`). Earlier, 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check sets a 4 GB heap)_

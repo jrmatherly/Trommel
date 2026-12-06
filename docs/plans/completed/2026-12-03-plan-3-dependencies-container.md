@@ -56,7 +56,7 @@ No task's unit tests exercise these. Each is pinned by the step named.
 2. A module that is imported lazily and sits only in `devDependencies`. The pruned image boots and fails on first use. Task 5 Step 4 resolves every external `require` in the bundle inside the pruned image.
 3. The `better-sqlite3` native build on Alpine, read by the `node` user, writing to `/app/data`. Task 5 Step 5.
 4. Prisma's generated client (`node_modules/.prisma/client`) after `npm prune --omit=dev`. Task 5 Step 5.
-5. The workspace stack at `/Users/jason/dev/washplant/docker-compose.yml`: it relies on the image for docs being on and rate limiting being off, and its `jobs-data` volume may be owned by root. Task 6 Steps 4 and 5.
+5. The workspace stack at `../docker-compose.yml`: it relies on the image for docs being on and rate limiting being off, and its `jobs-data` volume may be owned by root. Task 6 Steps 4 and 5.
 
 ---
 
@@ -248,14 +248,14 @@ EVER_JOBS_CRAWL_CALLER_OVERRIDES=stricter          # any | stricter | none
   - No environment: a search POST with no key prints `503`, and `docker logs ej3` holds `API key auth: ENABLED but API_KEYS is empty`.
   - `-e API_KEYS=k`: a search POST with no key prints `403`. `curl -s -o /dev/null -w '%{http_code}' -H 'x-api-key: k' localhost:3901/swg` and `/docs` both print `404`, and the same two requests with no key print `403`: the docs gate (`apps/api/src/auth/docs-gate.ts`) answers for the configured docs paths before it matters whether a page is mounted, so only a keyed request shows the pages are off. The boot log reads `API key auth: ENABLED (1 keys)` and `Rate limiting: ENABLED`.
   - `-e ENABLE_API_KEY_AUTH=false`: a search POST with no key and `-d '{"resultsWanted":"x"}'` prints `400`, and the boot log reads `API key auth: disabled`.
-- [ ] **Step 5: Live box, workspace stack.** `/Users/jason/dev/washplant/docker-compose.yml` loads `jobs.env` through `env_file` and sets only `PORT`, `API_KEYS` and `REDIS_URL` under `environment`. Do not add settings to that `environment` block: the owner wants them in `jobs.env`. No agent can read `jobs.env`. Its template, `/Users/jason/dev/washplant/jobs.env.example` (outside this repo, not under version control), sets these four lines since 2026-12-03, and the owner copied them into `jobs.env` the same day. The running container then reported all four, with `/docs` and `/swg` answering `200` and a keyed route answering `403` without a key. The lines are:
+- [ ] **Step 5: Live box, workspace stack.** `../docker-compose.yml` loads `jobs.env` through `env_file` and sets only `PORT`, `API_KEYS` and `REDIS_URL` under `environment`. Do not add settings to that `environment` block: the owner wants them in `jobs.env`. No agent can read `jobs.env`. Its template, `../jobs.env.example` (outside this repo, not under version control), sets these four lines since 2026-12-03, and the owner copied them into `jobs.env` the same day. The running container then reported all four, with `/docs` and `/swg` answering `200` and a keyed route answering `403` without a key. The lines are:
   - `ENABLE_API_KEY_AUTH=true`. The stack always passes `API_KEYS`, so it runs closed.
   - `RATE_LIMIT_ENABLED=false`. The image now allows 100 requests per hour. The stack is bound to `127.0.0.1` and one Hust sync may send more than that.
   - `ENABLE_SWAGGER=true` and `ENABLE_SCALAR=true`. The image now turns both off, and the workspace compose header promises `/docs` and `/swg`. After plan 2 Task 13 they need the key.
 
   The stack was down on 2026-12-03 and the owner starts it himself, and `jobs-api` depends on `redis`, so the command below starts both. Ask the owner before running it, or hand him the step.
 
-  Then, from `/Users/jason/dev/washplant`: `docker compose up -d --build jobs-api`. Pass when all hold:
+  Then, from `..` (the parent folder): `docker compose up -d --build jobs-api`. Pass when all hold:
   - `docker compose ps jobs-api` shows `healthy`.
   - `docker compose exec jobs-api id -u` prints `1000`.
   - `docker compose exec jobs-api sh -c 'touch /app/data/.w && rm /app/data/.w'` exits 0. If it fails, the `jobs-data` volume predates the `node` user. Fix it once with `docker compose run --rm --user root --entrypoint chown jobs-api -R node:node /app/data` and repeat the check.
@@ -424,7 +424,7 @@ Upstream lines touched: 1 changed in `package.json`.
 - P3-8 applied. Task 4 counts by `grep`: 7 and 8 before, 0 after.
 - P3-9 applied. One section 7 row, no section 4 row.
 - P3-10 and P3-11 applied in "What changes" and "Decisions, confirmed 2026-12-03".
-- 2026-12-03, before execution, checked against `86e6c564`. The workspace path is `/Users/jason/dev/washplant` (was `dev/ever-co`; the compose project is still `ever-local`). Task 2 records both audit forms and checks that `express` loads under `apps/mcp`. Task 11 is new: the owner put the CLI script fix in this plan. The `PORT` defect from the register was refuted and gets no task.
+- 2026-12-03, before execution, checked against `86e6c564`. The workspace path is `..` (the parent folder) (was `dev/ever-co`; the compose project is still `ever-local`). Task 2 records both audit forms and checks that `express` loads under `apps/mcp`. Task 11 is new: the owner put the CLI script fix in this plan. The `PORT` defect from the register was refuted and gets no task.
 - 2026-12-03, owner decision. The fork publishes the API and MCP images itself and deploys from `home-cluster`. Task 7 lost its k8s manifest step (it was Step 3a, added by P3-5 below), and "Not in this plan" names the release spec and what the cluster must set.
 - 2026-12-03, third pass. Fixed: Task 6 deleted `ENV ENABLE_CACHE=false`, which `shipped-defaults.spec.ts` requires, so the line stays. Tasks 4, 6, 9 and 10 now run `npm run test:scripts`, because two script tests read `ci.yml`, the Dockerfile, both compose files and the k8s manifest.
 - 2026-12-03, second pass, each item checked by a run or a read of the code. Fixed: Task 6 Step 4 expected `404` from the docs paths with no key, and the docs gate answers `403` there, so the check now sends the key. Changed: Task 2 Step 5 runs every suite, not the source plugins alone; Task 8 measures the context with a two-line Dockerfile (836 MB today) and also ignores `.superpowers`; Task 6 Step 5 says it starts `redis` and waits for the owner; the `.env.example` block drops its plan 2 task markers. Held as written: the boot and 503 text in Task 6 Step 4 matches `auth-state.ts` and `api-key.guard.ts`; the nine variables match Spec 10002's Contracts table; `/health` skips the key and the rate limit, so the image healthcheck survives `RATE_LIMIT_ENABLED=true`; the MCP `/health` sits outside its guard; `node` is uid 1000 and tini is `/sbin/tini` on `node:26.14.0-alpine`; `apps/mcp` carries its own `typescript`; the line numbers in Tasks 4, 5, 6, 9 and 10; dotenv keeps the later assignment and strips a trailing comment.
