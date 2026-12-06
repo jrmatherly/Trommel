@@ -24,12 +24,11 @@ export interface SearchRunOptions {
   /** Called once when the fan-out starts, then after every source settles. */
   onProgress?: (progress: SearchProgress) => void;
   /**
-   * Spec 1721 / FR-14 — polled before each source is STARTED, next to the
-   * deadline check. Once it returns `true` no further source starts (in-flight
-   * ones finish) and the result carries `cancelled: true`. The NDJSON path
-   * passes "the client has disconnected".
+   * Spec 1721 / FR-14, Spec 10011 — aborted when the caller goes. From then on
+   * no source or location starts, parked scrapes are aborted, working ones
+   * finish, and the result carries `cancelled: true`.
    */
-  isCancelled?: () => boolean;
+  signal?: AbortSignal;
   /**
    * Spec 5161 — capture raw HTTP for the request's single source into
    * `rawBySource`. Valid only when the request resolves to exactly one

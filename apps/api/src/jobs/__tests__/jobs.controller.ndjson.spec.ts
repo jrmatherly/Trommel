@@ -455,9 +455,9 @@ describe('JobsController — NDJSON stream (Spec 1721)', () => {
     const harness = createHarness({
       search: async (_input, options) => {
         options?.onProgress?.({ sourcesDone: 0, sourcesTotal: 3, jobs: 0 });
-        seen.push(options!.isCancelled!());
+        seen.push(options!.signal!.aborted);
         await gate;
-        seen.push(options!.isCancelled!());
+        seen.push(options!.signal!.aborted);
         return { jobs: [makeJob(1)], perSource: [], cancelled: true };
       },
     });
@@ -626,6 +626,65 @@ describe('JobsController — NDJSON stream (Spec 1721)', () => {
       // After the end line the timer is gone: nothing more is written.
       await jest.advanceTimersByTimeAsync(NDJSON_HEARTBEAT_MS * 3);
       expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('a client close before the end line aborts the search signal and stops the heartbeat (Spec 10011 T5)', async () => {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      let signal: AbortSignal | undefined;
+      const harness = createHarness({
+        search: async (_input, options) => {
+          signal = options?.signal;
+          await gate;
+          return { jobs: [], perSource: [], cancelled: true };
+        },
+      });
+      const res = new FakeResponse();
+      await callNdjson(harness.controller, new ScraperInputDto({}), {}, res);
+      await jest.advanceTimersByTimeAsync(0);
+      expect(signal?.aborted).toBe(false);
+
+      res.emit('close');
+      // The fan-out is still running, yet nothing ticks any more.
+      expect(signal?.aborted).toBe(true);
+      expect(jest.getTimerCount()).toBe(0);
+      release();
+    });
+
+    it('a stream destroyed with no res close (as Nest does at a response close) aborts the search signal (Spec 10011 T5)', async () => {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      let signal: AbortSignal | undefined;
+      const harness = createHarness({
+        search: async (_input, options) => {
+          signal = options?.signal;
+          await gate;
+          return { jobs: [], perSource: [], cancelled: true };
+        },
+      });
+      const { file } = await callNdjson(harness.controller, new ScraperInputDto({}));
+      await jest.advanceTimersByTimeAsync(0);
+
+      file.getStream().destroy();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(signal?.aborted).toBe(true);
+      expect(jest.getTimerCount()).toBe(0);
+      release();
+    });
+
+    it('a close after the end line does not abort the search signal (Spec 10011 T5)', async () => {
+      let signal: AbortSignal | undefined;
+      const harness = createHarness({
+        search: async (_input, options) => {
+          signal = options?.signal;
+          return { jobs: [makeJob(1)], perSource: [] };
+        },
+      });
+      const res = new FakeResponse();
+      const { file } = await callNdjson(harness.controller, new ScraperInputDto({}), {}, res);
+      await readAll(file);
+      res.emit('close');
+      expect(signal?.aborted).toBe(false);
     });
 
     it('keeps heart-beating through a slow liveness phase, and never after the first job line', async () => {

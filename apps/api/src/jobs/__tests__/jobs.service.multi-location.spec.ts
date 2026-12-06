@@ -1154,7 +1154,6 @@ describe('JobsService — multi-location parking (Spec 10008)', () => {
     const limiter = new HostLimiter();
     const paced = pacedPerLocation(limiter, 1500);
     const t0 = Date.now();
-    // Its finish after the disconnect is the pool event that notices it.
     const slow = scraperOf(async () => {
       await sleep(300);
       return new JobResponseDto([]);
@@ -1167,9 +1166,11 @@ describe('JobsService — multi-location parking (Spec 10008)', () => {
       { config: { 'search.concurrency': 1 } },
     );
 
+    const caller = new AbortController();
+    setTimeout(() => caller.abort(), 200);
     const out = await drive(service.searchJobsWithDiagnostics(
       new ScraperInputDto({ siteType: [Site.THEMUSE, Site.GREENHOUSE], locations: [NEW_YORK, CHICAGO, AUSTIN] }),
-      { isCancelled: () => Date.now() - t0 >= 200 },
+      { signal: caller.signal },
     ));
     const doneAt = Date.now() - t0;
 
@@ -1208,10 +1209,12 @@ describe('JobsService — multi-location parking (Spec 10008)', () => {
       { config: { 'search.concurrency': 1, 'search.locationIntervalMs': 5000 } },
     );
 
+    const caller = new AbortController();
+    setTimeout(() => caller.abort(), 30);
     const out = await drive(service.searchJobsWithDiagnostics(
       new ScraperInputDto({ siteType: [Site.THEMUSE, Site.GREENHOUSE], locations: [NEW_YORK, CHICAGO, AUSTIN] }),
-      // Gone before the source parks: its own park, inside the pause, sees it and aborts it.
-      { isCancelled: () => Date.now() - t0 >= 30 },
+      // Gone before the source parks: the pause ends at the disconnect.
+      { signal: caller.signal },
     ));
 
     // The pause ends at the disconnect, not after its 5 s.
@@ -1220,5 +1223,27 @@ describe('JobsService — multi-location parking (Spec 10008)', () => {
     expect(leaving.scrape).toHaveBeenCalledTimes(1);
     expect(slow.scrape).not.toHaveBeenCalled();
   });
-});
 
+  it('a working source starts no further location after the caller leaves (Spec 10011 T4)', async () => {
+    const working = scraperOf(async () => {
+      await sleep(100);
+      return new JobResponseDto([]);
+    });
+    const { service, inc } = createService([[Site.THEMUSE, working]]);
+
+    const caller = new AbortController();
+    // Gone while the second location is in flight; it is never parked.
+    setTimeout(() => caller.abort(), 150);
+    const out = await drive(service.searchJobsWithDiagnostics(
+      new ScraperInputDto({ siteType: [Site.THEMUSE], locations: [NEW_YORK, CHICAGO, AUSTIN] }),
+      { signal: caller.signal },
+    ));
+
+    // The location in flight runs to its end; the third never starts.
+    expect(working.scrape).toHaveBeenCalledTimes(2);
+    expect(out.cancelled).toBe(true);
+    expect(out.completeness.sourcesFailed).toBe(0);
+    const statuses = inc.mock.calls.filter((c) => c[0].site === Site.THEMUSE).map((c) => c[0].status);
+    expect(statuses).toEqual(['success', 'success', 'cancelled_skipped']);
+  });
+});

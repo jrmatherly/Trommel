@@ -25,6 +25,7 @@ export const NDJSON_HEARTBEAT_MS = 10_000;
 export class NdjsonWriter {
   readonly stream: PassThrough;
   private closed = false;
+  private readonly gone = new AbortController();
   private readonly waiters = new Set<() => void>();
 
   constructor(options: { highWaterMark?: number } = {}) {
@@ -40,6 +41,11 @@ export class NdjsonWriter {
   /** `true` once the consumer is gone or {@link end} was called. */
   get isClosed(): boolean {
     return this.closed;
+  }
+
+  /** Aborted when the stream closes before {@link end}, however it closes (Spec 10011). */
+  get signal(): AbortSignal {
+    return this.gone.signal;
   }
 
   /** Serialise `record` as one line and write it. Resolves `false` if closed. */
@@ -69,7 +75,7 @@ export class NdjsonWriter {
   /** Finish the stream normally. Idempotent. */
   end(): void {
     if (this.closed) return;
-    this.markClosed();
+    this.markClosed(false);
     this.stream.end();
   }
 
@@ -95,12 +101,11 @@ export class NdjsonWriter {
     return !this.closed;
   }
 
-  private markClosed(): void {
-    if (this.closed) {
-      this.releaseWaiters();
-      return;
+  private markClosed(gone = true): void {
+    if (!this.closed) {
+      this.closed = true;
+      if (gone) this.gone.abort();
     }
-    this.closed = true;
     this.releaseWaiters();
   }
 

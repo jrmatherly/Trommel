@@ -939,14 +939,6 @@ export class JobsService implements OnModuleInit {
     // `Date.now()` reaches `deadlineAt` — and the worker would then START
     // the next source after the deadline had already cut one short.
     let deadlinePassed = false;
-    const isCancelled = (): boolean => {
-      if (!options.isCancelled) return false;
-      try {
-        return options.isCancelled() === true;
-      } catch {
-        return false;
-      }
-    };
 
     // Spec 1721 — progress for the NDJSON heartbeat. A throwing listener must
     // never break the fan-out it is observing.
@@ -1005,7 +997,7 @@ export class JobsService implements OnModuleInit {
       maxStarted,
       parkAfterMs,
       onPark: () => fill(),
-      isCancelled,
+      signal: options.signal,
     });
     const canStart = (): boolean => pool.canStart(cursor < selectedScrapers.length);
     const fill = (): void => {
@@ -1042,7 +1034,7 @@ export class JobsService implements OnModuleInit {
         }
         // Spec 1721 / FR-14 — same shape as the deadline: nobody is waiting
         // for this answer any more, so stop scraping third-party sites for it.
-        if (isCancelled()) {
+        if (options.signal?.aborted) {
           cancelledSkipped++;
           // Not a failure either. No stop reason: a cancelled result is
           // discarded by the caller (FR-14) and its record never reaches one.
@@ -1094,6 +1086,7 @@ export class JobsService implements OnModuleInit {
             sink,
             run.queueWatcher,
             cancel.signal,
+            options.signal,
           ).finally(run.finish);
           locationOutcomes[index] = outcomes;
           if (outcomes.some((o) => o.callerGone)) {
@@ -1178,6 +1171,7 @@ export class JobsService implements OnModuleInit {
     fill();
     // A park starts workers while earlier ones run, so walk the list as it grows.
     for (let i = 0; i < workers.length; i++) await workers[i];
+    pool.close();
     const parkSummary = pool.summary();
     if (parkSummary) this.logger.log(parkSummary);
 
@@ -1204,7 +1198,8 @@ export class JobsService implements OnModuleInit {
     if (cancelled) {
       this.logger.warn(
         `Caller disconnected — did not start ${cancelledSkipped} of ${selectedScrapers.length} sources ` +
-          `and aborted ${cancelledAborted} parked (working sources were allowed to finish).`,
+          `and stopped ${cancelledAborted} early (parked scrapes aborted, remaining locations skipped; ` +
+          `working scrapes were allowed to finish).`,
       );
     }
     if (capSkipped > 0) {
@@ -1440,11 +1435,13 @@ export class JobsService implements OnModuleInit {
     sink?: RawCaptureSink,
     queueWatcher?: HostQueueWatcher,
     cancel?: AbortSignal,
+    callerSignal?: AbortSignal,
   ): Promise<LocationOutcome[]> {
     // Optional call: test doubles of the registry often omit getMetadata.
     const pauseMs = locationPauseMs(intervalMs, this.registry.getMetadata?.(site)?.minRequestIntervalMs);
     const { result, stats } = await runWithHttpMemo(
-      () => this.runLocationLoop(site, scraper, input, locations, deadlineAt, pauseMs, callerCrawl, sink, queueWatcher, cancel),
+      () =>
+        this.runLocationLoop(site, scraper, input, locations, deadlineAt, pauseMs, callerCrawl, sink, queueWatcher, cancel, callerSignal),
       { methods: httpMemoMethodsFromEnv() },
     );
     if (stats.hits > 0) {
@@ -1477,7 +1474,10 @@ export class JobsService implements OnModuleInit {
     sink?: RawCaptureSink,
     queueWatcher?: HostQueueWatcher,
     cancel?: AbortSignal,
+    callerSignal?: AbortSignal,
   ): Promise<LocationOutcome[]> {
+    // Ends a pause and skips the next location once the caller goes; `cancel` alone aborts a parked location.
+    const gone = callerSignal && cancel ? AbortSignal.any([cancel, callerSignal]) : (cancel ?? callerSignal);
     const out: LocationOutcome[] = [];
     let refusal: LocationRefusal | undefined;
     let attempted = false;
@@ -1494,11 +1494,11 @@ export class JobsService implements OnModuleInit {
         continue;
       }
       if (attempted && intervalMs > 0 && !deadlineHit && Date.now() < deadlineAt) {
-        await this.pause(Math.min(intervalMs, deadlineAt - Date.now()), cancel);
+        await this.pause(Math.min(intervalMs, deadlineAt - Date.now()), gone);
       }
-      // Spec 10008 — the caller went away while this source was parked (checked after
-      // the pause, which a disconnect can land in, and with no await before the listener).
-      if (cancel?.aborted) {
+      // Spec 10008, 10011 — the caller went away (checked after the pause, which a
+      // disconnect can land in, and with no await before the listener).
+      if (gone?.aborted) {
         this.metrics.scraperRequestsTotal.inc({ site, status: 'cancelled_skipped' });
         out.push({ location, settled: { status: 'rejected', reason: callerGoneSkip(site) }, callerGone: true });
         continue;

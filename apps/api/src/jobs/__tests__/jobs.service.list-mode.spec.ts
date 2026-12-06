@@ -452,7 +452,7 @@ describe('JobsService.assertSearchable (Spec 1721 / FR-13)', () => {
   });
 });
 
-describe('JobsService — isCancelled stops the fan-out (Spec 1721 / FR-14)', () => {
+describe('JobsService — the caller\'s signal stops the fan-out (Spec 1721 / FR-14)', () => {
   function sequential(service: JobsService): JobsService {
     const base = (service as any).configService.get;
     (service as any).configService = {
@@ -462,13 +462,13 @@ describe('JobsService — isCancelled stops the fan-out (Spec 1721 / FR-14)', ()
   }
 
   it('no source starts after the caller goes away; the result is flagged cancelled', async () => {
-    let gone = false;
+    const caller = new AbortController();
     const first = recording(Site.LINKEDIN, 'job-board', { count: 2 });
     const scrapeMock = first.scraper.scrape as jest.Mock;
     const firstScrape = scrapeMock.getMockImplementation()!;
     scrapeMock.mockImplementation(async (input: ScraperInputDto) => {
       const out = await firstScrape(input);
-      gone = true; // the client disconnects while the first source runs
+      caller.abort(); // the client disconnects while the first source runs
       return out;
     });
     const rest = [
@@ -478,9 +478,7 @@ describe('JobsService — isCancelled stops the fan-out (Spec 1721 / FR-14)', ()
     ];
     const service = sequential(createService([first, ...rest]));
 
-    const result = await service.searchJobsWithDiagnostics(new ScraperInputDto({}), {
-      isCancelled: () => gone,
-    });
+    const result = await service.searchJobsWithDiagnostics(new ScraperInputDto({}), { signal: caller.signal });
 
     expect(result.cancelled).toBe(true);
     expect(result.jobs).toHaveLength(2); // the in-flight source finished
@@ -498,22 +496,10 @@ describe('JobsService — isCancelled stops the fan-out (Spec 1721 / FR-14)', ()
     const all = [recording(Site.LINKEDIN, 'job-board'), recording(Site.INDEED, 'job-board')];
     const service = sequential(createService(all));
     const result = await service.searchJobsWithDiagnostics(new ScraperInputDto({}), {
-      isCancelled: () => false,
+      signal: new AbortController().signal,
     });
     expect('cancelled' in result).toBe(false);
     for (const p of all) expect(p.scraper.scrape).toHaveBeenCalledTimes(1);
-  });
-
-  it('a throwing isCancelled is treated as "still here"', async () => {
-    const all = [recording(Site.LINKEDIN, 'job-board'), recording(Site.INDEED, 'job-board')];
-    const service = sequential(createService(all));
-    const result = await service.searchJobsWithDiagnostics(new ScraperInputDto({}), {
-      isCancelled: () => {
-        throw new Error('bug');
-      },
-    });
-    expect(result.jobs).toHaveLength(2);
-    expect('cancelled' in result).toBe(false);
   });
 });
 
@@ -903,15 +889,15 @@ describe('JobsService — crawl completeness (Spec 1721 / FR-15)', () => {
   });
 
   it('a client disconnect is not a bound: completeness stays complete (FR-14 discards the result anyway)', async () => {
-    let gone = false;
+    const caller = new AbortController();
     const first = scripted(Site.LINKEDIN, async () => {
-      gone = true;
+      caller.abort();
       return new JobResponseDto([job('a')]);
     });
     const service = withConfig(createService([first, recording(Site.INDEED, 'job-board')]), {
       'search.concurrency': 1,
     });
-    const result = await service.searchJobsWithDiagnostics(new ScraperInputDto({}), { isCancelled: () => gone });
+    const result = await service.searchJobsWithDiagnostics(new ScraperInputDto({}), { signal: caller.signal });
     expect(result.cancelled).toBe(true);
     expect(result.completeness).toMatchObject({ complete: true, stopReason: null, sourcesSkipped: 0, sourcesFailed: 0 });
   });

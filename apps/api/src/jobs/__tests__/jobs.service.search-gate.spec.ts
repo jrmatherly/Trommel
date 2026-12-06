@@ -200,7 +200,7 @@ describe('JobsService — process-wide limit on concurrent searches (SEC-9)', ()
   it('a slot is released when the caller cancels', async () => {
     const scraper = new GatedScraper();
     const service = createService(scraper);
-    const result = await service.searchJobsWithDiagnostics(input(), { isCancelled: () => true });
+    const result = await service.searchJobsWithDiagnostics(input(), { signal: AbortSignal.abort() });
     expect(result.cancelled).toBe(true);
     expect(scraper.started).toBe(0);
     expect(await freeSlots(8)).toBe(8);

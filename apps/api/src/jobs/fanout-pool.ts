@@ -9,8 +9,8 @@ export interface FanoutPoolOptions {
   parkAfterMs: number;
   /** Called when a scrape parks, so the fan-out can start another source. */
   onPark: () => void;
-  /** Has the caller gone? Polled at every park, unpark and finish. */
-  isCancelled?: () => boolean;
+  /** Aborted when the caller goes: the pool reacts at once, and at every park, unpark and finish. */
+  signal?: AbortSignal;
 }
 
 /** One started scrape: the watcher to put in its scrape context, and `finish` to call once it settles. */
@@ -47,6 +47,12 @@ export class FanoutPool {
     // sources a park starts run in the search's context, not nested in that scrape
     // (which would share its proxy pin and its abort signal).
     this.options = { ...options, onPark: AsyncResource.bind(options.onPark) };
+    options.signal?.addEventListener('abort', this.poll, { once: true });
+  }
+
+  /** Drops the abort listener; call once the fan-out has joined. */
+  close(): void {
+    this.options.signal?.removeEventListener('abort', this.poll);
   }
 
   /** May a source start now? `hasMore`: the cursor has sources left. */
@@ -59,16 +65,16 @@ export class FanoutPool {
   }
 
   /**
-   * Polls `isCancelled`. On the first disconnect it reports, every parked
-   * scrape is aborted; working ones run to their end. A scrape that parks
-   * later is aborted when it parks.
+   * Reads the signal. On the first disconnect it sees, every parked scrape is
+   * aborted; working ones run to their end. A scrape that parks later is
+   * aborted when it parks.
    */
-  private poll(): void {
-    if (this.cancelled || !this.options.isCancelled?.()) return;
+  private readonly poll = (): void => {
+    if (this.cancelled || !this.options.signal?.aborted) return;
     this.cancelled = true;
     // An abort can let the limiter grant another parked scrape at once, which is then working.
     for (const abort of [...this.parkedAborts]) if (this.parkedAborts.has(abort)) abort();
-  }
+  };
 
   /** `abort` stops the scrape when the caller disconnects while it is parked. */
   start(onCancel?: () => void): FanoutScrape {

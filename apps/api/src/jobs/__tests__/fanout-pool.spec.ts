@@ -1,3 +1,5 @@
+import { getEventListeners } from 'node:events';
+
 import { FanoutPool } from '../fanout-pool';
 
 /** Spec 10008 §5.3 (T8) — the pool's counts under paging and late events. */
@@ -53,8 +55,8 @@ describe('FanoutPool', () => {
   });
 
   it('a disconnect does not abort a scrape that an earlier abort just granted a slot', () => {
-    let cancelled = false;
-    const { p } = pool({ concurrency: 1, maxStarted: 4, isCancelled: () => cancelled });
+    const caller = new AbortController();
+    const { p } = pool({ concurrency: 1, maxStarted: 4, signal: caller.signal });
     const abortB = jest.fn();
     // Aborting A drops it from the host queue, and the limiter grants B in the same call.
     const a = p.start(() => b.queueWatcher!.granted(true));
@@ -62,22 +64,20 @@ describe('FanoutPool', () => {
     a.queueWatcher!.queued();
     b.queueWatcher!.queued();
     jest.advanceTimersByTime(300);
-    cancelled = true;
-    // Any pool event notices the disconnect.
-    p.start().finish();
+    caller.abort();
     expect(abortB).not.toHaveBeenCalled();
   });
 
   it('a disconnect aborts the parked scrapes and any that parks later, not the working ones', () => {
-    let cancelled = false;
-    const { p, onPark } = pool({ concurrency: 2, isCancelled: () => cancelled });
+    const caller = new AbortController();
+    const { p, onPark } = pool({ concurrency: 2, signal: caller.signal });
     const aborts = [jest.fn(), jest.fn(), jest.fn()];
     const runs = aborts.map((abort) => p.start(abort));
     runs[0].queueWatcher!.queued();
     jest.advanceTimersByTime(300);
     expect(onPark).toHaveBeenCalledTimes(1);
 
-    cancelled = true;
+    caller.abort();
     runs[1].queueWatcher!.granted(false);
     runs[1].queueWatcher!.released();
     runs[1].finish();
@@ -89,5 +89,30 @@ describe('FanoutPool', () => {
     jest.advanceTimersByTime(300);
     expect(aborts[2]).toHaveBeenCalledTimes(1);
     expect(onPark).toHaveBeenCalledTimes(1);
+  });
+
+  it('an abort aborts the parked scrapes at once, with no other pool event (Spec 10011 T1)', () => {
+    const caller = new AbortController();
+    const { p } = pool({ concurrency: 1, signal: caller.signal });
+    const aborts = [jest.fn(), jest.fn()];
+    const runs = aborts.map((abort) => p.start(abort));
+    for (const run of runs) run.queueWatcher!.queued();
+    jest.advanceTimersByTime(300);
+    caller.abort();
+    expect(aborts[0]).toHaveBeenCalledTimes(1);
+    expect(aborts[1]).toHaveBeenCalledTimes(1);
+  });
+
+  it('after close(), an abort changes nothing and no listener is left (Spec 10011 T2)', () => {
+    const caller = new AbortController();
+    const { p } = pool({ signal: caller.signal });
+    const abort = jest.fn();
+    const run = p.start(abort);
+    run.queueWatcher!.queued();
+    jest.advanceTimersByTime(300);
+    p.close();
+    expect(getEventListeners(caller.signal, 'abort')).toHaveLength(0);
+    caller.abort();
+    expect(abort).not.toHaveBeenCalled();
   });
 });

@@ -881,15 +881,15 @@ export class JobsController {
     res?.setHeader('X-Accel-Buffering', 'no');
 
     const writer = new NdjsonWriter();
-    // A client that goes away stops the writer and, through `isCancelled`
-    // below, stops the fan-out from STARTING further sources (Spec 1721 /
-    // FR-14). Working scrapers finish detached, as they do at the deadline;
-    // parked ones (only waiting on a host queue) are aborted (Spec 10008).
+    // A client that goes away closes the writer, which stops the heartbeat and
+    // aborts the search (Spec 1721 / FR-14, Spec 10011): no further source or
+    // location starts and parked scrapes are aborted. Working scrapes run to
+    // their end, and the search holds its slot until they settle or the
+    // deadline cuts them. Nest also destroys the stream at a response close.
     res?.once?.('close', () => {
-      if (!writer.isClosed) {
-        this.logger.warn('NDJSON client disconnected before the end line');
-        writer.abort();
-      }
+      if (writer.isClosed) return;
+      this.logger.warn('NDJSON client disconnected before the end line');
+      writer.abort();
     });
 
     // Spec 1721 / FR-12 — the first line, synchronously. It is also what the
@@ -907,6 +907,7 @@ export class JobsController {
         heartbeat = undefined;
       }
     };
+    writer.signal.addEventListener('abort', stopHeartbeat, { once: true });
     const onProgress = (progress: SearchProgress): void => {
       latest = { ...progress };
       if (!announced) {
@@ -924,7 +925,7 @@ export class JobsController {
       },
       // No progress line may land between job lines or after the end line.
       onStreamStart: stopHeartbeat,
-      isCancelled: () => writer.isClosed,
+      signal: writer.signal,
     }).finally(stopHeartbeat);
 
     return new StreamableFile(writer.stream, { type: NDJSON_CONTENT_TYPE });
@@ -944,21 +945,21 @@ export class JobsController {
     hooks: {
       onFetched: (rawCount: number) => void;
       onStreamStart: () => void;
-      isCancelled: () => boolean;
+      signal: AbortSignal;
     },
   ): Promise<void> {
     try {
       const { aggregated, fromCache, completeness } = await this.runSearch(
         input,
         flags.dedup,
-        { onProgress, isCancelled: hooks.isCancelled },
+        { onProgress, signal: hooks.signal },
         { requireCompleteness: true },
       );
       hooks.onFetched(aggregated.rawCount);
       const jobs = aggregated.jobs;
       // A client that left during the fan-out gets no liveness probes (outbound
       // requests) or classification it can never receive (PR #101 review).
-      if (hooks.isCancelled()) {
+      if (writer.isClosed) {
         this.logger.warn(`NDJSON client left before streaming; skipping enrichment of ${jobs.length} jobs`);
         writer.end();
         return;
@@ -972,7 +973,7 @@ export class JobsController {
       // set and a consumer that leaves early stops the classification too.
       let classify = aggregated.careerLevelDeferred === true;
       for (let start = 0; start < jobs.length; start += NDJSON_CAREER_LEVEL_CHUNK) {
-        if (hooks.isCancelled()) return; // consumer went away: classify no further chunk
+        if (writer.isClosed) return; // consumer went away: classify no further chunk
         const chunk = jobs.slice(start, start + NDJSON_CAREER_LEVEL_CHUNK);
         // A classifier that failed once is not retried per chunk (one warning,
         // not one per 256 jobs); the rest of the stream stays unclassified.

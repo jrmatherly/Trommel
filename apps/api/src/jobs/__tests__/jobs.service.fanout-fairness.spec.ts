@@ -155,13 +155,11 @@ async function runPacedLayout(concurrency: number, opts: LayoutOptions = {}) {
   ]);
   const breaker = opts.breaker && new CircuitBreakerInterceptor(opts.breaker, opts.breaker);
   const service = createService(entries, concurrency, opts.config, breaker);
-  const cancelAt = opts.cancelledAfterMs;
+  const caller = new AbortController();
+  if (opts.cancelledAfterMs !== undefined) setTimeout(() => caller.abort(), opts.cancelledAfterMs);
   let doneAt = -1;
   const done = service
-    .searchJobsWithDiagnostics(
-      new ScraperInputDto({ siteType: LAYOUT_SITES }),
-      cancelAt === undefined ? {} : { isCancelled: () => Date.now() - t0 >= cancelAt },
-    )
+    .searchJobsWithDiagnostics(new ScraperInputDto({ siteType: LAYOUT_SITES }), { signal: caller.signal })
     .finally(() => (doneAt = Date.now() - t0));
   await jest.advanceTimersByTimeAsync(60_000);
   const result = await done;
@@ -427,7 +425,7 @@ describe('JobsService fan-out parking (Spec 10008 §5.3)', () => {
       expect(abortedSites.map((site) => breaker.health(site).p95LatencyMs)).toEqual(abortedSites.map(() => 0));
     });
 
-    it('a disconnected caller has its parked scrapes aborted at the next pool event, not counted as failures', async () => {
+    it('a disconnected caller has its parked scrapes aborted, not counted as failures', async () => {
       const breaker = new CircuitBreakerService();
       const { result, starts, doneAt, statuses, service } = await runPacedLayout(4, { cancelledAfterMs: 2000, breaker });
 
@@ -438,9 +436,51 @@ describe('JobsService fan-out parking (Spec 10008 §5.3)', () => {
       expect(count(statuses, 'error')).toBe(0);
       expect(result.cancelled).toBe(true);
       expect(result.completeness.sourcesFailed).toBe(0);
-      expect(service.logger.warn).toHaveBeenCalledWith(expect.stringMatching(/aborted \d+ parked/));
+      expect(service.logger.warn).toHaveBeenCalledWith(expect.stringMatching(/stopped \d+ early \(parked scrapes aborted/));
       // Circuit-neutral: no source's breaker recorded the abort as an error.
       expect(LAYOUT_SITES.filter((site) => breaker.health(site).lastError !== undefined)).toEqual([]);
+    });
+  });
+
+  describe('Spec 10011 T3: a disconnect while every started scrape is parked', () => {
+    it('ends the fan-out at the disconnect, not at the cool-down, and sends nothing to the host after it', async () => {
+      const limiter = new HostLimiter();
+      const t0 = Date.now();
+      const grants: number[] = [];
+      const sites = SITES.slice(0, 3);
+      const scraper: IScraper = {
+        scrape: async () => {
+          const ctx = getScrapeContext();
+          const release = await limiter.acquire('host:cooling.test', {
+            maxConcurrent: 1,
+            minIntervalMs: 5000,
+            jitterMs: 0,
+            maxWaitMs: 0,
+            adaptive: false,
+            signal: ctx?.signal,
+            watcher: ctx?.queueWatcher,
+          });
+          grants.push(Date.now() - t0);
+          await sleep(10);
+          release();
+          return new JobResponseDto([]);
+        },
+      };
+      const service = createService(sites.map((site) => [site, scraper]), 4);
+      const caller = new AbortController();
+      setTimeout(() => caller.abort(), 500);
+      let doneAt = -1;
+      const done = service
+        .searchJobsWithDiagnostics(new ScraperInputDto({ siteType: sites }), { signal: caller.signal })
+        .finally(() => (doneAt = Date.now() - t0));
+      await jest.advanceTimersByTimeAsync(10_000);
+      const result = await done;
+
+      // The first scrape is granted at once; the other two park on the 5 s cool-down.
+      expect(grants).toEqual([0]);
+      expect(doneAt).toBeLessThan(600);
+      expect(result.cancelled).toBe(true);
+      expect(result.completeness.sourcesFailed).toBe(0);
     });
   });
 
