@@ -1072,7 +1072,8 @@ deadline, which cuts the rest, so raise the deadline to cover it.
 - **SimplifyJobs keeps its own check.** It reads its feed host's robots.txt in every mode,
   `off` included, and reports `robots_disallowed` itself, or `robots_unreachable` when the
   file cannot be fetched (`fetch_error` before Spec 10009). Our own hold-back on that fetch
-  (a cool-down, a queue timeout) still reads as itself.
+  (a cool-down, a queue timeout) reads as itself, `rate_limited`, where it read `fetch_error`
+  before Spec 10009.
 - **A cold start with an unreachable robots.txt refuses its host for 5 minutes**, reported
   `robots_unreachable`. The cache is per process, so after a restart there is no last good
   copy to fall back on.
