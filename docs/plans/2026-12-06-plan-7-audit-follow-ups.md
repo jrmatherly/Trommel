@@ -177,10 +177,10 @@ No two phases edit the same file, except `docs/log.md`, `docs/index.md` and `app
 
 **Files:** `packages/analytics/__tests__/analytics.spec.ts:157-165`, `packages/common/__tests__/raw-capture-scrub-order.spec.ts` (the test ending at :250).
 
-- [ ] **Step 1:** In the analytics test delete `const started = Date.now();` and the `toBeLessThan(2000)` line, and rename it `analytics: summarize does not throw RangeError on 200,000 jobs with salaries`. `Math.min(...array)` throws `RangeError` at that size on Node 26 (measured), so the remaining assertion fails on a regression.
-- [ ] **Step 2:** In the scrub test delete the `started` line, the `toBeLessThan(5_000)` line and its comment, and give the `it` a timeout of `30_000` with the comment `// quadratic scrubbing of these inputs takes hours; linear takes well under a second`.
-- [ ] **Step 3: Prove each still catches its bug.** Temporarily replace the `reduce` calls at `packages/analytics/src/analytics.service.ts:138-139` with `Math.min(...lows)` and `Math.max(...highs)`: the test FAILS with RangeError; revert. Then run both specs 3 times: PASS.
-- [ ] **Step 4: Records.** Log section saying audit row 3.4 is closed, with its correction (`731dbc54` fixed the GraphQL timing test, not these two). Commit: `test: assert the failures the two size tests guard, not wall-clock time`.
+- [x] **Step 1:** In the analytics test delete `const started = Date.now();` and the `toBeLessThan(2000)` line, and rename it `analytics: summarize does not throw RangeError on 200,000 jobs with salaries`. `Math.min(...array)` throws `RangeError` at that size on Node 26 (measured), so the remaining assertion fails on a regression.
+- [x] **Step 2:** In the scrub test delete the `started` line, the `toBeLessThan(5_000)` line and its comment, and give the `it` a timeout of `30_000` with the comment `// quadratic scrubbing of these inputs takes hours; linear takes well under a second`.
+- [x] **Step 3: Prove each still catches its bug.** Temporarily replace the `reduce` calls at `packages/analytics/src/analytics.service.ts:138-139` with `Math.min(...lows)` and `Math.max(...highs)`: the test FAILS with RangeError; revert. Then run both specs 3 times: PASS.
+- [x] **Step 4: Records.** Log section saying audit row 3.4 is closed, with its correction (`731dbc54` fixed the GraphQL timing test, not these two). Commit: `test: assert the failures the two size tests guard, not wall-clock time`.
 
 ### Task C2: Integer settings refuse bad values at boot (Spec 10014)
 

@@ -242,10 +242,7 @@ describe('the round-3 rules stay linear on hostile input', () => {
       ']]>'.repeat(500_000),
       '<![CDATA[]]>'.repeat(150_000),
     ];
-    const started = Date.now();
+    // quadratic scrubbing of these inputs takes hours; linear takes well under a second
     for (const input of inputs) sanitizeCapturedValue(input, sink);
-    // A few linear passes per input (well under 1 s on a laptop); the bound is
-    // generous for old CI CPUs but far below quadratic behaviour.
-    expect(Date.now() - started).toBeLessThan(5_000);
-  });
+  }, 30_000);
 });
