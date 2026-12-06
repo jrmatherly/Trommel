@@ -7,6 +7,10 @@
 
 ## 2026-12-06 — Spec 10011 drafted, Q-152 decided
 
+### Agent-setup audit, row 2: the hook checks run in CI; `..` is resolved
+
+`.claude/hooks/test-hooks.sh` ran only when a session remembered to, and the git guard had been fixed twice on 2026-12-05 after it stopped blocking. `scripts/__tests__/claude-hooks.spec.ts` now runs it in `test:scripts`, so CI fails when a hook stops blocking (checked by breaking the source guard on purpose; it passes on a detached HEAD, as a pull-request checkout has). `guard-source-files.sh` refused any path with `..`, and any redirect with one when the command named `js` (so `> ../x/out.json` was blocked and `.txt` was not). It now reads a relative path from the project root and resolves `.` and `..` lexically, so scratch output outside the repo passes and `apps/x/../../scripts/a.js` is still caught. `CLAUDE.md` says both.
+
 ### Agent-setup audit, row 1: `npm test` runs the core suites
 
 The washplant agent-setup audit (2026-12-06, re-checked in this repo the same day) found that the "no full Jest run locally" rule had no enforcer: `"test": "jest"` and `maxWorkers: 1` made `npm test` a 31-minute walk through every plugin suite. `npm test` now runs `test:core`, as `make test` already did. `jest.config.js` keeps one worker in CI (every CI job either passes `--maxWorkers` or ran on one worker before) and for the live e2e suites (`EVER_JOBS_E2E=1`), and uses half the cores otherwise. `jest-transformer.spec.ts` pins all three. `CLAUDE.md`, `README.md`, `CONTRIBUTING.md` and the deviations row on test runs say what `npm test` runs now.

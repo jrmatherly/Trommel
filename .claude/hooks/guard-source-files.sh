@@ -17,16 +17,33 @@ file="$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty')" || block
 cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // empty')"
 
 # scripts/ is matched from the project root only, so a skill's own scripts/ folder is left alone.
-root="$(printf '%s' "${CLAUDE_PROJECT_DIR:-$PWD}" | tr '[:upper:]' '[:lower:]')"
+project="${CLAUDE_PROJECT_DIR:-$PWD}"
+root="$(printf '%s' "$project" | tr '[:upper:]' '[:lower:]')"
+
+# A relative path is read from the project root; `.` and `..` are resolved lexically, so
+# `../x/out.json` passes and `packages/x/../../scripts/a.js` is still seen as scripts/.
+resolve() {
+  local p="$1" seg out=()
+  case "$p" in /*) ;; *) p="$project/$p" ;; esac
+  IFS=/ read -ra segs <<< "$p"
+  for seg in "${segs[@]}"; do
+    case "$seg" in
+      ''|.) ;;
+      ..) [ "${#out[@]}" -gt 0 ] && out=("${out[@]:0:${#out[@]}-1}") ;;
+      *) out+=("$seg") ;;
+    esac
+  done
+  [ "${#out[@]}" -gt 0 ] && printf '/%s' "${out[@]}" || printf '/'
+}
 
 check_path() {
   # Compare case-insensitively (macOS) and on the whole path, so a relative path, a worktree
   # copy and a path given from outside the project root are all covered.
-  local path="/$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
-  case "$path" in */../*) block "$1 contains '..'. Give the real path." ;; esac
+  local path
+  path="$(resolve "$1" | tr '[:upper:]' '[:lower:]')"
   case "$path" in
     */__tests__/fixtures/*) return 0 ;;
-    */apps/*|*/packages/*|"/$root"/scripts/*|/scripts/*|/./scripts/*)
+    */apps/*|*/packages/*|"$root"/scripts/*)
       case "$path" in
         *.js|*.cjs|*.mjs|*.jsx|*.py)
           block "$1. Source under apps/, packages/ and scripts/ is TypeScript only (AGENTS.md rule 1). Write a .ts file; only __tests__/fixtures/ may hold .js." ;;

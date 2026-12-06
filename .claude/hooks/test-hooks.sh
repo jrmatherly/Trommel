@@ -36,6 +36,13 @@ src_ 0 'curl -s example.com > packages/plugins/source-x/__tests__/fixtures/a.js'
 src_ 0 'npx jest packages/common 2>&1 | head -5'
 src_ 0 'echo x > packages/common/src/a.ts'
 src_ 0 'node scripts/a.js > /dev/null'
+# `..` is resolved against the project root, not refused.
+src_ 0 'echo x > ../scratch/out.json'
+src_ 0 'npx jest > ../out.log'
+file 0 "packages/../jest.config.js"
+file 2 "$CLAUDE_PROJECT_DIR/../$(basename "$CLAUDE_PROJECT_DIR")/scripts/a.js"
+src_ 2 "echo x > ../$(basename "$CLAUDE_PROJECT_DIR")/packages/common/src/a.js"
+file 2 "apps/x/../../scripts/a.js"
 
 git_ 2 'git push upstream develop'
 git_ 2 'git -C . push upstream develop'
