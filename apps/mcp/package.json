@@ -1,6 +1,6 @@
 {
   "name": "@ever-jobs/mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "MCP (Model Context Protocol) server for Ever Jobs — allows AI assistants like ChatGPT, Claude, Copilot to search and browse jobs",
   "main": "dist/index.js",

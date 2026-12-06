@@ -103,8 +103,9 @@ other file.
    the `npm_package_version` fallback in `apps/api/src/health/health.controller.ts`.
    `scripts/__tests__/release-workflow.spec.ts` fails when they differ. Commit,
    push, and wait for CI to finish green.
-2. Tag the commit that was pushed last and push the tag: `git tag v0.1.0`, then
-   `git push origin v0.1.0`. CI runs on the last commit of a push, so an earlier
+2. Tag the commit that was pushed last with an annotated tag and push it:
+   `git tag -a v0.1.0 -m "v0.1.0"`, then `git push origin v0.1.0`. Every release
+   tag so far is annotated (`git cat-file -t v0.2.0` prints `tag`). CI runs on the last commit of a push, so an earlier
    commit of the same push has no run and is refused.
 
 **What the run does.** `.github/scripts/check-release.sh` is the gate. It stops
