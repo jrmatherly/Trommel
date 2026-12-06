@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Spec 10007 Tasks 6 and 7, Spec 10008 drafted, decided and Tasks 2 and 3
 
+### Spec 10009 done (Task 6)
+
+Pushed to `origin/develop` at `8b63d136` (CI run 47592965149 green) and released as `v0.3.0` (`50b80a77`, CI run 47594468609, release run 47595454074). Images: `ghcr.io/jrmatherly/trommel-api:0.3.0@sha256:47006ebfcb8856288a5605956253c0b267d6a4ddf44aa33c2b458799b7e386c2` and `ghcr.io/jrmatherly/trommel-mcp:0.3.0@sha256:b0012fbc6d3a870f3597575347fc29cf97229fa998e24545916883957509fc76`. Told, each delivered to a live session: Assay (nothing required; checked at assay `be2e654` that `run-sync.ts` alarms on any reason outside `STALE_WARN_REASONS`, with an optional hint change offered), home-cluster (the release and the Q-150 settings for turning `respect` on; the session the earlier handoff named had been archived, so the note went to a newer one), and the washplant workspace session. Turning `respect` on is the home-cluster session's, at a time the owner sets. The spec, plan, tasks and index row say done.
+
 ### Release v0.3.0
 
 The version moves from 0.2.0 to 0.3.0 in the seven places `docs/CI.md` step 1 lists. It carries Spec 10009 (`robots_unreachable`) on top of `v0.2.0`, so by Q-150 the deployment may now turn `EVER_JOBS_CRAWL_ROBOTS_TXT=respect` on with the settings Q-150 names. With robots checks off, one source changes on the wire: SimplifyJobs reports an unreachable feed-host robots.txt as `robots_unreachable` and our own hold-back on that fetch as `rate_limited` (both `fetch_error` in `v0.2.0`). `docs/CI.md` step 2 now shows an annotated tag, as `v0.1.0` and `v0.2.0` are. The Assay session was told of the new reason before the tag (queued, not confirmed read).

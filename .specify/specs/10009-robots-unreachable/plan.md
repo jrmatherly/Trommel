@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10009 |
-| Status       | in progress |
+| Status       | done |
 | Last updated | 2026-12-05 |
 
 This is the outline of [the spec](spec.md)'s work, in landing order. Each task is one commit with tests first (the spec's test row fails, then the change makes it pass) and an independent read-only review before it. Spec 10007 shipped in `v0.2.0`; `respect` stays off in the deployment until a release carries this spec (Q-150), so no consumer sees an unreachable robots.txt as `robots_disallowed`.

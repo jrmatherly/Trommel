@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10009 |
-| Status       | in progress |
+| Status       | done |
 | Area         | Crawl policy (robots.txt), scrape diagnostics, circuit breaker, Softy, SimplifyJobs |
 | Last updated | 2026-12-05 |
 
