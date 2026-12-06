@@ -20,6 +20,10 @@
  *      and a bare `=======` only when it sits between them) in any doc under
  *      `docs/` or `.specify/` (Spec 1689 — a diff3 `||||||| 062a1346` line
  *      from a fork sync sat in `docs/questions.md` with this lint green).
+ *   9. No `/Users/<name>/` path in any doc (the repository is public).
+ *  10. No unticked task in one of this fork's specs whose status is done.
+ *  11. No unticked step in a plan under `docs/plans/completed/`, except the
+ *      four 2026-12-03 plans in {@link PLAN_TICK_BASELINE}.
  *
  * Zero runtime deps — small regex parser. See Q-011 in `docs/questions.md`
  * for the trade-off vs `remark-parse` + `unified`.
@@ -54,6 +58,7 @@ export interface DocLintResult {
   conflictMarkers: string[];
   absolutePaths: string[];
   openTasksInDoneSpecs: string[];
+  openTasksInCompletedPlans: string[];
   ok: boolean;
 }
 
@@ -138,6 +143,13 @@ const HOME_PATH_RE = /(^|[^A-Za-z0-9_.-])\/Users\/[A-Za-z0-9._-]+/;
 const FORK_REPO = 'jrmatherly/Trommel';
 const SPEC_DONE_RE = /^\|\s*Status\s*\|\s*done\b/im;
 const OPEN_TASK_RE = /^\s*- \[ \]/;
+// Plans 1 to 4 were written before steps were ticked (owner, Q-153 D5); every later completed plan has none open.
+const PLAN_TICK_BASELINE = new Set([
+  'docs/plans/completed/2026-12-03-plan-1-foundations.md',
+  'docs/plans/completed/2026-12-03-plan-2-security-correctness.md',
+  'docs/plans/completed/2026-12-03-plan-3-dependencies-container.md',
+  'docs/plans/completed/2026-12-03-plan-4-docs-rule-checks.md',
+]);
 
 function toPosix(p: string): string {
   return p.split(path.sep).join('/');
@@ -378,6 +390,7 @@ export async function lintDocs(repoRoot: string): Promise<DocLintResult> {
     conflictMarkers: [],
     absolutePaths: [],
     openTasksInDoneSpecs: [],
+    openTasksInCompletedPlans: [],
     ok: true,
   };
 
@@ -502,7 +515,8 @@ export async function lintDocs(repoRoot: string): Promise<DocLintResult> {
     }
   }
 
-  // 9. Absolute home paths, and 10. unticked tasks in one of this fork's specs whose status is done.
+  // 9. Absolute home paths, 10. unticked tasks in one of this fork's specs whose status is done,
+  // and 11. unticked steps in a completed plan.
   const bodies = new Map(docs.map((d) => [d.relPath, d.body]));
   const ownBand = ranges ? findRangeForRepo(ranges, FORK_REPO) : null;
   for (const doc of docs) {
@@ -515,6 +529,11 @@ export async function lintDocs(repoRoot: string): Promise<DocLintResult> {
     if (m && own && SPEC_DONE_RE.test(bodies.get(`${m[1]}/spec.md`) ?? '')) {
       doc.body.split(/\r?\n/).forEach((line, i) => {
         if (OPEN_TASK_RE.test(line)) result.openTasksInDoneSpecs.push(`${doc.relPath}:${i + 1}`);
+      });
+    }
+    if (doc.relPath.startsWith('docs/plans/completed/') && !PLAN_TICK_BASELINE.has(doc.relPath)) {
+      doc.body.split(/\r?\n/).forEach((line, i) => {
+        if (OPEN_TASK_RE.test(line)) result.openTasksInCompletedPlans.push(`${doc.relPath}:${i + 1}`);
       });
     }
   }
@@ -530,7 +549,8 @@ export async function lintDocs(repoRoot: string): Promise<DocLintResult> {
     result.duplicateSpecNumbers.length === 0 &&
     result.conflictMarkers.length === 0 &&
     result.absolutePaths.length === 0 &&
-    result.openTasksInDoneSpecs.length === 0;
+    result.openTasksInDoneSpecs.length === 0 &&
+    result.openTasksInCompletedPlans.length === 0;
 
   return result;
 }
@@ -598,6 +618,12 @@ export function formatResult(result: DocLintResult): string {
       `✗ ${result.openTasksInDoneSpecs.length} open task(s) in specs marked done; tick them or reopen the spec:`,
     );
     for (const t of result.openTasksInDoneSpecs) lines.push(`    ${t}`);
+  }
+  if (result.openTasksInCompletedPlans.length) {
+    lines.push(
+      `✗ ${result.openTasksInCompletedPlans.length} unticked step(s) in completed plans; tick them or move the plan back out of completed/:`,
+    );
+    for (const t of result.openTasksInCompletedPlans) lines.push(`    ${t}`);
   }
   if (result.ok) lines.push('✓ Doc-lint passed — no issues.');
   return lines.join('\n');

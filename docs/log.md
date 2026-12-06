@@ -7,6 +7,10 @@
 
 ## 2026-12-06 — Spec 10011 drafted, Q-152 decided
 
+### Lint: no unticked step in a completed plan (plan 7 Phase E)
+
+Audit row 2.4 is closed. `npm run lint:docs` gains check 11: a plan under `docs/plans/completed/` may hold no unticked step (`- [ ]`). The four 2026-12-03 plans, written before steps were ticked (32, 59, 77 and 52 open boxes), are a fixed baseline in `PLAN_TICK_BASELINE`, as the owner decided (Q-153 D5); plans 5 and 6 are fully ticked and pass. A plan still in `docs/plans/` is work in progress and is not checked. `.claude/rules/docs-and-specs.md` lists the check. Tests: three cases in `scripts/__tests__/docs-lint.spec.ts`, red before the check existed.
+
 ### Two wall-clock asserts replaced by the failures they guard (plan 7 Task C1)
 
 Audit row 3.4 is closed for its two named tests. `packages/analytics/__tests__/analytics.spec.ts` no longer bounds `summarize` on 200,000 jobs to 2 s: the bug it guards, spreading the array into `Math.min`/`Math.max`, throws `RangeError` at that size on Node 26, so the remaining assertion fails on it (measured: with `Math.min(...lows)` put back the test fails with `RangeError: Maximum call stack size exceeded`). `packages/common/__tests__/raw-capture-scrub-order.spec.ts` no longer bounds the hostile-input scrub to 5 s; it has a 30 s per-test timeout instead, since quadratic scrubbing of those inputs takes hours. Correction to row 3.4: `731dbc54` fixed the GraphQL timing test, not these two, and neither had failed in the last four CI runs. Seen while running `test:core` for Phase A, and left as found: `apps/api/src/jobs/__tests__/jobs.service.crawl.spec.ts` "keeps deadline aborts out of the circuit breaker" failed once under the full parallel run (a 15 ms search deadline) and passed five times alone, one more of the 65 timing-sensitive tests the research counted.

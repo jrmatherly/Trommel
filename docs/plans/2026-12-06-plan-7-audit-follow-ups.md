@@ -227,11 +227,11 @@ No two phases edit the same file, except `docs/log.md`, `docs/index.md` and `app
 
 **Interfaces.** Produces `DocsLintResult.openTasksInCompletedPlans: string[]` (`path:line`), part of `result.ok`, and the constant `PLAN_TICK_BASELINE`, holding the four 2026-12-03 plan paths.
 
-- [ ] **Step 1: Write the failing tests:** a fixture plan under `docs/plans/completed/` with `- [ ]` → reported with its line; the same plan in `PLAN_TICK_BASELINE` → not reported; a plan outside `completed/` with `- [ ]` → not reported (work in progress).
-- [ ] **Step 2: Run** `mise exec node@26 -- npx jest --testPathPatterns 'scripts/__tests__/docs-lint'`. Expected: FAIL.
-- [ ] **Step 3: Implement** with `OPEN_TASK_RE` (:140) and the format check 10 uses for its message.
-- [ ] **Step 4: Run** Step 2's command and `npm run lint:docs` on the real tree. Expected: PASS, with nothing reported.
-- [ ] **Step 5: Records.** `docs-and-specs.md` lists the check with its baseline. Log section saying audit row 2.4 is closed. Commit: `chore(docs): lint completed plans for unticked steps`.
+- [x] **Step 1: Write the failing tests:** a fixture plan under `docs/plans/completed/` with `- [ ]` → reported with its line; the same plan in `PLAN_TICK_BASELINE` → not reported; a plan outside `completed/` with `- [ ]` → not reported (work in progress).
+- [x] **Step 2: Run** `mise exec node@26 -- npx jest --testPathPatterns 'scripts/__tests__/docs-lint'`. Expected: FAIL.
+- [x] **Step 3: Implement** with `OPEN_TASK_RE` (:140) and the format check 10 uses for its message.
+- [x] **Step 4: Run** Step 2's command and `npm run lint:docs` on the real tree. Expected: PASS, with nothing reported.
+- [x] **Step 5: Records.** `docs-and-specs.md` lists the check with its baseline. Log section saying audit row 2.4 is closed. Commit: `chore(docs): lint completed plans for unticked steps`.
 
 ---
 

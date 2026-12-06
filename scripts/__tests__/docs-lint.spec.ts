@@ -572,6 +572,7 @@ describe('formatResult', () => {
       conflictMarkers: [],
       absolutePaths: [],
       openTasksInDoneSpecs: [],
+      openTasksInCompletedPlans: [],
       ok: true,
     });
     expect(out).toContain('Doc-lint passed');
@@ -592,6 +593,7 @@ describe('formatResult', () => {
       conflictMarkers: ['docs/questions.md:45 ' + '|'.repeat(7) + ' 062a1346'],
       absolutePaths: [],
       openTasksInDoneSpecs: [],
+      openTasksInCompletedPlans: [],
       ok: false,
     });
     expect(out).toContain('1 broken link(s)');
@@ -670,6 +672,34 @@ describe('lintDocs: home paths and open tasks in done specs (agent-setup audit)'
     });
     const r = await lintDocs(tempRoot);
     expect(r.openTasksInDoneSpecs).toEqual([]);
+  });
+
+  // Plan 7 Phase E (D5): a completed plan has every step ticked; plans 1 to 4 predate the practice.
+  it('flags an unticked step in a completed plan', async () => {
+    tempRoot = await makeRepo({
+      'docs/index.md': '# Index\n[p](./plans/completed/2026-12-09-plan-9-x.md)\n',
+      'docs/plans/completed/2026-12-09-plan-9-x.md': '# Plan 9\n- [x] **Step 1**\n- [ ] **Step 2**\n',
+    });
+    const r = await lintDocs(tempRoot);
+    expect(r.openTasksInCompletedPlans).toEqual(['docs/plans/completed/2026-12-09-plan-9-x.md:3']);
+    expect(r.ok).toBe(false);
+    expect(formatResult(r)).toContain('unticked step(s) in completed plans');
+  });
+
+  it('leaves the baseline plans 1 to 4 alone', async () => {
+    tempRoot = await makeRepo({
+      'docs/index.md': '# Index\n[p](./plans/completed/2026-12-03-plan-1-foundations.md)\n',
+      'docs/plans/completed/2026-12-03-plan-1-foundations.md': '# Plan 1\n- [ ] **Step 1**\n',
+    });
+    expect((await lintDocs(tempRoot)).openTasksInCompletedPlans).toEqual([]);
+  });
+
+  it('leaves a plan that is not completed alone', async () => {
+    tempRoot = await makeRepo({
+      'docs/index.md': '# Index\n[p](./plans/2026-12-09-plan-9-x.md)\n',
+      'docs/plans/2026-12-09-plan-9-x.md': '# Plan 9\n- [ ] **Step 1**\n',
+    });
+    expect((await lintDocs(tempRoot)).openTasksInCompletedPlans).toEqual([]);
   });
 
   it('flags a home path after a slash, a bracket, a table bar, a star or a colon, and one with no trailing slash', async () => {
