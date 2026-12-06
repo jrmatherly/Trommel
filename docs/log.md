@@ -9,7 +9,7 @@
 
 ### Agent-neutral rules move into AGENTS.md (plan 7 Phase D)
 
-Audit row 1.3 is closed. The test-scope rule (never the whole Jest suite locally) and the live-request rule (an empty body, unknown keys or no `siteType` crawls every live source) were only in `CLAUDE.md`, which Codex and other agents do not read; they are now in `AGENTS.md` §7, and `CLAUDE.md` points at them and keeps only what is specific to Claude Code (putting the rule in every subagent's brief). `AGENTS.md` §1 now names the path-scoped rule files and the two skills any agent can follow by hand, the pointers `.codex/AGENTS.md` used to carry. `AGENTS.md` is 13.1 KB, under Codex's 32 KiB default for project instructions.
+Audit row 1.3 is closed. The test-scope rule (never the whole Jest suite locally) and the live-request rule (an empty body, unknown keys or no `siteType` crawls every live source) were only in `CLAUDE.md`, which Codex and other agents do not read; they are now in `AGENTS.md` §7, and `CLAUDE.md` points at them and keeps only what is specific to Claude Code (putting the rule in every subagent's brief). `AGENTS.md` §1 now names the path-scoped rule files and the two skills any agent can follow by hand, the pointers `.codex/AGENTS.md` used to carry. `AGENTS.md` is 13.1 KB, under Codex's 32 KiB default for project instructions. In its own commit, `.codex/` is removed (Q-153 D6): its `AGENTS.md` was never loaded, and its `config.toml` (live web search, six MCP servers fetched with `npx -y`) and three agent files would have loaded for anyone who trusted the project in Codex. Nobody runs Codex here; git keeps the files. The deviations row on the generated agent files is split in two and records the removal.
 
 ### Lint: no unticked step in a completed plan (plan 7 Phase E)
 
