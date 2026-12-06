@@ -58,6 +58,7 @@
 | File | Purpose |
 | ---- | ------- |
 | [`2026-12-03-audit-findings.md`](./plans/2026-12-03-audit-findings.md) | Findings of the 2026-12-03 audit of this fork, with evidence and the owner's decisions. The four plans below argue from it. |
+| [`2026-12-06-plan-7-audit-follow-ups.md`](./plans/2026-12-06-plan-7-audit-follow-ups.md) | Not started. The five open items of the 2026-12-06 audit: liveness probes and `/analyze` after the caller has gone (Spec 10012), refusing a search that names no source (Spec 10013, with Assay), timing asserts and strict integer settings (Spec 10014), agent-neutral rules in `AGENTS.md`, and a lint for unticked plan steps. |
 | [`completed/2026-12-03-plan-1-foundations.md`](./plans/completed/2026-12-03-plan-1-foundations.md) | Spec band, host toolchain, type-check memory, how a fork-only fix is recorded. |
 | [`completed/2026-12-03-plan-2-security-correctness.md`](./plans/completed/2026-12-03-plan-2-security-correctness.md) | Fixes to the API, the HTTP client, the MCP server and a few plugins. |
 | [`completed/2026-12-03-plan-3-dependencies-container.md`](./plans/completed/2026-12-03-plan-3-dependencies-container.md) | Advisories, Node version, images and their defaults, CI permissions. |
