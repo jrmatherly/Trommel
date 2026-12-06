@@ -32,7 +32,7 @@ npm run test:core                                       # common, plugin, models
 npm run lint:docs                                       # after any change under docs/ or .specify/
 ```
 
-Do not run the whole Jest suite locally (a bare `npx jest`, `npm run test:sources`): about 1,960 plugin suites, which CI runs in shards. `npm test` runs `test:core`, and `jest.config.js` uses one worker only in CI and with `EVER_JOBS_E2E=1`, half the cores otherwise. Locally run the type check, `test:core`, `test:scripts` and the suites of the packages you touched. For a change that reaches every plugin (a lockfile update, `@ever-jobs/common`), say that the plugin suites are left to CI. If a wide local run is needed, pass `--maxWorkers=8` and a `--testPathPatterns` slice.
+Do not run the whole Jest suite locally; `AGENTS.md` §7 "Test scope" says what to run instead.
 
 `npm run lint` has no ESLint config behind it. Do not rely on it.
 
@@ -40,11 +40,7 @@ Releases, the release gate and what to do with a red CI run: [`docs/CI.md`](docs
 
 ## Live requests
 
-`POST /api/jobs/search` with a valid body is a real search. With no `siteType` it starts every source against live job sites, and with auth off an empty body is valid.
-
-- To prove auth, routing or rate limiting without scraping, send a known field with a wrong value, such as `{"siteType":["not-a-site"]}`, which `@IsEnum` rejects with a 400 (after the auth and rate-limit guards, so a bad key still gets its 401). Never send an empty body or unknown keys: the global validation pipe drops unknown keys (`whitelist: true`, `forbidNonWhitelisted: false`), so `{"foo":1}` becomes `{}` and crawls every source.
-- Send a real search only when the task is one plugin: name it in `siteType` and keep `resultsWanted` small, as `/new-source-plugin` does. Say in the report that you sent it.
-- Put this rule in the brief of every subagent that starts the API or a container, and check each `curl` line of a script against it before the script runs.
+`AGENTS.md` §7 "Live requests" has the rule: a search with no `siteType`, an empty body or unknown keys crawls every live source. Put it in the brief of every subagent that starts the API or a container, and check each `curl` line of a script against it before the script runs. `/new-source-plugin` sends its one real search the way that rule allows.
 
 ## Enforced, not advised
 

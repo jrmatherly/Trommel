@@ -32,6 +32,14 @@ job scraping & analysis. It must be:
 | `tool_manifest.json`         | Machine-readable description of API endpoints & sources.            |
 | `README.md`                  | User-facing overview; do not duplicate spec content here.           |
 
+Path-scoped rules live in `.claude/rules/`. Claude Code loads them on its own; every other agent
+opens the one for the area before editing there: `plugins.md` (`packages/plugins/`,
+`packages/plugin/`, `site.enum.ts`), `performance.md` (`apps/`, `packages/`) and
+`docs-and-specs.md` (`docs/`, `.specify/`). The Claude Code skills
+`.claude/skills/new-source-plugin/SKILL.md` and `.claude/skills/upstream-review/SKILL.md` are plain
+Markdown procedures that any agent can follow by hand. Keep your own credentials and private MCP
+servers in your agent's user configuration, never in this repository.
+
 ---
 
 ## 2. Hard Rules (do not violate)
@@ -133,6 +141,25 @@ CI (`.github/workflows/ci.yml`) runs the docs lint, the script tests, the type c
 and the Jest suites. There is no ESLint configuration in the repository, so `npm run lint` checks
 nothing.
 
+**Test scope.** Do not run the whole Jest suite locally (a bare `npx jest`, `npm run test:sources`):
+about 1,960 plugin suites, which CI runs in shards. `npm test` runs `test:core`, and
+`jest.config.js` uses one worker only in CI and with `EVER_JOBS_E2E=1`, half the cores otherwise.
+Locally run the type check, `npm run test:core`, `npm run test:scripts` and the suites of the
+packages you touched. For a change that reaches every plugin (a lockfile update,
+`@ever-jobs/common`), say that the plugin suites are left to CI. If a wide local run is needed, pass
+`--maxWorkers=8` and a `--testPathPatterns` slice.
+
+**Live requests.** `POST /api/jobs/search` with a valid body is a real search. With no `siteType`
+it starts every source against live job sites, and with auth off an empty body is valid.
+
+- To prove auth, routing or rate limiting without scraping, send a known field with a wrong value,
+  such as `{"siteType":["not-a-site"]}`, which `@IsEnum` rejects with a 400 (after the auth and
+  rate-limit guards, so a bad key still gets its 401). Never send an empty body or unknown keys: the
+  global validation pipe drops unknown keys (`whitelist: true`, `forbidNonWhitelisted: false`), so
+  `{"foo":1}` becomes `{}` and crawls every source.
+- Send a real search only when the task is one plugin: name it in `siteType` and keep
+  `resultsWanted` small. Say in the report that you sent it.
+
 ---
 
 ## 8. Commit & PR Conventions
@@ -197,4 +224,4 @@ never merges upstream.
 
 ---
 
-_Last revised: 2026-12-06 (§2.5 points at Renovate's release age, §2.8 drops `p-limit`, §2.9 says move instead of delete and how unused upstream tooling goes). Earlier, 2026-12-04 (§11 records the first push; §2 and §4 name `.specify/specs/` as the only spec location; §7 Smoke row points at `health.e2e-spec.ts`). Earlier, 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check sets a 4 GB heap)_
+_Last revised: 2026-12-06 (§1 names the path-scoped rules and skills for agents other than Claude Code; §7 gains the test-scope and live-request rules, moved from `CLAUDE.md`; plan 7 Phase D). Earlier, 2026-12-06 (§2.5 points at Renovate's release age, §2.8 drops `p-limit`, §2.9 says move instead of delete and how unused upstream tooling goes). Earlier, 2026-12-04 (§11 records the first push; §2 and §4 name `.specify/specs/` as the only spec location; §7 Smoke row points at `health.e2e-spec.ts`). Earlier, 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check sets a 4 GB heap)_

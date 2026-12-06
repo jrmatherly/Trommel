@@ -7,6 +7,10 @@
 
 ## 2026-12-06 — Spec 10011 drafted, Q-152 decided
 
+### Agent-neutral rules move into AGENTS.md (plan 7 Phase D)
+
+Audit row 1.3 is closed. The test-scope rule (never the whole Jest suite locally) and the live-request rule (an empty body, unknown keys or no `siteType` crawls every live source) were only in `CLAUDE.md`, which Codex and other agents do not read; they are now in `AGENTS.md` §7, and `CLAUDE.md` points at them and keeps only what is specific to Claude Code (putting the rule in every subagent's brief). `AGENTS.md` §1 now names the path-scoped rule files and the two skills any agent can follow by hand, the pointers `.codex/AGENTS.md` used to carry. `AGENTS.md` is 13.1 KB, under Codex's 32 KiB default for project instructions.
+
 ### Lint: no unticked step in a completed plan (plan 7 Phase E)
 
 Audit row 2.4 is closed. `npm run lint:docs` gains check 11: a plan under `docs/plans/completed/` may hold no unticked step (`- [ ]`). The four 2026-12-03 plans, written before steps were ticked (32, 59, 77 and 52 open boxes), are a fixed baseline in `PLAN_TICK_BASELINE`, as the owner decided (Q-153 D5); plans 5 and 6 are fully ticked and pass. A plan still in `docs/plans/` is work in progress and is not checked. `.claude/rules/docs-and-specs.md` lists the check. Tests: three cases in `scripts/__tests__/docs-lint.spec.ts`, red before the check existed.
