@@ -23,7 +23,7 @@ function makeJob(id: string): JobPostDto {
 
 function createController() {
   const jobs = [makeJob('1'), makeJob('2')];
-  const jobsService = { searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs, perSource: [] }) };
+  const jobsService = { assertSearchable: () => undefined, searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs, perSource: [] }) };
   const aggregator = {
     aggregateRaw: jest.fn(async (raw: JobPostDto[]) => ({ jobs: raw, rawCount: raw.length, deduped: false })),
   };

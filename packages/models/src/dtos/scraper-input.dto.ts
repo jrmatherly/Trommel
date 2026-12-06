@@ -34,7 +34,7 @@ export const MAX_EXCLUSION_TERMS = 50;
 export const MAX_EXCLUSION_TERM_LENGTH = 100;
 
 export class ScraperInputDto {
-  @ApiPropertyOptional({ enum: Site, isArray: true, description: 'Sites to scrape (default: search + company scrapers; omit or pass explicit values to override)' })
+  @ApiPropertyOptional({ enum: Site, isArray: true, description: 'Sites to scrape. A search must name its sources (Spec 10014): siteType, companyDomain, an ATS companyUrl, companySlug or siteCategories, else 400' })
   @IsOptional()
   @IsArray()
   @IsEnum(Site, { each: true })
@@ -46,7 +46,7 @@ export class ScraperInputDto {
     enum: SITE_CATEGORIES,
     isArray: true,
     description:
-      'Restrict the default fan-out to plugins whose metadata category is one of these values. ' +
+      'Search the plugins whose metadata category is one of these values; the seven non-ATS categories select every default source (Spec 10014). ' +
       'Ignored when `siteType` or `companyDomain` selects at least one site. ATS plugins still need `companySlug` ' +
       '(without it the default fan-out excludes them, so `["ats"]` alone selects nothing). Unknown values → 400.',
     example: ['job-board', 'remote'],

@@ -104,6 +104,12 @@ export function assertEnv(env: Env): void {
   checkInt('CACHE_MAX_ITEMS', Number.MAX_SAFE_INTEGER);
   checkInt('EVER_JOBS_SEARCH_CONCURRENCY', Number.MAX_SAFE_INTEGER);
 
+  // Spec 10014 — configuration.ts would otherwise read a typo as refuse.
+  const emptySearch = env.EVER_JOBS_EMPTY_SEARCH;
+  if (!isBlank(emptySearch) && !['refuse', 'allow'].includes(emptySearch!.trim().toLowerCase())) {
+    problems.push(`EVER_JOBS_EMPTY_SEARCH=${JSON.stringify(emptySearch)} is not refuse or allow`);
+  }
+
   // The key header and `Authorization: Bearer` would be one header, so every Bearer request a conflict.
   if (env.API_KEY_HEADER_NAME?.trim().toLowerCase() === 'authorization') {
     problems.push('API_KEY_HEADER_NAME cannot be Authorization, which carries the Bearer key; use another name or leave it unset');

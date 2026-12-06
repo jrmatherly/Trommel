@@ -48,7 +48,7 @@ describe('Integration — crawl policy over HTTP (Spec 1690)', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [JobsController, SourcesHealthController],
       providers: [
-        { provide: JobsService, useValue: { searchJobsWithDiagnostics } },
+        { provide: JobsService, useValue: { assertSearchable: () => undefined, searchJobsWithDiagnostics } },
         {
           provide: JobsAggregator,
           useValue: { aggregateRaw: async (jobs: unknown[]) => ({ jobs, rawCount: jobs.length, deduped: false }) },

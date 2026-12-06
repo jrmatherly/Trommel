@@ -46,7 +46,7 @@ const fixtureJobs = (): JobPostDto[] => [
 
 describe('GraphQL searchJobs input through the production ValidationPipe (Spec 1730)', () => {
   let app: INestApplication;
-  const jobsService = { searchJobs: jest.fn(), searchJobsWithDiagnostics: jest.fn() };
+  const jobsService = { searchJobs: jest.fn(), assertSearchable: () => undefined, searchJobsWithDiagnostics: jest.fn() };
   const cacheService = { get: jest.fn(), set: jest.fn() };
   const config = { get: (_key: string, def?: unknown) => def };
 

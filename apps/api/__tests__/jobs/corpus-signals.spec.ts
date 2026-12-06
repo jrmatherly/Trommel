@@ -26,7 +26,7 @@ function makeJobsServiceStub(corpus: () => JobPostDto[]): JobsServiceStub & {
   const stub = {
     diagnosticsCalls: 0,
     searchJobs: async () => corpus(),
-    searchJobsWithDiagnostics: async () => {
+    assertSearchable: () => undefined, searchJobsWithDiagnostics: async () => {
       stub.diagnosticsCalls += 1;
       return {
         jobs: corpus(),

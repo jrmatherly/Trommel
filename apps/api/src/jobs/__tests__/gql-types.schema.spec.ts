@@ -288,7 +288,7 @@ describe('GraphQL schema — logoUrl from companyLogo (T-2882)', () => {
     });
     const resolver = new JobsResolver(
       {
-        searchJobsWithDiagnostics: async () => ({ jobs: [withLogo, withoutLogo], perSource: [] }),
+        assertSearchable: () => undefined, searchJobsWithDiagnostics: async () => ({ jobs: [withLogo, withoutLogo], perSource: [] }),
       } as any,
       {
         aggregateRaw: async (jobs: JobPostDto[]) => ({

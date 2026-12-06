@@ -36,7 +36,7 @@ function createController(jobs: JobPostDto[], config: Record<string, unknown> = 
     assessBatch: jest.fn((inputs: unknown[]) => inputs.map(() => ({ state: 'likely', reasons: ['r'] }))),
   };
   const controller = new JobsController(
-    { searchJobsWithDiagnostics: jest.fn(async () => ({ jobs, perSource: [] })) } as any,
+    { assertSearchable: () => undefined, searchJobsWithDiagnostics: jest.fn(async () => ({ jobs, perSource: [] })) } as any,
     {
       aggregateRaw: jest.fn(async (raw: JobPostDto[]) => ({
         jobs: raw,

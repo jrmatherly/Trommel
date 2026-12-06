@@ -2,6 +2,10 @@
 
 ### [Unreleased] - 2026-12-06
 
+#### Breaking
+
+- **A search that names no source is a 400** (Spec 10014, Q-153 D2/D3). `POST /api/jobs/search` (JSON, CSV and NDJSON, before anything is streamed), `POST /api/jobs/analyze` and GraphQL `searchJobs` refuse a search with no `siteType`, no `companyDomain` that resolves, no `companyUrl` on an ATS board host, no `companySlug` and no non-empty `siteCategories`, before any source runs. Before, such a search crawled every non-ATS source (1,775 declared plugins; 1,771 scrapers ran in the 2026-12-06 audit). This covers an empty body, a body whose only keys are unknown (the validation pipe drops them), a keyword alone, `siteType: []`, `siteCategories: []` and a `companyUrl` on any other host. To search every default source, send `siteCategories: ["job-board","niche","regional","remote","government","freelance","company"]`, which selects exactly the old default; the 400's message says so. `EVER_JOBS_EMPTY_SEARCH=allow` restores the old behaviour for one release. The MCP server's `search_jobs` (with no `source` and no `company`) and `get_salary_insights`, and the CLI's `search` with no `--site` and no `--company-slug`, now send those seven categories themselves.
+
 #### Changed
 
 - **No work after the search for a caller who has gone, and `/analyze` stops too** (Spec 10012, Q-153). With `liveness=true`, the liveness probes of the returned jobs no longer start once the caller has disconnected, and probes in flight are aborted (their jobs stay `uncertain`), on the JSON, CSV and NDJSON routes; a caller who stays sees no change, the probe deadline included. `POST /api/jobs/analyze` now stops its fan-out when its caller disconnects and answers **499**, logged at warn, as `/search` does. Request and response shapes are unchanged.

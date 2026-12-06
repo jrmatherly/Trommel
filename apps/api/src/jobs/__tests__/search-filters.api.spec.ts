@@ -54,7 +54,7 @@ function createController(
   const jobs = opts.jobs ?? JOBS();
   const jobsService = {
     searchJobs: jest.fn().mockResolvedValue(jobs),
-    searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs, perSource: [] }),
+    assertSearchable: () => undefined, searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs, perSource: [] }),
   };
   const cacheService = { get: jest.fn().mockResolvedValue(null), set: jest.fn() };
   const analyticsService = { analyze: jest.fn().mockReturnValue({ summary: { totalJobs: 0 }, companies: [] }) };
@@ -416,7 +416,7 @@ describe('JobsController — Spec 1700', () => {
 
 describe('JobsResolver — Spec 1700', () => {
   function createResolver(jobs = JOBS(), realAggregator = false) {
-    const jobsService = { searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs, perSource: [] }) };
+    const jobsService = { assertSearchable: () => undefined, searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs, perSource: [] }) };
     const cacheService = { get: jest.fn().mockResolvedValue(null), set: jest.fn() };
     const aggregator = realAggregator
       ? new JobsAggregator(jobsService as any)

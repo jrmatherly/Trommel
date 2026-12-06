@@ -109,8 +109,8 @@ No two phases edit the same file, except `docs/log.md`, `docs/index.md` and `app
 
 **Files:** create `.specify/specs/10014-search-needs-a-selector/{spec.md,plan.md,tasks.md}`; modify `docs/index.md`, `docs/log.md`, `docs/questions.md`.
 
-- [ ] **Step 1:** Write the spec from these measured facts. Every route reaches `JobsService.runSearch` (`jobs.service.ts:655`), which selects at :718-753: `siteType` ∪ resolved `companyDomain`, else a `companyUrl` ATS site, else all ATS for a bare `companySlug`, else every non-ATS plugin. `siteCategories` narrows only that default (:771-784). `{}` ran 1,771 scrapers in the audit. Callers that send no selector on purpose: Assay's full sync (`JOBS_SYNC_FULL_SITE_CATEGORIES` empty by default), the MCP tool `get_salary_insights` (always), `search_jobs` with no `source`, and the CLI `search` and `compare` commands with no `--site` (`apps/cli/src/commands/search.command.ts:195`). Assay's keyword sync always sends categories, and its `analyzeJobs` client method has no caller. Contract: a search with no `siteType`, no resolving `companyDomain`, no `companyUrl` that names a board, no `companySlug` (D3) and no `siteCategories` is a 400. `siteCategories: []` parses to no filter (`search-input.ts:164`), so it counts as none and is a 400 too. `['ats']` with no slug is a selector and stays a 200 with no jobs, as today. All of this holds unless `EVER_JOBS_EMPTY_SEARCH=allow`. That setting accepts only `refuse` (the default) or `allow`, and it is removed one release after Assay ships its change. Every non-ATS category (D2) is how a caller asks for everything. The message names the selectors.
-- [ ] **Step 2:** Send the Assay session (`SendMessage`) the contract and the change Assay must make, in B4. Record its agreement in the spec, and add the cross-repo decision for the owner to log. Do not start B5 before Assay's reply.
+- [x] **Step 1:** Write the spec from these measured facts. Every route reaches `JobsService.runSearch` (`jobs.service.ts:655`), which selects at :718-753: `siteType` ∪ resolved `companyDomain`, else a `companyUrl` ATS site, else all ATS for a bare `companySlug`, else every non-ATS plugin. `siteCategories` narrows only that default (:771-784). `{}` ran 1,771 scrapers in the audit. Callers that send no selector on purpose: Assay's full sync (`JOBS_SYNC_FULL_SITE_CATEGORIES` empty by default), the MCP tool `get_salary_insights` (always), `search_jobs` with no `source`, and the CLI `search` command with no `--site` (`apps/cli/src/commands/search.command.ts:195`). (Corrected in B1: `compare` sends one `siteType` per site.) Assay's keyword sync always sends categories, and its `analyzeJobs` client method has no caller. Contract: a search with no `siteType`, no resolving `companyDomain`, no `companyUrl` that names a board, no `companySlug` (D3) and no `siteCategories` is a 400. `siteCategories: []` parses to no filter (`search-input.ts:164`), so it counts as none and is a 400 too. `['ats']` with no slug is a selector and stays a 200 with no jobs, as today. All of this holds unless `EVER_JOBS_EMPTY_SEARCH=allow`. That setting accepts only `refuse` (the default) or `allow`, and it is removed one release after Assay ships its change. Every non-ATS category (D2) is how a caller asks for everything. The message names the selectors.
+- [x] **Step 2:** Send the Assay session (`SendMessage`) the contract and the change Assay must make, in B4. Record its agreement in the spec, and add the cross-repo decision for the owner to log. Do not start B5 before Assay's reply.
 
 ### Task B2: Every non-ATS category is the old default
 
@@ -118,11 +118,11 @@ No two phases edit the same file, except `docs/log.md`, `docs/index.md` and `app
 
 **Interfaces.** Produces `DEFAULT_SEARCH_CATEGORIES: readonly SiteCategory[]`, which is `SITE_CATEGORIES` without `'ats'` (seven values), exported from `@ever-jobs/models`.
 
-- [ ] **Step 1: Write the failing test** `every non-ATS plugin declares a default category`. The default selection is every plugin without `isAts: true` (`jobs.service.ts:748-752`), and the category filter keeps a plugin whose `category` is in the set (:780-783). So the two selections are equal exactly when every non-ATS plugin declares a category in `DEFAULT_SEARCH_CATEGORIES`, and every `isAts: true` plugin declares `'ats'`. Read each plugin's category with `sourceRows()` (`scripts/generate-mcp-source-ids.ts:51`), and its `isAts` from the same `@SourcePlugin` block. Assert both rules, and more than 1,500 non-ATS plugins.
-- [ ] **Step 2: Run** it. Expected: FAIL (`DEFAULT_SEARCH_CATEGORIES` not exported).
-- [ ] **Step 3: Export the constant.** If the test then fails on a plugin with no category or with `'ats'` while `isAts` is false, fix that plugin's metadata in this task and list each one in the commit body.
-- [ ] **Step 4: Run** it, then `mise exec node@26 -- npm run test:core`. Expected: PASS.
-- [ ] **Step 5: Commit:** `feat(models): name the categories that mean every default source`.
+- [x] **Step 1: Write the failing test** `every non-ATS plugin declares a default category`. The default selection is every plugin without `isAts: true` (`jobs.service.ts:748-752`), and the category filter keeps a plugin whose `category` is in the set (:780-783). So the two selections are equal exactly when every non-ATS plugin declares a category in `DEFAULT_SEARCH_CATEGORIES`, and every `isAts: true` plugin declares `'ats'`. Read each plugin's category with `sourceRows()` (`scripts/generate-mcp-source-ids.ts:51`), and its `isAts` from the same `@SourcePlugin` block. Assert both rules, and more than 1,500 non-ATS plugins.
+- [x] **Step 2: Run** it. Expected: FAIL (`DEFAULT_SEARCH_CATEGORIES` not exported).
+- [x] **Step 3: Export the constant.** If the test then fails on a plugin with no category or with `'ats'` while `isAts` is false, fix that plugin's metadata in this task and list each one in the commit body.
+- [x] **Step 4: Run** it, then `mise exec node@26 -- npm run test:core`. Expected: PASS.
+- [x] **Step 5: Commit:** `feat(models): name the categories that mean every default source`.
 
 ### Task B3: The MCP tools name their sources
 
@@ -130,27 +130,27 @@ No two phases edit the same file, except `docs/log.md`, `docs/index.md` and `app
 
 **Interfaces.** The MCP image carries only `apps/mcp/src` and cannot import `@ever-jobs/models` (`mcp-sources.spec.ts:1-8`), so it keeps its own `MCP_DEFAULT_SEARCH_CATEGORIES` in `apps/mcp/src/tools.ts`, pinned to `DEFAULT_SEARCH_CATEGORIES` by the script test.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   1. The body built by `get_salary_insights`, and by `search_jobs` with no `source` and no `company`, carries the seven categories in each key style, `camel`, `snake` and `both` (`SearchRequestKeyStyle`, `tools.ts:36`). The API drops every `snake` key, so a `snake` body without `siteCategories` becomes `{}`.
   2. `search_jobs` with a `source` still sends `siteType` and no categories.
   3. In `mcp-sources.spec.ts`: `MCP_DEFAULT_SEARCH_CATEGORIES` equals `DEFAULT_SEARCH_CATEGORIES`.
-- [ ] **Step 2: Run** `mise exec node@26 -- npx jest --testPathPatterns 'apps/mcp/__tests__|scripts/__tests__/mcp-sources' --testPathIgnorePatterns e2e-spec`. Expected: cases 1 and 3 FAIL.
-- [ ] **Step 3: Implement**, and update the exact-body assertions in `tools-api-contract.spec.ts` to include the categories.
-- [ ] **Step 4: Run** Step 2's command. Expected: PASS. Commit: `fix(mcp): name every default category instead of sending no source`.
+- [x] **Step 2: Run** `mise exec node@26 -- npx jest --testPathPatterns 'apps/mcp/__tests__|scripts/__tests__/mcp-sources' --testPathIgnorePatterns e2e-spec`. Expected: cases 1 and 3 FAIL.
+- [x] **Step 3: Implement**, and update the exact-body assertions in `tools-api-contract.spec.ts` to include the categories.
+- [x] **Step 4: Run** Step 2's command. Expected: PASS. Commit: `fix(mcp): name every default category instead of sending no source`.
 
 ### Task B3b: The CLI names its sources
 
-**Files:** modify `apps/cli/src/commands/search.command.ts` (:195) and `apps/cli/src/commands/compare.command.ts` (the `ScraperInputDto` built before :97); tests under `apps/cli/__tests__/`.
+**Files:** modify `apps/cli/src/commands/search.command.ts` (:195); tests under `apps/cli/__tests__/`. (`compare` sends one `siteType` per site and needs no change. With `--company-slug` and no `--site`, no categories are sent: beside a bare slug they would select nothing.)
 
-- [ ] **Step 1: Write the failing test:** `search` with no `--site` calls `JobsService.searchJobs` with `siteCategories` equal to `DEFAULT_SEARCH_CATEGORIES` and no `siteType`; with `--site linkedin`, `siteType: ['linkedin']` and no categories. The same two cases for `compare` if it accepts no site.
-- [ ] **Step 2: Run** `mise exec node@26 -- npx jest --testPathPatterns 'apps/cli/__tests__' --testPathIgnorePatterns e2e-spec`. Expected: the no-site case FAILS.
-- [ ] **Step 3: Implement** in the two input builders. The CLI is in this repo and can import `@ever-jobs/models`.
-- [ ] **Step 4: Run** Step 2's command. Expected: PASS. Commit: `fix(cli): name every default category when no site is given`.
+- [x] **Step 1: Write the failing test:** `search` with no `--site` calls `JobsService.searchJobs` with `siteCategories` equal to `DEFAULT_SEARCH_CATEGORIES` and no `siteType`; with `--site linkedin`, `siteType: ['linkedin']` and no categories. The same two cases for `compare` if it accepts no site.
+- [x] **Step 2: Run** `mise exec node@26 -- npx jest --testPathPatterns 'apps/cli/__tests__' --testPathIgnorePatterns e2e-spec`. Expected: the no-site case FAILS.
+- [x] **Step 3: Implement** in the two input builders. The CLI is in this repo and can import `@ever-jobs/models`.
+- [x] **Step 4: Run** Step 2's command. Expected: PASS. Commit: `fix(cli): name every default category when no site is given`.
 
 ### Task B4: Assay sends categories (Assay session)
 
-- [ ] Assay's full sync sends `siteCategories: DEFAULT_SEARCH_CATEGORIES` (its own copy of the seven values) when `JOBS_SYNC_FULL_SITE_CATEGORIES` is empty, released and deployed to the cluster. An older Trommel accepts the field (it exists since Spec 1720), so Assay can ship first.
-- [ ] Confirm from the Assay session's report and the cluster's running image that this is deployed. Record both in the spec.
+- [x] Assay's full sync sends `siteCategories: DEFAULT_SEARCH_CATEGORIES` (its own copy of the seven values) when `JOBS_SYNC_FULL_SITE_CATEGORIES` is empty, released and deployed to the cluster. An older Trommel accepts the field (it exists since Spec 1720), so Assay can ship first.
+- [x] Confirm from the Assay session's report and the cluster's running image that this is deployed. Record both in the spec.
 
 ### Task B5: Refuse a search that names no source
 
@@ -158,16 +158,16 @@ No two phases edit the same file, except `docs/log.md`, `docs/index.md` and `app
 
 **Interfaces.** Produces the config key `search.emptySelection: 'refuse' | 'allow'` from `EVER_JOBS_EMPTY_SEARCH`, and one private `assertSelectsSources(input, effectiveSites, companyUrlSite)` in `JobsService`, called from both `assertSearchable` and `runSearch`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   1. `{}` → `BadRequestException` whose message names `siteType`, `companyDomain`, `companyUrl` and `siteCategories`, from both `assertSearchable` and `searchJobsWithDiagnostics`, and no scraper is called.
   2. `{"foo":1}` passed through `createGlobalValidationPipe()` first → the same 400.
   3. `{ siteCategories: DEFAULT_SEARCH_CATEGORIES }`, `{ siteType: ['linkedin'] }`, `{ companySlug: 'acme' }` and `{ siteCategories: ['ats'] }` → no exception; `{ siteCategories: [] }` → the 400.
   4. With `EVER_JOBS_EMPTY_SEARCH=allow`, `{}` → no exception.
   5. `env-check`: `EVER_JOBS_EMPTY_SEARCH=maybe` → a problem naming the two allowed values.
-- [ ] **Step 2: Run** the two spec files. Expected: cases 1, 2 and 5 FAIL.
-- [ ] **Step 3: Implement.** GraphQL, `/analyze`, NDJSON and the CLI reach `runSearch` or `assertSearchable`, so no route changes.
-- [ ] **Step 4: Run** them, `mise exec node@26 -- npm run test:core`, `npm run test:scripts` and the type check. Expected: PASS. Fix any existing test that relied on `{}` by giving it `siteCategories: DEFAULT_SEARCH_CATEGORIES`, not a `siteType`, so tests of the default selection (such as `jobs.service.spec.ts:427`) keep testing it.
-- [ ] **Step 5: Records.** `.env.example`, the search docs, `tool_manifest.json`, `docs/API_CHANGELOG.md` (breaking for a caller sending no selector), a deviations row, the live-request rule in `CLAUDE.md` and `AGENTS.md` shortened (an empty body no longer crawls). Spec status done. Commit: `feat(api): refuse a search that names no source`. A row in `docs/questions.md` for removing `allow` one release later.
+- [x] **Step 2: Run** the two spec files. Expected: cases 1, 2 and 5 FAIL.
+- [x] **Step 3: Implement.** GraphQL, `/analyze`, NDJSON and the CLI reach `runSearch` or `assertSearchable`, so no route changes.
+- [x] **Step 4: Run** them, `mise exec node@26 -- npm run test:core`, `npm run test:scripts` and the type check. Expected: PASS. Fix any existing test that relied on `{}` by giving it `siteCategories: DEFAULT_SEARCH_CATEGORIES`, not a `siteType`, so tests of the default selection (such as `jobs.service.spec.ts:427`) keep testing it.
+- [x] **Step 5: Records.** `.env.example`, the search docs, `tool_manifest.json`, `docs/API_CHANGELOG.md` (breaking for a caller sending no selector), a deviations row, the live-request rule in `CLAUDE.md` and `AGENTS.md` shortened (an empty body no longer crawls). Spec status done. Commit: `feat(api): refuse a search that names no source`. A row in `docs/questions.md` for removing `allow` one release later.
 
 ---
 

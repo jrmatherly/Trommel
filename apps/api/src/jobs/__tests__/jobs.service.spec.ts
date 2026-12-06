@@ -356,6 +356,8 @@ function createService(
         };
       }
       if (key === 'search.concurrency') return overrides.concurrency ?? 64;
+      // These cases test the no-selector default fan-out, kept behind allow (Spec 10014); empty-search.spec.ts covers refuse.
+      if (key === 'search.emptySelection') return 'allow';
       if (key === 'search.deadlineMs') return overrides.deadlineMs ?? 0;
       if (key === 'rawCapture.enabled') return overrides.rawCaptureEnabled ?? false;
       return def;

@@ -40,7 +40,7 @@ Releases, the release gate and what to do with a red CI run: [`docs/CI.md`](docs
 
 ## Live requests
 
-`AGENTS.md` §7 "Live requests" has the rule: a search with no `siteType`, an empty body or unknown keys crawls every live source. Put it in the brief of every subagent that starts the API or a container, and check each `curl` line of a script against it before the script runs. `/new-source-plugin` sends its one real search the way that rule allows.
+`AGENTS.md` §7 "Live requests" has the rule: on a server older than Spec 10014, or with `EVER_JOBS_EMPTY_SEARCH=allow`, a search with no `siteType`, an empty body or unknown keys crawls every live source. Put it in the brief of every subagent that starts the API or a container, and check each `curl` line of a script against it before the script runs. `/new-source-plugin` sends its one real search the way that rule allows.
 
 ## Enforced, not advised
 

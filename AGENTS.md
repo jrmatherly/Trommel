@@ -149,8 +149,10 @@ packages you touched. For a change that reaches every plugin (a lockfile update,
 `@ever-jobs/common`), say that the plugin suites are left to CI. If a wide local run is needed, pass
 `--maxWorkers=8` and a `--testPathPatterns` slice.
 
-**Live requests.** `POST /api/jobs/search` with a valid body is a real search. With no `siteType`
-it starts every source against live job sites, and with auth off an empty body is valid.
+**Live requests.** `POST /api/jobs/search` with a valid body is a real search. Since Spec 10014 a
+search that names no source is a 400, but a server running an older release, or with
+`EVER_JOBS_EMPTY_SEARCH=allow`, starts every source against live job sites for it, and with auth
+off an empty body is valid there. Treat every server as the older kind.
 
 - To prove auth, routing or rate limiting without scraping, send a known field with a wrong value,
   such as `{"siteType":["not-a-site"]}`, which `@IsEnum` rejects with a 400 (after the auth and

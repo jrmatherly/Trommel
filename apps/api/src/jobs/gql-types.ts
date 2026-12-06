@@ -186,7 +186,7 @@ const GQL_DESCRIPTION_FORMATS: readonly string[] = [...Object.values(Description
  */
 @InputType()
 export class SearchJobsInput {
-  @Field(() => [Site], { nullable: true, description: 'Sources to search (omit for all)' })
+  @Field(() => [Site], { nullable: true, description: 'Sources to search. A search must name its sources: siteType, companySlug or siteCategories (Spec 10014)' })
   @IsOptional()
   @IsArray()
   @IsEnum(Site, { each: true })
@@ -195,8 +195,9 @@ export class SearchJobsInput {
   @Field(() => [String], {
     nullable: true,
     description:
-      'Restrict the default fan-out to these plugin categories (job-board, niche, regional, remote, government, ' +
-      'freelance, company, ats). Ignored when siteType is given. Unknown values are rejected (Spec 1720).',
+      'Search the plugins of these categories (job-board, niche, regional, remote, government, freelance, company, ' +
+      'ats); the seven non-ATS ones select every default source (Spec 10014). Ignored when siteType is given. ' +
+      'Unknown values are rejected (Spec 1720).',
   })
   @IsOptional()
   @IsArray()

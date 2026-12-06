@@ -4,6 +4,7 @@ import {
 import {
   Site, ScraperInputDto, JobPostDto, JobResponseDto, IScraper,
   Country,
+  DEFAULT_SEARCH_CATEGORIES,
   ERR_SOURCE_CIRCUIT_OPEN,
   SourceDiagnosticDto, ScrapeReason, ScrapeDiagnostics, classifyScrapeError, isRefusalDiagnostics,
 } from '@ever-jobs/models';
@@ -60,6 +61,11 @@ export const LIST_MODE_SKIPPED_DETAIL =
  */
 export const JOB_CAP_SKIPPED_DETAIL =
   'skipped: per-search job ceiling reached (EVER_JOBS_MAX_JOBS_PER_SEARCH)';
+
+/** Spec 10014 — the 400 for a search that names no source; it says how to ask for every default source. */
+export const NO_SOURCE_SELECTED_MESSAGE =
+  'A search must name its sources: send siteType, companyDomain, companyUrl (an ATS board), companySlug, ' +
+  `or siteCategories. To search every default source, send siteCategories: ${JSON.stringify(DEFAULT_SEARCH_CATEGORIES)}.`;
 
 /**
  * The 400 message for `companyDomain` values that map to no plugin. One
@@ -598,6 +604,21 @@ export class JobsService implements OnModuleInit {
       throw new BadRequestException(unresolvedDomainsMessage(unresolved));
     }
     this.assertCompanyUrlNamesBoard(input, companyUrlFallback, selected);
+    this.assertSelectsSources(input, selected);
+  }
+
+  /**
+   * Spec 10014 — a search that names no source (no `siteType`, no resolving
+   * `companyDomain`, no ATS `companyUrl`, no `companySlug`, no non-empty
+   * `siteCategories`) is a 400 instead of a crawl of every non-ATS source,
+   * unless `EVER_JOBS_EMPTY_SEARCH=allow`. `selected` is the explicit selection
+   * with the `companyUrl` fallback applied. Shared by the search and
+   * {@link assertSearchable}.
+   */
+  private assertSelectsSources(input: ScraperInputDto, selected: ReadonlyArray<Site>): void {
+    if (selected.length > 0 || input.companySlug?.trim() || parseSiteCategories(input.siteCategories)) return;
+    if (this.configService.get<string>('search.emptySelection', 'refuse') === 'allow') return;
+    throw new BadRequestException(NO_SOURCE_SELECTED_MESSAGE);
   }
 
   /**
@@ -748,6 +769,7 @@ export class JobsService implements OnModuleInit {
     if (effectiveSites.length === 0 && unresolvedDomains.length > 0) {
       throw new BadRequestException(unresolvedDomainsMessage(unresolvedDomains));
     }
+    this.assertSelectsSources(input, effectiveSites);
 
     let sites: Site[];
 

@@ -16,7 +16,7 @@ import { CrawlPolicyGqlInput, SearchJobsInput } from '../gql-types';
 
 function createResolver() {
   const jobsService = {
-    searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs: [] as JobPostDto[], perSource: [] }),
+    assertSearchable: () => undefined, searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs: [] as JobPostDto[], perSource: [] }),
   };
   const cacheService = { get: jest.fn().mockResolvedValue(null), set: jest.fn().mockResolvedValue(undefined) };
   const aggregator = {

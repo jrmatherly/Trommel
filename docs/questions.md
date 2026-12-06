@@ -10,6 +10,21 @@
 
 ---
 
+## Q-154 — When does `EVER_JOBS_EMPTY_SEARCH=allow` go?
+
+**Context:** Spec 10014 makes a search that names no source a 400 and keeps `EVER_JOBS_EMPTY_SEARCH=allow` as an escape hatch for callers not yet updated. Assay's full sync, the one known caller outside this repository, sends the seven categories from Assay `v0.3.7`.
+
+**Options:**
+
+- **A.** Remove `allow` in the first Trommel release after Assay `v0.3.7` is deployed and the release with the 400 has run against it.
+- **B.** Keep it indefinitely as an operator switch.
+
+**Recommendation:** A, as plan 7 Task B1 set out: a setting nobody needs is one more way to crawl every source by accident.
+
+**Resolution:** open; decided when the release after `v0.6.0` is planned.
+
+---
+
 ## Q-153 — Plan 7's six decisions (2026-12-06 audit follow-ups)
 
 **Context:** [Plan 7](plans/2026-12-06-plan-7-audit-follow-ups.md) closes the five open items of the 2026-12-06 agent-setup audit. Six choices gate its phases; the evidence for each is in the plan's decisions table, checked against the code and the Codex documentation on 2026-12-06.

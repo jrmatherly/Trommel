@@ -19,7 +19,7 @@ describe('JobsResolver — cache bound (Spec 1720 / FR-13)', () => {
     );
     const cacheService = { get: jest.fn().mockResolvedValue(null), set: jest.fn().mockResolvedValue(undefined) };
     const resolver = new JobsResolver(
-      { searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs, perSource, completeness }) } as any,
+      { assertSearchable: () => undefined, searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs, perSource, completeness }) } as any,
       {
         aggregateRaw: jest.fn(async (raw: JobPostDto[]) => ({
           jobs: raw,

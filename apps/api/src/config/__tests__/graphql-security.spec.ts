@@ -26,7 +26,7 @@ const fields = (n: number) =>
   Array.from({ length: n }, (_, i) => `s${i}: searchJobs(input: { searchTerm: "t${i}" }) { count }`).join('\n');
 
 async function boot(env: Record<string, string | undefined>, requestId?: string) {
-  const jobsService = { searchJobs: jest.fn(), searchJobsWithDiagnostics: jest.fn() };
+  const jobsService = { searchJobs: jest.fn(), assertSearchable: () => undefined, searchJobsWithDiagnostics: jest.fn() };
   const aggregator = {
     aggregateRaw: jest.fn(async (jobs: JobPostDto[]) => ({
       jobs,

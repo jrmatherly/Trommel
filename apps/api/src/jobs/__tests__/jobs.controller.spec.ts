@@ -27,7 +27,7 @@ import { LocatedSourceDiagnosticDto } from '../jobs.service';
 function makeJobsService(jobs: JobPostDto[] = []) {
   return {
     searchJobs: jest.fn().mockResolvedValue(jobs),
-    searchJobsWithDiagnostics: jest
+    assertSearchable: () => undefined, searchJobsWithDiagnostics: jest
       .fn()
       .mockResolvedValue({ jobs, perSource: [] }),
   };
@@ -668,7 +668,7 @@ describe('JobsController', () => {
       const jobs = [makeJob()];
       const jobsService = {
         searchJobs: jest.fn().mockResolvedValue(jobs),
-        searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs, perSource }),
+        assertSearchable: () => undefined, searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs, perSource }),
       };
       return new JobsController(
         jobsService as any,
@@ -747,7 +747,7 @@ describe('JobsController', () => {
       );
       const jobsService = {
         searchJobs: jest.fn().mockResolvedValue([]),
-        searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs: [], perSource: many }),
+        assertSearchable: () => undefined, searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs: [], perSource: many }),
       };
       const controller = new JobsController(
         jobsService as any,

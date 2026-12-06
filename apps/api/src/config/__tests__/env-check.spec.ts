@@ -241,3 +241,29 @@ describe('configuration() with sloppy flags', () => {
     expect(configuration().cache.redisUrl).toBeNull();
   });
 });
+
+// Spec 10014 — the escape hatch for a search that names no source.
+describe('EVER_JOBS_EMPTY_SEARCH', () => {
+  const saved = process.env.EVER_JOBS_EMPTY_SEARCH;
+  afterEach(() => {
+    if (saved === undefined) delete process.env.EVER_JOBS_EMPTY_SEARCH;
+    else process.env.EVER_JOBS_EMPTY_SEARCH = saved;
+  });
+
+  it.each(['refuse', 'allow', ' Allow ', '', undefined])('accepts %p', (value) => {
+    expect(() => assertEnv({ EVER_JOBS_EMPTY_SEARCH: value })).not.toThrow();
+  });
+
+  it('stops the boot on any other value and names the two allowed', () => {
+    expect(() => assertEnv({ EVER_JOBS_EMPTY_SEARCH: 'maybe' })).toThrow(
+      /EVER_JOBS_EMPTY_SEARCH="maybe" is not refuse or allow/,
+    );
+  });
+
+  it('reads as search.emptySelection, refuse unless allow', () => {
+    delete process.env.EVER_JOBS_EMPTY_SEARCH;
+    expect(configuration().search.emptySelection).toBe('refuse');
+    process.env.EVER_JOBS_EMPTY_SEARCH = ' ALLOW ';
+    expect(configuration().search.emptySelection).toBe('allow');
+  });
+});

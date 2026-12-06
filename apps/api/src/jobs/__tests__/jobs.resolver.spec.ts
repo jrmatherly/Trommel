@@ -9,7 +9,7 @@ import { SearchJobsInput, resolveSearchCountry } from '../gql-types';
 // ---------------------------------------------------------------------------
 
 function makeJobsService(jobs: JobPostDto[] = []) {
-  return { searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs, perSource: [] }) };
+  return { assertSearchable: () => undefined, searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs, perSource: [] }) };
 }
 
 function makeCacheService(cachedValue: any = null) {

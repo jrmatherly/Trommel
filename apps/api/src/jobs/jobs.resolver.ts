@@ -3,7 +3,7 @@ import { BadRequestException, Logger } from '@nestjs/common';
 import { GraphQLError } from 'graphql';
 import type { Response } from 'express';
 import { ConfigService } from '@nestjs/config';
-import { CAREER_LEVELS, CrawlPolicyDto, DescriptionFormat, isCareerLevel, JobPostDto, Site } from '@ever-jobs/models';
+import { CAREER_LEVELS, CrawlPolicyDto, DescriptionFormat, isCareerLevel, JobPostDto, ScraperInputDto, Site } from '@ever-jobs/models';
 import { exclusionSpecFromInput, hasExclusionInput } from '@ever-jobs/common';
 import { JobsService, readMaxSearchLocations } from './jobs.service';
 import { disconnectSignal } from './disconnect-signal';
@@ -127,6 +127,12 @@ export class JobsResolver {
     // case-insensitively in the caller's order, exactly as on the REST path.
     // `careerLevels` filters after the cache (Spec 1730), so it is not part of the key.
     const dedup = input.dedup ?? true;
+    // Spec 10014 — before the cache, so an old entry never answers a search that names no source.
+    this.jobsService.assertSearchable({
+      siteType: input.siteType,
+      companySlug: input.companySlug,
+      siteCategories: input.siteCategories,
+    } as ScraperInputDto);
     const cacheParams = searchCacheParams(
       input,
       { endpoint: 'graphql-search-v2', dedup: undefined, careerLevels: undefined },

@@ -1,5 +1,18 @@
 # Upgrade Guide
 
+## Unreleased (2026-12-06) — a search must name its sources (Spec 10014)
+
+A search with no `siteType`, no resolving `companyDomain`, no ATS `companyUrl`, no `companySlug` and no `siteCategories` is now a 400 instead of a crawl of every non-ATS source. Details: [`API_CHANGELOG.md`](./API_CHANGELOG.md).
+
+- **A caller that wants every default source** sends `siteCategories: ["job-board","niche","regional","remote","government","freelance","company"]`. Any release since Spec 1720 accepts it, so update the caller first.
+- **A caller you cannot update yet:** set `EVER_JOBS_EMPTY_SEARCH=allow` until it is. The setting is removed one release after Assay ships its change (Q-154).
+
+### New Environment Variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `EVER_JOBS_EMPTY_SEARCH` | `refuse` | `allow` lets a search that names no source crawl every non-ATS source, as before; any other value stops the boot (Spec 10014) |
+
 ## Unreleased (2026-10-08) — SIGTERM drains in-flight searches (Spec 1753)
 
 SIGTERM now fails `GET /ready` (new), refuses new requests with 503, lets in-flight requests

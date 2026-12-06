@@ -14,7 +14,7 @@ function createController(jobs: JobPostDto[] = [], config: Record<string, unknow
     get: jest.fn(async (_params: unknown) => null),
     set: jest.fn(async (_params: unknown, _value: unknown) => undefined),
   };
-  const jobsService = { searchJobsWithDiagnostics: jest.fn(async () => ({ jobs, perSource: [] })) };
+  const jobsService = { assertSearchable: () => undefined, searchJobsWithDiagnostics: jest.fn(async () => ({ jobs, perSource: [] })) };
   const controller = new JobsController(
     jobsService as any,
     {
