@@ -7,6 +7,7 @@ import {
   profilesCompatible,
   siteSetsCompatible,
   sitesOf,
+  titleQualifiersOf,
 } from '../src/merge-gate';
 import { HashStrategy } from '../src/strategies/hash-strategy';
 import { MinHashStrategy } from '../src/strategies/minhash-strategy';
@@ -298,5 +299,87 @@ describe('merge gate — pure helpers (Spec 1724)', () => {
     expect(
       profilesCompatible(base, mergeProfileOf(job({ location: NEW_YORK, employmentType: 'Summer Internship' }))),
     ).toBe(false);
+  });
+});
+
+/** Spec 10010 — one board's titles that differ inside brackets are two postings. */
+describe('merge gate — title qualifiers (Spec 10010)', () => {
+  it('titleQualifiersOf keeps meaningful bracketed spans and drops noise-only ones', () => {
+    expect(titleQualifiersOf('Software Engineer (Payments)')).toBe('payments');
+    expect(titleQualifiersOf('Ingenieur (m/w/d)')).toBe('');
+    expect(titleQualifiersOf('Engineer (f/m/x) [Remote]')).toBe('');
+    expect(titleQualifiersOf('Data Analyst (all genders) (Hybrid)')).toBe('');
+    expect(titleQualifiersOf('Customer Experience Associate (Bilingual; Spanish) (Remote)')).toBe('bilingual spanish');
+    expect(titleQualifiersOf('Account Manager II')).toBe('');
+    expect(titleQualifiersOf('Pharmacy Technician (Full Time)')).toBe('full time');
+    expect(titleQualifiersOf('Support Engineer [APAC]')).toBe('apac');
+    expect(titleQualifiersOf('Engineer (Remote - US)')).toBe('remote us');
+    expect(titleQualifiersOf(null)).toBe('');
+  });
+
+  it('titleQualifiersOf ignores order and repeats, and reads brackets as normalizeTitle does', () => {
+    expect(titleQualifiersOf('Engineer (B) (A)')).toBe(titleQualifiersOf('Engineer (A) (B) (a)'));
+    expect(titleQualifiersOf('Engineer (Payments')).toBe('');
+    expect(titleQualifiersOf('Engineer (Team (Payments))')).toBe('team payments');
+  });
+
+  it('titleQualifiersOf is linear on a long title of unclosed brackets', () => {
+    const started = Date.now();
+    expect(titleQualifiersOf(`Engineer ${'('.repeat(20_000)}`)).toBe('');
+    expect(titleQualifiersOf(`Engineer ${'(a)'.repeat(7_000)}`)).toBe('a');
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  it('one source: different qualifiers refuse, and a qualifier on one side only refuses', () => {
+    const payments = mergeProfileOf(job({ title: 'Software Engineer (Payments)', location: NEW_YORK }));
+    const platform = mergeProfileOf(job({ title: 'Software Engineer (Platform)', location: NEW_YORK }));
+    const bare = mergeProfileOf(job({ title: 'Software Engineer', location: NEW_YORK }));
+    expect(profilesCompatible(payments, platform)).toBe(false);
+    expect(profilesCompatible(payments, bare)).toBe(false);
+    expect(profilesCompatible(payments, mergeProfileOf(job({ title: 'Software Engineer (Payments)', location: NEW_YORK })))).toBe(true);
+  });
+
+  it('one source: gender-marker and work-mode variants of one title merge', () => {
+    const plain = mergeProfileOf(job({ title: 'Ingenieur', location: NEW_YORK }));
+    expect(profilesCompatible(plain, mergeProfileOf(job({ title: 'Ingenieur (m/w/d)', location: NEW_YORK })))).toBe(true);
+    expect(profilesCompatible(plain, mergeProfileOf(job({ title: 'Ingenieur (Hybrid)', location: NEW_YORK })))).toBe(true);
+  });
+
+});
+
+describe('merge gate — title qualifiers, review fixes (Spec 10010)', () => {
+  it('reads full-width brackets as normalizeTitle does', () => {
+    expect(titleQualifiersOf('エンジニア（決済）')).toBe('決済');
+    expect(titleQualifiersOf('エンジニア（決済）')).not.toBe(titleQualifiersOf('エンジニア（基盤）'));
+    expect(titleQualifiersOf('Engineer［APAC］')).toBe('apac');
+  });
+
+  it('drops the Dutch and Polish gender markers', () => {
+    expect(titleQualifiersOf('Ingenieur (m/v/x)')).toBe('');
+    expect(titleQualifiersOf('Inżynier (k/m)')).toBe('');
+  });
+
+  it('compares qualifiers only between postings whose titles otherwise match', () => {
+    // One job posted under two titles (Greenhouse allows it): the strategies decide, not the qualifier rule.
+    const emea = mergeProfileOf(job({ title: 'Account Executive (EMEA)', location: NEW_YORK }));
+    const europe = mergeProfileOf(job({ title: 'Account Executive, Europe', location: NEW_YORK }));
+    expect(profilesCompatible(emea, europe)).toBe(true);
+  });
+});
+
+describe('merge gate — title qualifiers, second review (Spec 10010)', () => {
+  it('drops more gender and work-mode spans', () => {
+    for (const t of ['(m/w/divers)', '(m/f/n)', '(m/w/i)', '(mwd)', '(Remote OK)', '(Remote-first)', '(Remote only)', '(Remote friendly)']) {
+      expect(titleQualifiersOf(`Ingenieur ${t}`)).toBe('');
+    }
+    expect(titleQualifiersOf('Intern (2026)')).toBe('2026');
+  });
+
+  it('different sources: two different qualifiers refuse; one side only merges', () => {
+    const board = (title: string) => mergeProfileOf(job({ title, location: NEW_YORK, site: Site.LINKEDIN }));
+    const ats = (title: string) => mergeProfileOf(job({ title, location: NEW_YORK }));
+    expect(profilesCompatible(board('Software Engineer (Payments)'), ats('Software Engineer (Platform)'))).toBe(false);
+    expect(profilesCompatible(board('Software Engineer'), ats('Software Engineer (Platform)'))).toBe(true);
+    expect(profilesCompatible(board('Software Engineer (Payments)'), ats('Software Engineer (Payments)'))).toBe(true);
   });
 });

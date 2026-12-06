@@ -211,7 +211,7 @@ export class DedupHybridService implements IDedupEngine {
     }
     if (gate.refused > 0) {
       this.logger.debug(
-        `dedup gate kept ${gate.refused} proposed merges apart (location or employment-type conflict)`,
+        `dedup gate kept ${gate.refused} proposed merges apart (location, employment-type or title-qualifier conflict)`,
       );
     }
 
@@ -333,11 +333,12 @@ export class DedupHybridService implements IDedupEngine {
  * location thus never share an id, whether or not both are in the batch.
  *
  * Residual collisions — two clusters the gate kept apart whose heads still
- * share an id (two full-time labels from one source, or two sites that
- * normalise to one location key) — fall back to
+ * share an id (two full-time labels from one source, two sites that
+ * normalise to one location key, or two title qualifiers) — fall back to
  * `sha256(<canonicalKey>|<discriminator>)` (the head's employment label, else
- * its classes, else its sites), plus an ordinal if that still collides, so
- * ids stay unique per batch. Only that rare case depends on the batch.
+ * its classes, else its sites, then every member's title qualifiers), plus an
+ * ordinal if that still collides, so ids stay unique per batch. Only that rare
+ * case depends on the batch.
  */
 function assignClusterIds(
   clusters: ReadonlyArray<ReadonlyArray<number>>,
@@ -358,7 +359,7 @@ function assignClusterIds(
   return clusters.map((cluster, c) => {
     if (perId.get(own[c]) === 1) return own[c];
     const head = prepared[cluster[0]];
-    const discriminator = clusterDiscriminator(gate.profile(cluster[0]));
+    const discriminator = clusterDiscriminator(cluster.map((pos) => gate.profile(pos)));
     let id = discriminatedCanonicalJobId(head.canonicalKey, discriminator);
     for (let n = 2; used.has(id); n++) {
       id = discriminatedCanonicalJobId(head.canonicalKey, `${discriminator}#${n}`);

@@ -101,3 +101,25 @@ describe('JobsAggregator — merge gate (Spec 1724)', () => {
     expect(a.dedupKey).toBe(dedupKeyForJob(a));
   });
 });
+
+/** Spec 10010 — one board's two postings told apart only by a bracketed team. */
+describe('JobsAggregator — title qualifiers (Spec 10010)', () => {
+  const raw = () => [
+    job('payments', { title: 'Software Engineer (Payments)', location: NEW_YORK }),
+    job('platform', { title: 'Software Engineer (Platform)', location: NEW_YORK }),
+  ];
+
+  it('dedup=true returns both postings, with distinct dedupKeys', async () => {
+    const aggregator = new JobsAggregator(jobsService, new DedupHybridService());
+    const result = await aggregator.aggregateRaw(raw(), { dedup: true, persist: false, careerLevels: undefined });
+    expect(result.jobs.map((j) => j.id)).toEqual(['payments', 'platform']);
+    expect(result.jobs[0]!.dedupKey).not.toBe(result.jobs[1]!.dedupKey);
+  });
+
+  it('dedup=false keeps their shared per-job key (the title key drops brackets)', async () => {
+    const aggregator = new JobsAggregator(jobsService, new DedupHybridService());
+    const result = await aggregator.aggregateRaw(raw(), { dedup: false, careerLevels: undefined });
+    expect(result.jobs[0]!.dedupKey).toBe(result.jobs[1]!.dedupKey);
+    expect(result.jobs[0]!.dedupKey).toBe(dedupKeyForJob(raw()[0]!));
+  });
+});

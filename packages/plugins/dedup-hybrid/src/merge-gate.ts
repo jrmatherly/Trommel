@@ -5,6 +5,7 @@ import {
   employmentClassesOf,
   normalizeEmploymentLabel,
   normalizeLocation,
+  normalizeTitle,
 } from '@ever-jobs/common';
 
 // Moved to @ever-jobs/common (Spec 1724 review) so the aggregator's stable
@@ -43,6 +44,11 @@ import { UnionFind } from './union-find';
  *    "Full-Time: New Grad" and "Full-Time: Experienced" are two postings).
  *    Labels from different sources are only compared through their classes —
  *    vocabularies differ across boards.
+ *  - **Title qualifiers** (Spec 10010). Two postings whose `normalizeTitle`
+ *    is equal but whose bracketed qualifiers differ ("Software Engineer
+ *    (Payments)" and "(Platform)") are two roles: refused when both carry
+ *    qualifiers, and within one source also when only one does (one source
+ *    keeps a posting's exact title; another board may drop the brackets).
  *
  * Compatibility is checked against EVERY member already in each group, not
  * against a merged summary, so a chain cannot bridge two incompatible
@@ -71,6 +77,52 @@ export interface MergeProfile {
   readonly source: string;
   /** Normalised `employmentType` label; `''` when absent. */
   readonly label: string;
+  /** `normalizeTitle` of the title; qualifiers are compared only between equal ones (Spec 10010). */
+  readonly titleKey: string;
+  /** {@link titleQualifiersOf} the title; `''` when none (Spec 10010). */
+  readonly qualifiers: string;
+}
+
+/**
+ * Words of a bracketed span that one job's several posts on one board vary by
+ * (Spec 10010): gender markers and work mode. A span made only of these is dropped.
+ */
+const QUALIFIER_NOISE = new Set([
+  'm', 'w', 'f', 'd', 'x', 'h', 'v', 'k', 'i', 'n', 'mwd', 'div', 'divers', 'diverse', 'all', 'gender', 'genders', 'gn',
+  'remote', 'hybrid', 'onsite', 'on', 'site', 'in', 'office', 'wfh', 'work', 'from', 'home',
+  'homeoffice', 'telecommute', 'fully', 'flexible', 'ok', 'first', 'only', 'friendly',
+]);
+
+/** Every `open … close` span of `s`, from an `open` to the first `close` after it (as `normalizeTitle` reads them), in linear time. */
+function delimitedSpans(s: string, open: string, close: string): string[] {
+  const out: string[] = [];
+  let from = 0;
+  for (;;) {
+    const start = s.indexOf(open, from);
+    if (start < 0) break;
+    const end = s.indexOf(close, start + 1);
+    if (end < 0) break;
+    out.push(s.slice(start + 1, end));
+    from = end + 1;
+  }
+  return out;
+}
+
+/**
+ * The bracketed qualifiers of a title (Spec 10010): each `(…)` / `[…]` span,
+ * normalised, without the spans made only of {@link QUALIFIER_NOISE} words,
+ * de-duplicated, sorted and joined with `;`. `''` when none is kept.
+ */
+export function titleQualifiersOf(title: string | null | undefined): string {
+  if (!title) return '';
+  const kept = new Set<string>();
+  // `normalizeTitle` folds full-width brackets (NFKD) before it strips them; NFKC folds them the same way.
+  const s = title.normalize('NFKC');
+  for (const span of [...delimitedSpans(s, '(', ')'), ...delimitedSpans(s, '[', ']')]) {
+    const norm = normalizeEmploymentLabel(span);
+    if (norm && !norm.split(' ').every((w) => QUALIFIER_NOISE.has(w))) kept.add(norm);
+  }
+  return [...kept].sort().join(';');
 }
 
 const REMOTE = 'remote';
@@ -167,6 +219,8 @@ export function mergeProfileOf(job: JobPostDto): MergeProfile {
     classesSig: classes.join('+'),
     source: job.site ? String(job.site) : '',
     label: normalizeEmploymentLabel(job.employmentType),
+    titleKey: normalizeTitle(job.title),
+    qualifiers: titleQualifiersOf(job.title),
   };
 }
 
@@ -177,6 +231,12 @@ export function profilesCompatible(a: MergeProfile, b: MergeProfile): boolean {
     return false;
   }
   if (a.source && a.source === b.source && a.label && b.label && a.label !== b.label) return false;
+  // Spec 10010: equal titles with different bracketed qualifiers are two roles. One source keeps a
+  // posting's exact title, so there one side's qualifier alone counts; another board may drop it.
+  if (a.titleKey === b.titleKey && a.qualifiers !== b.qualifiers) {
+    if (a.source && a.source === b.source) return false;
+    if (a.qualifiers && b.qualifiers) return false;
+  }
   return true;
 }
 
@@ -187,7 +247,7 @@ interface Group {
 }
 
 function profileKey(p: MergeProfile): string {
-  return `${p.sitesSig}\u0000${p.classesSig}\u0000${p.source}\u0000${p.label}`;
+  return `${p.sitesSig}\u0000${p.classesSig}\u0000${p.source}\u0000${p.label}\u0000${p.titleKey}\u0000${p.qualifiers}`;
 }
 
 /**
@@ -290,9 +350,14 @@ export class MergeGate {
 /**
  * What tells a cluster apart from another cluster whose head has the same
  * canonical key (they were kept apart by the gate): the head's employment
- * label, else its classes, else its sites.
+ * label, else its classes, else its sites; then the title qualifiers of its
+ * members, when any has some (Spec 10010), so a split by qualifier needs no
+ * ordinal whichever member heads the cluster. `members[0]` is the head.
  */
-export function clusterDiscriminator(profile: MergeProfile): string {
-  return profile.label || profile.classesSig || profile.sitesSig;
+export function clusterDiscriminator(members: ReadonlyArray<MergeProfile>): string {
+  const head = members[0]!;
+  const base = head.label || head.classesSig || head.sitesSig;
+  const qualifiers = [...new Set(members.flatMap((m) => (m.qualifiers ? m.qualifiers.split(';') : [])))].sort().join(';');
+  return qualifiers ? `${base}|q:${qualifiers}` : base;
 }
 

@@ -10,6 +10,50 @@
 
 ---
 
+## Q-151 — Dedup merges two different postings from one board
+
+**Context:** Raised as a lead by the washplant coordinator (2026-12-05, from a career-ops review) and reproduced in `packages/plugins/dedup-hybrid/__tests__/dedup-same-source.spec.ts`. Two Greenhouse postings with different `id`, `atsId`, `jobUrl` and descriptions, "Software Engineer (Payments)" and "Software Engineer (Platform)" in one city, become one canonical job titled `swe` with both as sources. Two postings with the same title and different ids merge the same way. The causes, read in code:
+
+- `normalizeTitle` (`packages/common/src/normalize.ts:214`) drops every `(…)` and `[…]` span (`TITLE_NOISE`), so both titles normalise to `swe` and share one canonical key and one `dedupKey`. A team after a dash ("Software Engineer - Payments") is kept.
+- The hash strategy merges on that key; the merge gate (`packages/plugins/dedup-hybrid/src/merge-gate.ts` `profilesCompatible`) checks locations, employment classes, and for one source only the employment label. It never compares posting ids.
+
+Who sees it (read in code):
+
+- **Trommel's API with `dedup=true`, the default** (REST, GraphQL, and the MCP server, which sends no `dedup` flag): one representative per cluster is returned (`jobs.aggregator.ts` `aggregateRawUnkeyed`), so the second posting disappears.
+- **Assay is not affected for one board.** It asks for `dedup=false` because "Ever Jobs' own cross-source dedup merges different postings that share a title" (assay `packages/triggers/src/ingest/index.ts:47-48`, its spec 01a D22), and its ingestor treats "one source's two ids" as two postings (`ingestor.ts:24-25`).
+- **Assay is affected across boards:** "Software Engineer (Payments)" from one source and "Software Engineer (Platform)" from another share a `dedupKey`, and Assay merges a copy from another source with the same key.
+
+Only 297 of 1,961 source plugins set `atsId`; every job has a source `id` and a `jobUrl`.
+
+**Prior decision (Spec 1724).** The merge gate exists to split wrong merges, but Spec 1724 §3 left out on purpose "telling apart two different roles with identical boilerplate descriptions at the same place and employment type", and §2 keeps "reposts" among the merges that must still happen. Its D-03 compares one source's labels verbatim and other sources' only by class. A fix here revisits that non-goal; it does not contradict a decision.
+
+**Measured (2026-12-05, plugin fixtures: 1,670 JSON files of captured upstream payloads, 1,435 plugins, 3,110 distinct titles; a sample of boards, not a search corpus).** Script: session scratchpad, not kept.
+
+- 536 distinct titles (17%) carry a `(…)` or `[…]` span; 562 spans. Gender markers ("(m/w/d)", "(f/m/x)") 87, employment or contract terms 41, work mode (remote, hybrid, on-site) 36, language 17, seniority 10, requisition codes 4. The other 367 are mostly meaningful: teams and specialties ("Payments", "Rust", "C++", "Clinical Science", "Public Sector"), places ("Chicago", "UK", "EU"), shifts, terms ("Fall 2026"), pay.
+- Within one fixture (one board), title key plus location equal: 17 pairs or triples differ only inside brackets, all different roles (Perplexity "Member of Technical Staff (Software Engineer, Monetization)" vs "(…, Cloud Infrastructure)", Supabase "Support Engineer (AMER)" vs "(APAC)", Exiger "(Arabic Speaking)" vs "(Chinese Speaking)", Qualifyze "Quality Auditor (Poland)" vs "(Spain)"). Two more are test rows built as duplicates.
+- Identical titles with different posting ids on one board: 34 groups, mostly several openings of one role posted side by side (ClickHouse `5802319004` and `5802320004`; four Workday "Specialist, Quality Control" requisitions in Norwood). 161 more groups were one posting seen twice.
+
+**Outside practice (read 2026-12-05).**
+
+- schema.org `JobPosting.totalJobOpenings` is "the number of positions open for this job posting", and Workday puts up to 500 openings on one requisition: several openings are one role.
+- Greenhouse lets one job carry several job posts, with different titles, cities or languages, each with its own post `id` (support article "Create multiple job posts for a single job", updated 2026-11-30); the Job Board API's `internal_job_id` is "the unique identifier for the job itself". So on Greenhouse two post ids can be one job. The Greenhouse plugin maps `atsId` to the post `id` and does not carry `internal_job_id` onto the job.
+- Indeed asks employers to post once per location and to repost only a role that closed and reopened; Google puts several locations in one posting and asks for canonical URLs on copies.
+- JobSpy dedups only within one site, on the site's own id, never by title. Engelbach et al. (arXiv 2406.06257, 2024) treat the title alone as unreliable and count different roles on one project (front-end vs back-end) as different jobs; Textkernel warns that company boilerplate repeats across unrelated ads.
+
+**Options:**
+
+- **A. A same-source id veto in the merge gate.** Two postings from one source whose posting identity differs (`atsId`, else the canonical `jobUrl`) are never merged. Splits the 17 wrong merges, but also the 34 groups of openings of one role, and Greenhouse's several posts of one job. Reverses Spec 1724's repost merge for one source.
+- **A2. A same-source qualifier veto in the merge gate.** Two postings from one source whose bracketed qualifiers differ, once noise is removed (gender markers, work mode, places, employment terms, which the location and employment rules already judge), are never merged. A qualifier on one side only does not veto. Splits the 17 wrong merges; keeps openings of one role and same-titled Greenhouse posts merged, as Spec 1724 intended. Follows D-03's pattern (one source compared verbatim). No `dedupKey` change on `dedup=false`; on `dedup=true` a split cluster takes the FR-5 discriminator, which should include the qualifier so the id stays stable across batches. Small: one rule in `profilesCompatible`, the discriminator, tests.
+- **B. Keep bracketed qualifiers in the title key**, stripping only the noise above. Also fixes the cross-board case for Assay (its only exposure). Changes the `dedupKey` of about 17% of postings (fixture estimate): Assay's stored keys stop matching, so its cross-run merge misses once per such posting and may store a second row across sources. Needs the cross-repo check in the workspace `CLAUDE.md` and Assay's agreement.
+- **C. A2 now; B as its own spec**, with the noise list A2 proves out, and Assay told before the key moves.
+- **D. Leave it.** Assay is unaffected for one board; document that `dedup=true` merges same-title postings.
+
+**Recommendation:** C. A2 fixes every wrong merge found in the sample without splitting openings of one role, changes no contract, and builds the noise list B would need. A splits merges the standards treat as one role. B is right for the cross-board case but moves a key another repository stores.
+
+**Resolution (owner, 2026-12-05):** C, as recommended: A2 (the same-source qualifier veto) now, as its own spec; B (bracketed qualifiers in the title key) later as a separate spec, with Assay told before the key moves.
+
+---
+
 ## Q-150 — Turning robots.txt `respect` on in the deployment, and the deadline with it
 
 **Context:** Specs 10007, 10008 and 10009 make `EVER_JOBS_CRAWL_ROBOTS_TXT=respect` workable: a refusal has its own reason and is neutral to the breaker, a Crawl-delay host no longer holds the fan-out, and an unreachable robots.txt will report `robots_unreachable`. The deployment runs `off` (Spec 10005 §4.4). With `respect`, LinkedIn, Indeed, Glassdoor, Google and ZipRecruiter report `robots_disallowed` on every search, since their robots.txt disallows the paths their plugins call. Lever's `Crawl-delay: 1` paces its 181 company sources about 180 s; the stub measurement gives a deadline floor of 240 s, and Assay's keyword sync a ceiling of about 420 s (Spec 10007 §4.2).
