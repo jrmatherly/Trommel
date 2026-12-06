@@ -12,14 +12,17 @@ command -v jq >/dev/null || block "the git guard needs jq, which is not installe
 cmd="$(jq -r '.tool_input.command // empty')" || block "the git guard could not read the tool input."
 case "$cmd" in *git*) ;; *) exit 0 ;; esac
 
-# `git`, then any global options (-C dir, -c k=v, --no-pager), then the subcommand.
-git='(^|[;&|("'"'"'`[:space:]])git([[:space:]]+(-[cC][[:space:]]+[^[:space:]]+|--?[^[:space:]]+))*[[:space:]]+'
+# `git` (or a path to it), then any global options (-C dir, -c k=v, --no-pager), then the subcommand.
+git='(^|[;&|("'"'"'`[:space:]/])git([[:space:]]+(-[cC][[:space:]]+[^[:space:]]+|--?[^[:space:]]+))*[[:space:]]+'
 rest='[^;&|]*'
 end='($|[;&|)"'"'"'`[:space:]])'
 has() { printf '%s\n' "$cmd" | grep -Eq -- "$1"; }
 hasi() { printf '%s\n' "$cmd" | grep -Eiq -- "$1"; } # case-insensitive: macOS resolves fetch_head too
 
-if has "${git}(push|pull|merge|rebase)([[:space:]]${rest})?[[:space:]]upstream(/|${end})"; then
+# By remote name, by its ref (refs/remotes/upstream/…) or by its URL. A name held in a shell
+# variable is not seen here; scripts/__tests__/fork-history.spec.ts catches a merge in CI.
+if has "${git}(push|pull|merge|rebase|reset)([[:space:]]${rest})?[[:space:]](refs/remotes/)?upstream(/|${end})" ||
+  hasi "${git}(push|pull|merge|rebase)[[:space:]]${rest}github\.com[:/]ever-co/ever-jobs"; then
   block "this fork ports upstream commits one at a time and never pushes to, merges, pulls or rebases from upstream (AGENTS.md §11). Use the upstream-review skill."
 fi
 # FETCH_HEAD holds whatever was fetched last, upstream included, whatever the branch tracks.

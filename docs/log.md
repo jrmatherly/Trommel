@@ -7,6 +7,10 @@
 
 ## 2026-12-06 — Spec 10011 drafted, Q-152 decided
 
+### Agent-setup audit, row 3: CI checks the fork's history; the git guard reads more spellings
+
+The audit showed `guard-git.sh` letting through a merge of upstream's branch by its full ref, a pull from upstream's URL, a push through `/usr/bin/git`, a hard reset to upstream's branch, and a remote name held in a shell variable, while `CLAUDE.md` said it blocked "any" merge from upstream. A text-matching guard cannot be complete, so `scripts/__tests__/fork-history.spec.ts` now checks the outcome. The history since `forkPointSha` holds no merge commit (a pull-request run's synthetic merge excepted). The fork point is an ancestor of HEAD. When an `upstream/develop` ref exists (it does not in CI), the merge base with it is the fork point. The spec needs the full history, so the Docs Lint job's checkout sets `fetch-depth: 0`, and a shallow clone fails with that hint. It passes today (0 merges since `6702b0bb`) and fails on a merge commit (checked in a scratch worktree). The guard now also catches the ref form, the GitHub URL, a path to `git` and a hard reset. The variable form is left to the spec, and `CLAUDE.md` says so.
+
 ### Agent-setup audit, row 2: the hook checks run in CI; `..` is resolved
 
 `.claude/hooks/test-hooks.sh` ran only when a session remembered to, and the git guard had been fixed twice on 2026-12-05 after it stopped blocking. `scripts/__tests__/claude-hooks.spec.ts` now runs it in `test:scripts`, so CI fails when a hook stops blocking (checked by breaking the source guard on purpose; it passes on a detached HEAD, as a pull-request checkout has). `guard-source-files.sh` refused any path with `..`, and any redirect with one when the command named `js` (so `> ../x/out.json` was blocked and `.txt` was not). It now reads a relative path from the project root and resolves `.` and `..` lexically, so scratch output outside the repo passes and `apps/x/../../scripts/a.js` is still caught. `CLAUDE.md` says both.
