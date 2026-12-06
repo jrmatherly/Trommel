@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-06 — Spec 10011 drafted, Q-152 decided
+
+### Spec 10011 Task 1: Q-152 decided, spec drafted
+
+The Spec 10008 Task 5 review's open point ("a disconnect is noticed at the next pool event") became Q-152 after a read-only investigation with scratch reproductions against the real `HostLimiter` and `FanoutPool`: with nothing else running, parked scrapes stopped at the end of a 5 s cool-down and one sent its request; polling at the disconnect stopped them at 502 ms. It also found that working multi-location sources start their remaining locations after a disconnect, that JSON and GraphQL never detect one, that the GraphQL resolver would cache a cancelled (truncated) result if it did, that the MCP server ignores the SDK's request signal, and that the comment at `jobs.controller.ts:884-887` wrongly says working scrapes finish detached. The owner chose A+ (NDJSON acts at the disconnect) then C+ (JSON, GraphQL, MCP), and declined B (aborting working scrapes), so Spec 10008 §5.3 stands. A cancelled JSON search answers 499 and a cancelled GraphQL search ends in a `CLIENT_CLOSED_REQUEST` error (spec §5.7): a 500 would count every disconnect as a server error in the HTTP metrics, and the exception filter hands GraphQL errors to Apollo, which sets their HTTP status itself. Q-151's option B (bracketed qualifiers in the title key) was investigated the same night and is not decided: Assay's only exposure found is within one ingest run, and the noise list would need places, employment terms and remote variants first. Spec 10010's index row and tasks now say it was released in `v0.4.0`.
+
 ## 2026-12-05 — Spec 10007 Tasks 6 and 7, Spec 10008 drafted, decided and Tasks 2 and 3
 
 ### Release v0.4.0

@@ -10,6 +10,30 @@
 
 ---
 
+## Q-152 — A search keeps working after its caller has gone
+
+**Context:** Raised in the Spec 10008 Task 5 review ("a disconnect is noticed at the next pool event") and investigated read-only on 2026-12-06 with scratch reproductions against the real `HostLimiter` and `FanoutPool` (not kept; method below). Figures are labelled **read** (code, with the place), **measured** or **inferred**.
+
+- **NDJSON, parked scrapes (read, measured).** The close handler (`apps/api/src/jobs/jobs.controller.ts:888`) closes the writer, and `isCancelled` (`:927`) is read only before a source starts (`jobs.service.ts` worker) and in `FanoutPool.poll()` (`fanout-pool.ts`), which runs at a park, an unpark or a finish. Nothing runs at the disconnect itself. A scrape parked on a cooling host is aborted at the next such event or when its wait ends, whichever is first; the scrape whose grant ends the wait sends its request. Measured with a 5 s cool-down and the client gone at 500 ms: 3 parked scrapes and nothing else running stop at 5,002 ms with one request sent; with a 3 s working scrape alongside they stop at 3,002 ms. Polling at the disconnect stopped all three at 502 ms with `ERR_SCRAPE_CALLER_GONE`. A cool-down is at most `maxRetryAfterMs` (60 s by default).
+- **NDJSON, working scrapes (read).** `runSearch` awaits every worker (`jobs.service.ts:1180`), so the search keeps its search-gate slot (`search-gate.ts`, 8 by default) until the slowest working scrape settles or the deadline cuts it (300 s in the home-cluster deployment). The comment at `jobs.controller.ts:884-887` says they "finish detached"; only the deadline race detaches them. A working multi-location source starts its remaining locations after a disconnect: its `cancel` is aborted only while it is parked (`jobs.service.ts:1084`, checked at `:1501`).
+- **JSON, GraphQL and MCP (read, measured earlier).** The JSON route passes no `isCancelled` (`jobs.controller.ts:456`) and the resolver none either, so a search runs to its deadline after the client leaves (audit row "a JSON search runs to its deadline after the client disconnects", `docs/plans/2026-12-03-audit-findings.md`: client gone at 20 s, server ran 120 s). The resolver never reads `result.cancelled`, and a cancelled result reports `complete: true` (`search-completeness.ts`: complete ⇔ no `stopReason`), so wiring a cancel into GraphQL alone would cache a truncated set. The MCP server's tool handler (`apps/mcp/src/index.ts:247`) takes no `extra`, so the SDK's per-request `signal` (aborted on `notifications/cancelled` and on transport close, `@modelcontextprotocol/sdk` 1.32.2 `protocol.js`) never reaches its `POST /api/jobs/search`, which runs on its own timeout (330 s in the deployment).
+- **Node 26.14.0 (measured).** `req` emits `close` once its body is read, also when the client stays; `res` emits `close` at a disconnect with `writableFinished` false, and after `finish` with it true on a normal response. The test is `res.once('close')` with `!res.writableFinished`.
+- **What it costs (inferred).** No limiter slot is held by a parked scrape, but its queued request keeps its place in the host's FIFO queue, so other searches' requests to that host wait behind it; unread requests go to third-party hosts; the search-gate slot is held.
+- **What is already in place (read).** Each scrape's `AbortController` rides in the scrape context, and `HttpClient` combines it with the axios signal, the limiter wait, the back-off sleep and the robots fetch, so no plugin and no part of the plugin contract needs a signal. A caller-gone abort is breaker-neutral (`CircuitBreakerService.markNeutral`), and a cancelled search is never cached (`SearchCancelledError`). Assay reaches the API in-cluster through its Service (no gateway between them), so its own abort closes the connection the API sees.
+
+**Options:**
+
+- **A+. Act at the disconnect for NDJSON.** The search takes an `AbortSignal`; the pool listens to it and aborts parked scrapes at once; a multi-location source checks it before each location; the close handler stops the heartbeat. Trommel only, no contract change.
+- **C+. A+, plus disconnect detection for JSON and GraphQL, and the MCP server passing its request signal to its API call.** Needs the resolver's `cancelled` check, and a defined answer for a cancelled JSON search.
+- **B. A+, plus aborting working scrapes at the disconnect.** Reverses Spec 10008 §5.3 ("working scrapes run to their end", from Spec 1721 FR-14). Its original reason, no `AbortSignal` in the plugin contract, no longer holds since Spec 1690. Cost: a search whose sources had all started still completes and is cached today; B throws that away, so a client that retries re-runs the whole fan-out.
+- **D. Leave it.** Document the gap.
+
+**Recommendation:** A+ now and C+ as its second step, in one spec; decline B. A+ and C+ are small, inside Trommel, and reuse the signal path Spec 1690 built. B trades cache warmth for an earlier slot release, which helps only when a slow working scrape is what holds the slot.
+
+**Resolution (owner, 2026-12-06):** A+ then C+, as recommended, in [Spec 10011](../.specify/specs/10011-disconnect-stops-search/spec.md); B declined, Spec 10008 §5.3 stands.
+
+---
+
 ## Q-151 — Dedup merges two different postings from one board
 
 **Context:** Raised as a lead by the washplant coordinator (2026-12-05, from a career-ops review) and reproduced in `packages/plugins/dedup-hybrid/__tests__/dedup-same-source.spec.ts`. Two Greenhouse postings with different `id`, `atsId`, `jobUrl` and descriptions, "Software Engineer (Payments)" and "Software Engineer (Platform)" in one city, become one canonical job titled `swe` with both as sources. Two postings with the same title and different ids merge the same way. The causes, read in code:
