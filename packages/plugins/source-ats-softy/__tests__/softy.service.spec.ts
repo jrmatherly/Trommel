@@ -21,7 +21,7 @@ jest.mock('@ever-jobs/common', () => {
   };
 });
 
-import { HostCoolingDownError, resetCrawlPolicyEnvCache, RobotsDisallowedError } from '@ever-jobs/common';
+import { HostCoolingDownError, resetCrawlPolicyEnvCache, RobotsDisallowedError, RobotsUnreachableError } from '@ever-jobs/common';
 import { SOURCE_PLUGIN_METADATA } from '@ever-jobs/plugin';
 import { SoftyService } from '../src/softy.service';
 import {
@@ -522,6 +522,22 @@ describe('SoftyService (Specs 1691, 1715)', () => {
       }
     });
 
+    it('an unreachable robots.txt stops as robots_unreachable (empty, Spec 10009), not fatal; missing and any-error fall back', async () => {
+      const unreachable = () => new RobotsUnreachableError(SITEMAP, 'unreachable (HTTP 503)');
+      fake.set(SITEMAP, unreachable());
+      const res = await service.scrape(input({ resultsWanted: 2 }));
+      expect(fake.calls).toEqual([SITEMAP]);
+      expect(res.diagnostics?.reason).toBe('robots_unreachable');
+
+      for (const mode of ['missing', 'any-error']) {
+        process.env.SOFTY_SITEMAP_FALLBACK = mode;
+        const tenant = useClient(FakeSofty.acme().set(SITEMAP, unreachable()));
+        service.clearCaches();
+        await service.scrape(input({ resultsWanted: 2 }));
+        expect(tenant.calls).toEqual(LISTING_SEQUENCE);
+      }
+    });
+
     // The shipped (pre-1715) sitemap stage, kept whole under `any-error` (the red
     // control of every "stops" row above: the listing is requested instead).
     it.each([
@@ -574,6 +590,14 @@ describe('SoftyService (Specs 1691, 1715)', () => {
       const res = await service.scrape(input({ resultsWanted: 2 }));
       expect(fake.calls).toEqual([SITEMAP, `${BASE}/s1.xml`]);
       expect(res.diagnostics?.reason).toBe('robots_disallowed');
+    });
+
+    it('a nested sitemap whose robots.txt is unreachable stops the scrape as robots_unreachable (Spec 10009)', async () => {
+      const INDEX = `<sitemapindex><sitemap><loc>${BASE}/s1.xml</loc></sitemap><sitemap><loc>${BASE}/s2.xml</loc></sitemap></sitemapindex>`;
+      fake.set(SITEMAP, INDEX).set(`${BASE}/s1.xml`, new RobotsUnreachableError(`${BASE}/s1.xml`, 'unreachable (network error)')).set(`${BASE}/s2.xml`, fixture('sitemap.xml'));
+      const res = await service.scrape(input({ resultsWanted: 2 }));
+      expect(fake.calls).toEqual([SITEMAP, `${BASE}/s1.xml`]);
+      expect(res.diagnostics?.reason).toBe('robots_unreachable');
     });
 
     it('a nested sitemap that is gone (404) is skipped and the walk goes on', async () => {

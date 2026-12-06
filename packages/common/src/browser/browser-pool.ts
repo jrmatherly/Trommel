@@ -31,7 +31,7 @@ import {
   expandUserAgent,
   readCrawlPolicyEnv,
 } from '../http/crawl/env';
-import { EgressBlockedError, HostCoolingDownError, RobotsDisallowedError } from '../http/crawl/errors';
+import { EgressBlockedError, HostCoolingDownError, robotsRefusalError } from '../http/crawl/errors';
 import { abortReasonOf, bucketKeyFor, getHostLimiter } from '../http/crawl/host-limiter';
 import { sanitizeHeaderValue } from '../http/crawl/policy-schema';
 import { getRobotsTxtCache } from '../http/crawl/robots';
@@ -601,7 +601,8 @@ export class BrowserPool {
    * 3. **robots.txt** (`robotsTxt` not `off`) — the shared `getRobotsTxtCache()`,
    *    fetched through an `HttpClient` (configured identity, egress guard) with a
    *    slot from the host limiter; `respect` refuses a disallowed URL with
-   *    `RobotsDisallowedError`, a `Crawl-delay` raises the bucket's interval;
+   *    `RobotsDisallowedError` (`RobotsUnreachableError` when the file cannot be
+   *    fetched), a `Crawl-delay` raises the bucket's interval;
    * 4. **pacing** — a `HostLimiter` slot for the URL's bucket, held for the whole
    *    navigation (released when `page.goto` settles);
    * 5. **back-off** — a 429/503 navigation response feeds the adaptive throttle
@@ -664,7 +665,7 @@ export class BrowserPool {
         ),
         signal,
       );
-      if (!decision.allowed) throw new RobotsDisallowedError(`${target.origin}${target.pathname}`, decision.refusal);
+      if (!decision.allowed) throw robotsRefusalError(`${target.origin}${target.pathname}`, decision.refusal);
       // A site's Crawl-delay is honoured up to the limiter's cool-down ceiling.
       crawlDelayMs = Math.min(decision.crawlDelayMs ?? 0, limiter.maxCooldownMs);
     }

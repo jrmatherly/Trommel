@@ -1,7 +1,13 @@
 import { Logger } from '@nestjs/common';
 
 import { EVER_JOBS_DEFAULT_USER_AGENT, LEGACY_BROWSER_USER_AGENT } from '../src/http/crawl/defaults';
-import { CrawlQueueTimeoutError, HostCoolingDownError } from '../src/http/crawl/errors';
+import {
+  CrawlQueueTimeoutError,
+  HostCoolingDownError,
+  RobotsDisallowedError,
+  RobotsUnreachableError,
+  robotsRefusalError,
+} from '../src/http/crawl/errors';
 import {
   ROBOTS_CACHE_ENV,
   RobotsFetcher,
@@ -626,5 +632,28 @@ describe('robotsProductToken', () => {
     expect(robotsProductToken('Bot/1.0 (+https://everjobs.example)')).toBe('Bot');
     expect(robotsProductToken('NotEverJobs/1.0')).toBe('NotEverJobs');
     expect(robotsProductToken('Trommelbot/1.0')).toBe('Trommelbot');
+  });
+});
+
+describe('robotsRefusalError (Spec 10009 §5.1)', () => {
+  const URL = 'https://x.example/jobs';
+
+  it.each(['unreachable (HTTP 503)', 'unreachable (network error)'])('%s → RobotsUnreachableError', (refusal) => {
+    const err = robotsRefusalError(URL, refusal);
+    expect(err).toBeInstanceOf(RobotsUnreachableError);
+    expect(err.code).toBe('ERR_CRAWL_ROBOTS_UNREACHABLE');
+    expect(err.message).toBe(`robots.txt ${refusal}; refused ${URL} by EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow`);
+  });
+
+  it('too costly to evaluate stays RobotsDisallowedError, message unchanged', () => {
+    const err = robotsRefusalError(URL, 'too costly to evaluate');
+    expect(err).toBeInstanceOf(RobotsDisallowedError);
+    expect(err.message).toBe(`robots.txt too costly to evaluate; refused ${URL} by EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow`);
+  });
+
+  it('no refusal (a rule) is RobotsDisallowedError', () => {
+    const err = robotsRefusalError(URL, undefined);
+    expect(err).toBeInstanceOf(RobotsDisallowedError);
+    expect(err.message).toBe(`robots.txt disallows ${URL}`);
   });
 });

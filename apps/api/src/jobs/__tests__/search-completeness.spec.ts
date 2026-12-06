@@ -24,6 +24,7 @@ describe('search-completeness (Spec 1721 / FR-15, FR-20)', () => {
       ['partial', false],
       ['blocked', true],
       ['robots_disallowed', true],
+      ['robots_unreachable', true],
       ['browser_unavailable', true],
       ['fetch_error', true],
       ['timeout', true],

@@ -1,5 +1,5 @@
 import { DEFAULT_CIRCUIT_POLICY, ERR_SOURCE_CIRCUIT_OPEN, Site } from '@ever-jobs/models';
-import { CRAWL_ENV, RobotsDisallowedError, resetCrawlPolicyEnvCache } from '@ever-jobs/common';
+import { CRAWL_ENV, RobotsDisallowedError, RobotsUnreachableError, resetCrawlPolicyEnvCache } from '@ever-jobs/common';
 import {
   BREAKER_COUNT_REFUSALS_ENV,
   BREAKER_REFUSAL_REASONS,
@@ -353,5 +353,61 @@ describe('CircuitBreakerService — robots.txt refusals are neutral (Spec 10007)
     await openThenHalfOpen(off);
     await off.exec(SITE, async () => response([], 'blocked', 'HTTP 403'));
     expect(off.state(SITE)).toBe('closed');
+  });
+});
+
+/**
+ * Spec 10009 §5.3 (T5) — an unreachable robots.txt is neutral like a rule:
+ * counting it would open every breaker behind a shared host during an outage.
+ */
+describe('CircuitBreakerService — robots_unreachable is neutral (Spec 10009)', () => {
+  const saved = process.env[BREAKER_COUNT_REFUSALS_ENV];
+  let now: number;
+
+  function breaker(countRefusals?: string): CircuitBreakerService {
+    if (countRefusals === undefined) delete process.env[BREAKER_COUNT_REFUSALS_ENV];
+    else process.env[BREAKER_COUNT_REFUSALS_ENV] = countRefusals;
+    const service = new CircuitBreakerService();
+    now = 1_000_000;
+    service.setClock(() => now);
+    return service;
+  }
+
+  afterEach(() => {
+    if (saved === undefined) delete process.env[BREAKER_COUNT_REFUSALS_ENV];
+    else process.env[BREAKER_COUNT_REFUSALS_ENV] = saved;
+  });
+
+  const unreachable = () => new RobotsUnreachableError('https://acme.example/jobs', 'unreachable (HTTP 503)');
+
+  it.each([['on', undefined], ['off', 'false']])('thrown or resolved empty, it counts nothing (countRefusals %s)', async (_l, env) => {
+    const service = breaker(env);
+    const refused = response([], 'robots_unreachable', 'robots.txt unreachable (HTTP 503)');
+    for (let i = 0; i < 10; i++) {
+      await expect(service.exec(SITE, async () => {
+        throw unreachable();
+      })).rejects.toBeInstanceOf(RobotsUnreachableError);
+      await expect(service.exec(SITE, async () => refused)).resolves.toBe(refused);
+    }
+    expect(service.state(SITE)).toBe('closed');
+    expect(service.health(SITE).lastError).toBeUndefined();
+  });
+
+  it('in half-open it gives the probe slot back and stays half-open', async () => {
+    const service = breaker();
+    for (let i = 0; i < DEFAULT_CIRCUIT_POLICY.failureThreshold; i++) {
+      await service.exec(SITE, async () => {
+        throw new Error('HTTP 500');
+      }).catch(() => undefined);
+    }
+    now += DEFAULT_CIRCUIT_POLICY.cooldownMs;
+    const fn = jest.fn(async () => {
+      throw unreachable();
+    });
+    for (let i = 0; i < DEFAULT_CIRCUIT_POLICY.halfOpenProbes + 2; i++) {
+      await expect(service.exec(SITE, fn)).rejects.toBeInstanceOf(RobotsUnreachableError);
+    }
+    expect(fn).toHaveBeenCalledTimes(DEFAULT_CIRCUIT_POLICY.halfOpenProbes + 2);
+    expect(service.state(SITE)).toBe('half-open');
   });
 });

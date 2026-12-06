@@ -9,7 +9,7 @@ import {
   ScrapeDiagnostics,
   ScraperInputDto,
 } from '@ever-jobs/models';
-import { createHttpClient } from '@ever-jobs/common';
+import { createHttpClient, isCrawlPolicyError } from '@ever-jobs/common';
 import {
   SIMPLIFYJOBS_BRANCH_RE,
   SIMPLIFYJOBS_CRAWL_POLICY,
@@ -289,6 +289,8 @@ export class SimplifyJobsService implements IScraper {
     try {
       rules = (await this.robots.get(SIMPLIFYJOBS_ROBOTS_URL, () => this.fetchRobots(http))).value;
     } catch (err: unknown) {
+      // Our own hold-back or a cancel is not the site's robots.txt being down (Spec 10009).
+      if (isCrawlPolicyError(err) || (err as { code?: unknown } | null)?.code === 'ERR_CANCELED') throw err;
       throw new RobotsUnreachableError(errorMessage(err).slice(0, 200));
     }
     const path = new URL(url).pathname;
@@ -368,15 +370,15 @@ function errorMessage(err: unknown): string {
 /** The diagnostic one failed feed stands for. */
 function diagnosticsForError(err: unknown): ScrapeDiagnostics {
   if (err instanceof SimplifyFeedFormatError) return new ScrapeDiagnostics('fetch_error', err.message.slice(0, MAX_DETAIL));
-  if (err instanceof RobotsUnreachableError) return new ScrapeDiagnostics('fetch_error', err.message.slice(0, MAX_DETAIL));
   return classifyScrapeError(err);
 }
 
 function allFailedDiagnostics(failed: SimplifyFeedOutcome[]): ScrapeDiagnostics {
   const each = failed.map((o) => diagnosticsForError(o.error));
   if (each.length === 1) return each[0];
-  // A robots refusal is neutral to the circuit breaker (Spec 10007), so it must not hide another list's real failure.
-  const reason = (each.find((d) => d.reason !== 'robots_disallowed') ?? each[0]).reason;
+  // A robots refusal is neutral to the circuit breaker (Specs 10007, 10009), so it must not hide another list's real failure.
+  const neutral = new Set(['robots_disallowed', 'robots_unreachable']);
+  const reason = (each.find((d) => !neutral.has(d.reason)) ?? each[0]).reason;
   const detail = failed.map((o, i) => `${o.feed}: ${each[i].detail ?? 'failed'}`).join('; ');
   return new ScrapeDiagnostics(reason, detail.slice(0, MAX_DETAIL));
 }

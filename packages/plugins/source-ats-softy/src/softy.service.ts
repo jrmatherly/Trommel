@@ -102,7 +102,10 @@ const BLOCK_STATUSES: ReadonlySet<number> = new Set([401, 403, 407]);
 const SOFTY_TENANT_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 /** Why a scrape stopped early, when the site pushed back (Spec 1715 §7.5). */
-type SoftyStopReason = 'blocked' | 'rate_limited' | 'robots_disallowed';
+type SoftyStopReason = 'blocked' | 'rate_limited' | RobotsStopReason;
+
+/** A robots.txt refusal: by a rule, or because the file is unreachable (Spec 10009). */
+type RobotsStopReason = 'robots_disallowed' | 'robots_unreachable';
 
 /** State of one scrape. */
 interface SoftyRun {
@@ -780,7 +783,7 @@ export class SoftyService implements IScraper {
     } else if (run.requests === 1 && this.isUnknownHost(err)) {
       action = mode === 'any-error' ? 'fallback' : 'unknown-tenant';
     } else if (this.isRobotsRefusal(err)) {
-      action = mode === 'empty' ? 'robots_disallowed' : 'fallback';
+      action = mode === 'empty' ? this.robotsStopReason(err) : 'fallback';
     } else if (mode === 'any-error') {
       action = 'fallback';
     } else if (status === 404 || status === 410) {
@@ -811,6 +814,7 @@ export class SoftyService implements IScraper {
       case 'blocked':
       case 'rate_limited':
       case 'robots_disallowed':
+      case 'robots_unreachable':
         this.stopScrape(run, err, action, 'sitemap');
         return { kind: 'stop' };
       case 'not-found':
@@ -846,7 +850,7 @@ export class SoftyService implements IScraper {
     } else if (this.httpStatus(err) === 503) {
       this.stopScrape(run, err, 'rate_limited', `nested sitemap ${url}`);
     } else if (this.isRobotsRefusal(err)) {
-      this.stopScrape(run, err, 'robots_disallowed', `nested sitemap ${url}`);
+      this.stopScrape(run, err, this.robotsStopReason(err), `nested sitemap ${url}`);
     } else {
       this.stopScrape(run, err, undefined, `nested sitemap ${url}`);
     }
@@ -1297,7 +1301,7 @@ export class SoftyService implements IScraper {
       }
       if (this.isRobotsRefusal(err)) {
         this.keepError(run, err);
-        this.logger.warn(`Softy: robots.txt disallows ${url}`);
+        this.logger.warn(`Softy: ${(err as Error).message}`);
         return { kind: 'missing' };
       }
       if (status === 503 && !legacy.has('503-as-failure')) {
@@ -1342,7 +1346,11 @@ export class SoftyService implements IScraper {
   }
 
   private isRobotsRefusal(err: any): boolean {
-    return isCrawlPolicyError(err) && err.code === 'ERR_CRAWL_ROBOTS_DISALLOWED';
+    return isCrawlPolicyError(err) && (err.code === 'ERR_CRAWL_ROBOTS_DISALLOWED' || err.code === 'ERR_CRAWL_ROBOTS_UNREACHABLE');
+  }
+
+  private robotsStopReason(err: any): RobotsStopReason {
+    return err?.code === 'ERR_CRAWL_ROBOTS_UNREACHABLE' ? 'robots_unreachable' : 'robots_disallowed';
   }
 
   /** Errors after which this scrape sends nothing more to Softy, whatever the mode. */

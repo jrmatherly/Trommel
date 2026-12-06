@@ -3,6 +3,7 @@ import {
   CRAWL_ERROR_SCRAPE_REASONS,
   ScrapeDiagnostics,
   classifyScrapeError,
+  REFUSAL_SCRAPE_REASONS,
   isRefusalDiagnostics,
   preferRefusalError,
   refusalFromScrapeError,
@@ -14,6 +15,7 @@ import {
   EgressBlockedError,
   HostCoolingDownError,
   RobotsDisallowedError,
+  RobotsUnreachableError,
 } from '../../common/src/http/crawl/errors';
 
 /**
@@ -56,11 +58,12 @@ describe('classifyScrapeError — crawl-policy errors (Spec 1690)', () => {
     expect(classifyScrapeError({ code: 'ERR_CRAWL_HOST_COOLING_DOWN' }).reason).toBe('rate_limited');
   });
 
-  it('maps exactly the four stable codes, and rate_limited is actionable', () => {
+  it('maps exactly the five stable codes, and rate_limited is actionable', () => {
     expect(CRAWL_ERROR_SCRAPE_REASONS).toEqual({
       [new CrawlQueueTimeoutError('b', 1).code]: 'rate_limited',
       [new HostCoolingDownError('b', 1).code]: 'rate_limited',
       [new RobotsDisallowedError('u').code]: 'robots_disallowed',
+      [new RobotsUnreachableError('u', 'unreachable (HTTP 503)').code]: 'robots_unreachable',
       [new EgressBlockedError('t', 'r').code]: 'bad_input',
     });
     expect(ACTIONABLE_SCRAPE_REASONS).toContain('rate_limited');
@@ -169,5 +172,34 @@ describe('preferRefusalError (Spec 1714)', () => {
     const first = e(502);
     expect(preferRefusalError(first, Object.assign(new Error('timeout of 60000ms exceeded'), { code: 'ECONNABORTED' }))).toBe(first);
     expect(preferRefusalError(first, e(404))).toBe(first);
+  });
+});
+
+/** Spec 10009 — an unreachable robots.txt is its own reason, a refusal like a rule. */
+describe('robots_unreachable (Spec 10009)', () => {
+  const unreachable = (why: string) => new RobotsUnreachableError('https://a.example/x', `unreachable (${why})`);
+
+  it('classifies the code, bare and through a cause chain', () => {
+    expect(classifyScrapeError(unreachable('HTTP 503')).reason).toBe('robots_unreachable');
+    const wrapped = Object.assign(new Error('Request failed'), {
+      cause: Object.assign(new Error('wrapper'), { cause: unreachable('network error') }),
+    });
+    expect(classifyScrapeError(wrapped).reason).toBe('robots_unreachable');
+  });
+
+  it('is actionable and a refusal', () => {
+    expect(ACTIONABLE_SCRAPE_REASONS).toContain('robots_unreachable');
+    expect(REFUSAL_SCRAPE_REASONS.has('robots_unreachable')).toBe(true);
+    expect(isRefusalDiagnostics(new ScrapeDiagnostics('robots_unreachable', 'robots.txt unreachable (HTTP 503)'))).toBe(true);
+  });
+
+  it.each(['HTTP 503', 'network error', 'HTTP 429'])('refusalFromScrapeError returns robots_unreachable for %s', (why) => {
+    expect(refusalFromScrapeError(unreachable(why))?.reason).toBe('robots_unreachable');
+  });
+
+  it('wins over an earlier 5xx', () => {
+    const first = Object.assign(new Error('Request failed with status code 502'), { response: { status: 502 } });
+    const robots = unreachable('network error');
+    expect(preferRefusalError(first, robots)).toBe(robots);
   });
 });

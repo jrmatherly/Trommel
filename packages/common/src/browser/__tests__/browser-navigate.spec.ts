@@ -13,6 +13,7 @@ import {
   HostLimiter,
   ROBOTS_CACHE_ENV,
   RobotsDisallowedError,
+  RobotsUnreachableError,
   resetCrawlPolicyEnvCache,
   resetEffectiveCrawlPolicyCache,
   resetHostLimiter,
@@ -411,16 +412,30 @@ describe('BrowserPool.navigate (Spec 1690)', () => {
       expect(bucketOf('host:shop.example.com')?.coolingDownUntil).toBeUndefined();
     });
 
-    it('Spec 10007: an unreachable robots.txt refuses the navigation, and the error says why', async () => {
+    it('Spec 10007, 10009: an unreachable robots.txt refuses the navigation with RobotsUnreachableError, and says why', async () => {
       setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect' });
       stubRobots(() => ({ status: 500, data: '' }));
       const page = fakePage();
 
       const err = await BrowserPool.navigate(page as never, 'https://shop.example.com/jobs').catch((e: Error) => e);
 
-      expect(err).toBeInstanceOf(RobotsDisallowedError);
+      expect(err).toBeInstanceOf(RobotsUnreachableError);
       expect((err as Error).message).toBe(
         'robots.txt unreachable (HTTP 500); refused https://shop.example.com/jobs by EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow',
+      );
+      expect(page.goto).not.toHaveBeenCalled();
+    });
+
+    it('Spec 10009: a robots.txt too costly to evaluate still refuses with RobotsDisallowedError', async () => {
+      setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect', [ROBOTS_CACHE_ENV.MAX_MATCH_COST]: '1' });
+      stubRobots(() => ({ status: 200, data: 'User-agent: *\nDisallow: /*private*\n' }));
+      const page = fakePage();
+
+      const err = await BrowserPool.navigate(page as never, 'https://shop.example.com/jobs').catch((e: Error) => e);
+
+      expect(err).toBeInstanceOf(RobotsDisallowedError);
+      expect((err as Error).message).toBe(
+        'robots.txt too costly to evaluate; refused https://shop.example.com/jobs by EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow',
       );
       expect(page.goto).not.toHaveBeenCalled();
     });

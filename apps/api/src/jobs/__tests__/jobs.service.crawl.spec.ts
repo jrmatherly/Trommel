@@ -560,11 +560,18 @@ describe('JobsService — robots.txt refusals and the circuit breaker (Spec 1000
   let base: string;
   const hits: string[] = [];
   const savedRobots = process.env[CRAWL_ENV.ROBOTS_TXT];
+  // 'down': robots.txt answers 500 (Spec 10009). Not 503: that one is retried with a throttle wait.
+  let robotsTxt: 'rule' | 'down' = 'rule';
 
   beforeAll(async () => {
     server = createServer((req, res) => {
       hits.push(req.url ?? '');
       if (req.url === '/robots.txt') {
+        if (robotsTxt === 'down') {
+          res.statusCode = 500;
+          res.end();
+          return;
+        }
         res.setHeader('content-type', 'text/plain');
         res.end('User-agent: *\nDisallow: /jobs\n');
         return;
@@ -586,6 +593,7 @@ describe('JobsService — robots.txt refusals and the circuit breaker (Spec 1000
   });
   beforeEach(() => {
     hits.length = 0;
+    robotsTxt = 'rule';
     process.env[CRAWL_ENV.ROBOTS_TXT] = 'respect';
     resetCrawlPolicyEnvCache();
     resetEffectiveCrawlPolicyCache();
@@ -635,6 +643,30 @@ describe('JobsService — robots.txt refusals and the circuit breaker (Spec 1000
     expect(last!.perSource[0].detail).toContain('robots.txt disallows');
     expect(summarizeSourceDiagnostics(last!.perSource, 'actionable').summary.by_reason).toEqual({ robots_disallowed: 1 });
     expect(inc).toHaveBeenCalledWith({ site: Site.SOFTY, status: 'robots_disallowed' });
+  });
+
+  it.each([
+    ['throws', throwing],
+    ['resolves', resolving],
+  ])('an unreachable robots.txt, a plugin that %s it: robots_unreachable, the breaker stays closed (Spec 10009)', async (_label, make) => {
+    robotsTxt = 'down';
+    const breaker = new CircuitBreakerService();
+    const interceptor = new CircuitBreakerInterceptor(breaker, breaker);
+    const scraper = make();
+    let last: Awaited<ReturnType<JobsService['searchJobsWithDiagnostics']>> | undefined;
+    let inc: jest.Mock | undefined;
+    for (let i = 0; i < 6; i++) {
+      const service = createService([[Site.SOFTY, scraper]], { circuitBreaker: interceptor });
+      last = await service.searchJobsWithDiagnostics(new ScraperInputDto({ siteType: [Site.SOFTY] }));
+      inc = service.spies.inc;
+    }
+
+    expect(breaker.state(Site.SOFTY)).toBe('closed');
+    expect(hits).not.toContain('/jobs');
+    expect(last!.perSource.map((r) => r.reason)).toEqual(['robots_unreachable']);
+    expect(last!.perSource[0].detail).toContain('robots.txt unreachable (HTTP 500)');
+    expect(summarizeSourceDiagnostics(last!.perSource, 'actionable').summary.by_reason).toEqual({ robots_unreachable: 1 });
+    expect(inc).toHaveBeenCalledWith({ site: Site.SOFTY, status: 'robots_unreachable' });
   });
 });
 

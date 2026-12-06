@@ -6,6 +6,7 @@ import {
   HostCoolingDownError,
   HostLimiter,
   RobotsDisallowedError,
+  RobotsUnreachableError,
   createHttpClient,
   getScrapeContext,
   resetCrawlPolicyEnvCache,
@@ -370,6 +371,23 @@ describe('JobsService — multi-location search (Spec 1700)', () => {
         );
         expect(muse.scrape).toHaveBeenCalledTimes(1);
         expect(rowsFor(out.perSource, Site.THEMUSE).map((r) => r.reason)).toEqual(['robots_disallowed', 'robots_disallowed']);
+      }
+    });
+
+    it('stops after an unreachable robots.txt, thrown or resolved (Spec 10009)', async () => {
+      const thrown = scraperOf(async () => {
+        throw new RobotsUnreachableError('https://www.themuse.com/api/public/jobs', 'unreachable (HTTP 503)');
+      });
+      const resolved = scraperOf(
+        async () => new JobResponseDto([], new ScrapeDiagnostics('robots_unreachable', 'robots.txt unreachable (HTTP 503)')),
+      );
+      for (const muse of [thrown, resolved]) {
+        const { service } = createService([[Site.THEMUSE, muse]]);
+        const out = await service.searchJobsWithDiagnostics(
+          new ScraperInputDto({ siteType: [Site.THEMUSE], locations: [NEW_YORK, CHICAGO] }),
+        );
+        expect(muse.scrape).toHaveBeenCalledTimes(1);
+        expect(rowsFor(out.perSource, Site.THEMUSE).map((r) => r.reason)).toEqual(['robots_unreachable', 'robots_unreachable']);
       }
     });
 

@@ -84,7 +84,7 @@ export interface SearchCompleteness {
   sourcesSkipped: number;
   /**
    * Sources that ran and ended with a failure reason (`blocked`,
-   * `robots_disallowed`, `rate_limited`, `fetch_error`, `timeout`, `bad_input`,
+   * `robots_disallowed`, `robots_unreachable`, `rate_limited`, `fetch_error`, `timeout`, `bad_input`,
    * `browser_unavailable`, `circuit_open`, `not_registered`, `unknown`). A `partial` source returned jobs and is not
    * counted; sources counted in {@link sourcesSkipped} are not counted again.
    */

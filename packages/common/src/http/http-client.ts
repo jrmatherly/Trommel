@@ -44,7 +44,7 @@ import {
   expandUserAgent,
   readCrawlPolicyEnv,
 } from './crawl/env';
-import { CrawlPolicyError, HostCoolingDownError, RobotsDisallowedError } from './crawl/errors';
+import { CrawlPolicyError, HostCoolingDownError, robotsRefusalError } from './crawl/errors';
 import {
   HostLimiter,
   HostLimiterAcquireExtraOptions,
@@ -1432,7 +1432,7 @@ export class HttpClient {
       const fetcher: RobotsFetcher = (robotsUrl) =>
         this.fetchRobotsTxt(robotsUrl, policy, site, transport, signal, axiosSignal, clientTiming);
       const decision = await this.robotsTxtCache.check(target.href, identity.userAgent, policy.robotsTxt, fetcher);
-      if (!decision.allowed) throw new RobotsDisallowedError(this.redactUrl(target.href), decision.refusal);
+      if (!decision.allowed) throw robotsRefusalError(this.redactUrl(target.href), decision.refusal);
       // A site's Crawl-delay is honoured up to the limiter's cool-down ceiling.
       crawlDelayMs = Math.min(decision.crawlDelayMs ?? 0, limiter.maxCooldownMs);
     }

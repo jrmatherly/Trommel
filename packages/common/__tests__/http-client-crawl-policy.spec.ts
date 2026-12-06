@@ -37,7 +37,7 @@ import {
 } from '../src/http/crawl/defaults';
 import { getGuardedAgents, resetGuardedAgents, EGRESS_GUARD_ENV } from '../src/http/crawl/egress-guard';
 import { CRAWL_EXTRA_ENV, readCrawlPolicyEnv, resetCrawlPolicyEnvCache } from '../src/http/crawl/env';
-import { CrawlQueueTimeoutError, EgressBlockedError, HostCoolingDownError, RobotsDisallowedError } from '../src/http/crawl/errors';
+import { CrawlQueueTimeoutError, EgressBlockedError, HostCoolingDownError, RobotsDisallowedError, RobotsUnreachableError } from '../src/http/crawl/errors';
 import { HostLimiter, bucketKeyFor, getHostLimiter, resetHostLimiter } from '../src/http/crawl/host-limiter';
 import { explainCrawlPolicy } from '../src/http/crawl/resolve';
 import { ROBOTS_CACHE_ENV, resetRobotsTxtCache } from '../src/http/crawl/robots';
@@ -1658,18 +1658,32 @@ describe('robots.txt (Spec 1690 §4.7)', () => {
     expect(h.sent.map((s) => s.url)).toEqual(['https://acme.example.com/robots.txt', URL_A]);
   });
 
-  it('an unreachable robots.txt refuses in respect, and the error says why (Spec 10007 §4.4)', async () => {
+  it('an unreachable robots.txt refuses in respect with RobotsUnreachableError, and says why (Spec 10007 §4.4, Spec 10009)', async () => {
     setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect' });
     const client = new HttpClient();
     const h = attach(client, (c) => (String(c.url).endsWith('/robots.txt') ? { status: 500 } : { status: 200 }));
 
     const denied = await settle(client.get(URL_A));
 
-    expect(denied).toBeInstanceOf(RobotsDisallowedError);
+    expect(denied).toBeInstanceOf(RobotsUnreachableError);
+    expect(classifyScrapeError(denied).reason).toBe('robots_unreachable');
     expect((denied as Error).message).toBe(
       `robots.txt unreachable (HTTP 500); refused ${URL_A} by EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow`,
     );
     expect(h.sent.filter((s) => !s.url.endsWith('/robots.txt'))).toHaveLength(0);
+  });
+
+  it('a robots.txt too costly to evaluate still refuses with RobotsDisallowedError (Spec 10009 §4)', async () => {
+    setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect', [ROBOTS_CACHE_ENV.MAX_MATCH_COST]: '1' });
+    const client = new HttpClient();
+    attach(client, robots('User-agent: *\nDisallow: /*private*\n'));
+
+    const denied = await settle(client.get(URL_A));
+
+    expect(denied).toBeInstanceOf(RobotsDisallowedError);
+    expect((denied as Error).message).toBe(
+      `robots.txt too costly to evaluate; refused ${URL_A} by EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow`,
+    );
   });
 });
 

@@ -66,7 +66,8 @@ export interface FetchSitemapOptions {
    *
    * - `stop-on-throttle` (default): an answer of 429 or 503, or a crawl-policy
    *   refusal (`HostCoolingDownError`, `CrawlQueueTimeoutError`,
-   *   `EgressBlockedError`, `RobotsDisallowedError` — `isSitemapStopError`), stops
+   *   `EgressBlockedError`, `RobotsDisallowedError`, `RobotsUnreachableError` —
+   *   `isSitemapStopError`), stops
    *   the walk and the error is rethrown: a server that said "slow down" is not
    *   asked for the next child document.
    * - `skip`: report it to `onError` and continue with the next document — the
@@ -491,7 +492,8 @@ const SITEMAP_STOP_STATUSES: ReadonlySet<number> = new Set([429, 503]);
  * Whether a nested sitemap's error is push-back that must stop a sitemap walk
  * (Spec 1714 FR-13): an HTTP 429 or 503 (`err.response.status`), or a
  * `CrawlPolicyError` (`HostCoolingDownError`, `CrawlQueueTimeoutError`,
- * `EgressBlockedError`, `RobotsDisallowedError`) — on `err` or up to five
+ * `EgressBlockedError`, `RobotsDisallowedError`, `RobotsUnreachableError`) — on
+ * `err` or up to five
  * `cause` links down.
  */
 export function isSitemapStopError(err: unknown): boolean {

@@ -436,9 +436,9 @@ const SERVICE_UNAVAILABLE_TEXT = /\b503\b|service unavailable/i;
 /**
  * Did this thrown error show the source refusing us (Spec 1700)? A 429, an
  * open circuit breaker, anything `classifyScrapeError` calls `blocked`
- * (401/403/407, captcha, challenge), `robots_disallowed` (a robots.txt refusal
- * under the crawl policy, Spec 10007) or `rate_limited` (Spec 1690: the host
- * asked us to back off longer than we wait, or its rate-limit bucket gave no
+ * (401/403/407, captcha, challenge), `robots_disallowed` or `robots_unreachable`
+ * (a robots.txt refusal under the crawl policy, Specs 10007, 10009) or
+ * `rate_limited` (Spec 1690: the host asked us to back off longer than we wait, or its rate-limit bucket gave no
  * slot in time), and — since
  * Spec 1714 (audit G17) — a 503 "Service Unavailable" unless `stopOn503` is off
  * (`EVER_JOBS_SEARCH_STOP_ON_503=false`, the pre-1714 behaviour). Timeouts,
@@ -455,7 +455,8 @@ function refusalFromError(err: unknown, stopOn503 = true): ScrapeReason | undefi
 /**
  * The same test for a plugin that swallowed its error and resolved with a
  * diagnostic instead: a refusal by `isRefusalDiagnostics` (`blocked`,
- * `robots_disallowed`, `circuit_open`, `rate_limited`, a 429 `fetch_error`) and
+ * `robots_disallowed`, `robots_unreachable`, `circuit_open`, `rate_limited`, a 429
+ * `fetch_error`) and
  * — unless `stopOn503` is off — a 503 `fetch_error` (Spec 1714).
  */
 function refusalFromDiagnostics(diag: ScrapeDiagnostics | undefined, stopOn503 = true): ScrapeReason | undefined {
@@ -1765,6 +1766,7 @@ export class JobsService implements OnModuleInit {
       // waiting for this result any more.
       const isCallerGoneAbort = !isCircuitOpen && abortCode(signal) === ERR_SCRAPE_CALLER_GONE;
       const isDeadlineAbort = !isCircuitOpen && !isCallerGoneAbort && signal?.aborted === true;
+      const reason = classifyScrapeError(err).reason;
       let status = 'error';
       if (isCallerGoneAbort) {
         status = 'cancelled_aborted';
@@ -1778,9 +1780,10 @@ export class JobsService implements OnModuleInit {
       } else if (isDeadlineAbort) {
         status = 'deadline_aborted';
         this.logger.warn(`${site}: aborted at the search deadline (${err?.message ?? err})`);
-      } else if (classifyScrapeError(err).reason === 'robots_disallowed') {
-        // Spec 10007 — the site's robots.txt refused us: not a fault of the source.
-        status = 'robots_disallowed';
+      } else if (reason === 'robots_disallowed' || reason === 'robots_unreachable') {
+        // Specs 10007, 10009 — the site's robots.txt refused us, by a rule or because
+        // it is unreachable: not a fault of the source.
+        status = reason;
         this.logger.warn(`${site}: refused by robots.txt (${err?.message ?? err})`);
       } else {
         this.logger.error(`${site} search failed: ${err.message}`);

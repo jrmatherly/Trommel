@@ -25,6 +25,9 @@ export class RobotsDisallowedError extends Error {
 
 /** robots.txt could not be read (5xx or network) and no earlier copy is usable. */
 export class RobotsUnreachableError extends Error {
+  /** The crawl-policy code, so `classifyScrapeError` reports it as `robots_unreachable` (Spec 10009). */
+  readonly code = 'ERR_CRAWL_ROBOTS_UNREACHABLE';
+
   constructor(readonly causeMessage: string) {
     super(`simplifyjobs: robots.txt unreachable (${causeMessage}); feed not requested`);
     this.name = 'RobotsUnreachableError';

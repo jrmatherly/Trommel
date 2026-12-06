@@ -92,8 +92,8 @@ export const CIRCUIT_NEUTRAL_ERROR_KEY = 'circuitNeutral';
 
 /**
  * True when `err` carries {@link CIRCUIT_NEUTRAL_ERROR_KEY} `=== true`, or when
- * it or an error on its `cause` chain is a robots.txt refusal (Spec 10007 §4.1):
- * the site's robots.txt says no, which is not the source failing. The first
+ * it or an error on its `cause` chain is a robots.txt refusal (Spec 10007 §4.1), a
+ * rule or an unreachable file (Spec 10009 §5.3): not the source failing. The first
  * crawl-policy code on the chain decides (`classifyScrapeError`), so a host
  * cool-down wrapping a robots refusal still counts.
  */
@@ -101,7 +101,7 @@ export function isCircuitNeutralError(err: unknown): boolean {
   if (!!err && typeof err === 'object' && (err as Record<string, unknown>)[CIRCUIT_NEUTRAL_ERROR_KEY] === true) {
     return true;
   }
-  return classifyScrapeError(err).reason === 'robots_disallowed';
+  return isRobotsRefusalReason(classifyScrapeError(err).reason);
 }
 
 /**
@@ -152,16 +152,21 @@ export const BREAKER_COUNT_REFUSALS_ENV = 'EVER_JOBS_BREAKER_COUNT_REFUSALS';
 /**
  * Diagnostic reasons of a resolved, empty result that count as a failure (Spec 1714 FR-15).
  * Not the same list as `REFUSAL_SCRAPE_REASONS` in `@ever-jobs/models`, which says
- * when to stop a source's remaining work: `robots_disallowed` stops it but is
- * neutral here (Spec 10007).
+ * when to stop a source's remaining work: `robots_disallowed` and `robots_unreachable`
+ * stop it but are neutral here (Specs 10007, 10009).
  */
 export const BREAKER_REFUSAL_REASONS: readonly string[] = Object.freeze(['rate_limited', 'blocked']);
 
-/** An empty result whose diagnostic is `robots_disallowed`: neutral to the breaker (Spec 10007). */
+/** A robots.txt refusal, by a rule or because the file is unreachable: neutral to the breaker (Specs 10007, 10009). */
+function isRobotsRefusalReason(reason: unknown): boolean {
+  return reason === 'robots_disallowed' || reason === 'robots_unreachable';
+}
+
+/** An empty result whose diagnostic is a robots.txt refusal: neutral to the breaker. */
 function isRobotsRefusedResult(result: unknown): boolean {
   if (!result || typeof result !== 'object') return false;
   const { jobs, diagnostics } = result as { jobs?: unknown; diagnostics?: { reason?: unknown } };
-  return Array.isArray(jobs) && jobs.length === 0 && diagnostics?.reason === 'robots_disallowed';
+  return Array.isArray(jobs) && jobs.length === 0 && isRobotsRefusalReason(diagnostics?.reason);
 }
 
 /** `code` of the synthetic error recorded as `lastError` for a refused empty result. */
@@ -354,8 +359,9 @@ export class CircuitBreakerService implements ICircuitBreakerService {
    *      `rate_limited` / `blocked` diagnostic) is recorded as a failure — and
    *      still returned unchanged — unless `EVER_JOBS_BREAKER_COUNT_REFUSALS=false`
    *      (Spec 1714 FR-15). Half-open probes follow the same rule. An empty
-   *      result with a `robots_disallowed` diagnostic, and a thrown robots.txt
-   *      refusal, are neutral instead, whatever that switch says (Spec 10007).
+   *      result with a `robots_disallowed` or `robots_unreachable` diagnostic, and a
+   *      thrown robots.txt refusal, are neutral instead, whatever that switch says
+   *      (Specs 10007, 10009).
    */
   async exec<T>(site: Site, fn: () => Promise<T>): Promise<T> {
     const entry = this.getOrCreate(site);

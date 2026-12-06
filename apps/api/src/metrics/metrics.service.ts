@@ -95,11 +95,11 @@ export class MetricsService implements OnModuleInit {
       // `status` is `success` for a clean scrape, `error` for a rejected one,
       // `circuit_open` when the breaker short-circuited, `deadline_aborted` when
       // the search deadline cancelled it, `cancelled_aborted` when it was parked
-      // and its caller disconnected (Spec 10008), and `robots_disallowed` when it threw a
-      // robots.txt refusal (Spec 10007). Since Spec 1680 a plugin
+      // and its caller disconnected (Spec 10008), and `robots_disallowed` or `robots_unreachable` when it
+      // threw a robots.txt refusal (Specs 10007, 10009). Since Spec 1680 a plugin
       // that resolves WITH a diagnostic also reports its ScrapeReason here -
       // `partial` when it still returned jobs, otherwise the reason itself
-      // (`blocked`, `robots_disallowed`, `bad_input`, `browser_unavailable`,
+      // (`blocked`, `robots_disallowed`, `robots_unreachable`, `bad_input`, `browser_unavailable`,
       // `fetch_error`, `timeout`, `rate_limited`, `empty`, `not_registered`,
       // `unknown`). Previously any resolved promise
       // counted as `success`, so a fully-failed scrape was recorded as one.

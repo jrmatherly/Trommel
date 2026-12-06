@@ -18,7 +18,7 @@ jest.mock('../src/simplifyjobs.mapper', () => {
   return { ...actual, mapRowToJobPost: jest.fn(actual.mapRowToJobPost) };
 });
 
-import { createHttpClient } from '@ever-jobs/common';
+import { CrawlQueueTimeoutError, HostCoolingDownError, createHttpClient } from '@ever-jobs/common';
 import { SimplifyJobsModule, SimplifyJobsService } from '@ever-jobs/source-simplifyjobs';
 import {
   SIMPLIFYJOBS_ROBOTS_URL,
@@ -620,8 +620,43 @@ describe('SimplifyJobsService (Spec 1694)', () => {
       };
       const res = await newService().scrape(input({ jobType: JobType.INTERNSHIP }));
       expect(feedCalls()).toHaveLength(0);
-      expect(res.diagnostics?.reason).toBe('fetch_error');
+      expect(res.diagnostics?.reason).toBe('robots_unreachable');
       expect(res.diagnostics?.detail).toContain('robots.txt unreachable');
+    });
+
+    it.each([
+      ['a host cool-down', () => new HostCoolingDownError('host:raw.githubusercontent.com', 3_600_000, 429), 'rate_limited'],
+      ['a queue timeout', () => new CrawlQueueTimeoutError('host:raw.githubusercontent.com', 30_000), 'rate_limited'],
+      ['a cancellation', () => Object.assign(new Error('canceled'), { code: 'ERR_CANCELED', name: 'CanceledError' }), undefined],
+    ])('our own hold-back on the robots.txt fetch (%s) is not reported as robots_unreachable (Spec 10009)', async (_label, make, reason) => {
+      handlers.robots = () => {
+        throw make();
+      };
+      const res = await newService().scrape(input({ jobType: JobType.INTERNSHIP }));
+      expect(feedCalls()).toHaveLength(0);
+      expect(res.diagnostics?.reason).not.toBe('robots_unreachable');
+      if (reason) expect(res.diagnostics?.reason).toBe(reason);
+    });
+
+    it('a real failure on another list wins over robots_unreachable, so the breaker still counts it (Spec 10009)', async () => {
+      // robots.txt is unreachable for the first list only: once that list's failure is logged, the
+      // clock passes the error back-off, so the second list asks again and gets an answer.
+      let robotsCalls = 0;
+      handlers.robots = () => {
+        robotsCalls += 1;
+        if (robotsCalls > 1) return { status: 404, headers: {}, data: '' };
+        throw httpError(503);
+      };
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation((message: unknown) => {
+        if (String(message).startsWith('Simplify newgrad feed failed')) clock += 61_000;
+      });
+      handlers.internships = () => {
+        throw httpError(403);
+      };
+      const res = await newService().scrape(input()).finally(() => warn.mockRestore());
+      expect(res.jobs).toEqual([]);
+      expect(res.diagnostics?.reason).toBe('blocked');
+      expect(res.diagnostics?.detail).toMatch(/newgrad: .*robots\.txt unreachable.*; internships: .*403/);
     });
 
     it('asks robots.txt for text and treats any 4xx as no restrictions', async () => {
