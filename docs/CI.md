@@ -40,7 +40,14 @@ Fork history is the one job that reaches the network: `.github/scripts/fork-hist
 fetches upstream's branch read-only (URL and branch from
 `docs/upstream-review/watermark.json`) and fails when a merge base lies past `forkPointSha`,
 which means upstream commits were merged in. It blocks on that, not on the fetch: when upstream
-cannot be fetched it warns and passes. The script is shared with Assay; change both together.
+cannot be fetched it warns and passes. A malformed watermark fails before any fetch: a
+`forkPointSha` that is not the full SHA of a commit in HEAD's history, or an `upstreamBranch` that is not a plain
+branch name (a refspec such as `+a:refs/heads/b` would write a local ref). History that shares no
+commit with upstream passes with a notice, since there is no merge to find. Two failures do not
+pass as an outage: a branch upstream does not have (`git ls-remote` exit 2) and a
+`git merge-base` error. The script is shared
+with Assay byte for byte; change both together. `scripts/__tests__/fork-history.spec.ts` runs it
+against throwaway repositories.
 
 ## Non-blocking test steps (`continue-on-error: true` on the step)
 

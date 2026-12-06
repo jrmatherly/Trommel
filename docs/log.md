@@ -7,6 +7,10 @@
 
 ## 2026-12-06 — Spec 10011 drafted, Q-152 decided
 
+### Fork history check: refuse a malformed watermark, say when nothing was checked
+
+Done with Assay, which keeps a byte-identical copy of `.github/scripts/fork-history.sh`. A `forkPointSha` that was not a commit made the merge-base step fail with a bare `fatal:` from git, or blame a merge that never happened; it now fails first with `forkPointSha is not a commit in HEAD's history`, which also catches a real commit outside HEAD (such as upstream's tip) that would have hidden every merge. `upstreamBranch` reached `git fetch` as a refspec, so `+develop:refs/heads/x` wrote a local branch (reproduced); it must now be a plain branch name that `git check-ref-format` accepts. Both checks run before the fetch, so they fail even when upstream is unreachable. History that shares no commit with upstream still passes, now with a `::notice::`. Two failures no longer pass silently: a failed fetch whose branch upstream does not have (`git ls-remote --exit-code` exit 2) is an error, where a network failure still warns and passes, and a `git merge-base` error is no longer read as unrelated history (Assay's review). `docs/CI.md` says so. Tests: `scripts/__tests__/fork-history.spec.ts` builds an upstream and a fork locally and covers the clean pass, a merge, four bad SHAs, five bad branch names, a missing branch, an unreachable upstream, a merge-base error and unrelated history.
+
 ### Release v0.5.0
 
 The version moves from 0.4.0 to 0.5.0 in the seven places `docs/CI.md` step 1 lists. It carries Spec 10011 on top of `v0.4.0`: a search stops working when its caller goes, on the NDJSON, JSON, CSV and GraphQL routes, and the MCP server cancels its API request with the tool call. A cancelled JSON search answers 499 and a cancelled GraphQL search a `CLIENT_CLOSED_REQUEST` error; neither reaches a client that stayed, and nothing in the search and analyze request or response shapes changes, so Assay's sync sees nothing new. A 4xx request log line is now a warning. No setting changes for the deployment.
