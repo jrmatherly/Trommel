@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Written 2026-12-06. Phases A, C1, C2, D and E done 2026-12-06 (Specs 10012 and 10013), pending their push and CI; Phase B not started.
+Written 2026-12-06. Phases A, C1, C2, D and E done and pushed 2026-12-06 (`8c0a0190`, CI run 47675671832 green; Specs 10012 and 10013 done); Phase B not started.
 
 **Goal.** Close the five open items of the 2026-12-06 agent-setup audit: no outbound work for a caller who has gone, no catalogue-wide crawl from a search that names no source, no timing-dependent unit tests or silently defaulted integer settings, the agent-neutral rules where every agent reads them, and a lint that holds the plan-tick rule.
 

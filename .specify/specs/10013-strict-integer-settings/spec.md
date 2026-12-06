@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10013 |
-| Status       | in progress |
+| Status       | done |
 | Area         | API configuration (`apps/api/src/config`) |
 | Last updated | 2026-12-06 |
 

@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10013 |
-| Status       | in progress |
+| Status       | done |
 | Last updated | 2026-12-06 |
 
 The outline of [the spec](spec.md)'s work. The step-by-step plan is Task C2 of [plan 7](../../../docs/plans/2026-12-06-plan-7-audit-follow-ups.md). One commit: `checkInt` takes a minimum, six settings are checked, the dead `store.maxRows` key goes, tests first.

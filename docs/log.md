@@ -7,6 +7,10 @@
 
 ## 2026-12-06 — Spec 10011 drafted, Q-152 decided
 
+### Specs 10012 and 10013 done
+
+Plan 7's Phases A, C1, C2, D and E are on `origin/develop` at `8c0a0190`, and CI run 47675671832 passed on that commit. Specs 10012 and 10013 are set to done and their owner-step tasks ticked. Both ship in `v0.6.0`, cut after plan 7 Phase B (Spec 10014, a search that names no source), which is coordinated with Assay in a later session.
+
 ### Spec 10013: integer settings refuse a bad value at boot (plan 7 Task C2)
 
 Audit row 3.2 is closed for the API's integer settings. `assertEnv`'s `checkInt` takes a minimum and now also checks `PORT` (1 to 65535), `DEFAULT_RESULTS_WANTED`, `CACHE_EXPIRY`, `CACHE_MAX_ITEMS` and `EVER_JOBS_SEARCH_CONCURRENCY` (each at least 1) and `DEFAULT_DISTANCE` (at least 0). `configuration.ts`'s `parseInt` used a typo's default silently and took a negative or fractional value as is (`CACHE_EXPIRY=-5`, a negative cache TTL); such a value now stops the boot with the existing message form. A concurrency above 512 is still clamped with a warning. The retry settings stay out: the crawl settings already warn and ignore a bad value by design. The config key `store.maxRows` had no reader and is removed; the memory store reads `EVER_JOBS_STORE_MAX_ROWS` itself. Measured before the change: the home-cluster HelmRelease sets none of the six, and the image and compose defaults are in range. Tests: 19 new cases in `env-check.spec.ts`, red before the change; `fanout-config.spec.ts`, which pinned `EVER_JOBS_SEARCH_CONCURRENCY=many` falling back to 64, now expects the boot refusal. The plan's provisional numbers swap: this is Spec 10013, and the search-selector work becomes Spec 10014.

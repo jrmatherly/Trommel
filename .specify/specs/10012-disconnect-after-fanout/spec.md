@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10012 |
-| Status       | in progress |
+| Status       | done |
 | Area         | Search API (`apps/api/src/jobs`) |
 | Last updated | 2026-12-06 |
 
