@@ -10,6 +10,23 @@
 
 ---
 
+## Q-153 — Plan 7's six decisions (2026-12-06 audit follow-ups)
+
+**Context:** [Plan 7](plans/2026-12-06-plan-7-audit-follow-ups.md) closes the five open items of the 2026-12-06 agent-setup audit. Six choices gate its phases; the evidence for each is in the plan's decisions table, checked against the code and the Codex documentation on 2026-12-06.
+
+**Options and recommendations:**
+
+- **D1.** Test-, docs-, lint-, CI- and agent-tooling-only changes land without a spec, recorded in `docs/log.md`; behaviour changes under `apps/` and `packages/` keep needing one. (Alternative: a spec for every change.)
+- **D2.** A caller asks for every source with every non-ATS category in `siteCategories`, not with a new field. Measured: the seven categories select exactly today's default (1,775 sources).
+- **D3.** A bare `companySlug` (all 186 ATS plugins) stays allowed.
+- **D4.** `/api/jobs/analyze` answers 499 to a caller who left, as `/search` does.
+- **D5.** Completed plans are linted for unticked steps, with plans 1 to 4 as a fixed baseline. (Alternative: drop "and in the plan" from the rule.)
+- **D6.** `.codex/AGENTS.md`, which Codex never loads, is folded into the root `AGENTS.md` and removed; `.codex/config.toml`, which Codex loads for a trusted project, is removed too if nobody runs Codex here.
+
+**Resolution (owner, 2026-12-06):** all six as recommended. The Codex question was not answered separately; it is read as nobody running Codex in this repository, so `.codex/config.toml` goes with `.codex/AGENTS.md` in Phase D's separate commit. This also settles the "Undecided" row in `docs/upstream-review/deviations.md` on whether the spec rule covers fork tooling.
+
+---
+
 ## Q-152 — A search keeps working after its caller has gone
 
 **Context:** Raised in the Spec 10008 Task 5 review ("a disconnect is noticed at the next pool event") and investigated read-only on 2026-12-06 with scratch reproductions against the real `HostLimiter` and `FanoutPool` (not kept; method below). Figures are labelled **read** (code, with the place), **measured** or **inferred**.

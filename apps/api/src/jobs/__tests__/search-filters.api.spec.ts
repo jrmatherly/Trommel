@@ -349,7 +349,7 @@ describe('JobsController — Spec 1700', () => {
       await controller.analyzeJobs(new ScraperInputDto({ careerLevels: ['internship'], excludeKeywords: ['polygraph'] }));
       const calls = (aggregator as any).aggregateRaw.mock.calls;
       expect(calls).toHaveLength(2);
-      expect(calls[0][0]).toBe(await jobsService.searchJobs.mock.results[0].value);
+      expect(calls[0][0]).toBe((await jobsService.searchJobsWithDiagnostics.mock.results[0].value).jobs);
       expect(calls[0][1]).toEqual({ dedup: false, persist: false, dedupByUrl: false, careerLevels: ['internship'] });
       expect(calls[1][1]).toEqual({
         dedup: false,

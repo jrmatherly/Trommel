@@ -510,6 +510,7 @@ export class JobsController {
       parseBool(livenessRaw),
       parseBool(legitimacyRaw),
       fromCache ? undefined : requestStartedAt,
+      disconnectSignal(res),
     );
 
     // ── CSV output ────────────────────────
@@ -702,12 +703,20 @@ export class JobsController {
     status: 200,
     description: 'Full analysis including summary, company insights, and site comparison.',
   })
-  async analyzeJobs(@Body() input: ScraperInputDto): Promise<JobAnalysisDto> {
+  async analyzeJobs(
+    @Body() input: ScraperInputDto,
+    @Res({ passthrough: true }) res?: Response,
+  ): Promise<JobAnalysisDto> {
     this.stripCallerCaCert(input);
     this.logger.log(
       `Analyze request: sites=${input.siteType?.join(',') ?? 'all'}, term=${describeTerm(input)}, location=${input.location ? JSON.stringify(input.location) : '<none>'}`,
     );
-    const found = await this.jobsService.searchJobs(input);
+    // Spec 10012 — the same fan-out as /search, so a caller who leaves stops it the same way.
+    const result = await this.jobsService.searchJobsWithDiagnostics(input, { signal: disconnectSignal(res) });
+    if (result.cancelled) {
+      throw new HttpException('Client Closed Request', CLIENT_CLOSED_REQUEST_STATUS);
+    }
+    const found = result.jobs;
     // Spec 1700 — analyse the same set a search with these exclusions returns.
     // T-2883 — and the same `careerLevels` filter (Spec 1730). That filter
     // lives in the aggregator, so a request with one goes through it (no dedup,
@@ -978,7 +987,13 @@ export class JobsController {
         return;
       }
       // Spec 1714 FR-16 — `startedAt` precedes the cache lookup; a cache hit trusts nothing.
-      await this.applyCorpusSignals(jobs, flags.liveness, flags.legitimacy, fromCache ? undefined : startedAt);
+      await this.applyCorpusSignals(
+        jobs,
+        flags.liveness,
+        flags.legitimacy,
+        fromCache ? undefined : startedAt,
+        hooks.signal,
+      );
 
       hooks.onStreamStart();
       // Spec 1730 / FR-12 — careerLevel is attached chunk by chunk as the
@@ -1045,9 +1060,14 @@ export class JobsController {
     liveness: boolean,
     legitimacy: boolean,
     trustSince?: number,
+    signal?: AbortSignal,
   ): Promise<void> {
+    if (signal?.aborted) {
+      if (liveness || legitimacy) this.logger.warn(`Client left; skipping corpus signals for ${jobs.length} jobs`);
+      return;
+    }
     if (liveness && this.livenessChecker && this.livenessAllowed()) {
-      await this.enrichLiveness(jobs, trustSince);
+      await this.enrichLiveness(jobs, trustSince, signal);
     }
     if (legitimacy && this.legitimacyChecker) {
       this.enrichLegitimacy(jobs);
@@ -1088,7 +1108,7 @@ export class JobsController {
    * first ones in output order among the jobs still needing a probe (trusted jobs cost no
    * probe, so they do not count); jobs past the cap are left without a `liveness` field.
    */
-  private async enrichLiveness(jobs: JobPostDto[], trustSince?: number): Promise<void> {
+  private async enrichLiveness(jobs: JobPostDto[], trustSince?: number, signal?: AbortSignal): Promise<void> {
     let toProbe = this.markFreshlyFetched(jobs, trustSince);
     // Every job was trusted (fetched or listed): nothing left to probe. (With nothing trusted,
     // `toProbe` is `jobs` itself and the batch runs exactly as before, even when empty.)
@@ -1105,8 +1125,12 @@ export class JobsController {
       // aborted at the deadline (the checker reports them `uncertain`) instead of
       // holding the response for as long as a server's Retry-After.
       const deadlineMs = livenessDeadlineMs();
-      const signal = deadlineMs > 0 ? AbortSignal.timeout(deadlineMs) : undefined;
-      const verdicts = await runWithScrapeContext({ site: LIVENESS_CRAWL_SITE, ...(signal ? { signal } : {}) }, () =>
+      // Spec 10012 — a caller who leaves also aborts the probes still queued or in flight.
+      const stops = [deadlineMs > 0 ? AbortSignal.timeout(deadlineMs) : undefined, signal].filter(
+        (s): s is AbortSignal => s !== undefined,
+      );
+      const probeSignal = stops.length ? AbortSignal.any(stops) : undefined;
+      const verdicts = await runWithScrapeContext({ site: LIVENESS_CRAWL_SITE, ...(probeSignal ? { signal: probeSignal } : {}) }, () =>
         this.livenessChecker!.checkBatch(toProbe.map((j) => j.jobUrl)),
       );
       toProbe.forEach((job, i) => {

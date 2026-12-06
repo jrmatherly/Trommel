@@ -601,8 +601,8 @@ describe('JobsController', () => {
 
       await controller.analyzeJobs(new ScraperInputDto({ searchTerm: 'node', caCert: '1' }));
 
-      expect(jobsService.searchJobs).toHaveBeenCalledTimes(1);
-      expect(jobsService.searchJobs.mock.calls[0][0]).not.toHaveProperty('caCert');
+      expect(jobsService.searchJobsWithDiagnostics).toHaveBeenCalledTimes(1);
+      expect(jobsService.searchJobsWithDiagnostics.mock.calls[0][0]).not.toHaveProperty('caCert');
     });
 
     it('logs one warning naming the opt-in, without the caller value', async () => {
@@ -644,7 +644,7 @@ describe('JobsController', () => {
 
       expect(jobsService.searchJobsWithDiagnostics.mock.calls[0][0]).toHaveProperty('caCert', '1');
       expect(cacheService.get.mock.calls[0][0]).toHaveProperty('caCert', '1');
-      expect(jobsService.searchJobs.mock.calls[0][0]).toHaveProperty('caCert', '1');
+      expect(jobsService.searchJobsWithDiagnostics.mock.calls[1][0]).toHaveProperty('caCert', '1');
       expect(caCertWarnings(warn)).toEqual([]);
     });
   });
@@ -1453,6 +1453,32 @@ describe('POST /search — client disconnect (Spec 10011)', () => {
     res.emit('close');
 
     expect((result as { count: number }).count).toBe(1);
+    expect(jobsService.searchJobsWithDiagnostics.mock.calls[0][1].signal.aborted).toBe(false);
+  });
+
+  // Spec 10012 — /analyze runs the same fan-out, so it stops the same way.
+  it('aborts /analyze when the response closes unfinished and answers 499', async () => {
+    const { controller, jobsService } = createController();
+    waitForAbort(jobsService);
+    const res = makeRes();
+    const pending = controller.analyzeJobs(new ScraperInputDto({ searchTerm: 'node' }), res);
+    await new Promise((r) => setImmediate(r));
+    res.emit('close');
+
+    const err = await pending.catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(HttpException);
+    expect((err as HttpException).getStatus()).toBe(499);
+    expect(jobsService.searchJobsWithDiagnostics.mock.calls[0][1].signal.aborted).toBe(true);
+  });
+
+  it('does not abort /analyze when the response closes after it finished', async () => {
+    const { controller, jobsService } = createController({ jobs: [makeJob()] });
+    const res = makeRes();
+    const result = await controller.analyzeJobs(new ScraperInputDto({ searchTerm: 'node' }), res);
+    res.writableFinished = true;
+    res.emit('close');
+
+    expect(result.summary.totalJobs).toBe(1);
     expect(jobsService.searchJobsWithDiagnostics.mock.calls[0][1].signal.aborted).toBe(false);
   });
 });

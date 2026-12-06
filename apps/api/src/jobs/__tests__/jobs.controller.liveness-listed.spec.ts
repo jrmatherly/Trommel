@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { EventEmitter } from 'events';
 import { StreamableFile } from '@nestjs/common';
-import { CRAWL_ENV, resetCrawlPolicyEnvCache } from '@ever-jobs/common';
+import { CRAWL_ENV, getScrapeContext, resetCrawlPolicyEnvCache } from '@ever-jobs/common';
 import {
   JOB_LIVENESS_REASON_FRESH_FETCH,
   JOB_LIVENESS_REASON_LISTED,
@@ -10,6 +10,7 @@ import {
 } from '@ever-jobs/models';
 import {
   DEFAULT_LIVENESS_TRUST_LISTED_MAX_AGE_MS,
+  LIVENESS_DEADLINE_ENV,
   LIVENESS_TRUST_FRESH_FETCH_ENV,
   LIVENESS_TRUST_LISTED_MAX_AGE_ENV,
   resetSwitchWarnings,
@@ -54,6 +55,8 @@ function createController(opts: {
   produce?: () => JobPostDto[];
   cached?: JobPostDto[];
   config?: Record<string, unknown>;
+  /** Runs when a search-cache hit is served (Spec 10012: the caller leaves during the lookup). */
+  onCacheHit?: () => void;
 }) {
   const probed: string[][] = [];
   const liveness = {
@@ -80,11 +83,11 @@ function createController(opts: {
     })),
   };
   const cacheService = {
-    get: jest.fn(async (params: { endpoint?: string }) =>
-      params.endpoint === SEARCH_CACHE_ENDPOINT && opts.cached
-        ? { jobs: opts.cached, completeness: { ...COMPLETE_SEARCH } }
-        : null,
-    ),
+    get: jest.fn(async (params: { endpoint?: string }) => {
+      if (params.endpoint !== SEARCH_CACHE_ENDPOINT || !opts.cached) return null;
+      opts.onCacheHit?.();
+      return { jobs: opts.cached, completeness: { ...COMPLETE_SEARCH } };
+    }),
     set: jest.fn(async () => undefined),
   };
   const config = opts.config ?? {};
@@ -459,4 +462,82 @@ describe('JobsController — liveness trusts a recent listing (Spec 1715 review 
     expect(liveness.checkBatch).not.toHaveBeenCalled();
     expect(jobs.every((j) => j.liveness?.reason === JOB_LIVENESS_REASON_LISTED)).toBe(true);
   });
+});
+
+// Spec 10012 — no liveness probe for a caller who has gone.
+describe('JobsController — liveness after the caller left (Spec 10012)', () => {
+  const savedDeadline = process.env[LIVENESS_DEADLINE_ENV];
+  afterEach(() => {
+    if (savedDeadline === undefined) delete process.env[LIVENESS_DEADLINE_ENV];
+    else process.env[LIVENESS_DEADLINE_ENV] = savedDeadline;
+  });
+
+  /** A `checkBatch` that settles only when its scrape-context signal aborts; returns that signal. */
+  function waitForProbeAbort(liveness: { checkBatch: jest.Mock }): () => AbortSignal | undefined {
+    let seen: AbortSignal | undefined;
+    liveness.checkBatch.mockImplementation((urls: string[]) => {
+      seen = getScrapeContext()?.signal;
+      return new Promise((resolve) => seen!.addEventListener('abort', () => resolve(urls.map(() => undefined))));
+    });
+    return () => seen;
+  }
+
+  function search(controller: JobsController, res: FakeResponse, format: Format = 'json') {
+    return controller.searchJobs(
+      new ScraperInputDto({ searchTerm: 'x' }),
+      format === 'json' ? undefined : format,
+      undefined, undefined, undefined, undefined, 'true', undefined, res as any,
+    );
+  }
+
+  const tick = () => new Promise((r) => setImmediate(r));
+  const probeStarted = async (liveness: { checkBatch: jest.Mock }) => {
+    while (liveness.checkBatch.mock.calls.length === 0) await tick();
+  };
+
+  it('json: skips every probe when the caller left after a complete fan-out', async () => {
+    const res = new FakeResponse();
+    const { controller, liveness } = createController({
+      produce: () => {
+        res.emit('close');
+        return [makeJob('a')];
+      },
+    });
+    await search(controller, res);
+    expect(liveness.checkBatch).not.toHaveBeenCalled();
+  });
+
+  it('json: skips probes on a cache hit when the caller left during the lookup', async () => {
+    const res = new FakeResponse();
+    const { controller, liveness } = createController({ cached: [makeJob('a')], onCacheHit: () => res.emit('close') });
+    await search(controller, res);
+    expect(liveness.checkBatch).not.toHaveBeenCalled();
+  });
+
+  it.each<Format>(['json', 'ndjson'])(
+    '%s: stops probes in flight when the caller leaves during the batch',
+    async (format) => {
+      const res = new FakeResponse();
+      const { controller, liveness } = createController({ produce: () => [makeJob('a')] });
+      const probeSignal = waitForProbeAbort(liveness);
+      const pending = search(controller, res, format);
+      await probeStarted(liveness);
+      res.emit('close');
+      await pending;
+      expect(probeSignal()?.aborted).toBe(true);
+    },
+    2_000,
+  );
+
+  it('json: keeps the liveness deadline for a caller who stays', async () => {
+    process.env[LIVENESS_DEADLINE_ENV] = '50';
+    const res = new FakeResponse();
+    const { controller, liveness } = createController({ produce: () => [makeJob('a')] });
+    const probeSignal = waitForProbeAbort(liveness);
+    const pending = search(controller, res);
+    await probeStarted(liveness);
+    expect(probeSignal()?.aborted).toBe(false);
+    await pending;
+    expect(probeSignal()?.aborted).toBe(true);
+  }, 2_000);
 });

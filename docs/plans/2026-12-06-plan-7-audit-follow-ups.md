@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Written 2026-12-06. Not started.
+Written 2026-12-06. Phase A done 2026-12-06 (Spec 10012), pending its push and CI; Phases B to E not started.
 
 **Goal.** Close the five open items of the 2026-12-06 agent-setup audit: no outbound work for a caller who has gone, no catalogue-wide crawl from a search that names no source, no timing-dependent unit tests or silently defaulted integer settings, the agent-neutral rules where every agent reads them, and a lint that holds the plan-tick rule.
 
@@ -16,12 +16,14 @@ Written 2026-12-06. Not started.
 
 | Id | Question | Recommendation | Gates |
 |---|---|---|---|
-| D1 | Do test-, docs- and lint-only changes still land without a spec (`AGENTS.md` §2.2)? | Yes, recorded in `docs/log.md`; say so in §2.2 (audit row 1.11). | C1, D, E |
-| D2 | How does a caller ask for every source once `{}` is refused? | Every non-ATS category in `siteCategories`; no new DTO field (an unknown key is dropped by the pipe). | B |
-| D3 | Does `companySlug` with no other selector (all 186 ATS plugins) stay allowed? | Yes: it is bounded by the slug and is how ATS search works today. | B5 |
-| D4 | Does `/api/jobs/analyze` answer 499 to a caller that left, like `/search`? | Yes. | A3 |
+| D1 | Do test-, docs-, lint-, CI- and agent-tooling-only changes land without a spec (`AGENTS.md` §2.2)? | Yes, recorded in `docs/log.md`; a change to `apps/` or `packages/` behaviour keeps needing a spec. Say so in §2.2 (audit row 1.11) and close the matching open row in `docs/upstream-review/deviations.md` "Undecided". About 10 of the last 13 commits before `v0.5.0` were spec-less tooling, test or docs changes. | C1, D, E |
+| D2 | How does a caller ask for every source once `{}` is refused? | Every non-ATS category in `siteCategories`; no new DTO field (an unknown key is dropped by the pipe). Measured 2026-12-06 from `apps/mcp/src/source-ids.generated.ts`: all 186 `'ats'` plugins set `isAts: true`, no other plugin declares `'ats'`, none is `unknown`, so the seven categories select exactly today's default (1,775 sources, 1,664 of them `company`). This keeps Q-OOM-1's breadth for corpus builders; only the request becomes explicit. | B |
+| D3 | Does `companySlug` with no other selector (all 186 ATS plugins) stay allowed? | Yes: it is how the MCP `search_jobs` `company` parameter and ATS search work today (`apps/mcp/src/tools.ts:1083`). Its cost is one start per ATS plugin with one slug, bounded by the slug; narrowing it would need the per-plugin `requiresCompanySlug` flag Q-OOM-1 describes, which is out of scope. | B5 |
+| D4 | Does `/api/jobs/analyze` answer 499 to a caller that left, like `/search`? | Yes. Spec 10011 settled 499 for the search routes and never named `/analyze`, which runs the same fan-out. Assay's `analyzeJobs` client has no caller, so no consumer sees the change. | A3 |
 | D5 | Plan step boxes: lint them, or drop "and in the plan" from `docs-and-specs.md`? | Lint, with plans 1 to 4 as a fixed baseline (plans 5 and 6 are fully ticked). | E |
-| D6 | `.codex/AGENTS.md`: fold its pointers into the root `AGENTS.md` and remove it, or keep both? | Fold and remove, with a deviations row. Codex reads one `AGENTS.md` per directory from the repo root to its working directory, so `.codex/AGENTS.md` is not on that path. | D |
+| D6 | `.codex/AGENTS.md`: fold its pointers into the root `AGENTS.md` and remove it, or keep both? And `.codex/config.toml`? | Fold and remove `.codex/AGENTS.md`, with a deviations row: Codex reads at most one `AGENTS.md` per directory from the repository root to its working directory (Codex docs, read 2026-12-06), so that file is never loaded. `.codex/config.toml` is different: Codex loads it once the project is trusted, and it turns on live web search and six MCP servers fetched `@latest` (audit row 1.12). If nobody runs Codex here, remove it in the same separate commit; otherwise pin and trim it. | D |
+
+**Decided (owner, 2026-12-06): all six as recommended** ([Q-153](../questions.md)). D6 removes `.codex/config.toml` too.
 
 Phase B also binds Assay, so its decision gets an entry in the owner's cross-repo decisions log before B5.
 
@@ -65,8 +67,8 @@ No two phases edit the same file, except `docs/log.md`, `docs/index.md` and `app
 
 **Files:** create `.specify/specs/10012-disconnect-after-fanout/{spec.md,plan.md,tasks.md}`; modify `docs/index.md`, `docs/log.md`.
 
-- [ ] **Step 1:** Write the spec. Problem: after the fan-out, liveness probes (up to `EVER_JOBS_LIVENESS_MAX_URLS`, 100 by default, 5 at a time, 60 s batch deadline) run for a JSON or CSV caller who has gone. NDJSON checks only before the batch starts. `/api/jobs/analyze` never sees a disconnect and runs its fan-out to the deadline. Scope: these two; non-goals: the cache write, dedup, persistence, classification and legitimacy (local work; a complete cached result serves the next caller). Contract: `/analyze` answers 499 `Client Closed Request` when its caller leaves before the fan-out ends (D4). The test plan is the tests of A2 and A3.
-- [ ] **Step 2:** `npm run lint:docs`. Expected: passes.
+- [x] **Step 1:** Write the spec. Problem: after the fan-out, liveness probes (up to `EVER_JOBS_LIVENESS_MAX_URLS`, 100 by default, 5 at a time, 60 s batch deadline) run for a JSON or CSV caller who has gone. NDJSON checks only before the batch starts. `/api/jobs/analyze` never sees a disconnect and runs its fan-out to the deadline. Scope: these two; non-goals: the cache write, dedup, persistence, classification and legitimacy (local work; a complete cached result serves the next caller). Contract: `/analyze` answers 499 `Client Closed Request` when its caller leaves before the fan-out ends (D4). The test plan is the tests of A2 and A3.
+- [x] **Step 2:** `npm run lint:docs`. Expected: passes.
 
 ### Task A2: Liveness probes stop when the caller goes
 
@@ -74,16 +76,16 @@ No two phases edit the same file, except `docs/log.md`, `docs/index.md` and `app
 
 **Interfaces.** Produces `applyCorpusSignals(jobs: JobPostDto[], liveness: boolean, legitimacy: boolean, trustSince?: number, signal?: AbortSignal): Promise<void>` and `enrichLiveness(jobs: JobPostDto[], trustSince?: number, signal?: AbortSignal): Promise<void>`. Consumes `disconnectSignal(res)` (`disconnect-signal.ts`, memoised per response) and `writer.signal` (`ndjson-writer.ts`).
 
-- [ ] **Step 1: Write the failing tests** in `jobs.controller.liveness-listed.spec.ts`, in a new `describe('liveness after the caller left (Spec 10012)')`:
+- [x] **Step 1: Write the failing tests** in `jobs.controller.liveness-listed.spec.ts`, in a new `describe('liveness after the caller left (Spec 10012)')`:
   1. `skips every probe when the caller left after a complete fan-out`: the fan-out resolves `cancelled` unset after the response emits `close` with `writableFinished = false`; `liveness=true`. Expect `checkBatch` not called.
   2. `stops probes in flight when the caller leaves during the batch`: `checkBatch` returns a promise that settles when `getScrapeContext().signal` aborts. Emit `close` once `checkBatch` has been called. Expect the request to settle within the test's 2 000 ms timeout, and that signal's `aborted` to be `true`.
   3. `skips probes on a cache hit when the caller left during the lookup`: `cacheService.get` resolves after `close`. Expect `checkBatch` not called.
   4. `keeps the liveness deadline for a caller who stays`: no `close`. Expect the context signal passed to `checkBatch` to exist and not be aborted, and, with `EVER_JOBS_LIVENESS_DEADLINE_MS=50` and a `checkBatch` that waits for abort, to abort within 1 000 ms.
-  In `jobs.controller.ndjson.spec.ts`, case 2 again for NDJSON: `aborts NDJSON probes in flight when the consumer leaves`.
-- [ ] **Step 2: Run** `mise exec node@26 -- npx jest --testPathPatterns 'jobs.controller.liveness-listed|jobs.controller.ndjson' --testPathIgnorePatterns e2e-spec`. Expected: cases 1 to 3 and the NDJSON case FAIL (`checkBatch` called; test timeout); case 4 PASS.
-- [ ] **Step 3: Implement.** `applyCorpusSignals` returns at once when `signal?.aborted`, logging one warn line (`client left; skipping corpus signals for N jobs`). `enrichLiveness` builds the scrape-context signal from the deadline timeout and `signal`, whichever are present, with `AbortSignal.any`. The JSON call passes `disconnectSignal(res)`. The NDJSON call passes `hooks.signal`, and the `writer.isClosed` early return at :975 stays (it also skips classification).
-- [ ] **Step 4: Run** Step 2's command, then `mise exec node@26 -- npm run test:core`. Expected: PASS; no existing test changed.
-- [ ] **Step 5: Records.** Tick A2 in the spec's `tasks.md` and here. `docs/log.md` section. Commit: `fix(api): stop liveness probes when the caller has gone`.
+  Case 2 again for NDJSON, as the `ndjson` row of the same `it.each` (the file's harness drives NDJSON with its `FakeResponse`).
+- [x] **Step 2: Run** `mise exec node@26 -- npx jest --testPathPatterns 'jobs.controller.liveness-listed|jobs.controller.ndjson' --testPathIgnorePatterns e2e-spec`. Expected: cases 1 to 3 and the NDJSON case FAIL (`checkBatch` called; test timeout); case 4 PASS.
+- [x] **Step 3: Implement.** `applyCorpusSignals` returns at once when `signal?.aborted`, logging one warn line (`client left; skipping corpus signals for N jobs`). `enrichLiveness` builds the scrape-context signal from the deadline timeout and `signal`, whichever are present, with `AbortSignal.any`. The JSON call passes `disconnectSignal(res)`. The NDJSON call passes `hooks.signal`, and the `writer.isClosed` early return at :975 stays (it also skips classification).
+- [x] **Step 4: Run** Step 2's command, then `mise exec node@26 -- npm run test:core`. Expected: PASS. One existing test changes: `jobs.controller.crawl.spec.ts` "0 = no deadline" now asserts a caller signal that no timer fires, instead of no signal.
+- [x] **Step 5: Records.** Tick A2 in the spec's `tasks.md` and here. `docs/log.md` section. Commit: `fix(api): stop liveness probes when the caller has gone`.
 
 ### Task A3: `/analyze` stops when its caller goes
 
@@ -91,13 +93,13 @@ No two phases edit the same file, except `docs/log.md`, `docs/index.md` and `app
 
 **Interfaces.** Produces `analyzeJobs(input: ScraperInputDto, res?: Response): Promise<JobAnalysisDto>`, with `@Res({ passthrough: true }) res?: Response` as on `searchJobs` (:333). Consumes `JobsService.searchJobsWithDiagnostics(input, { signal })`, which returns `cancelled: true` when the signal aborted before every source started or aborted parked scrapes (`jobs.service.ts:1197`), and `CLIENT_CLOSED_REQUEST_STATUS` (499, :113).
 
-- [ ] **Step 1: Write the failing tests** in the `client disconnect` describe, reusing its `makeRes` and `waitForAbort`:
+- [x] **Step 1: Write the failing tests** in the `client disconnect` describe, reusing its `makeRes` and `waitForAbort`:
   1. `aborts /analyze when the response closes unfinished and answers 499`: expect an `HttpException` with status 499 and `searchJobsWithDiagnostics.mock.calls[0][1].signal.aborted === true`.
   2. `does not abort /analyze when the response closes after it finished`: expect the analysis returned and the signal not aborted.
-- [ ] **Step 2: Run** `mise exec node@26 -- npx jest --testPathPatterns 'apps/api/src/jobs/__tests__/jobs.controller.spec' --testPathIgnorePatterns e2e-spec`. Expected: both FAIL (`searchJobsWithDiagnostics` not called).
-- [ ] **Step 3: Implement.** `analyzeJobs` calls `searchJobsWithDiagnostics(input, { signal: disconnectSignal(res) })`, throws `new HttpException('Client Closed Request', CLIENT_CLOSED_REQUEST_STATUS)` when `cancelled`, and analyses `result.jobs` as it analysed `found` before. Move the mocks and assertions in every file this task lists from `searchJobs` to `searchJobsWithDiagnostics` resolving `{ jobs, perSource: [] }`.
-- [ ] **Step 4: Run** Step 2's command, then `mise exec node@26 -- npm run test:core`. Expected: PASS, the test count up by 2 plus Task A2's.
-- [ ] **Step 5: Records.** `docs/API_CHANGELOG.md`: `/analyze` answers 499 to a caller that left; the request and response shapes are unchanged. Set the spec's status to done. `npm run lint:docs`. Commit: `feat(api): stop an analyze request when its caller goes`.
+- [x] **Step 2: Run** `mise exec node@26 -- npx jest --testPathPatterns 'apps/api/src/jobs/__tests__/jobs.controller.spec' --testPathIgnorePatterns e2e-spec`. Expected: both FAIL (`searchJobsWithDiagnostics` not called).
+- [x] **Step 3: Implement.** `analyzeJobs` calls `searchJobsWithDiagnostics(input, { signal: disconnectSignal(res) })`, throws `new HttpException('Client Closed Request', CLIENT_CLOSED_REQUEST_STATUS)` when `cancelled`, and analyses `result.jobs` as it analysed `found` before. Move the mocks and assertions in every file this task lists from `searchJobs` to `searchJobsWithDiagnostics` resolving `{ jobs, perSource: [] }`.
+- [x] **Step 4: Run** Step 2's command, then `mise exec node@26 -- npm run test:core`. Expected: PASS, the test count up by 2 plus Task A2's.
+- [x] **Step 5: Records.** `docs/API_CHANGELOG.md`: `/analyze` answers 499 to a caller that left; the request and response shapes are unchanged. The spec stays in progress until its Task 4 (push, CI green), then is set to done. `npm run lint:docs`. Commit: `feat(api): stop an analyze request when its caller goes`.
 
 ---
 

@@ -107,10 +107,10 @@ describe('POST /api/jobs/analyze applies careerLevels like /search (T-2883)', ()
   });
 
   it('rejects an unknown career level with 400 before searching', async () => {
-    jobsService.searchJobs.mockClear();
+    jobsService.searchJobsWithDiagnostics.mockClear();
     const res = await post('/api/jobs/analyze', { searchTerm: 'engineer', careerLevels: ['intern'] });
 
     expect(res.status).toBe(400);
-    expect(jobsService.searchJobs).not.toHaveBeenCalled();
+    expect(jobsService.searchJobsWithDiagnostics).not.toHaveBeenCalled();
   });
 });

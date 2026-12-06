@@ -136,11 +136,11 @@ describe('A REST caller cannot turn off upstream TLS verification with caCert (T
       const res = await post(h, '/api/jobs/analyze');
 
       expect(res.status).toBe(201);
-      expect(h.jobsService.searchJobs).toHaveBeenCalledTimes(1);
-      expect(h.jobsService.searchJobs.mock.calls[0][0]).toEqual(
+      expect(h.jobsService.searchJobsWithDiagnostics).toHaveBeenCalledTimes(1);
+      expect(h.jobsService.searchJobsWithDiagnostics.mock.calls[0][0]).toEqual(
         expect.objectContaining({ searchTerm: 'engineer' }),
       );
-      expect(h.jobsService.searchJobs.mock.calls[0][0]).not.toHaveProperty('caCert');
+      expect(h.jobsService.searchJobsWithDiagnostics.mock.calls[0][0]).not.toHaveProperty('caCert');
     });
   });
 
@@ -179,7 +179,7 @@ describe('A REST caller cannot turn off upstream TLS verification with caCert (T
       const res = await post(h, '/api/jobs/analyze');
 
       expect(res.status).toBe(201);
-      expect(h.jobsService.searchJobs.mock.calls[0][0]).toHaveProperty('caCert', '1');
+      expect(h.jobsService.searchJobsWithDiagnostics.mock.calls[0][0]).toHaveProperty('caCert', '1');
     });
   });
 });

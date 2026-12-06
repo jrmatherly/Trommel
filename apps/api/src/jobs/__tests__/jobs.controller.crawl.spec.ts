@@ -102,13 +102,15 @@ describe('JobsController — crawl policy plumbing (Spec 1690)', () => {
       expect(signal.aborted).toBe(true);
     });
 
-    it('0 = no deadline (no signal)', async () => {
+    // Spec 10012 — the signal left is the caller's disconnect, which no timer fires.
+    it('0 = no deadline (only the caller signal, never aborted by time)', async () => {
       process.env[LIVENESS_DEADLINE_ENV] = '0';
       const { controller, seen } = createController();
 
       await withLiveness(controller, new ScraperInputDto({ searchTerm: 'x' }));
 
-      expect(seen.ctx).toEqual({ site: 'liveness-http', proxyPin: expect.any(Object) });
+      expect(seen.ctx).toEqual({ site: 'liveness-http', proxyPin: expect.any(Object), signal: expect.any(AbortSignal) });
+      expect(seen.ctx!.signal!.aborted).toBe(false);
     });
 
     it('livenessDeadlineMs: default 60 s, invalid values ignored', () => {
