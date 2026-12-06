@@ -20,7 +20,7 @@ has() { printf '%s\n' "$cmd" | grep -Eq -- "$1"; }
 hasi() { printf '%s\n' "$cmd" | grep -Eiq -- "$1"; } # case-insensitive: macOS resolves fetch_head too
 
 # By remote name, by its ref (refs/remotes/upstream/…) or by its URL. A name held in a shell
-# variable is not seen here; scripts/__tests__/fork-history.spec.ts catches a merge in CI.
+# variable is not seen here; the CI job "Fork history" (.github/scripts/fork-history.sh) catches it.
 if has "${git}(push|pull|merge|rebase|reset)([[:space:]]${rest})?[[:space:]](refs/remotes/)?upstream(/|${end})" ||
   hasi "${git}(push|pull|merge|rebase)[[:space:]]${rest}github\.com[:/]ever-co/ever-jobs"; then
   block "this fork ports upstream commits one at a time and never pushes to, merges, pulls or rebases from upstream (AGENTS.md §11). Use the upstream-review skill."

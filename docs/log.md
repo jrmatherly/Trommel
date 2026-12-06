@@ -7,6 +7,32 @@
 
 ## 2026-12-06 — Spec 10011 drafted, Q-152 decided
 
+### Agent-setup audit: review fixes for rows 2 to 5
+
+A review on Opus of the five row commits, a second adversarial pass on Sonnet, and the security-guidance plugin's automated review found escapes from the rows 2 and 4 guards and wording that overclaimed. Each escape was reproduced and is now a case in `test-hooks.sh`. Every case passes under bash 5 and macOS's bash 3.2.
+
+- **`readonly-bash.sh` (row 4).** Two rounds of fixes to its word lists each left new escapes. The guard let through:
+  - quoting and expansion: a redirect or flag hidden in quotes, brace expansion, `${IFS}`, `>&1f`, and process substitution (`<(`, zsh's `=(`);
+  - git settings and options that run a command or write: `git -c`, abbreviated long options (`--outp=`), and `git grep -O` inside a bundle;
+  - `NODE_OPTIONS` loading code;
+  - writing or endless forms of `sed`, `sort`, `tail` and `file`;
+  - Jest with `-u`, `--coverage`, `--watch` or a positional `.`;
+  - `tsc --noEmit false` or `@file`;
+  - extra arguments after `npm run`.
+
+  The design changed instead. A command may hold only letters, digits, space and `_ . / : @ , + = - | ; &`, so no quoting, expansion or substitution can be written at all. The command list shrinks to what the agent's Read, Grep and Glob tools cannot do:
+  - git's read commands, with `-C` as the only global option and the risky long-option prefixes refused;
+  - `ls`, and `head` or `wc` reading a pipe;
+  - Jest for exactly one plugin, with listed flags only;
+  - `tsc -p <file> --noEmit`;
+  - `test:scripts` and `lint:docs`.
+
+  There is no `cd`, because from another folder `npx` could download and run a package of the same name. `git -C` takes only a relative folder inside the repo, since another repository's `.git/config` could run a command; a bare `-C` used to hang the hook. Its header says it is a check of command text, not a sandbox.
+- **`guard-source-files.sh` (row 2), and audit row 1.6.** A relative path was resolved against the project root, but a shell command can run in a subfolder, so `cd apps/api && echo x > ../../scripts/a.js` passed where the old `..` refusal had blocked it. A path that starts by climbing (`../`) and names `apps/`, `packages/` or `scripts/` with a blocked extension is now refused. The root is normalised, `>|` and `>&` targets are read, and `scripts/` inside a `.claude/worktrees/` copy is covered. The hook still misses targets built by expansion, writes after a `cd`, and files a program writes. So `scripts/__tests__/typescript-only.spec.ts` now checks what is tracked (no such file outside `__tests__/fixtures/`), and fails on a tracked `.mjs`. That spec is the enforcer; the hook is the early warning.
+- **`docs-lint.ts` (row 5).** The home-path check missed `file:///Users/…`, `</Users/…>`, a table cell, `*/Users/…*`, `path:/Users/…` and a path with no trailing slash. It now flags `/Users/<name>` after any character that is not part of a word.
+- **Wording.** The plan and the log line fixed in row 5 name the workspace folder (the repo's parent) instead of a bare `..`, which read as relative to the doc. `performance.md` puts the legacy retry preset in its own sentence, since its `Retry-After` handling differs. `CLAUDE.md` says the git guard blocks a reset to `upstream` of any kind, and names the branch-moving forms it does not see. The plugin-reviewer's brief says what its shell allows and sends reading and searching to its own tools.
+- **Fork history (row 3).** `fork-history.spec.ts` failed on any merge commit since the fork point. The repository allows merge commits on pull requests, so a Renovate pull request merged that way would have turned `develop`'s CI red. Assay solved the same finding in its commit `37c5bb4`, and the washplant coordinator pointed at it. Trommel now runs the same check: `.github/scripts/fork-history.sh`, copied from Assay, in a CI job of its own called "Fork history". It reads upstream's URL and branch from `docs/upstream-review/watermark.json` and fetches them read-only. It fails when a merge base of HEAD and that branch lies past `forkPointSha`, and warns and passes when upstream cannot be fetched. It runs no upstream code and adds no upstream name to `ci.yml`, so Spec 10005's rule (CI depends on no upstream repository) holds, and `ci-workflow.spec.ts` now pins both points. It passes here, and fails when the watermark names the fork point's parent (checked in a scratch worktree). The Jest spec and the Docs Lint job's full-history checkout are removed. `docs/CI.md` lists the job, and notes that it is the one blocking job that reaches the network and that it passes on a failed fetch. The final review noted that a malformed watermark makes the script fail with an unclear message, or pass silently on unrelated history. The script is shared with Assay, so that is reported to the owner rather than changed here alone.
+
 ### Agent-setup audit, row 5: rule text that contradicted the fork, and two docs-lint checks
 
 `AGENTS.md` §2.5 said "always prefer the latest stable versions" while Renovate waits 7 days and any other bump is its own decision. It now says that. §2.8 named `p-limit`, which is not a dependency, and so did `.claude/rules/performance.md`; both now name `Promise.allSettled` with a limit, and the rule file names `search.concurrency` and the search gate. §2.9 "No deletion" contradicted the removal of upstream's publish workflows and `dependabot.yml`. It now says to move outdated docs to `docs/_archive/` and to remove unused upstream tooling in its own commit with a deviations row; a new deviations row records all three. `performance.md` said both "max 3 retries" and "default 2". The 3 is the legacy crawl preset (`EVER_JOBS_CRAWL_PRESET=legacy`: 3 linear retries, on 500 too), and the line now says so; the breaker's threshold of 5 is checked against `DEFAULT_CIRCUIT_POLICY`.
@@ -694,7 +720,7 @@ Added `.specify/specs/10004-docs-rule-checks/` (spec, plan, tasks), status Appro
 
 ### Plan 3 checked against the tree before it runs
 
-**Change.** `docs/plans/2026-12-03-plan-3-dependencies-container.md` names the workspace at `..` (the parent folder), its Task 2 records both `npm audit` forms (67 from the lockfile, 56 from the installed tree) and checks that `express` loads under `apps/mcp`, and a Task 11 fixes the `npm run cli` script. In the register's "Found while fixing", the `PORT` row is refuted (`parseInt` in `configuration.ts` is a local helper), and the `express` and CLI rows name their cause and task. Spec 10001's `notes.md` says `origin` now exists and nothing has been pushed.
+**Change.** `docs/plans/2026-12-03-plan-3-dependencies-container.md` names the workspace folder (the repo's parent), its Task 2 records both `npm audit` forms (67 from the lockfile, 56 from the installed tree) and checks that `express` loads under `apps/mcp`, and a Task 11 fixes the `npm run cli` script. In the register's "Found while fixing", the `PORT` row is refuted (`parseInt` in `configuration.ts` is a local helper), and the `express` and CLI rows name their cause and task. Spec 10001's `notes.md` says `origin` now exists and nothing has been pushed.
 
 ### Spec 10002 done, and plan 2 moved to `docs/plans/completed/`
 

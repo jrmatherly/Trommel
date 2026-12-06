@@ -672,6 +672,14 @@ describe('lintDocs: home paths and open tasks in done specs (agent-setup audit)'
     expect(r.openTasksInDoneSpecs).toEqual([]);
   });
 
+  it('flags a home path after a slash, a bracket, a table bar, a star or a colon, and one with no trailing slash', async () => {
+    tempRoot = await makeRepo({
+      'docs/index.md': '# Index\n[n](./notes.md)\n',
+      'docs/notes.md': '# Notes\nfile:///Users/a/x\n</Users/b/x>\n| /Users/c/x |\n*/Users/d/x*\npath:/Users/e/x\nthe folder /Users/f\nnot this: apps/Users/x\n',
+    });
+    expect((await lintDocs(tempRoot)).absolutePaths).toEqual([2, 3, 4, 5, 6, 7].map((n) => `docs/notes.md:${n}`));
+  });
+
   it('leaves a URL path under /home alone', async () => {
     tempRoot = await makeRepo({
       'docs/index.md': '# Index\n[n](./notes.md)\n',

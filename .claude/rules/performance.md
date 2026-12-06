@@ -20,12 +20,13 @@ paths:
 - **Caching.** One TTL for every source, `cache.expirySec`, 3600 s by default. Redis when a Redis URL is set, in-memory otherwise. There is no per-source override.
 - **Retry.** The circuit breaker opens after 5 consecutive failures per source
   (`DEFAULT_CIRCUIT_POLICY`). *Since Spec 1690* retries live in `HttpClient`, resolved from
-  the crawl policy (default 2, exponential, on 429/502/503/504; `EVER_JOBS_CRAWL_PRESET=legacy`
-  retries 3 times, linear, and on 500 too; never earlier than `Retry-After`; a `Retry-After` over 60 s gives
+  the crawl policy (default 2, exponential, on 429/502/503/504, never earlier than `Retry-After`; a `Retry-After` over 60 s gives
   up and cools the whole host bucket; a 429/503 without `Retry-After` waits at least
   `throttleRetryDelayMs` — 5 s, then 10 s — and cools the host bucket just as long).
   Never add a plugin-level retry loop that re-requests a 429 sooner. A scrape aborted
   at the search deadline does not count toward the circuit breaker.
+  `EVER_JOBS_CRAWL_PRESET=legacy` is different: 3 linear retries, on 500 as well, with
+  `Retry-After` capped at 30 s rather than given up on.
 - **Parsing.** Stream HTML through Cheerio when possible; reuse `Turndown` instance.
 - **JSON.** Request DTOs are validated with `class-validator`. `zod` is used for the canonical job schema (`packages/models/src/schemas/`). Parse an external payload defensively before reading fields.
 - **Memory.** Bound result-set size per source (`maxResults`), enforce it in the plugin.

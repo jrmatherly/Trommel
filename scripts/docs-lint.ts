@@ -133,7 +133,7 @@ const CONFLICT_SEPARATOR_RE = /^={7}[ \t]*$/;
 const CONFLICT_TEXT_MAX = 80;
 // A path into a macOS home directory: the repository is public, so docs use repo-relative
 // paths. `/home/` is left out: upstream's specs quote job-board URL paths such as `/home/jobboerse/`.
-const HOME_PATH_RE = /(^|[\s`'"(=])\/Users\/[A-Za-z0-9._-]+\//;
+const HOME_PATH_RE = /(^|[^A-Za-z0-9_.-])\/Users\/[A-Za-z0-9._-]+/;
 // The open-task check covers this fork's own specs; upstream's keep their history as is.
 const FORK_REPO = 'jrmatherly/Trommel';
 const SPEC_DONE_RE = /^\|\s*Status\s*\|\s*done\b/im;

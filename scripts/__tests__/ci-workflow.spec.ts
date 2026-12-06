@@ -323,3 +323,21 @@ describe('fork: live e2e guard', () => {
     expect(optedInJobs(mutated)).toContain('test-core');
   });
 });
+
+// Fork (2026-12-06 agent-setup audit): the outcome check behind AGENTS.md §11, as in Assay.
+describe('ci.yml Fork history job', () => {
+  const job = jobs.get('fork-history') ?? '';
+  const script = fs.readFileSync(path.join(REPO_ROOT, '.github', 'scripts', 'fork-history.sh'), 'utf8');
+
+  it('runs the script on the full history, without a token', () => {
+    expect(job).toContain('run: bash .github/scripts/fork-history.sh');
+    expect(job).toMatch(/fetch-depth: 0/);
+    expect(job).toMatch(/persist-credentials: false/);
+    expect(job).not.toContain('continue-on-error');
+  });
+
+  it('takes upstream from the watermark, so ci.yml names no upstream repository', () => {
+    expect(script).toContain('jq -er .upstreamUrl "$watermark"');
+    expect(script.toLowerCase()).not.toContain('ever-co/');
+  });
+});

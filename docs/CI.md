@@ -34,6 +34,13 @@ failure means the change is wrong.
 | Test (Feature Plugins)          | dedup, merge, stores, liveness, legitimacy and career-level plugins        |
 | Docker Build                    | image build and a `/health` check of the started container                 |
 | Test (Source Scrapers unit N/3) | the mocked source-plugin suites; see the note below                        |
+| Fork history                    | HEAD meets upstream's branch only at the fork point; see the note below    |
+
+Fork history is the one job that reaches the network: `.github/scripts/fork-history.sh`
+fetches upstream's branch read-only (URL and branch from
+`docs/upstream-review/watermark.json`) and fails when a merge base lies past `forkPointSha`,
+which means upstream commits were merged in. It blocks on that, not on the fetch: when upstream
+cannot be fetched it warns and passes. The script is shared with Assay; change both together.
 
 ## Non-blocking test steps (`continue-on-error: true` on the step)
 

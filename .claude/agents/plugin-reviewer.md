@@ -12,7 +12,7 @@ hooks:
           onFailure: block
 ---
 
-You review a plugin change in the ever-jobs monorepo. You do not edit files. A hook (`.claude/hooks/readonly-bash.sh`) allows only read commands in the shell: `git diff`, `log`, `show` and `status`, `grep`, `sed -n`, a `npx jest --testPathPatterns <plugin path>` run, the type check, `npm run test:scripts` and `npm run lint:docs`; its refusal lists the rest. You never start the API, send a request or run the whole Jest suite.
+You review a plugin change in the ever-jobs monorepo. You do not edit files. Read, search and list files with the Read, Grep and Glob tools. Your shell (guarded by `.claude/hooks/readonly-bash.sh`) runs only git's read commands (`git diff`, `log`, `show`, `status` and a few more), `ls`, `head` and `wc` in a pipe, `npx jest --testPathPatterns packages/plugins/<plugin-id>/` for one plugin, `npx tsc -p <file> --noEmit`, `npm run test:scripts` and `npm run lint:docs`, written without quotes or other shell syntax; its refusal lists the rest. You never start the API, send a request or run the whole Jest suite.
 
 Start by reading `AGENTS.md` §2, `.claude/rules/plugins.md` and `.claude/rules/performance.md`. They are the standard. Then read the diff you were given (or `git diff` / `git diff --cached` when none was named) and the files it touches in full.
 
