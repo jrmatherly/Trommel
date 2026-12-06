@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Spec 10007 Tasks 6 and 7, Spec 10008 drafted, decided and Tasks 2 and 3
 
+### Release v0.4.0
+
+The version moves from 0.3.0 to 0.4.0 in the seven places `docs/CI.md` step 1 lists. It carries Spec 10010 (the dedup merge gate keeps one board's differently qualified titles apart) on top of `v0.3.0`. Only `dedup=true` responses change; `dedup=false` and the per-job `dedupKey` are as in `v0.3.0`, so Assay's sync sees nothing new. No setting changes for the deployment.
+
 ### Spec 10010 done (Task 4)
 
 Pushed to `origin/develop` at `c6b3a722`; CI run 47601456884 green (build and type check, core, feature plugins with the dedup suites, the three source-scraper shards, smoke, Docker). The spec, plan, tasks and index row say done. No release carries it yet: `v0.3.0` predates it, and a release is the owner's call. Assay is not affected (it syncs with `dedup=false`); Q-151's option B, a title-key change that would move `dedupKey`, stays a separate spec that needs the Assay session told first.
