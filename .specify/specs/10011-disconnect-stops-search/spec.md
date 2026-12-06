@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10011 |
-| Status       | in progress |
+| Status       | done |
 | Area         | Search fan-out (`apps/api/src/jobs`), MCP server (`apps/mcp`) |
 | Last updated | 2026-12-06 |
 

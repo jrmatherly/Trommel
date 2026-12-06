@@ -7,6 +7,10 @@
 
 ## 2026-12-06 — Spec 10011 drafted, Q-152 decided
 
+### Release v0.5.0
+
+The version moves from 0.4.0 to 0.5.0 in the seven places `docs/CI.md` step 1 lists. It carries Spec 10011 on top of `v0.4.0`: a search stops working when its caller goes, on the NDJSON, JSON, CSV and GraphQL routes, and the MCP server cancels its API request with the tool call. A cancelled JSON search answers 499 and a cancelled GraphQL search a `CLIENT_CLOSED_REQUEST` error; neither reaches a client that stayed, and nothing in the search and analyze request or response shapes changes, so Assay's sync sees nothing new. A 4xx request log line is now a warning. No setting changes for the deployment.
+
 ### Spec 10011 Tasks 3 and 4: JSON, GraphQL and the MCP server stop at the disconnect (Phase 2)
 
 The JSON route and the GraphQL resolver now pass a signal that aborts when `res` closes unfinished, the test §5.5 settled on Node 26. `disconnect-signal.ts` keeps one listener and one signal per response, because every `searchJobs` field of a GraphQL operation shares it. A cancelled JSON search answers 499 (`CLIENT_CLOSED_REQUEST_STATUS`). The resolver checks `result.cancelled` before its cache step, since a cancelled result reports `complete: true`, and throws a `GraphQLError` with code `CLIENT_CLOSED_REQUEST`. `formatError` masked every resolver `GraphQLError` as `INTERNAL_SERVER_ERROR` and logged it at error level, which the spec had missed; it now keeps that code. The MCP server's `search_jobs`, `search_remote_jobs` and `get_salary_insights` pass the tool call's `extra.signal` to their axios request.

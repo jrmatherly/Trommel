@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10011 |
-| Status       | draft |
+| Status       | done |
 | Last updated | 2026-12-06 |
 
 The outline of [the spec](spec.md)'s work. Two code commits, one per phase, tests first (each test row fails, then the change makes it pass), each reviewed before it lands. No plugin, contract or wire field changes; Phase 2 adds the `499` status for a cancelled JSON search and the `CLIENT_CLOSED_REQUEST` error code for a cancelled GraphQL search (spec §5.7, which records why: a 500 would count disconnects as server errors, and Apollo, not the filter, sets a GraphQL response's status).
