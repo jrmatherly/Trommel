@@ -44,6 +44,7 @@ describe('buildSearchRequestBody — Spec 1700', () => {
       siteType: undefined,
       companySlug: undefined,
       resultsWanted: 20,
+      siteCategories: ['job-board', 'niche', 'regional', 'remote', 'government', 'freelance', 'company'],
     });
   });
 

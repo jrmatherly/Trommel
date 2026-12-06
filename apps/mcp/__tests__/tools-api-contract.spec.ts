@@ -14,6 +14,7 @@ import {
   getSalaryInsights,
   normalizeSearchLimit,
   listSources,
+  MCP_DEFAULT_SEARCH_CATEGORIES,
   readLocationFormat,
   readSearchRequestKeyStyle,
   recentJobCount,
@@ -194,11 +195,30 @@ describe('buildSearchRequestBody', () => {
 
   it('omits an absent source and company in every style instead of sending undefined keys', () => {
     expect(Object.keys(buildSearchRequestBody({ query: 'x' }, 'camel')).sort()).toEqual(
-      ['location', 'resultsWanted', 'searchTerm'],
+      ['location', 'resultsWanted', 'searchTerm', 'siteCategories'],
     );
     expect(Object.keys(buildSearchRequestBody({ query: 'x' }, 'snake')).sort()).toEqual(
-      ['location', 'results_wanted', 'search_term'],
+      ['location', 'results_wanted', 'search_term', 'siteCategories'],
     );
+  });
+
+  // Spec 10014: a search that names no source is refused, so one with no
+  // source and no company asks for every default source by its categories.
+  // The key is the camelCase one in every style: the API drops snake_case keys.
+  it('sends the default categories when there is neither a source nor a company', () => {
+    for (const style of ['camel', 'snake', 'both'] as const) {
+      expect(buildSearchRequestBody({ query: 'x' }, style).siteCategories).toEqual([
+        ...MCP_DEFAULT_SEARCH_CATEGORIES,
+      ]);
+    }
+  });
+
+  it('sends no categories when a source, sources or a company names what to search', () => {
+    for (const style of ['camel', 'snake', 'both'] as const) {
+      expect(buildSearchRequestBody({ query: 'x', source: 'linkedin' }, style)).not.toHaveProperty('siteCategories');
+      expect(buildSearchRequestBody({ query: 'x', sources: ['remotive'] }, style)).not.toHaveProperty('siteCategories');
+      expect(buildSearchRequestBody({ query: 'x', company: 'acme' }, style)).not.toHaveProperty('siteCategories');
+    }
   });
 
   // T-2546 — `sources` is a list of boards, sent only when `source` is not set.

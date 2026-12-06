@@ -11,7 +11,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import { ALL_SOURCE_IDS } from '../../apps/mcp/src/source-ids.generated';
-import { listSources } from '../../apps/mcp/src/tools';
+import { listSources, MCP_DEFAULT_SEARCH_CATEGORIES } from '../../apps/mcp/src/tools';
+import { DEFAULT_SEARCH_CATEGORIES } from '../../packages/models/src/enums/site-category.enum';
 import { Site } from '../../packages/models/src/enums/site.enum';
 import { sourceRows } from '../generate-mcp-source-ids';
 
@@ -91,5 +92,12 @@ describe('MCP source ids (Spec 10005 §4.3)', () => {
 
   it('the search_jobs description does not name Sercanto, which has no source', () => {
     expect(fs.readFileSync(path.join(MCP, 'src', 'index.ts'), 'utf8')).not.toMatch(/sercanto/i);
+  });
+});
+
+// Spec 10014: the MCP server's copy of the categories that mean every default source.
+describe('MCP default search categories', () => {
+  it('equal DEFAULT_SEARCH_CATEGORIES', () => {
+    expect([...MCP_DEFAULT_SEARCH_CATEGORIES]).toEqual([...DEFAULT_SEARCH_CATEGORIES]);
   });
 });

@@ -22,6 +22,14 @@ export const SITE_CATEGORIES = [
 /** One of {@link SITE_CATEGORIES}. */
 export type SiteCategory = (typeof SITE_CATEGORIES)[number];
 
+/**
+ * Every category but `'ats'`: sent as `siteCategories`, it selects the same
+ * sources as the old no-selector default (Spec 10014).
+ */
+export const DEFAULT_SEARCH_CATEGORIES: readonly SiteCategory[] = SITE_CATEGORIES.filter(
+  (category) => category !== 'ats',
+);
+
 /** Type guard for {@link SiteCategory}. Case-sensitive, like the metadata. */
 export function isSiteCategory(value: unknown): value is SiteCategory {
   return (

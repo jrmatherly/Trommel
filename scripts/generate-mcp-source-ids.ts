@@ -15,10 +15,10 @@ const ROOT = path.resolve(__dirname, '..');
 const PLUGINS_DIR = path.join(ROOT, 'packages', 'plugins');
 const OUT = path.join(ROOT, 'apps', 'mcp', 'src', 'source-ids.generated.ts');
 
-/** Site value → declared category, read from each plugin's `@SourcePlugin({ ... })` metadata. */
-function pluginCategories(): Map<string, string> {
+/** Site value → declared category and `isAts`, read from each plugin's `@SourcePlugin({ ... })` metadata. */
+export function pluginMetadata(): Map<string, { category: string; isAts: boolean }> {
   const siteValues = Site as unknown as Record<string, string>;
-  const categories = new Map<string, string>();
+  const metadataBySite = new Map<string, { category: string; isAts: boolean }>();
   for (const pkg of fs.readdirSync(PLUGINS_DIR, { withFileTypes: true })) {
     if (!pkg.isDirectory()) continue;
     const srcDir = path.join(PLUGINS_DIR, pkg.name, 'src');
@@ -41,17 +41,19 @@ function pluginCategories(): Map<string, string> {
       if (constant) key = allSource.match(new RegExp(`\\b${constant}\\b(?:\\s*:\\s*Site)?\\s*=\\s*Site\\.(\\w+)`))?.[1];
       if (!key) continue;
       const value = siteValues[key];
-      if (value !== undefined) categories.set(value, category[1]);
+      if (value !== undefined) {
+        metadataBySite.set(value, { category: category[1], isAts: /\bisAts\s*:\s*true\b/.test(metadata) });
+      }
     }
   }
-  return categories;
+  return metadataBySite;
 }
 
 /** What the generated file must hold. The drift test compares the committed file with this. */
 export function sourceRows(): { id: string; category: string }[] {
-  const categories = pluginCategories();
+  const metadata = pluginMetadata();
   return Object.values(Site)
-    .map((id) => ({ id, category: categories.get(id) ?? 'unknown' }))
+    .map((id) => ({ id, category: metadata.get(id)?.category ?? 'unknown' }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 

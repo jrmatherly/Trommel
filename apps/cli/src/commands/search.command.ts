@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import { JobsService } from '../../../api/src/jobs/jobs.service';
 import {
   ScraperInputDto, JobPostDto, Site, Country,
-  DescriptionFormat, JobType, ExclusionPreset, DatePostedBasis,
+  DescriptionFormat, JobType, ExclusionPreset, DatePostedBasis, DEFAULT_SEARCH_CATEGORIES,
 } from '@ever-jobs/models';
 import {
   applyJobExclusions, exclusionSpecFromInput, hasExclusionInput, hasSalaryAmount, toCsvCell,
@@ -224,6 +224,8 @@ export class SearchCommand extends CommandRunner {
       ...(options.excludeTitle ? { excludeTitleTerms: options.excludeTitle } : {}),
       ...(options.excludeKeyword ? { excludeKeywords: options.excludeKeyword } : {}),
       ...(options.excludePreset ? { excludePresets: options.excludePreset as ExclusionPreset[] } : {}),
+      // Spec 10014: a search that names no source is refused, so ask for every default source.
+      ...(options.site?.length || options.companySlug ? {} : { siteCategories: [...DEFAULT_SEARCH_CATEGORIES] }),
     });
     return applyCrawlCliOptions(input, options);
   }

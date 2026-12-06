@@ -135,9 +135,18 @@ describe('searchJobs → POST /api/jobs/search (Spec 1690)', () => {
     for (const key of ['search_term', 'site_type', 'company_slug', 'results_wanted']) expect(key in body).toBe(false);
   });
 
-  it('omits siteType/companySlug when not given (an empty search stays empty, not undefined keys)', async () => {
+  it('omits siteType/companySlug when not given and names the default categories instead (Spec 10014)', async () => {
     await searchJobs({ query: 'engineer' });
-    expect(Object.keys(mockPost.mock.calls[0][1]).sort()).toEqual(['location', 'resultsWanted', 'searchTerm']);
+    expect(Object.keys(mockPost.mock.calls[0][1]).sort()).toEqual(['location', 'resultsWanted', 'searchTerm', 'siteCategories']);
+  });
+
+  it('the default categories survive the API ValidationPipe (Spec 10014)', async () => {
+    const { ValidationPipe } = await import('@nestjs/common');
+    const { ScraperInputDto, DEFAULT_SEARCH_CATEGORIES } = await import('@ever-jobs/models');
+    await searchJobs({ query: 'engineer' });
+    const pipe = new ValidationPipe({ whitelist: true, transform: true });
+    const dto = (await pipe.transform(mockPost.mock.calls[0][1], { type: 'body', metatype: ScraperInputDto })) as InstanceType<typeof ScraperInputDto>;
+    expect(dto.siteCategories).toEqual([...DEFAULT_SEARCH_CATEGORIES]);
   });
 
   it('the posted body survives the API ValidationPipe({ whitelist: true }) — term, source and limit arrive', async () => {

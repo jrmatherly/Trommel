@@ -29,11 +29,30 @@ function getApiUrl(env: NodeJS.ProcessEnv = process.env): string {
  *
  *  - `camel` (default) — the keys `ScraperInputDto` accepts.
  *  - `snake` — the legacy wire shape, kept for API servers that expect it.
+ *    This API drops every snake_case key, so a `snake` search naming a
+ *    source or company reaches it as one that names no source: a 400 since
+ *    Spec 10014 (a crawl of every source before).
  *  - `both`  — send both spellings (whitelisting servers drop the extra set).
  *
  * Unrecognised values fall back to `camel`.
  */
 export type SearchRequestKeyStyle = 'camel' | 'snake' | 'both';
+
+/**
+ * Every site category but `ats`: sent as `siteCategories` when a search names
+ * no source, it asks the API for every default source (Spec 10014). A copy of
+ * `DEFAULT_SEARCH_CATEGORIES` in `@ever-jobs/models`, which the MCP image
+ * cannot import; `scripts/__tests__/mcp-sources.spec.ts` keeps them equal.
+ */
+export const MCP_DEFAULT_SEARCH_CATEGORIES: readonly string[] = [
+  'job-board',
+  'niche',
+  'regional',
+  'remote',
+  'government',
+  'freelance',
+  'company',
+];
 
 export const MCP_REQUEST_KEYS_ENV_VAR = 'EVER_JOBS_MCP_REQUEST_KEYS';
 
@@ -1061,8 +1080,9 @@ export function takeJobsAcrossSources<T extends { source: string }>(jobs: T[], l
  *
  * The source filter is `[source]` when `source` is set, else a non-empty
  * `sources` list (see {@link requestedSites}). An absent source filter or
- * company is omitted, not sent as an `undefined` key, so an unfiltered search
- * stays exactly `{ searchTerm, location, resultsWanted }`. The
+ * company is omitted, not sent as an `undefined` key; a search with neither
+ * sends {@link MCP_DEFAULT_SEARCH_CATEGORIES} as `siteCategories` instead
+ * (Spec 10014). The
  * per-request `crawl` object (Spec 1690) is added unchanged when given — its key
  * is spelled the same in every style, and its own keys are the camelCase ones
  * the API's `CrawlPolicyDto` declares. `locations` and the exclusion lists
@@ -1073,6 +1093,10 @@ export function buildSearchRequestBody(
   style: SearchRequestKeyStyle = readSearchRequestKeyStyle(),
 ): Record<string, unknown> {
   const siteType = requestedSites(params);
+  // Spec 10014: the API refuses a search that names no source. Spelled
+  // camelCase in every style, because the API drops snake_case keys.
+  const categories =
+    siteType || params.company ? {} : { siteCategories: [...MCP_DEFAULT_SEARCH_CATEGORIES] };
   const resultsWanted = normalizeSearchLimit(params.limit);
   const location = params.location ?? '';
 
@@ -1110,15 +1134,16 @@ export function buildSearchRequestBody(
     snake[snakeKey] = list;
   }
 
-  if (style === 'snake') return { ...snake, ...crawl };
-  if (style === 'both') return { ...snake, ...camel, ...crawl };
-  return { ...camel, ...crawl };
+  if (style === 'snake') return { ...snake, ...categories, ...crawl };
+  if (style === 'both') return { ...snake, ...camel, ...categories, ...crawl };
+  return { ...camel, ...categories, ...crawl };
 }
 
 /**
  * The sources a search sends as `siteType` (and reports in `sources_searched`):
  * `[source]` when `source` is set, else a copy of `sources` when it is
- * non-empty, else `undefined` (no source filter; the API's default fan-out).
+ * non-empty, else `undefined` (no source filter; the body then names the
+ * default categories).
  */
 function requestedSites(params: JobSearchParams): string[] | undefined {
   if (params.source) return [params.source];
