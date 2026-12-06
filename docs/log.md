@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Spec 10007 Tasks 6 and 7, Spec 10008 drafted, decided and Tasks 2 and 3
 
+### Release v0.2.0
+
+The version moves from 0.1.0 to 0.2.0 in the seven places `scripts/__tests__/release-workflow.spec.ts` checks (`package.json`, `apps/mcp/package.json`, three `package-lock.json` entries, `apps/api/src/openapi.ts`, `apps/mcp/src/index.ts`, the `/health` fallback in `apps/api/src/health/health.controller.ts`); `docs/CI.md` step 1 named only three of them and now names all. It carries everything since `v0.1.0`: Specs 10007 (robots `respect` workable) and 10008 (fan-out parking, on by default), the agent rules, and the GraphQL timing-test fix. Spec 10009 (`robots_unreachable`) is not in it, so by Q-150 the deployment keeps `EVER_JOBS_CRAWL_ROBOTS_TXT` off with this release. New defaults a deployment gets: `EVER_JOBS_FANOUT_PARK_AFTER_MS=250` and `EVER_JOBS_FANOUT_MAX_STARTED` 5 × concurrency (320), so peak raw jobs per search can reach `EVER_JOBS_MAX_JOBS_PER_SEARCH` + 320 × `EVER_JOBS_MAX_RESULTS_WANTED`.
+
 ### Q-150 decided: `respect` in the deployment after Spec 10009
 
 The owner chose `EVER_JOBS_CRAWL_ROBOTS_TXT=respect` with `EVER_JOBS_FANOUT_DEADLINE_MS=300000`, once Spec 10009 is in a tagged release, accepting that LinkedIn, Indeed, Glassdoor, Google and ZipRecruiter then report `robots_disallowed` on every search. With it: the MCP timeout at least 330000, the ingress timeout above it, the pod's grace period above 330 s, and a check of the first full syncs for Lever sources cut at the deadline. Spec 10005 §4.4 and Spec 10009 Task 6 carry it; the home-cluster session is told through the washplant coordinator.

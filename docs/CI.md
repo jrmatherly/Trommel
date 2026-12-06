@@ -95,10 +95,12 @@ other file.
 
 **To cut a release:**
 
-1. For any release after the first, bump the version in its three places (the
-   first release is `v0.1.0`, the version they already hold): `version` in
-   `package.json`, `.setVersion('…')` in `apps/api/src/openapi.ts` and
-   `SERVER_VERSION` in `apps/mcp/src/index.ts`.
+1. For any release after the first, bump the version in all its places (the
+   first release is `v0.1.0`, the version they already held): `version` in
+   `package.json` and `apps/mcp/package.json`, the root, `""` and `apps/mcp`
+   entries of `package-lock.json`, `.setVersion('…')` in
+   `apps/api/src/openapi.ts`, `SERVER_VERSION` in `apps/mcp/src/index.ts`, and
+   the `npm_package_version` fallback in `apps/api/src/health/health.controller.ts`.
    `scripts/__tests__/release-workflow.spec.ts` fails when they differ. Commit,
    push, and wait for CI to finish green.
 2. Tag the commit that was pushed last and push the tag: `git tag v0.1.0`, then
