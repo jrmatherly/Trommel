@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10014 |
-| Status       | in progress; every task done, closed once pushed with CI green |
+| Status       | done |
 | Last updated | 2026-12-06 |
 
 - [x] Task 1 (B1): The spec folder, index and log rows; the contract sent to the Assay session and its agreement recorded in the spec

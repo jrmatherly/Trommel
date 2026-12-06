@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Written 2026-12-06. Phases A, C1, C2, D and E done and pushed 2026-12-06 (`8c0a0190`, CI run 47675671832 green; Specs 10012 and 10013 done); Phase B not started.
+Written 2026-12-06. Done 2026-12-06. Phases A, C1, C2, D and E pushed at `8c0a0190` (CI run 47675671832 green; Specs 10012 and 10013 done); Phase B (Spec 10014) pushed at `86e85d04`, after Assay `v0.3.7` was deployed. Released as `v0.6.0`.
 
 **Goal.** Close the five open items of the 2026-12-06 agent-setup audit: no outbound work for a caller who has gone, no catalogue-wide crawl from a search that names no source, no timing-dependent unit tests or silently defaulted integer settings, the agent-neutral rules where every agent reads them, and a lint that holds the plan-tick rule.
 
@@ -10,7 +10,7 @@ Written 2026-12-06. Phases A, C1, C2, D and E done and pushed 2026-12-06 (`8c0a0
 
 **Tech stack.** NestJS 11, TypeScript, Jest, Node 26 (`mise exec node@26 --`), `class-validator`; Assay (Next.js, pnpm) for Phase B only, changed by the Assay session.
 
-**Spec.** The 2026-12-06 agent-setup audit, which the washplant coordinator session holds outside this repository (its rows 1.3, 1.11, 2.2, 2.4, 3.2 and 3.4 are cited below by number), and the research that checked it against this code, recorded in [`docs/log.md`](../log.md) under "Audit follow-ups researched". That log section is the in-repo record: each phase's Records step says there which row it closed. Each phase's spec is written by its first task.
+**Spec.** The 2026-12-06 agent-setup audit, which the washplant coordinator session holds outside this repository (its rows 1.3, 1.11, 2.2, 2.4, 3.2 and 3.4 are cited below by number), and the research that checked it against this code, recorded in [`docs/log.md`](../../log.md) under "Audit follow-ups researched". That log section is the in-repo record: each phase's Records step says there which row it closed. Each phase's spec is written by its first task.
 
 ## Decisions the owner makes before the phase they gate
 
@@ -23,7 +23,7 @@ Written 2026-12-06. Phases A, C1, C2, D and E done and pushed 2026-12-06 (`8c0a0
 | D5 | Plan step boxes: lint them, or drop "and in the plan" from `docs-and-specs.md`? | Lint, with plans 1 to 4 as a fixed baseline (plans 5 and 6 are fully ticked). | E |
 | D6 | `.codex/AGENTS.md`: fold its pointers into the root `AGENTS.md` and remove it, or keep both? And `.codex/config.toml`? | Fold and remove `.codex/AGENTS.md`, with a deviations row: Codex reads at most one `AGENTS.md` per directory from the repository root to its working directory (Codex docs, read 2026-12-06), so that file is never loaded. `.codex/config.toml` is different: Codex loads it once the project is trusted, and it turns on live web search and six MCP servers fetched `@latest` (audit row 1.12). If nobody runs Codex here, remove it in the same separate commit; otherwise pin and trim it. | D |
 
-**Decided (owner, 2026-12-06): all six as recommended** ([Q-153](../questions.md)). D6 removes `.codex/config.toml` too.
+**Decided (owner, 2026-12-06): all six as recommended** ([Q-153](../../questions.md)). D6 removes `.codex/config.toml` too.
 
 Phase B also binds Assay, so its decision gets an entry in the owner's cross-repo decisions log before B5.
 
@@ -237,7 +237,7 @@ No two phases edit the same file, except `docs/log.md`, `docs/index.md` and `app
 
 ## Close
 
-- [ ] Every phase's spec is done and this plan is ticked; `git mv` it to `docs/plans/completed/` and repoint links (`docs-and-specs.md`).
-- [ ] Release: A, B5 and C2 change behaviour. A version tag is the owner's call; `docs/CI.md` "To cut a release" lists the seven version places. Tell the Assay and home-cluster sessions what changed.
+- [x] Every phase's spec is done and this plan is ticked; `git mv` it to `docs/plans/completed/` and repoint links (`docs-and-specs.md`).
+- [x] Release: A, B5 and C2 change behaviour. `v0.6.0`, tagged on the version-bump commit once its CI run is green; the Assay and home-cluster sessions are told. A version tag is the owner's call; `docs/CI.md` "To cut a release" lists the seven version places. Tell the Assay and home-cluster sessions what changed.
 
 Not covered: the 65 other wall-clock bounds in the suites (a baseline lint is optional and not planned), and the `{}` cost figures beyond the scraper count, which were inferred, not measured.

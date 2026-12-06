@@ -30,7 +30,7 @@ export class HealthController {
     return {
       status: 'healthy',
       uptime: Math.floor((Date.now() - this.startTime) / 1000),
-      version: this.config.get<string>('npm_package_version', '0.5.0'),
+      version: this.config.get<string>('npm_package_version', '0.6.0'),
       environment: this.config.get<string>('environment', 'development'),
       timestamp: new Date().toISOString(),
       memoryUsage: {

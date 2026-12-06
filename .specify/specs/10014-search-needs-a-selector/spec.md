@@ -3,11 +3,11 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10014 |
-| Status       | in progress; every task done, closed once pushed with CI green |
+| Status       | done |
 | Area         | Search selection (`apps/api/src/jobs`), `@ever-jobs/models`, MCP server, CLI |
 | Last updated | 2026-12-06 |
 
-Plan 7 Phase B ([`docs/plans/2026-12-06-plan-7-audit-follow-ups.md`](../../../docs/plans/2026-12-06-plan-7-audit-follow-ups.md)); owner decisions D2 and D3 in [Q-153](../../../docs/questions.md). Figures are labelled **read** (from code, with the place) or **measured**.
+Plan 7 Phase B ([`docs/plans/completed/2026-12-06-plan-7-audit-follow-ups.md`](../../../docs/plans/completed/2026-12-06-plan-7-audit-follow-ups.md)); owner decisions D2 and D3 in [Q-153](../../../docs/questions.md). Figures are labelled **read** (from code, with the place) or **measured**.
 
 ## 1. Problem
 

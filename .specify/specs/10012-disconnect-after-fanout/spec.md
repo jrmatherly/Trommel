@@ -7,7 +7,7 @@
 | Area         | Search API (`apps/api/src/jobs`) |
 | Last updated | 2026-12-06 |
 
-A follow-up to [Spec 10011](../10011-disconnect-stops-search/spec.md), which stops the fan-out when a search's caller disconnects but did not cover the steps after it or the analyze route. Plan 7 Phase A ([`docs/plans/2026-12-06-plan-7-audit-follow-ups.md`](../../../docs/plans/2026-12-06-plan-7-audit-follow-ups.md)); decision D4 in Q-153. Figures are labelled **read** (from code, with the place) or **inferred**.
+A follow-up to [Spec 10011](../10011-disconnect-stops-search/spec.md), which stops the fan-out when a search's caller disconnects but did not cover the steps after it or the analyze route. Plan 7 Phase A ([`docs/plans/completed/2026-12-06-plan-7-audit-follow-ups.md`](../../../docs/plans/completed/2026-12-06-plan-7-audit-follow-ups.md)); decision D4 in Q-153. Figures are labelled **read** (from code, with the place) or **inferred**.
 
 ## 1. Problem
 

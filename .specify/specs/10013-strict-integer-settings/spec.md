@@ -7,7 +7,7 @@
 | Area         | API configuration (`apps/api/src/config`) |
 | Last updated | 2026-12-06 |
 
-Plan 7 Task C2 ([`docs/plans/2026-12-06-plan-7-audit-follow-ups.md`](../../../docs/plans/2026-12-06-plan-7-audit-follow-ups.md)); audit row 3.2, "a setting that fails open when malformed". Figures are labelled **read** (from code, with the place) or **measured**.
+Plan 7 Task C2 ([`docs/plans/completed/2026-12-06-plan-7-audit-follow-ups.md`](../../../docs/plans/completed/2026-12-06-plan-7-audit-follow-ups.md)); audit row 3.2, "a setting that fails open when malformed". Figures are labelled **read** (from code, with the place) or **measured**.
 
 ## 1. Problem
 

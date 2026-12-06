@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-06 |
 
-The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase A of [plan 7](../../../docs/plans/2026-12-06-plan-7-audit-follow-ups.md). Two code changes, tests first, each reviewed before it lands. No plugin, contract or wire field changes; `/analyze` gains the 499 status `/search` already has.
+The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase A of [plan 7](../../../docs/plans/completed/2026-12-06-plan-7-audit-follow-ups.md). Two code changes, tests first, each reviewed before it lands. No plugin, contract or wire field changes; `/analyze` gains the 499 status `/search` already has.
 
 ## Phases
 
