@@ -998,15 +998,18 @@ next grant waits for the gap, and the limiter re-checks the cool-down when it wa
 |---|---|
 | `off` (default) | robots.txt is never fetched |
 | `crawl-delay` | the `Crawl-delay` for our product token `Trommel` (else a group for the old `EverJobs`, else `*`) becomes a floor on that bucket's `minIntervalMs` (capped at 1 h) |
-| `respect` | as `crawl-delay`, and a disallowed URL fails with `RobotsDisallowedError` |
+| `respect` | as `crawl-delay`, and a disallowed URL fails with `RobotsDisallowedError` (`RobotsUnreachableError` when the file cannot be fetched) |
 
 The file is fetched once per origin through the limiter, with the configured UA, and
 cached (5,000 origins, 24 h). Missing (4xx) → everything allowed. Unreachable (5xx, 429,
 network) → in `respect`, every URL on the origin is refused for 5 minutes, then the file is
 retried (RFC 9309 §2.3.1.4; `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=allow` restores the old
-"allow"). The refusal's message says so: `robots.txt unreachable (HTTP 503); refused <url> by
-EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow`, unlike a real disallow (`robots.txt disallows
-<url>`). A file too costly to evaluate for a URL is refused the same way. **The last good copy
+"allow"). That refusal is `RobotsUnreachableError` (`ERR_CRAWL_ROBOTS_UNREACHABLE`), reason
+`robots_unreachable` (Spec 10009): a site availability problem, not a rule. Its message says
+why: `robots.txt unreachable (HTTP 503); refused <url> by EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow`,
+unlike a real disallow (`robots.txt disallows <url>`). A file too costly to evaluate for a URL
+is refused by the same policy but stays `RobotsDisallowedError` and `robots_disallowed`: it
+refuses the same way on every run, a property of the file like a rule. **The last good copy
 is kept** (Spec 10007): once a fetched or missing file expires, requests use it while one
 refetch runs, and if the refetch is unreachable the old copy keeps deciding, retried every 5
 minutes, until 30 days after its last good fetch (RFC 9309 §2.4). The cache is per process, so
@@ -1025,14 +1028,19 @@ like any request; a hop followed in the slot is not (as before). Downloads are c
 512 KiB, and rule count, pattern length and matcher work are bounded, so a hostile
 robots.txt cannot stall the process.
 
-**A robots refusal is neutral to the circuit breaker** (Spec 10007, Q-146): its reason is
-`robots_disallowed`, not `blocked`, whether the plugin throws `RobotsDisallowedError` or
-resolves with the diagnostic. The breaker takes no sample from it, so a site whose robots.txt
-refuses us is not reported `circuit_open`; the search still counts the source as failed.
+**A robots refusal is neutral to the circuit breaker** (Specs 10007, 10009; Q-146, Q-149): its
+reason is `robots_disallowed` for a rule or `robots_unreachable` for an unreachable file, not
+`blocked`, whether the plugin throws the error or resolves with the diagnostic. The breaker
+takes no sample from it, so a site whose robots.txt refuses us is not reported
+`circuit_open`; the search still counts the source as failed. Counting an unreachable
+robots.txt would open every breaker behind a shared host at once and hide the cause as
+`circuit_open`, and its retry is already paced by the cache's 5 minutes.
 Because the breaker records nothing, `/api/sources/health` shows such a source `closed` with
 no samples and no `lastError`, like an idle one; the search's per-source row, `by_reason`,
-the `robots_disallowed` metric status and a warning log show the refusal instead. A breaker
-that opened on real failures (a run of 403s) and whose later calls are all refused by
+the `robots_disallowed` or `robots_unreachable` metric status and a warning log show the
+refusal instead. Alarm on a `robots_unreachable` that lasts: the site is down or blocking
+us, where `robots_disallowed` is the site's standing choice. A breaker that opened on real
+failures (a run of 403s) and whose later calls are all refused by
 robots.txt stays half-open, with its old `lastError`: a neutral probe neither closes nor
 re-opens it. Breaker state is per process, so a restart clears it.
 
@@ -1062,9 +1070,12 @@ deadline, which cuts the rest, so raise the deadline to cover it.
   Glassdoor, Google and ZipRecruiter disallow the paths their plugins call. Select them out,
   or accept the five failed rows.
 - **SimplifyJobs keeps its own check.** It reads its feed host's robots.txt in every mode,
-  `off` included, and reports `robots_disallowed` itself.
-- **A cold start with an unreachable robots.txt refuses its host for 5 minutes.** The cache
-  is per process, so after a restart there is no last good copy to fall back on.
+  `off` included, and reports `robots_disallowed` itself, or `robots_unreachable` when the
+  file cannot be fetched (`fetch_error` before Spec 10009). Our own hold-back on that fetch
+  (a cool-down, a queue timeout) still reads as itself.
+- **A cold start with an unreachable robots.txt refuses its host for 5 minutes**, reported
+  `robots_unreachable`. The cache is per process, so after a restart there is no last good
+  copy to fall back on.
 
 Turn it on per site, per host or per request where it matters, or globally with the
 `strict` preset.
@@ -1429,7 +1440,8 @@ Crawl-policy refusals carry a stable `code`, and search diagnostics
 |---|---|---|---|
 | `HostCoolingDownError` (`ERR_CRAWL_HOST_COOLING_DOWN`) | `rate_limited` | the host sent a `Retry-After` longer than `maxRetryAfterMs` (60 s), or its bucket is still cooling down from one for longer than the request may wait | Usually: wait — the server asked for it. The message names the bucket and the time. To wait longer instead of failing: raise `maxRetryAfterMs` (and/or `maxQueueWaitMs`) for that host; to retry after the maximum anyway: `retryAfterOverMax: "cap"`. If it keeps happening, lower `maxConcurrentPerHost` / raise `minIntervalMs` for that host. |
 | `CrawlQueueTimeoutError` (`ERR_CRAWL_QUEUE_TIMEOUT`) | `rate_limited` | no slot within `maxQueueWaitMs` (only when it is > 0) | raise `maxQueueWaitMs`, or the host's `maxConcurrentPerHost`, or lower the number of sources searched at once |
-| `RobotsDisallowedError` (`ERR_CRAWL_ROBOTS_DISALLOWED`) | `robots_disallowed` (neutral to the circuit breaker; Spec 10007) | `robotsTxt: respect` and the site's robots.txt disallows the URL for `Trommel` (or, with no `Trommel` group, the old `EverJobs`) | respect it, or use `crawl-delay`/`off` for that site if you have permission |
+| `RobotsDisallowedError` (`ERR_CRAWL_ROBOTS_DISALLOWED`) | `robots_disallowed` (neutral to the circuit breaker; Spec 10007) | `robotsTxt: respect` and the site's robots.txt disallows the URL for `Trommel` (or, with no `Trommel` group, the old `EverJobs`), or is too costly to evaluate for it | respect it, or use `crawl-delay`/`off` for that site if you have permission |
+| `RobotsUnreachableError` (`ERR_CRAWL_ROBOTS_UNREACHABLE`) | `robots_unreachable` (neutral to the circuit breaker; Spec 10009) | `robotsTxt: respect`, the site's robots.txt answered 5xx or 429 or did not answer, no good copy is kept, and `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow` (the default); the message names the cause. A 429 or 503 whose `Retry-After` is over `maxRetryAfterMs` fails as `HostCoolingDownError` instead (§12) | wait: the file is retried after 5 minutes (`EVER_JOBS_CRAWL_ROBOTS_ERROR_TTL_MS`); if it lasts, the site is down or blocking us. `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=allow` restores the old allow-all |
 | `EgressBlockedError` (`ERR_CRAWL_EGRESS_BLOCKED`) | `bad_input` | the URL, a redirect or a caller proxy points at a private/internal address | fix the input; for local mocks see §13; for split-horizon DNS allow-list the host |
 
 Common symptoms:
@@ -1536,8 +1548,8 @@ Common symptoms:
   constants as upper bounds.
 - **Handle crawl-policy errors deliberately.** `isCrawlPolicyError(err)`: stop the
   scrape on `ERR_CRAWL_HOST_COOLING_DOWN` / `ERR_CRAWL_QUEUE_TIMEOUT` / abort and return
-  what you have with its diagnostic; treat `ERR_CRAWL_ROBOTS_DISALLOWED` as "not
-  available"; never report them as "no jobs".
+  what you have with its diagnostic; treat `ERR_CRAWL_ROBOTS_DISALLOWED` and `ERR_CRAWL_ROBOTS_UNREACHABLE` as
+  "not available"; never report them as "no jobs".
 - **Per-request overrides:** pass a `CrawlRequestConfig` with `crawl` to
   `get`/`post`/`request`; per-client ones via `createHttpClient({ …, crawl, site })`.
   `client.crawlPolicyFor(url)` shows what a request would get.
@@ -1575,7 +1587,7 @@ options from `getPage`):
 |---|---|
 | Abort | a source the search deadline abandoned navigates nowhere; an abort while queued, resolving or loading rejects at once (its open pages are closed too, as before) |
 | Egress guard (`blockPrivateNetworks`) | the literal check of §13 before anything else; a page launched with a proxy that is not one of the operator's env proxies has the proxy checked too; for a page `getPage` created without a proxy, the name is resolved once right before the navigation and refused when any answer is private. Only `http(s)` URLs navigate (plus `about:`, `data:` and `blob:`, which touch no network); `file:` and the rest are refused |
-| robots.txt (`robotsTxt`) | as §12: the shared cache, fetched with the configured identity and a slot of the host's bucket; `respect` refuses a disallowed URL (`RobotsDisallowedError`), a `Crawl-delay` spaces the navigations; the robots.txt answer feeds the limiter (a long `Retry-After` fails the navigation with `HostCoolingDownError`; Spec 1714, `EVER_JOBS_CRAWL_ROBOTS_BACKOFF`) |
+| robots.txt (`robotsTxt`) | as §12: the shared cache, fetched with the configured identity and a slot of the host's bucket; `respect` refuses a disallowed URL (`RobotsDisallowedError`, or `RobotsUnreachableError` when the file cannot be fetched), a `Crawl-delay` spaces the navigations; the robots.txt answer feeds the limiter (a long `Retry-After` fails the navigation with `HostCoolingDownError`; Spec 1714, `EVER_JOBS_CRAWL_ROBOTS_BACKOFF`) |
 | Pacing | a slot of the host's bucket (§9) — the same bucket its HTTP requests use — held for the whole navigation (and its `minGapMs`, when set, after it) |
 | `429`/`503` | the response still comes back (the page loaded), but it counts as throttling and cools the bucket, exactly like an HTTP answer a plugin accepts through `validateStatus` (§11) |
 | `500`/`502`/`504` | with `serverErrorCooldownMs` > 0 the bucket cools down that long (Spec 1714, §11); the response still comes back |
@@ -1639,7 +1651,7 @@ polite, never less (§7.2).
 | `503` | stop, `rate_limited` | stop, `rate_limited` | list pages |
 | `500` / `502` / `504`, timeout, reset, other network error | stop, diagnostic | stop, diagnostic | list pages |
 | `ENOTFOUND` on the first request (unknown tenant) | stop, `bad_input` "unknown Softy tenant", negative cache | same | list pages, no negative cache |
-| robots.txt refusal | stop, `robots_disallowed` | list pages | list pages |
+| robots.txt refusal | stop, `robots_disallowed` (`robots_unreachable` when the file cannot be fetched) | list pages | list pages |
 | crawl-policy refusal (cool-down, queue timeout, egress), abort | stop | stop | stop |
 
 "Stop" means no further request of any kind in that scrape. An explicit

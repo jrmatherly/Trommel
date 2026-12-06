@@ -26,7 +26,7 @@ Outside practice keeps the two apart (read 2026-12-05):
 - **Scrapy** counts `robotstxt/forbidden` for a denial (logged at debug) apart from `robotstxt/exception_count/<type>` for a failed download (logged at error) (`scrapy/downloadermiddlewares/robotstxt.py`, master).
 - **Crawlee** turns a 5xx into a plain disallow-all and logs nothing, and loses the difference (`packages/utils/src/internals/robots.ts`, master).
 
-Spec 10007 shipped in `v0.2.0` (2026-12-05), but the deployment keeps robots checks off until a release carries this spec (Q-150), so no consumer sees an unreachable robots.txt reported as `robots_disallowed` from the crawl policy. One source changes for production: SimplifyJobs checks its feed host's robots.txt in every mode, `off` included, and that check is in `v0.1.0` (read: `git tag --contains 9771f078`). Today it reports an unreachable robots.txt as `fetch_error`, which the breaker counts; after this spec it reports `robots_unreachable`, which is neutral (§5.5). Assay alarms on both reasons, so its alarm does not change (read: `run-sync.ts:557`).
+Spec 10007 shipped in `v0.2.0` (2026-12-05), but the deployment keeps robots checks off until a release carries this spec (Q-150), so no consumer sees an unreachable robots.txt reported as `robots_disallowed` from the crawl policy. One source changes for production: SimplifyJobs checks its feed host's robots.txt in every mode, `off` included, and that check is in `v0.1.0` (read: `git tag --contains 9771f078`). Today it reports an unreachable robots.txt as `fetch_error`, which the breaker records as a success, since it resolves empty with a reason outside `BREAKER_REFUSAL_REASONS`; after this spec it reports `robots_unreachable`, which is neutral (§5.5). Assay alarms on both reasons, so its alarm does not change (read: `run-sync.ts:557`).
 
 ## 2. Goal
 
@@ -90,7 +90,7 @@ Why not count it: during the outage nothing is sent to the site either way, and 
 ### 5.5 Softy and SimplifyJobs
 
 - **Softy** matches the code exactly (`isRobotsRefusal`, `softy.service.ts:1344-1346`), and `isFatal` treats every other crawl-policy error as fatal (`:1349-1354`). With the new code and no change, an unreachable robots.txt would become a fatal stop with the wrong reason. `isRobotsRefusal` takes both codes, and the sitemap stage's stop reports the reason the error classifies to: `robots_unreachable` or `robots_disallowed` (`SoftyStopReason` gains it; `:105,783,813,849`). The list-page path's warning (`:1298-1301`, `robots.txt disallows <url>`) says which of the two it was.
-- **SimplifyJobs** has its own `RobotsUnreachableError` (`simplifyjobs.robots.ts:27-32`), mapped to `fetch_error` (`simplifyjobs.service.ts:371`). It moves to `robots_unreachable`, so the same outage reads the same from every source. Its local error class takes the code `ERR_CRAWL_ROBOTS_UNREACHABLE` like its disallow class takes `ERR_CRAWL_ROBOTS_DISALLOWED` (`simplifyjobs.robots.ts:18`). `allFailedDiagnostics` (`simplifyjobs.service.ts:379`) skips a neutral robots reason so it cannot hide another feed's real failure; it skips both. This is the one change production sees with robots checks off (§1): the breaker takes no sample from it where `fetch_error` counted.
+- **SimplifyJobs** has its own `RobotsUnreachableError` (`simplifyjobs.robots.ts:27-32`), mapped to `fetch_error` (`simplifyjobs.service.ts:371`). It moves to `robots_unreachable`, so the same outage reads the same from every source. Its local error class takes the code `ERR_CRAWL_ROBOTS_UNREACHABLE` like its disallow class takes `ERR_CRAWL_ROBOTS_DISALLOWED` (`simplifyjobs.robots.ts:18`). `allFailedDiagnostics` (`simplifyjobs.service.ts:379`) skips a neutral robots reason so it cannot hide another feed's real failure; it skips both. This is the one change production sees with robots checks off (§1): the breaker takes no sample from it where `fetch_error` recorded a success.
 
 ### 5.6 Docs
 
@@ -126,7 +126,7 @@ Each test fails before its change and passes after. Three existing assertions fl
 
 ## 8. Risks
 
-- **A new wire value.** Unreleased from the crawl policy, but SimplifyJobs changes for production (§1): `fetch_error` becomes `robots_unreachable` and leaves the breaker's count. Assay alarms on both, and on unknown reasons by design. A consumer that lists known reasons must add it. The changelog says so.
+- **A new wire value.** Unreleased from the crawl policy, but SimplifyJobs changes for production (§1): `fetch_error` becomes `robots_unreachable`, and the breaker no longer records it as a success. Assay alarms on both, and on unknown reasons by design. A consumer that lists known reasons must add it. The changelog says so.
 - **Softy must change in the same commit** as the new code (§5.5), or it misreports.
 - **Two refusal reasons to keep in step** in the refusal set, `refusalFromScrapeError`'s literal test, the breaker's two checks, the metric branch and SimplifyJobs' `allFailedDiagnostics`. T4 to T8 cover each place.
 - **The refusal string is the switch** between the two errors (§5.1). T1 and T2 pin it; a change to the wording in `robots.ts` fails them.
