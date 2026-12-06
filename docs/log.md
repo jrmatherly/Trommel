@@ -7,6 +7,10 @@
 
 ## 2026-12-06 — Spec 10011 drafted, Q-152 decided
 
+### Agent-setup audit, row 1: `npm test` runs the core suites
+
+The washplant agent-setup audit (2026-12-06, re-checked in this repo the same day) found that the "no full Jest run locally" rule had no enforcer: `"test": "jest"` and `maxWorkers: 1` made `npm test` a 31-minute walk through every plugin suite. `npm test` now runs `test:core`, as `make test` already did. `jest.config.js` keeps one worker in CI (every CI job either passes `--maxWorkers` or ran on one worker before) and for the live e2e suites (`EVER_JOBS_E2E=1`), and uses half the cores otherwise. `jest-transformer.spec.ts` pins all three. `CLAUDE.md`, `README.md`, `CONTRIBUTING.md` and the deviations row on test runs say what `npm test` runs now.
+
 ### Spec 10011 Task 2: an NDJSON search stops at the disconnect (Phase 1)
 
 `SearchRunOptions.isCancelled` is replaced by `signal?: AbortSignal`, and every caller and spec now passes a signal. The test of a throwing callback is gone, because reading `signal.aborted` cannot throw. `FanoutPool` listens to the signal and aborts its parked scrapes at the abort itself, not at the next pool event. `close()`, called after the fan-out joins, drops that listener. A multi-location source checks the search's signal before each location and in the pause between locations, so a working source starts no further location. `NdjsonWriter` gains a `signal` that aborts when its stream closes before `end()`, whatever closed it: the route's `res` close handler, or Nest destroying the stream when the response closes. The NDJSON route passes that signal to the search and stops the heartbeat on it. The route's comment no longer says working scrapes "finish detached". The disconnect warning now says "stopped N early" instead of "aborted N parked", since a working multi-location source counts there too.

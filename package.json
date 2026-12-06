@@ -13,7 +13,7 @@
     "start:dev": "npx nx run api:start:dev",
     "cli": "npx ts-node --project tsconfig.base.json -r tsconfig-paths/register apps/cli/src/main.ts",
     "lint": "npx nx run-many --target=lint --all",
-    "test": "jest",
+    "test": "npm run test:core",
     "test:typed": "ts-node --project tsconfig.base.json -T scripts/jest-typed.ts",
     "test:core": "jest --testPathPatterns \"(packages/(common|plugin|models|analytics)|apps/api/src|apps/api/__tests__/(jobs|integration)|apps/(mcp|cli)/__tests__)/\" --testPathIgnorePatterns e2e-spec",
     "test:e2e": "jest --testPathPatterns e2e-spec",

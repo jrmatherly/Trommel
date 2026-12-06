@@ -1327,8 +1327,11 @@ npx nx run api:start:prod
 ### Run Tests
 
 ```bash
-# All unit tests (*.e2e-spec.ts excluded unless EVER_JOBS_E2E=1)
+# The core suites CI gates on (common, plugin, models, analytics, api, mcp, cli)
 npm test
+
+# Every unit suite, about 1,960 plugin suites (CI shards these; slow locally)
+npx jest
 
 # Run specific test suite
 npx jest packages/common/__tests__/helpers.spec.ts --no-coverage

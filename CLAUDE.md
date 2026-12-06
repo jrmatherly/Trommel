@@ -32,7 +32,7 @@ npm run test:core                                       # common, plugin, models
 npm run lint:docs                                       # after any change under docs/ or .specify/
 ```
 
-Do not run the whole Jest suite locally (`npm test`, a bare `npx jest`, `npm run test:sources`). `jest.config.js` sets `maxWorkers: 1`, so a full run walks about 1,960 plugin suites one file at a time (31 minutes in one measured run, 2026-12-04). CI runs the source-plugin suites in shards. Locally run the type check, `test:core`, `test:scripts` and the suites of the packages you touched. For a change that reaches every plugin (a lockfile update, `@ever-jobs/common`), say that the plugin suites are left to CI. If a wide local run is needed, pass `--maxWorkers=8` and a `--testPathPatterns` slice.
+Do not run the whole Jest suite locally (a bare `npx jest`, `npm run test:sources`): about 1,960 plugin suites, which CI runs in shards. `npm test` runs `test:core`, and `jest.config.js` uses one worker only in CI and with `EVER_JOBS_E2E=1`, half the cores otherwise. Locally run the type check, `test:core`, `test:scripts` and the suites of the packages you touched. For a change that reaches every plugin (a lockfile update, `@ever-jobs/common`), say that the plugin suites are left to CI. If a wide local run is needed, pass `--maxWorkers=8` and a `--testPathPatterns` slice.
 
 `npm run lint` has no ESLint config behind it. Do not rely on it.
 

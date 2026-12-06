@@ -137,3 +137,44 @@ describe('jest.config.js live e2e opt-in (fork)', () => {
     expect(testMatchWith('1')).toContain('**/__tests__/**/*.e2e-spec.ts');
   });
 });
+
+// Fork: one worker exists for the live e2e suites and for CI, which sizes its
+// own workers; a local run uses half the cores, so a wide run is not 31 minutes.
+describe('jest.config.js workers (fork)', () => {
+  function maxWorkersWith(env: { CI?: string; EVER_JOBS_E2E?: string }): Config['maxWorkers'] {
+    const keys = ['CI', 'EVER_JOBS_E2E'] as const;
+    const saved = keys.map((k) => process.env[k]);
+    for (const k of keys) {
+      if (env[k] === undefined) delete process.env[k];
+      else process.env[k] = env[k];
+    }
+    try {
+      let config: Config | undefined;
+      jest.isolateModules(() => {
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        config = require(CONFIG_PATH) as Config;
+      });
+      return (config as Config).maxWorkers;
+    } finally {
+      keys.forEach((k, i) => {
+        if (saved[i] === undefined) delete process.env[k];
+        else process.env[k] = saved[i];
+      });
+    }
+  }
+
+  it('runs one worker in CI and for the live e2e suites', () => {
+    expect(maxWorkersWith({ CI: 'true' })).toBe(1);
+    expect(maxWorkersWith({ EVER_JOBS_E2E: '1' })).toBe(1);
+  });
+
+  it('runs half the cores locally', () => {
+    expect(maxWorkersWith({})).toBe('50%');
+  });
+
+  it('points `npm test` at the core suites, as `make test` does', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const pkg = require(path.join(REPO_ROOT, 'package.json')) as { scripts: Record<string, string> };
+    expect(pkg.scripts.test).toBe('npm run test:core');
+  });
+});

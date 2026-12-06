@@ -2030,6 +2030,8 @@ module.exports = {
   ],
   // E2E tests hit live APIs — give each test generous timeout
   testTimeout: 120_000,
-  // Run test files sequentially to avoid rate-limiting
-  maxWorkers: 1,
+  // Run test files sequentially to avoid rate-limiting. Fork: only for the live
+  // e2e suites and in CI (each job passes its own --maxWorkers); locally half
+  // the cores, so a wide run is not a 31-minute walk.
+  maxWorkers: process.env.CI || process.env.EVER_JOBS_E2E === '1' ? 1 : '50%',
 };

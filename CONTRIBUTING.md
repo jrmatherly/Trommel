@@ -14,8 +14,11 @@ A source is a plugin package under `packages/plugins/<plugin-id>/`. The id start
 ## Running Tests
 
 ```bash
-# All unit tests (*.e2e-spec.ts excluded unless EVER_JOBS_E2E=1)
+# The core suites CI gates on (common, plugin, models, analytics, api, mcp, cli)
 npm test
+
+# Every unit suite, about 1,960 plugin suites (CI shards these; slow locally)
+npx jest
 
 # Specific test file
 npx jest packages/common/__tests__/helpers.spec.ts --no-coverage
