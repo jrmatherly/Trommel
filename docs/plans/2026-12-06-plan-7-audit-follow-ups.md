@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Written 2026-12-06. Phase A done 2026-12-06 (Spec 10012), pending its push and CI; Phases B to E not started.
+Written 2026-12-06. Phases A, C1, C2, D and E done 2026-12-06 (Specs 10012 and 10013), pending their push and CI; Phase B not started.
 
 **Goal.** Close the five open items of the 2026-12-06 agent-setup audit: no outbound work for a caller who has gone, no catalogue-wide crawl from a search that names no source, no timing-dependent unit tests or silently defaulted integer settings, the agent-neutral rules where every agent reads them, and a lint that holds the plan-tick rule.
 
@@ -53,8 +53,8 @@ A (10012) ── independent ── lands first: outbound traffic for absent cal
 C1 ───────── independent ── test-only
 E ────────── independent, after D5
 D ────────── independent, after D1 and D6
-C2 (10014) ─ independent; check the cluster's values before release
-B (10013) ── B1-B3b here → B4 in Assay (release + deploy) → B5 here → next release
+C2 (10013) ─ independent; check the cluster's values before release
+B (10014) ── B1-B3b here → B4 in Assay (release + deploy) → B5 here → next release
 ```
 
 No two phases edit the same file, except `docs/log.md`, `docs/index.md` and `apps/api/src/config/env-check.ts` (C2 and B5). Land C2 before B5, or rebase B5.
@@ -103,11 +103,11 @@ No two phases edit the same file, except `docs/log.md`, `docs/index.md` and `app
 
 ---
 
-## Phase B: a search that names no source (Spec 10013)
+## Phase B: a search that names no source (Spec 10014)
 
-### Task B1: Spec 10013, agreed with Assay
+### Task B1: Spec 10014, agreed with Assay
 
-**Files:** create `.specify/specs/10013-search-needs-a-selector/{spec.md,plan.md,tasks.md}`; modify `docs/index.md`, `docs/log.md`, `docs/questions.md`.
+**Files:** create `.specify/specs/10014-search-needs-a-selector/{spec.md,plan.md,tasks.md}`; modify `docs/index.md`, `docs/log.md`, `docs/questions.md`.
 
 - [ ] **Step 1:** Write the spec from these measured facts. Every route reaches `JobsService.runSearch` (`jobs.service.ts:655`), which selects at :718-753: `siteType` ∪ resolved `companyDomain`, else a `companyUrl` ATS site, else all ATS for a bare `companySlug`, else every non-ATS plugin. `siteCategories` narrows only that default (:771-784). `{}` ran 1,771 scrapers in the audit. Callers that send no selector on purpose: Assay's full sync (`JOBS_SYNC_FULL_SITE_CATEGORIES` empty by default), the MCP tool `get_salary_insights` (always), `search_jobs` with no `source`, and the CLI `search` and `compare` commands with no `--site` (`apps/cli/src/commands/search.command.ts:195`). Assay's keyword sync always sends categories, and its `analyzeJobs` client method has no caller. Contract: a search with no `siteType`, no resolving `companyDomain`, no `companyUrl` that names a board, no `companySlug` (D3) and no `siteCategories` is a 400. `siteCategories: []` parses to no filter (`search-input.ts:164`), so it counts as none and is a 400 too. `['ats']` with no slug is a selector and stays a 200 with no jobs, as today. All of this holds unless `EVER_JOBS_EMPTY_SEARCH=allow`. That setting accepts only `refuse` (the default) or `allow`, and it is removed one release after Assay ships its change. Every non-ATS category (D2) is how a caller asks for everything. The message names the selectors.
 - [ ] **Step 2:** Send the Assay session (`SendMessage`) the contract and the change Assay must make, in B4. Record its agreement in the spec, and add the cross-repo decision for the owner to log. Do not start B5 before Assay's reply.
@@ -182,13 +182,13 @@ No two phases edit the same file, except `docs/log.md`, `docs/index.md` and `app
 - [x] **Step 3: Prove each still catches its bug.** Temporarily replace the `reduce` calls at `packages/analytics/src/analytics.service.ts:138-139` with `Math.min(...lows)` and `Math.max(...highs)`: the test FAILS with RangeError; revert. Then run both specs 3 times: PASS.
 - [x] **Step 4: Records.** Log section saying audit row 3.4 is closed, with its correction (`731dbc54` fixed the GraphQL timing test, not these two). Commit: `test: assert the failures the two size tests guard, not wall-clock time`.
 
-### Task C2: Integer settings refuse bad values at boot (Spec 10014)
+### Task C2: Integer settings refuse bad values at boot (Spec 10013)
 
-**Files:** create `.specify/specs/10014-strict-integer-settings/`; modify `apps/api/src/config/env-check.ts` (`checkInt` :88), `.env.example`; test `apps/api/src/config/__tests__/env-check.spec.ts`.
+**Files:** create `.specify/specs/10013-strict-integer-settings/`; modify `apps/api/src/config/env-check.ts` (`checkInt` :88), `.env.example`; test `apps/api/src/config/__tests__/env-check.spec.ts`.
 
 **Interfaces.** Produces `checkInt(name: string, max: number, min = 1): void` in `assertEnv`.
 
-- [ ] **Step 1:** Spec 10014: the `parseInt` helper in `configuration.ts:45` turns a malformed value into the default without a word and accepts negatives and fractions (`CACHE_EXPIRY=-5` gives a negative TTL). Contract: `assertEnv` refuses at boot, with the existing message form, any value outside these ranges.
+- [x] **Step 1:** Spec 10013: the `parseInt` helper in `configuration.ts:45` turns a malformed value into the default without a word and accepts negatives and fractions (`CACHE_EXPIRY=-5` gives a negative TTL). Contract: `assertEnv` refuses at boot, with the existing message form, any value outside these ranges.
 
   | Setting | Range |
   |---|---|
@@ -200,12 +200,12 @@ No two phases edit the same file, except `docs/log.md`, `docs/index.md` and `app
   | `EVER_JOBS_SEARCH_CONCURRENCY` | 1 to `MAX_SEARCH_CONCURRENCY` (512) |
 
   `checkInt` builds its message from `min` (today it says "from 1 to", `env-check.ts:92`). Left out on purpose: `RETRY_DEFAULT_RETRIES`, `RETRY_DEFAULT_DELAY_MS` and `RETRY_PER_SOURCE`, which `packages/common/src/http/crawl/env.ts:452-453,902-908` already validates, warning and ignoring a bad value by design, like the other crawl settings. The config key `store.maxRows` (`configuration.ts:182`) has no reader and is removed; the variable `EVER_JOBS_STORE_MAX_ROWS` stays, read directly by `packages/plugins/store-memory/src/store-memory.service.ts:82,93`.
-- [ ] **Step 2: Write the failing tests**, one per row: the bottom of the range passes, one below it fails, `1.5` fails, `abc` fails, and the message names the row's own bottom (`from 0 to` for `DEFAULT_DISTANCE`).
-- [ ] **Step 3: Run** `mise exec node@26 -- npx jest --testPathPatterns 'apps/api/src/config' --testPathIgnorePatterns e2e-spec`. Expected: the new cases FAIL.
-- [ ] **Step 4: Implement** with `checkInt` and its new `min` parameter; existing calls keep `min = 1` and their message text.
-- [ ] **Step 5: Run** Step 3's command and `test:core`. Expected: PASS.
-- [ ] **Step 6: Before release,** read the cluster's values for these names read-only (the home-cluster repo's Trommel HelmRelease) and confirm each passes. A value that fails stops the pod at boot.
-- [ ] **Step 7: Records.** Extend the deviations row on `configuration.ts` and the boot check. Spec done. Commit: `fix(api): refuse an integer setting that does not parse at boot`.
+- [x] **Step 2: Write the failing tests**, one per row: the bottom of the range passes, one below it fails, `1.5` fails, `abc` fails, and the message names the row's own bottom (`from 0 to` for `DEFAULT_DISTANCE`).
+- [x] **Step 3: Run** `mise exec node@26 -- npx jest --testPathPatterns 'apps/api/src/config' --testPathIgnorePatterns e2e-spec`. Expected: the new cases FAIL.
+- [x] **Step 4: Implement** with `checkInt` and its new `min` parameter; existing calls keep `min = 1` and their message text.
+- [x] **Step 5: Run** Step 3's command and `test:core`. Expected: PASS.
+- [x] **Step 6: Before release,** read the cluster's values for these names read-only (the home-cluster repo's Trommel HelmRelease) and confirm each passes. A value that fails stops the pod at boot.
+- [x] **Step 7: Records.** Extend the deviations row on `configuration.ts` and the boot check. Spec done. Commit: `fix(api): refuse an integer setting that does not parse at boot`.
 
 ---
 

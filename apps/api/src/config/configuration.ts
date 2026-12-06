@@ -174,12 +174,6 @@ export default () => {
        * (`sqlite` / `postgres`).
        */
       persistSearch: resolvePersistSearch(process.env),
-      /**
-       * Hard ceiling on rows retained by an in-process store backend.
-       * Bounds RSS regardless of {@link persistSearch}; see
-       * `packages/plugins/store-memory`.
-       */
-      maxRows: parseInt(process.env.EVER_JOBS_STORE_MAX_ROWS, 50_000),
     },
 
     // Retry policies

@@ -85,17 +85,24 @@ export function assertEnv(env: Env): void {
     }
   });
 
-  const checkInt = (name: string, max: number): void => {
+  const checkInt = (name: string, max: number, min = 1): void => {
     const v = env[name];
     if (isBlank(v)) return;
     const n = Number(v!.trim());
-    if (!/^\d+$/.test(v!.trim()) || n < 1 || n > max) {
-      problems.push(`${name}=${JSON.stringify(v)} is not a whole number from 1 to ${max}`);
+    if (!/^\d+$/.test(v!.trim()) || n < min || n > max) {
+      problems.push(`${name}=${JSON.stringify(v)} is not a whole number from ${min} to ${max}`);
     }
   };
   checkInt('RATE_LIMIT_REQUESTS', Number.MAX_SAFE_INTEGER);
   checkInt('RATE_LIMIT_TIMEFRAME', MAX_RATE_LIMIT_TIMEFRAME_SEC);
   checkInt('CACHE_OP_TIMEOUT_MS', 60000);
+  // Spec 10013 — configuration.ts would otherwise use a typo's default, or a negative value, silently.
+  checkInt('PORT', 65535);
+  checkInt('DEFAULT_RESULTS_WANTED', Number.MAX_SAFE_INTEGER);
+  checkInt('DEFAULT_DISTANCE', Number.MAX_SAFE_INTEGER, 0);
+  checkInt('CACHE_EXPIRY', Number.MAX_SAFE_INTEGER);
+  checkInt('CACHE_MAX_ITEMS', Number.MAX_SAFE_INTEGER);
+  checkInt('EVER_JOBS_SEARCH_CONCURRENCY', Number.MAX_SAFE_INTEGER);
 
   // The key header and `Authorization: Bearer` would be one header, so every Bearer request a conflict.
   if (env.API_KEY_HEADER_NAME?.trim().toLowerCase() === 'authorization') {

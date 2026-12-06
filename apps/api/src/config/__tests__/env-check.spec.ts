@@ -89,6 +89,33 @@ describe('assertEnv', () => {
     expect(() => assertEnv({ CACHE_OP_TIMEOUT_MS: value })).not.toThrow();
   });
 
+  // Spec 10013 — integer settings refuse a bad value at boot instead of silently using the default.
+  describe.each([
+    ['PORT', 1, 65535],
+    ['DEFAULT_RESULTS_WANTED', 1, Number.MAX_SAFE_INTEGER],
+    ['DEFAULT_DISTANCE', 0, Number.MAX_SAFE_INTEGER],
+    ['CACHE_EXPIRY', 1, Number.MAX_SAFE_INTEGER],
+    ['CACHE_MAX_ITEMS', 1, Number.MAX_SAFE_INTEGER],
+    ['EVER_JOBS_SEARCH_CONCURRENCY', 1, Number.MAX_SAFE_INTEGER],
+  ])('%s (Spec 10013)', (name, min, max) => {
+    it('accepts the bottom of its range and a blank value', () => {
+      expect(() => assertEnv({ [name]: String(min) })).not.toThrow();
+      expect(() => assertEnv({ [name]: '' })).not.toThrow();
+    });
+
+    it.each([String(min - 1), '1.5', 'abc'])('refuses %j, naming its own range', (value) => {
+      expect(() => assertEnv({ [name]: value })).toThrow(`${name}=${JSON.stringify(value)} is not a whole number from ${min} to ${max}`);
+    });
+  });
+
+  it('refuses PORT=65536 (Spec 10013)', () => {
+    expect(() => assertEnv({ PORT: '65536' })).toThrow('from 1 to 65535');
+  });
+
+  it('accepts EVER_JOBS_SEARCH_CONCURRENCY=1000, which the fan-out clamps (Spec 10013)', () => {
+    expect(() => assertEnv({ EVER_JOBS_SEARCH_CONCURRENCY: '1000' })).not.toThrow();
+  });
+
   it.each(['authorization', 'Authorization', ' AUTHORIZATION '])('refuses API_KEY_HEADER_NAME=%j (Spec 10005)', (value) => {
     expect(() => assertEnv({ API_KEY_HEADER_NAME: value })).toThrow('API_KEY_HEADER_NAME');
   });

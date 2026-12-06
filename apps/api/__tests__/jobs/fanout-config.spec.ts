@@ -60,10 +60,11 @@ describe('configuration — search fan-out bounds and cache sizing', () => {
     expect(configuration().search.deadlineMs).toBe(0);
 
     process.env.EVER_JOBS_SEARCH_DEADLINE_MS = 'soon';
+    expect(configuration().search.deadlineMs).toBe(120_000);
+
+    // Spec 10013 — a non-number concurrency is refused at boot, no longer read as the default 64.
     process.env.EVER_JOBS_SEARCH_CONCURRENCY = 'many';
-    const { search } = configuration();
-    expect(search.deadlineMs).toBe(120_000);
-    expect(search.concurrency).toBe(64);
+    expect(() => configuration()).toThrow('EVER_JOBS_SEARCH_CONCURRENCY="many" is not a whole number from 1 to');
   });
 
   it('honours CACHE_EXPIRY and CACHE_MAX_ITEMS through the same helper', () => {
