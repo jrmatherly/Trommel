@@ -1,15 +1,19 @@
-import { Resolver, Query, Args } from '@nestjs/graphql';
+import { Resolver, Query, Args, Context } from '@nestjs/graphql';
 import { BadRequestException, Logger } from '@nestjs/common';
+import { GraphQLError } from 'graphql';
+import type { Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { CAREER_LEVELS, CrawlPolicyDto, DescriptionFormat, isCareerLevel, JobPostDto, Site } from '@ever-jobs/models';
 import { exclusionSpecFromInput, hasExclusionInput } from '@ever-jobs/common';
 import { JobsService, readMaxSearchLocations } from './jobs.service';
+import { disconnectSignal } from './disconnect-signal';
 import { JobsAggregator } from './jobs.aggregator';
 import { CacheService } from '../cache/cache.service';
 import { describeTerm, normalizeSearchInput } from './search-input';
 import { DEFAULT_CACHE_MAX_JOBS, isCacheableJobCount } from '../config/search-config';
 import { searchCacheParams } from './search-cache-params';
 import { failedSingleSourceReason } from './search-completeness';
+import { CLIENT_CLOSED_REQUEST_CODE } from '../config/graphql-security';
 import {
   CrawlPolicyGqlInput,
   SearchJobsInput,
@@ -88,6 +92,7 @@ export class JobsResolver {
   })
   async searchJobs(
     @Args('input') input: SearchJobsInput,
+    @Context() ctx?: { req?: { res?: Response } },
   ): Promise<SearchJobsResult> {
     // Spec 1720 — list mode: null / "" / whitespace mean "no keyword".
     // Normalised before the cache key so they share one entry.
@@ -165,7 +170,17 @@ export class JobsResolver {
       if (crawl) {
         scraperInput.crawl = crawl;
       }
-      const result = await this.jobsService.searchJobsWithDiagnostics(scraperInput);
+      // Spec 10011 §5.6 — the response is shared by every field of the operation.
+      const result = await this.jobsService.searchJobsWithDiagnostics(scraperInput, {
+        signal: disconnectSignal(ctx?.req?.res),
+      });
+      // A cancelled result reports `complete: true`, so this check precedes the cache step.
+      if (result.cancelled) {
+        this.logger.warn('GraphQL searchJobs: client disconnected; the partial result was discarded');
+        throw new GraphQLError('Client closed request', {
+          extensions: { code: CLIENT_CLOSED_REQUEST_CODE },
+        });
+      }
       rawJobs = result.jobs;
       // Spec 1721 / FR-20 — like the REST path, an incomplete crawl (the
       // deadline or the job ceiling left sources unscraped) is served but never

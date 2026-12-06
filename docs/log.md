@@ -7,6 +7,21 @@
 
 ## 2026-12-06 — Spec 10011 drafted, Q-152 decided
 
+### Spec 10011 Tasks 3 and 4: JSON, GraphQL and the MCP server stop at the disconnect (Phase 2)
+
+The JSON route and the GraphQL resolver now pass a signal that aborts when `res` closes unfinished, the test §5.5 settled on Node 26. `disconnect-signal.ts` keeps one listener and one signal per response, because every `searchJobs` field of a GraphQL operation shares it. A cancelled JSON search answers 499 (`CLIENT_CLOSED_REQUEST_STATUS`). The resolver checks `result.cancelled` before its cache step, since a cancelled result reports `complete: true`, and throws a `GraphQLError` with code `CLIENT_CLOSED_REQUEST`. `formatError` masked every resolver `GraphQLError` as `INTERNAL_SERVER_ERROR` and logged it at error level, which the spec had missed; it now keeps that code. The MCP server's `search_jobs`, `search_remote_jobs` and `get_salary_insights` pass the tool call's `extra.signal` to their axios request.
+
+Tests came first and failed on the old code: T6 (controller), T7 (resolver, and an Apollo-level case in `graphql-security.spec.ts`, whose harness now registers `HttpExceptionFilter` as `APP_FILTER` like `AppModule`), T8 (`tools-cancel.spec.ts`). Exact-argument assertions in the controller, resolver and MCP specs now expect the signal.
+
+A review on Opus found nothing critical or important and four minor points, all fixed:
+
+- `LoggingInterceptor` logged every handler error at error level, so a 499 (and any 4xx) wrote an error line next to the filter's warning. It now logs an `HttpException` below 500 at warn, with a test.
+- One `close` listener per field raised `MaxListenersExceededWarning` once an operation ran ten or more searches (the cap is 5 by default). Hence `disconnect-signal.ts`, with a test.
+- Test T6's row claimed a metrics assertion it does not make; the row now says the status is recorded by reading the interceptor.
+- Spec §5.6 said the resolver throws `SearchCancelledError`; it now names the §5.7 error.
+
+Docs: an API changelog entry and a deviations row. Baseline (T9), after the review fixes: the type check is clean, `test:core` 7,133 passed (the MCP suites included), `test:scripts` 460, `lint:docs` clean.
+
 ### Agent-setup audit: review fixes for rows 2 to 5
 
 A review on Opus of the five row commits, a second adversarial pass on Sonnet, and the security-guidance plugin's automated review found escapes from the rows 2 and 4 guards and wording that overclaimed. Each escape was reproduced and is now a case in `test-hooks.sh`. Every case passes under bash 5 and macOS's bash 3.2.

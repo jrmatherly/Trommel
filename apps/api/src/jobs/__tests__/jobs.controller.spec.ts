@@ -830,7 +830,7 @@ describe('JobsController', () => {
 
         expect(jobsService.searchJobsWithDiagnostics).toHaveBeenCalledWith(
           expect.any(ScraperInputDto),
-          { captureRaw: true },
+          { captureRaw: true, signal: expect.any(AbortSignal) },
         );
         expect(result.raw_by_source).toEqual({ linkedin: [entry] });
       });
@@ -971,7 +971,7 @@ describe('JobsController', () => {
           await searchRaw(controller, { headers: { 'x-ever-key': ADMIN_KEY } });
           expect(jobsService.searchJobsWithDiagnostics).toHaveBeenCalledWith(
             expect.any(ScraperInputDto),
-            { captureRaw: true },
+            { captureRaw: true, signal: expect.any(AbortSignal) },
           );
         });
 
@@ -985,7 +985,7 @@ describe('JobsController', () => {
           );
           expect(jobsService.searchJobsWithDiagnostics).toHaveBeenCalledWith(
             expect.any(ScraperInputDto),
-            { captureRaw: false },
+            { captureRaw: false, signal: expect.any(AbortSignal) },
           );
         });
 
@@ -1087,7 +1087,7 @@ describe('JobsController', () => {
       ) =>
         expect(jobsService.searchJobsWithDiagnostics).toHaveBeenCalledWith(
           expect.any(ScraperInputDto),
-          { captureRaw: false, deadlineMs },
+          { captureRaw: false, deadlineMs, signal: expect.any(AbortSignal) },
         );
 
       it('absent → service receives no override', async () => {
@@ -1398,5 +1398,61 @@ describe('JobsController', () => {
       expect(job.liveness?.state).toBe('expired');
       expect(job.legitimacy!.reasons).not.toContain('Apply URL redirects off-platform.');
     });
+  });
+});
+
+// Spec 10011 §5.5, §5.7 (T6): a JSON search stops when its caller goes.
+describe('POST /search — client disconnect (Spec 10011)', () => {
+  // A stand-in for the Express response: an emitter with the two fields the route reads.
+  function makeRes() {
+    const { EventEmitter } = require('events');
+    const res = new EventEmitter();
+    res.writableFinished = false;
+    res.setHeader = jest.fn();
+    return res;
+  }
+
+  // A fan-out that runs until its signal aborts, then reports the cancel.
+  function waitForAbort(jobsService: { searchJobsWithDiagnostics: jest.Mock }) {
+    jobsService.searchJobsWithDiagnostics.mockImplementation(
+      (_input: unknown, hooks: { signal?: AbortSignal }) =>
+        new Promise((resolve) =>
+          hooks.signal!.addEventListener('abort', () =>
+            resolve({ jobs: [makeJob()], perSource: [], cancelled: true }),
+          ),
+        ),
+    );
+  }
+
+  it('aborts the search when the response closes unfinished, answers 499 and caches nothing', async () => {
+    const { controller, jobsService, cacheService } = createController();
+    waitForAbort(jobsService);
+    const res = makeRes();
+    const pending = controller.searchJobs(
+      { siteType: ['linkedin'] } as unknown as ScraperInputDto,
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, res,
+    );
+    await new Promise((r) => setImmediate(r));
+    res.emit('close');
+
+    const err = await pending.catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(HttpException);
+    expect((err as HttpException).getStatus()).toBe(499);
+    expect(jobsService.searchJobsWithDiagnostics.mock.calls[0][1].signal.aborted).toBe(true);
+    expect(cacheService.set).not.toHaveBeenCalled();
+  });
+
+  it('does not abort when the response closes after it finished', async () => {
+    const { controller, jobsService } = createController({ jobs: [makeJob()] });
+    const res = makeRes();
+    const result = await controller.searchJobs(
+      { siteType: ['linkedin'] } as unknown as ScraperInputDto,
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, res,
+    );
+    res.writableFinished = true;
+    res.emit('close');
+
+    expect((result as { count: number }).count).toBe(1);
+    expect(jobsService.searchJobsWithDiagnostics.mock.calls[0][1].signal.aborted).toBe(false);
   });
 });

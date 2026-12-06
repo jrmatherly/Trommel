@@ -4,6 +4,7 @@ import { ForbiddenException, INestApplication, Logger, ServiceUnavailableExcepti
 import { ConfigService } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { APP_FILTER } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { buildSchema, GraphQLError, parse, specifiedRules, validate } from 'graphql';
 import { runWithRequestId } from '@ever-jobs/common';
@@ -14,6 +15,7 @@ import { JobsAggregator } from '../../jobs/jobs.aggregator';
 import { JobsResolver } from '../../jobs/jobs.resolver';
 import { JobsService } from '../../jobs/jobs.service';
 import { MAX_CONCURRENT_SEARCHES_ENV_VAR, resetSearchGate, runWithSearchSlot } from '../../jobs/search-gate';
+import { HttpExceptionFilter } from '../../filters/http-exception.filter';
 import { createGlobalValidationPipe } from '../../pipes/global-validation.pipe';
 import { graphqlSecurityOptions, maxSearchFieldsRule } from '../graphql-security';
 
@@ -48,6 +50,8 @@ async function boot(env: Record<string, string | undefined>, requestId?: string)
       { provide: JobsAggregator, useValue: aggregator },
       { provide: CacheService, useValue: { get: jest.fn(async () => null), set: jest.fn() } },
       { provide: ConfigService, useValue: { get: (_k: string, def?: unknown) => def } },
+      // As in AppModule: GraphQL errors go to Apollo without Nest's fallback logging them.
+      { provide: APP_FILTER, useClass: HttpExceptionFilter },
     ],
   }).compile();
   const app = moduleRef.createNestApplication({ logger: false });
@@ -263,6 +267,14 @@ describe('graphqlSecurityOptions: a masked error is logged once', () => {
     ctx.search.mockRejectedValueOnce(err);
     const res = await ctx.send({ query: `{ ${fields(1)} }` });
     expect(res.body.errors[0].message).toBe(err.message);
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  // Spec 10011 §5.7: a disconnect is the client's doing, not a server fault.
+  it('keeps a cancelled search as CLIENT_CLOSED_REQUEST and does not log it at error level', async () => {
+    ctx.search.mockResolvedValueOnce({ jobs: [], perSource: [], cancelled: true });
+    const res = await ctx.send({ query: `{ ${fields(1)} }` });
+    expect(res.body.errors[0].extensions).toEqual({ code: 'CLIENT_CLOSED_REQUEST' });
     expect(logError).not.toHaveBeenCalled();
   });
 

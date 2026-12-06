@@ -9,6 +9,9 @@ type Env = Readonly<Record<string, string | undefined>>;
 export const MAX_SEARCHES_PER_OPERATION_ENV_VAR = 'EVER_JOBS_GRAPHQL_MAX_SEARCHES_PER_OPERATION';
 export const DEFAULT_MAX_SEARCHES_PER_OPERATION = 5;
 
+/** A search whose client left (Spec 10011 §5.7); kept by `formatError`, never logged as a fault. */
+export const CLIENT_CLOSED_REQUEST_CODE = 'CLIENT_CLOSED_REQUEST';
+
 /**
  * Refuses a document with more than `max` `searchJobs` field nodes. Counting nodes
  * (every operation, fragment, alias and `@include`/`@skip` branch) is an upper bound
@@ -45,14 +48,16 @@ function maxSearchesPerOperation(env: Env): number {
 /**
  * Keeps a deliberate error (an `HttpException`, or a parse, validation or variable error
  * raised before any resolver ran) as Nest and Apollo shaped it. Anything else a resolver
- * threw, a `GraphQLError` included, is logged and replaced with a reference to the log.
+ * threw, a `GraphQLError` included, is logged and replaced with a reference to the log,
+ * except a `CLIENT_CLOSED_REQUEST` error (Spec 10011), which the resolver already logged.
  */
 function formatError(formatted: GraphQLFormattedError, error?: unknown): GraphQLFormattedError {
   const original = unwrapResolverError(error);
   // The stack trace repeats the raw message and names source files.
   const { stacktrace: _stack, ...extensions } = formatted.extensions ?? {};
   const beforeExecution = original === error && error instanceof GraphQLError;
-  if (original instanceof HttpException || beforeExecution) {
+  const clientGone = original instanceof GraphQLError && original.extensions?.code === CLIENT_CLOSED_REQUEST_CODE;
+  if (original instanceof HttpException || beforeExecution || clientGone) {
     return { ...formatted, extensions };
   }
   const requestId = getRequestId();

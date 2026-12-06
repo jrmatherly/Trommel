@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10011 |
-| Status       | draft |
+| Status       | in progress |
 | Area         | Search fan-out (`apps/api/src/jobs`), MCP server (`apps/mcp`) |
 | Last updated | 2026-12-06 |
 
@@ -89,14 +89,14 @@ The route already has `@Res({ passthrough: true }) res` (`jobs.controller.ts:329
 
 ### 5.6 The GraphQL resolver
 
-The resolver reaches the response as `ctx.req.res`, as `gql-throttler.guard.ts` does, and wires the signal like §5.5. It checks `result.cancelled` before the cache step and throws `SearchCancelledError`: a cancelled result reports `complete: true` (complete ⇔ no `stopReason`, `search-completeness.ts`), so without the check it would cache a truncated set.
+The resolver reaches the response as `ctx.req.res`, as `gql-throttler.guard.ts` does, and wires the signal like §5.5. Every field of one operation shares that response, so `disconnect-signal.ts` keeps one listener and one signal per response. It checks `result.cancelled` before the cache step and throws the error of §5.7: a cancelled result reports `complete: true` (complete ⇔ no `stopReason`, `search-completeness.ts`), so without the check it would cache a truncated set.
 
 ### 5.7 What a cancelled search answers
 
 The client is gone, so the answer is for logs and metrics only. NDJSON is unchanged: its stream is already closed.
 
-- **JSON: `499`.** `SearchCancelledError` becomes an `HttpException` with status 499, the "client closed request" status nginx and Envoy log, and one warning log line with no stack. The exception filter passes an `HttpException`'s status through (read, `http-exception.filter.ts:51`) and the metrics interceptor records `res.statusCode` (read, `metrics.interceptor.ts:47`), so a disconnect counts as a 4xx, not a server error. Rejected: `500` (every disconnect would read as a server fault and raise the error rate), `408` (it means the server timed the client out, the reverse of what happened), `503` (it tells a retrying client the server is unavailable).
-- **GraphQL: an error with code `CLIENT_CLOSED_REQUEST`.** The exception filter rethrows GraphQL errors to Apollo (read, `http-exception.filter.ts:33-36`), and Apollo sets the HTTP status of an executed operation itself, so a status cannot be chosen there. The resolver throws a `GraphQLError` with `extensions.code: 'CLIENT_CLOSED_REQUEST'`, logged as a warning, after the `cancelled` check of §5.6, so nothing is cached.
+- **JSON: `499`.** `SearchCancelledError` becomes an `HttpException` with status 499, the "client closed request" status nginx and Envoy log, logged at warn with no stack. `LoggingInterceptor` logged every handler error at error level, 4xx included; it now logs an `HttpException` below 500 at warn (found in the Task 3 review). The exception filter passes an `HttpException`'s status through (read, `http-exception.filter.ts:51`) and the metrics interceptor records `res.statusCode` (read, `metrics.interceptor.ts:47`), so a disconnect counts as a 4xx, not a server error. Rejected: `500` (every disconnect would read as a server fault and raise the error rate), `408` (it means the server timed the client out, the reverse of what happened), `503` (it tells a retrying client the server is unavailable).
+- **GraphQL: an error with code `CLIENT_CLOSED_REQUEST`.** The exception filter rethrows GraphQL errors to Apollo (read, `http-exception.filter.ts:33-36`), and Apollo sets the HTTP status of an executed operation itself, so a status cannot be chosen there. The resolver throws a `GraphQLError` with `extensions.code: 'CLIENT_CLOSED_REQUEST'`, logged as a warning, after the `cancelled` check of §5.6, so nothing is cached. `formatError` (`graphql-security.ts`) masks every other resolver `GraphQLError` as `INTERNAL_SERVER_ERROR` and logs it at error level, so it keeps this code as it is (found while implementing Task 3).
 
 ### 5.8 The MCP server
 
@@ -113,7 +113,7 @@ Tests first: each row fails on today's code, then passes.
 | T3 | `jobs.service.fanout-fairness.spec.ts` | A caller who leaves while every started scrape is parked on a cooling host ends the fan-out at the disconnect, not at the cool-down; nothing is sent to that host after the disconnect. |
 | T4 | `jobs.service.multi-location.spec.ts` | A working source starts no further location after the caller leaves. |
 | T5 | `jobs.controller.ndjson.spec.ts` | A client close before the end line aborts the search signal and stops the heartbeat; a close after the end line does not. |
-| T6 | `jobs.controller` JSON spec (new or existing) | A response closed unfinished aborts the search, answers 499 (recorded as 499 by the metrics interceptor) and caches nothing; a normal response does not abort. |
+| T6 | `jobs.controller` JSON spec (new or existing) | A response closed unfinished aborts the search, answers 499 and caches nothing (the metrics interceptor records an `HttpException`'s status, read); a normal response does not abort. |
 | T7 | `jobs.resolver.spec.ts` | A cancelled result is not cached and ends in a GraphQL error with code `CLIENT_CLOSED_REQUEST`; a closed request aborts the search. |
 | T8 | `apps/mcp/__tests__/` | An aborted `extra.signal` aborts the API request; the tool returns its error result. |
 | T9 | baseline | Type check, `test:core`, `test:scripts`, `lint:docs`. |

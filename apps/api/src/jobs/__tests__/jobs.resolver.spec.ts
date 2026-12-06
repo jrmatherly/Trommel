@@ -271,6 +271,7 @@ describe('JobsResolver', () => {
           siteType: [Site.LINKEDIN],
           resultsWanted: 50,
         }),
+        { signal: expect.any(AbortSignal) },
       );
     });
 
@@ -289,6 +290,7 @@ describe('JobsResolver', () => {
 
       expect(jobsService.searchJobsWithDiagnostics).toHaveBeenCalledWith(
         expect.objectContaining({ country: expected }),
+        { signal: expect.any(AbortSignal) },
       );
     });
 
@@ -311,6 +313,7 @@ describe('JobsResolver', () => {
 
       expect(jobsService.searchJobsWithDiagnostics).toHaveBeenCalledWith(
         expect.objectContaining({ descriptionFormat: DescriptionFormat.PLAIN }),
+        { signal: expect.any(AbortSignal) },
       );
     });
 
@@ -334,6 +337,7 @@ describe('JobsResolver', () => {
 
         expect(jobsService.searchJobsWithDiagnostics).toHaveBeenCalledWith(
           expect.objectContaining({ descriptionFormat: format }),
+          { signal: expect.any(AbortSignal) },
         );
       },
     );
@@ -349,6 +353,7 @@ describe('JobsResolver', () => {
           resultsWanted: 20,
           descriptionFormat: 'markdown',
         }),
+        { signal: expect.any(AbortSignal) },
       );
     });
   });
@@ -429,5 +434,47 @@ describe('JobsResolver', () => {
         ]),
       );
     });
+  });
+});
+
+// Spec 10011 §5.6, §5.7 (T7): a GraphQL search stops when its caller goes.
+describe('JobsResolver.searchJobs — client disconnect (Spec 10011)', () => {
+  function makeCtx() {
+    const { EventEmitter } = require('events');
+    const res = new EventEmitter();
+    res.writableFinished = false;
+    return { ctx: { req: { res } }, res };
+  }
+
+  it('does not cache a cancelled result and ends in a CLIENT_CLOSED_REQUEST error', async () => {
+    const { resolver, jobsService, cacheService } = createResolver();
+    jobsService.searchJobsWithDiagnostics.mockResolvedValue({
+      jobs: [makeJob()],
+      perSource: [],
+      cancelled: true,
+      completeness: { complete: true },
+    });
+
+    const err = await resolver.searchJobs(makeInput(), makeCtx().ctx).catch((e: unknown) => e);
+    expect((err as { extensions?: { code?: string } }).extensions?.code).toBe('CLIENT_CLOSED_REQUEST');
+    expect(cacheService.set).not.toHaveBeenCalled();
+  });
+
+  it('aborts the search when the request closes unfinished', async () => {
+    const { resolver, jobsService } = createResolver();
+    jobsService.searchJobsWithDiagnostics.mockImplementation(
+      (_input: unknown, hooks: { signal?: AbortSignal }) =>
+        new Promise((resolve) =>
+          hooks.signal!.addEventListener('abort', () => resolve({ jobs: [], perSource: [], cancelled: true })),
+        ),
+    );
+    const { ctx, res } = makeCtx();
+    const pending = resolver.searchJobs(makeInput(), ctx).catch((e: unknown) => e);
+    await new Promise((r) => setImmediate(r));
+    res.emit('close');
+
+    const err = await pending;
+    expect((err as { extensions?: { code?: string } }).extensions?.code).toBe('CLIENT_CLOSED_REQUEST');
+    expect(jobsService.searchJobsWithDiagnostics.mock.calls[0][1].signal.aborted).toBe(true);
   });
 });

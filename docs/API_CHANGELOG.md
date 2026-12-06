@@ -1,5 +1,15 @@
 # API Changelog
 
+### [Unreleased] - 2026-12-06
+
+#### Changed
+
+- **A search stops working when its caller goes** (Spec 10011, Q-152). A client that closes its connection before the response is finished now stops its search on every route. Sources not yet started are never started, scrapes waiting on a cooling host are aborted at once, a multi-location source starts no further location, and nothing from the partial set is cached or persisted. Scrapes already sending requests still run to their end (Spec 10008 §5.3). Before, `format=ndjson` noticed the disconnect only at the next fan-out event, and JSON, CSV and GraphQL searches never noticed it and ran to their deadline.
+  - **JSON and CSV:** a cancelled search answers status **499** ("client closed request", as nginx and Envoy log it). Nobody reads it; it is logged at warn and `ever_jobs_http_requests_total` counts it as a 4xx, not a server error. The request log line of any 4xx (`LoggingInterceptor`) is now a warning too, not an error.
+  - **GraphQL:** a cancelled `searchJobs` ends in an error with `extensions.code` **`CLIENT_CLOSED_REQUEST`**, logged as a warning, not masked as `INTERNAL_SERVER_ERROR`.
+  - **NDJSON:** unchanged on the wire; the stream is already closed.
+  - **MCP server:** `search_jobs`, `search_remote_jobs` and `get_salary_insights` pass the tool call's cancel signal to their `POST /api/jobs/search`, so a `notifications/cancelled` or a closed transport closes the API's connection and stops its search. The cancelled call returns the tool's usual error result.
+
 ### [Unreleased] - 2026-12-05
 
 #### Changed

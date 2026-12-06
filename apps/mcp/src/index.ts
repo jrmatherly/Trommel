@@ -244,7 +244,7 @@ function createServer(): Server {
   }));
 
   // ── Tool Execution ───────────────────────────────────────────────────
-  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     const { name, arguments: args } = request.params;
 
     try {
@@ -263,7 +263,8 @@ function createServer(): Server {
             excludePresets: (args as any)?.exclude_presets,
             crawl: normalizeMcpCrawl((args as any)?.crawl),
           };
-          const result = await searchJobs(params);
+          // Spec 10011 §5.8 — aborted on notifications/cancelled and when the transport closes.
+          const result = await searchJobs(params, extra.signal);
           return {
             content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
           };
@@ -293,7 +294,7 @@ function createServer(): Server {
             query: (args as any)?.query ?? '',
             source: (args as any)?.source,
             limit: (args as any)?.limit,
-          });
+          }, extra.signal);
           return {
             content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
           };
@@ -304,7 +305,7 @@ function createServer(): Server {
             query: (args as any)?.query ?? '',
             location: (args as any)?.location,
             limit: (args as any)?.limit,
-          });
+          }, extra.signal);
           return {
             content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
           };

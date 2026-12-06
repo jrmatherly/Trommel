@@ -53,6 +53,7 @@ import {
   livenessTrustListedMaxAgeMs,
 } from './crawl-policy.mapping';
 import { JobsService, readMaxSearchLocations } from './jobs.service';
+import { disconnectSignal } from './disconnect-signal';
 import { AggregateResult, JobsAggregator } from './jobs.aggregator';
 import {
   NDJSON_CONTENT_TYPE,
@@ -108,8 +109,11 @@ import { publicMessage } from '../filters/public-error';
  */
 export { LIVENESS_CRAWL_SITE };
 
+/** nginx's "client closed request" (Spec 10011 §5.7); not an IANA status, seen only in logs and metrics. */
+export const CLIENT_CLOSED_REQUEST_STATUS = 499;
+
 /**
- * The fan-out stopped starting sources because the NDJSON client disconnected
+ * The fan-out stopped starting sources because the client disconnected
  * (Spec 1721 / FR-14). Thrown by `runSearch` so the partial result is never
  * cached, deduped or persisted.
  */
@@ -456,7 +460,16 @@ export class JobsController {
     const { aggregated, perSource, fromCache, rawBySource } = await this.runSearch(input, dedup, {
       captureRaw: includeRaw,
       deadlineMs,
-    }).finally(() => releaseCaptureSlot?.());
+      signal: disconnectSignal(res),
+    })
+      .catch((err: unknown) => {
+        // §5.7 — the client is gone; 499 keeps the disconnect out of the 5xx count.
+        if (err instanceof SearchCancelledError) {
+          throw new HttpException('Client Closed Request', CLIENT_CLOSED_REQUEST_STATUS);
+        }
+        throw err;
+      })
+      .finally(() => releaseCaptureSlot?.());
     const jobs = aggregated.jobs;
 
     // ── Output window (Spec 5025) ─────────

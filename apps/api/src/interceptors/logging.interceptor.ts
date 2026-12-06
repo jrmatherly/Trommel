@@ -1,6 +1,7 @@
 import {
   CallHandler,
   ExecutionContext,
+  HttpException,
   Injectable,
   Logger,
   NestInterceptor,
@@ -53,7 +54,9 @@ export class LoggingInterceptor implements NestInterceptor {
         },
         error: (err: Error) => {
           const elapsed = Date.now() - startTime;
-          this.logger.error(
+          // A 4xx is the caller's doing (a 499 is a caller who left, Spec 10011), not a server fault.
+          const level = err instanceof HttpException && err.getStatus() < 500 ? 'warn' : 'error';
+          this.logger[level](
             `✕ ${request.method} ${request.url} ${elapsed}ms [${requestId}] ${err.message}`,
           );
         },

@@ -649,8 +649,8 @@ export function recentJobCount(): number {
  * other jobs received up to {@link MCP_RECENT_JOBS_LIMIT} in all, are
  * remembered for {@link getJobDetails}.
  */
-export async function searchJobs(params: JobSearchParams): Promise<SearchResponse> {
-  return (await runJobSearch(params)).response;
+export async function searchJobs(params: JobSearchParams, signal?: AbortSignal): Promise<SearchResponse> {
+  return (await runJobSearch(params, signal)).response;
 }
 
 /**
@@ -663,11 +663,12 @@ interface JobSearchOutcome {
   rawJobs: Map<JobResult, Record<string, unknown>>;
 }
 
-async function runJobSearch(params: JobSearchParams): Promise<JobSearchOutcome> {
+async function runJobSearch(params: JobSearchParams, signal?: AbortSignal): Promise<JobSearchOutcome> {
   const client = getClient();
 
   try {
-    const response = await client.post('/api/jobs/search', buildSearchRequestBody(params));
+    // Spec 10011 §5.8 — a cancelled tool call closes the API's connection, which stops its search.
+    const response = await client.post('/api/jobs/search', buildSearchRequestBody(params), { signal });
 
     const data = response.data;
     const locationFormat = readLocationFormat();
@@ -856,7 +857,7 @@ export async function searchRemoteJobs(params: {
   query: string;
   source?: string;
   limit?: number;
-}): Promise<SearchResponse> {
+}, signal?: AbortSignal): Promise<SearchResponse> {
   const remoteSources = SOURCES.filter((s) => s.type === 'remote').map((s) => s.id);
   const targetSource = params.source && remoteSources.includes(params.source)
     ? params.source
@@ -869,7 +870,7 @@ export async function searchRemoteJobs(params: {
     ...(targetSource ? {} : { sources: remoteSources }),
     limit: params.limit ?? 25,
     remoteOnly: true,
-  });
+  }, signal);
 }
 
 /**
@@ -886,12 +887,12 @@ export async function getSalaryInsights(params: {
   query: string;
   location?: string;
   limit?: number;
-}): Promise<SalaryInsightsResponse> {
+}, signal?: AbortSignal): Promise<SalaryInsightsResponse> {
   const { response: searchResult, rawJobs } = await runJobSearch({
     query: params.query,
     location: params.location,
     limit: params.limit ?? 50,
-  });
+  }, signal);
 
   const jobsWithSalary = searchResult.jobs.filter((j) => j.salary);
   const pay = jobsWithSalary

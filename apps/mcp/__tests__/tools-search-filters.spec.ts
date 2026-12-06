@@ -116,6 +116,7 @@ describe('searchJobs — Spec 1700', () => {
     expect(client.post).toHaveBeenCalledWith(
       '/api/jobs/search',
       expect.objectContaining({ locations: ['A', 'B'], excludePresets: ['security_clearance'] }),
+      { signal: undefined },
     );
     expect(out.excluded).toBe(4);
   });
