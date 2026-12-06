@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10010 |
-| Status       | in progress |
+| Status       | done |
 | Area         | Dedup engine (`dedup-hybrid` merge gate) |
 | Last updated | 2026-12-05 |
 

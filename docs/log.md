@@ -7,6 +7,10 @@
 
 ## 2026-12-05 — Spec 10007 Tasks 6 and 7, Spec 10008 drafted, decided and Tasks 2 and 3
 
+### Spec 10010 done (Task 4)
+
+Pushed to `origin/develop` at `c6b3a722`; CI run 47601456884 green (build and type check, core, feature plugins with the dedup suites, the three source-scraper shards, smoke, Docker). The spec, plan, tasks and index row say done. No release carries it yet: `v0.3.0` predates it, and a release is the owner's call. Assay is not affected (it syncs with `dedup=false`); Q-151's option B, a title-key change that would move `dedupKey`, stays a separate spec that needs the Assay session told first.
+
 ### Spec 10010 Task 3: second-model review, docs and baseline
 
 A whole-change review on a second model (Fable) found no critical issue and one important one, reproduced in three input orders: the gate places a posting in the first compatible group and compared qualifiers only within one source, so another board's copy of one sibling ("Software Engineer (Payments)" on LinkedIn) could absorb the other ("(Platform)" on Greenhouse), and the API then dropped a role, showed the other twice, or swapped two roles' `dedupKey` between runs. A fix that only reordered placement would not cover the first order, so the rule now also refuses postings of different sources when both carry qualifiers and they differ; a board that drops the brackets still merges. That narrows the spec's non-goal on different sources (§4, recorded). Also from the review: the noise list gained `i`, `n`, `mwd`, `divers`, `ok`, `first`, `only`, `friendly` (digits stay meaningful: "(2026)" vs "(2027)"); the service's refusal log line, the gate's header comment and the id docstring name the qualifier rule; the NFKC comment says `normalizeTitle` uses NFKD, which folds brackets the same way; the index row, the spec's goal and the changelog say "equal titles" and note that a split posting's key is its own only while its sibling is in the result. Not changed: one-letter qualifiers ("(X)") and diacritics ("(Montréal)" vs "(Montreal)" split), both the safer direction. Tests first: the three orders, a dropped qualifier still merging, the new noise words.

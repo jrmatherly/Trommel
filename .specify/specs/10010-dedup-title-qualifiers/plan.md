@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10010 |
-| Status       | in progress |
+| Status       | done |
 | Last updated | 2026-12-05 |
 
 The outline of [the spec](spec.md)'s work. One code commit, tests first (each test row fails, then the change makes it pass), reviewed before it lands. The change is inside the `dedup-hybrid` feature plugin; no contract, key or wire value moves.
