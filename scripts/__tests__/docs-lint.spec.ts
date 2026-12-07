@@ -573,6 +573,7 @@ describe('formatResult', () => {
       absolutePaths: [],
       openTasksInDoneSpecs: [],
       openTasksInCompletedPlans: [],
+      misshapenTableRows: [],
       ok: true,
     });
     expect(out).toContain('Doc-lint passed');
@@ -594,6 +595,7 @@ describe('formatResult', () => {
       absolutePaths: [],
       openTasksInDoneSpecs: [],
       openTasksInCompletedPlans: [],
+      misshapenTableRows: [],
       ok: false,
     });
     expect(out).toContain('1 broken link(s)');
@@ -700,6 +702,49 @@ describe('lintDocs: home paths and open tasks in done specs (agent-setup audit)'
       'docs/plans/2026-12-09-plan-9-x.md': '# Plan 9\n- [ ] **Step 1**\n',
     });
     expect((await lintDocs(tempRoot)).openTasksInCompletedPlans).toEqual([]);
+  });
+
+  // GFM splits a row on every unescaped `|`, code spans included, and drops the cells past the header's count.
+  it('flags a table row whose cell count differs from its header', async () => {
+    tempRoot = await makeRepo({
+      'docs/index.md': '# Index\n[n](./notes.md)\n',
+      'docs/notes.md': [
+        '# Notes',
+        '| A | B |',
+        '| --- | --- |',
+        '| `x | y` | z |',
+        '| `x \\| y` | z |',
+        '| short |',
+        '',
+        '```',
+        '| a | b | c |',
+        '```',
+        '| Q | R | S |',
+        '|---|---|---|',
+        '| 1 | 2 | 3 |',
+        '',
+        '| `a | b` | C |',
+        '| --- | --- |',
+        '| `a | b` | c |',
+        '',
+      ].join('\n'),
+    });
+    const r = await lintDocs(tempRoot);
+    expect(r.misshapenTableRows).toEqual([
+      'docs/notes.md:4 (3 cells, header 2)',
+      'docs/notes.md:6 (1 cells, header 2)',
+      'docs/notes.md:15 (3 cells, divider 2)',
+    ]);
+    expect(r.ok).toBe(false);
+    expect(formatResult(r)).toContain('table row(s) whose cell count differs from the header');
+  });
+
+  it('leaves the baseline upstream specs alone', async () => {
+    tempRoot = await makeRepo({
+      'docs/index.md': '# Index\n[s](../.specify/specs/1721-ndjson-search-stream/spec.md)\n',
+      '.specify/specs/1721-ndjson-search-stream/spec.md': '# Spec\n\n| A | B |\n| --- | --- |\n| `x | y` | z |\n',
+    });
+    expect((await lintDocs(tempRoot)).misshapenTableRows).toEqual([]);
   });
 
   it('flags a home path after a slash, a bracket, a table bar, a star or a colon, and one with no trailing slash', async () => {

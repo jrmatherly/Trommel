@@ -6,7 +6,7 @@ paths:
 
 # Docs and specs
 
-`npm run lint:docs` (`scripts/docs-lint.ts`) runs in CI. It checks links, index coverage, the log's order and uniqueness, spec headers, spec numbers, `/Users/<name>/` paths in any doc, an unticked task in one of this fork's specs (10000 to 19999) whose status is done, and an unticked step in a plan under `docs/plans/completed/` (the four 2026-12-03 plans are a fixed baseline). The other bullets are convention.
+`npm run lint:docs` (`scripts/docs-lint.ts`) runs in CI. It checks links, index coverage, the log's order and uniqueness, spec headers, spec numbers, `/Users/<name>/` paths in any doc, an unticked task in one of this fork's specs (10000 to 19999) whose status is done, and an unticked step in a plan under `docs/plans/completed/` (the four 2026-12-03 plans are a fixed baseline), and a table row whose cell count differs from its header (write a `|` in text, code spans included, as `\|`; eleven upstream specs are a fixed baseline). The other bullets are convention.
 
 - Every file under `docs/` and `.specify/` is linked from `docs/index.md`. Add the row when you add a file.
 - `docs/log.md` is append-only, newest entry at the top. Each `## <date>` header must be unique: a second entry on the same day needs `run N` or `Spec N` in its header, or goes under the existing header as a `###` section.

@@ -24,6 +24,8 @@
  *  10. No unticked task in one of this fork's specs whose status is done.
  *  11. No unticked step in a plan under `docs/plans/completed/`, except the
  *      four 2026-12-03 plans in {@link PLAN_TICK_BASELINE}.
+ *  12. Every table row has as many cells as its header, except in the upstream
+ *      specs in {@link TABLE_CELL_BASELINE}.
  *
  * Zero runtime deps — small regex parser. See Q-011 in `docs/questions.md`
  * for the trade-off vs `remark-parse` + `unified`.
@@ -59,6 +61,7 @@ export interface DocLintResult {
   absolutePaths: string[];
   openTasksInDoneSpecs: string[];
   openTasksInCompletedPlans: string[];
+  misshapenTableRows: string[];
   ok: boolean;
 }
 
@@ -149,6 +152,21 @@ const PLAN_TICK_BASELINE = new Set([
   'docs/plans/completed/2026-12-03-plan-2-security-correctness.md',
   'docs/plans/completed/2026-12-03-plan-3-dependencies-container.md',
   'docs/plans/completed/2026-12-03-plan-4-docs-rule-checks.md',
+]);
+
+// Upstream specs whose rows already break, left as upstream wrote them so a port does not conflict.
+const TABLE_CELL_BASELINE = new Set([
+  '.specify/specs/005-source-health-circuit-breaker/spec.md',
+  '.specify/specs/012-european-salary-parser/plan.md',
+  '.specify/specs/014-salary-parser-residuals/plan.md',
+  '.specify/specs/1706-internshala-search-parsing-pagination/plan.md',
+  '.specify/specs/1707-fix-remoteok-search-recall/spec.md',
+  '.specify/specs/1710-bayt-board-correctness-and-diagnostics/spec.md',
+  '.specify/specs/1711-bdjobs-public-json-api/spec.md',
+  '.specify/specs/1721-ndjson-search-stream/spec.md',
+  '.specify/specs/1724-dedup-merge-gate/spec.md',
+  '.specify/specs/1730-career-level-classifier/spec.md',
+  '.specify/specs/387-source-ats-mokahr/spec.md',
 ]);
 
 function toPosix(p: string): string {
@@ -345,6 +363,40 @@ export function checkFrontmatter(body: string): boolean {
   return false;
 }
 
+// GFM splits a row on every `|` not escaped with a backslash, inside code spans too.
+function tableCells(line: string): number {
+  return line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).length;
+}
+
+/** Table rows whose cell count differs from their header's, and headers whose count differs from their divider's. */
+export function findMisshapenTableRows(body: string): string[] {
+  const lines = body.split(/\r?\n/);
+  const found: string[] = [];
+  let header = 0;
+  let fenced = false;
+  lines.forEach((line, i) => {
+    if (FENCE_RE.test(line.trim())) fenced = !fenced;
+    if (fenced || !/^\s*\|/.test(line)) {
+      header = 0;
+      return;
+    }
+    if (header === 0) {
+      const divider = lines[i + 1] ?? '';
+      if (!TABLE_HEADER_RE.test(line) || !TABLE_DIVIDER_RE.test(divider)) return;
+      header = tableCells(line);
+      if (tableCells(divider) !== header) {
+        found.push(`${i + 1} (${header} cells, divider ${tableCells(divider)})`);
+        header = 0;
+      }
+      return;
+    }
+    if (TABLE_DIVIDER_RE.test(line)) return;
+    const n = tableCells(line);
+    if (n !== header) found.push(`${i + 1} (${n} cells, header ${header})`);
+  });
+  return found;
+}
+
 /**
  * Leftover git conflict markers in a markdown body, in line order.
  *
@@ -391,6 +443,7 @@ export async function lintDocs(repoRoot: string): Promise<DocLintResult> {
     absolutePaths: [],
     openTasksInDoneSpecs: [],
     openTasksInCompletedPlans: [],
+    misshapenTableRows: [],
     ok: true,
   };
 
@@ -536,6 +589,9 @@ export async function lintDocs(repoRoot: string): Promise<DocLintResult> {
         if (OPEN_TASK_RE.test(line)) result.openTasksInCompletedPlans.push(`${doc.relPath}:${i + 1}`);
       });
     }
+    if (!TABLE_CELL_BASELINE.has(doc.relPath)) {
+      for (const row of findMisshapenTableRows(doc.body)) result.misshapenTableRows.push(`${doc.relPath}:${row}`);
+    }
   }
 
   result.ok =
@@ -550,7 +606,8 @@ export async function lintDocs(repoRoot: string): Promise<DocLintResult> {
     result.conflictMarkers.length === 0 &&
     result.absolutePaths.length === 0 &&
     result.openTasksInDoneSpecs.length === 0 &&
-    result.openTasksInCompletedPlans.length === 0;
+    result.openTasksInCompletedPlans.length === 0 &&
+    result.misshapenTableRows.length === 0;
 
   return result;
 }
@@ -624,6 +681,12 @@ export function formatResult(result: DocLintResult): string {
       `✗ ${result.openTasksInCompletedPlans.length} unticked step(s) in completed plans; tick them or move the plan back out of completed/:`,
     );
     for (const t of result.openTasksInCompletedPlans) lines.push(`    ${t}`);
+  }
+  if (result.misshapenTableRows.length) {
+    lines.push(
+      `✗ ${result.misshapenTableRows.length} table row(s) whose cell count differs from the header; write a | in text as \\|:`,
+    );
+    for (const t of result.misshapenTableRows) lines.push(`    ${t}`);
   }
   if (result.ok) lines.push('✓ Doc-lint passed — no issues.');
   return lines.join('\n');

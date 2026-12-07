@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-07 — Table rows keep their cells
+
+`docs/upstream-review/deviations.md` had two rows GitHub rendered wrong. Row 67 wrote `run: |` in a code span, and GFM splits a row on every unescaped `|`, code spans included, so the row had six cells and the last was dropped; it is now `run: \|`. Row 79 (Spec 10014, added in `86e85d04`) had two of its five cells; it now has Since 2026-12-06, an ADAPT verdict naming the files a port must keep the 400 in and the three copies of the seven categories, and the spec, Q-153, Q-154 and the four tests as its record. The same stray pipe is escaped in four `docs/index.md` rows (151, 1679, 5016, 5039) and in Spec 10006's `REDIS_URL` table.
+
+`npm run lint:docs` gains check 12: a table row outside a code fence has as many cells as its header, and a header as many as its divider (otherwise GFM renders no table). The eleven upstream specs whose rows already break are a fixed baseline in `TABLE_CELL_BASELINE` and stay as upstream wrote them, so a port does not conflict. `.claude/rules/docs-and-specs.md` lists the check. Tests: two cases in `scripts/__tests__/docs-lint.spec.ts`, red before the check existed; with `HEAD`'s `deviations.md` put back the lint fails on rows 67 and 79.
+
 ## 2026-12-06 — Spec 10011 drafted, Q-152 decided
 
 ### Plan 7 done; v0.6.0

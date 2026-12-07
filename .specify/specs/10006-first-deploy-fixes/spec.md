@@ -52,7 +52,7 @@ Every changed upstream file gets or extends a row in `docs/upstream-review/devia
 
 | `REDIS_URL` | Result |
 | --- | --- |
-| Unset, empty or only whitespace | No check and no Redis client. `configuration.ts:108` reads `process.env.REDIS_URL || null` today, so a value of one space is truthy and reaches the client; it trims first |
+| Unset, empty or only whitespace | No check and no Redis client. `configuration.ts:108` reads `process.env.REDIS_URL \|\| null` today, so a value of one space is truthy and reaches the client; it trims first |
 | Parses with `new URL`; protocol `redis:` or `rediss:`; a hostname that is not empty; a path that is empty, `/` or `/<digits>` (the database number); no query and no fragment; and the user and password decode with `decodeURIComponent` | Boot continues |
 | Anything else | The boot stops with the existing one-line `Invalid environment:` error and the problem `REDIS_URL is not a valid redis:// or rediss:// URL (value not shown)` |
 
