@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-07 — Spec 10015: whether a description is the full text (plan 8 Phase 0)
+
+### The spec
+
+`.specify/specs/10015-description-complete/` (spec, plan, tasks) and its `docs/index.md` row. An additive `descriptionComplete?: boolean | null` on `JobPostDto`: `true` for the posting's full text, `false` for a non-empty snippet, unset when the description is null or the plugin does not know (D4, F18, F19). The spec lists what Trommel derives from the description (`careerLevel` from the first 3,000 visible characters; the `excludeKeywords` and `excludePresets` filters) and carries Assay's rule (plan 8 Phase H item 1) for the Assay session to copy. Plan 8 Phase 0 Step 1 ticked. No code changed.
+
 ## 2026-12-07 run 2 — Which sources production refuses (plan 8 Phase J)
 
 Q-150 and `docs/CRAWL_POLICY.md` named five boards refused on robots.txt. Production's log shows 17, plus jobindex for long queries and the 218 SmartRecruiters sources; Indeed and Glassdoor fail on Cloudflare challenges instead (findings F13, F21). Q-150 gains a correction and `CRAWL_POLICY.md` the measured list. Q-111 is resolved as option C, since SmartRecruiters' API robots.txt refuses every crawler but `LinkedInBot` (F21). New Q-156: move `fourdayweek` to `/api/v1` or `/api/v2` (F22), default a small spec after plan 8. Home-cluster's `.claude/rules/apps/trommel.md:10` still names the old five-board list.
