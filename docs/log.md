@@ -11,6 +11,10 @@ A review of Spec 10014 noted that no test showed what a GraphQL client gets when
 
 ## 2026-12-07 — Table rows keep their cells
 
+### Plan 8 written (Specs 10015 to 10021)
+
+Assay `v0.3.9` reads skills from a posting's description, and asked which boards send neither a description nor skills. Eight read-only research passes, live board probes and read-only queries on Assay's production data are recorded in `docs/plans/2026-12-07-description-skills-findings.md`. The larger gap is the description: Dice sends a 500-char summary, and BuiltIn, Wellfound and SimplifyJobs send none. LinkedIn and BuiltIn have returned no jobs in production since robots.txt is respected. `docs/plans/2026-12-07-plan-8-descriptions-and-skills.md` plans one spec per board, with owner decisions before the phases they gate. A second round tested each decision the same evening (findings F13 to F23): production refuses 17 sources on robots.txt, SmartRecruiters' API among them; Assay overwrites a description with null, so the plan adds an additive `descriptionComplete` flag; JobsByLevel has a daily detail limit; Built In's terms forbid scrapers. Two reviews of the plan (code references, design) followed; each finding was checked against the code before the plan changed: every detail phase gains a time budget and sequential pacing, Assay's guard keeps skills and work mode with the description, records tick in the commit that does the work, and Phase J runs first. A second review round (findings register, plan consistency, Assay fit) was then applied to both files. No code changed.
+
 ### `.opencode/` is ignored
 
 `.gitignore` ends with `.opencode/`, the local OpenCode folder, next to the other agent-tooling lines; `deviations.md` row 19 names it. Nothing under it was tracked. `.dockerignore` ends with `.opencode` too, so a local folder never enters the Docker build context; row 48 names it.

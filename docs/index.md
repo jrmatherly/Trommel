@@ -57,6 +57,8 @@
 
 | File | Purpose |
 | ---- | ------- |
+| [`2026-12-07-description-skills-findings.md`](./plans/2026-12-07-description-skills-findings.md) | Which boards send Assay no description or skills, why, and what reaches production; the evidence plan 8 argues from. |
+| [`2026-12-07-plan-8-descriptions-and-skills.md`](./plans/2026-12-07-plan-8-descriptions-and-skills.md) | Specs 10015 to 10021, not started: a `descriptionComplete` flag so Assay keeps full text; capped, cached detail fetches for Dice, Wellfound, SimplifyJobs and JobsByLevel; BuiltIn on robots-allowed search pages; smaller description and salary fixes; the Assay session's part; corrected records of refused sources. |
 | [`2026-12-03-audit-findings.md`](./plans/2026-12-03-audit-findings.md) | Findings of the 2026-12-03 audit of this fork, with evidence and the owner's decisions. The four plans below argue from it. |
 | [`completed/2026-12-03-plan-1-foundations.md`](./plans/completed/2026-12-03-plan-1-foundations.md) | Spec band, host toolchain, type-check memory, how a fork-only fix is recorded. |
 | [`completed/2026-12-03-plan-2-security-correctness.md`](./plans/completed/2026-12-03-plan-2-security-correctness.md) | Fixes to the API, the HTTP client, the MCP server and a few plugins. |

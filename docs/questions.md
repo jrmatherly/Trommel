@@ -10,6 +10,16 @@
 
 ---
 
+## Q-155 — Plan 8's decisions (descriptions and skills for Assay)
+
+**Context:** Assay `v0.3.9` reads skills from descriptions, and several boards send none. [`docs/plans/2026-12-07-plan-8-descriptions-and-skills.md`](plans/2026-12-07-plan-8-descriptions-and-skills.md) sets out decisions D1 to D6, D1a and D5a, each tested by a second research round ([findings](plans/2026-12-07-description-skills-findings.md) F13 to F23).
+
+**Options:** as each decision's row in the plan, with the recommendation there. D2 had two options: keep `builtin` on robots-allowed path search pages (`/jobs/<category>/search/<slug>`), accepting that Built In's terms of use (§3(f)) forbid scrapers, or drop it.
+
+**Resolution (owner, 2026-12-07):** all as recommended. D2: keep `builtin` on path search, on Q-150's line of honest identity plus robots.txt. D5a: do not ask JobsByLevel for a higher limit for now.
+
+---
+
 ## Q-154 — When does `EVER_JOBS_EMPTY_SEARCH=allow` go?
 
 **Context:** Spec 10014 makes a search that names no source a 400 and keeps `EVER_JOBS_EMPTY_SEARCH=allow` as an escape hatch for callers not yet updated. Assay's full sync, the one known caller outside this repository, sends the seven categories from Assay `v0.3.7`.
