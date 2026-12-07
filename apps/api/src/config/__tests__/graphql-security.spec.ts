@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { performance } from 'node:perf_hooks';
-import { ForbiddenException, INestApplication, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, INestApplication, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
@@ -13,7 +13,7 @@ import { JobPostDto } from '@ever-jobs/models';
 import { CacheService } from '../../cache/cache.service';
 import { JobsAggregator } from '../../jobs/jobs.aggregator';
 import { JobsResolver } from '../../jobs/jobs.resolver';
-import { JobsService } from '../../jobs/jobs.service';
+import { JobsService, NO_SOURCE_SELECTED_MESSAGE } from '../../jobs/jobs.service';
 import { MAX_CONCURRENT_SEARCHES_ENV_VAR, resetSearchGate, runWithSearchSlot } from '../../jobs/search-gate';
 import { HttpExceptionFilter } from '../../filters/http-exception.filter';
 import { createGlobalValidationPipe } from '../../pipes/global-validation.pipe';
@@ -26,7 +26,11 @@ const fields = (n: number) =>
   Array.from({ length: n }, (_, i) => `s${i}: searchJobs(input: { searchTerm: "t${i}" }) { count }`).join('\n');
 
 async function boot(env: Record<string, string | undefined>, requestId?: string) {
-  const jobsService = { searchJobs: jest.fn(), assertSearchable: () => undefined, searchJobsWithDiagnostics: jest.fn() };
+  const jobsService = {
+    searchJobs: jest.fn(),
+    assertSearchable: jest.fn((_input: unknown): void => undefined),
+    searchJobsWithDiagnostics: jest.fn(),
+  };
   const aggregator = {
     aggregateRaw: jest.fn(async (jobs: JobPostDto[]) => ({
       jobs,
@@ -60,7 +64,7 @@ async function boot(env: Record<string, string | undefined>, requestId?: string)
   await app.init();
   jobsService.searchJobsWithDiagnostics.mockImplementation(async () => ({ jobs: [], perSource: [] }));
   const send = (body: unknown) => request(app.getHttpServer()).post('/graphql').send(body);
-  return { app, search: jobsService.searchJobsWithDiagnostics, send };
+  return { app, search: jobsService.searchJobsWithDiagnostics, assertSearchable: jobsService.assertSearchable, send };
 }
 
 describe('graphqlSecurityOptions: searchJobs cap (SEC-7)', () => {
@@ -226,6 +230,7 @@ describe('graphqlSecurityOptions: a masked error is logged once', () => {
   afterAll(() => ctx.app.close());
   beforeEach(() => {
     ctx.search.mockClear();
+    ctx.assertSearchable.mockReset();
     logError = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
   });
   afterEach(() => logError.mockRestore());
@@ -281,6 +286,23 @@ describe('graphqlSecurityOptions: a masked error is logged once', () => {
   it('does not log a validation 400 at error level', async () => {
     const res = await ctx.send({ query: `{ searchJobs(input: { resultsWanted: -1 }) { count } }` });
     expect(res.body.errors[0].extensions.code).toBe('BAD_REQUEST');
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  // Spec 10014: the refusal reaches the client as a 400 it can act on, not a masked fault.
+  it('keeps a search that names no source as BAD_REQUEST with its message, unlogged and unrun', async () => {
+    ctx.assertSearchable.mockImplementationOnce(() => {
+      throw new BadRequestException(NO_SOURCE_SELECTED_MESSAGE);
+    });
+    const res = await ctx.send({ query: `{ ${fields(1)} }` });
+    expect(res.body.data).toBeNull();
+    expect(res.body.errors).toHaveLength(1);
+    expect(res.body.errors[0]).toMatchObject({
+      message: NO_SOURCE_SELECTED_MESSAGE,
+      path: ['s0'],
+      extensions: { code: 'BAD_REQUEST', originalError: { statusCode: 400 } },
+    });
+    expect(ctx.search).not.toHaveBeenCalled();
     expect(logError).not.toHaveBeenCalled();
   });
 

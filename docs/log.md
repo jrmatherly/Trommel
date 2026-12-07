@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-07 — Spec 10014: GraphQL keeps the no-source refusal a 400
+
+A review of Spec 10014 noted that no test showed what a GraphQL client gets when a search names no source. `apps/api/src/config/__tests__/graphql-security.spec.ts` now boots Apollo with the real error formatting and has the resolver's `assertSearchable` throw the service's `BadRequestException(NO_SOURCE_SELECTED_MESSAGE)`. The client gets `data: null` and one error with that message, `extensions.code: 'BAD_REQUEST'` and `originalError.statusCode: 400`, no search runs, and nothing is logged at error level. Red control: the same text thrown as a plain `Error` comes back masked as `Internal error`, and the test fails. `empty-search.spec.ts` already covers the resolver calling the check before the cache.
+
 ## 2026-12-07 — Table rows keep their cells
 
 `docs/upstream-review/deviations.md` had two rows GitHub rendered wrong. Row 67 wrote `run: |` in a code span, and GFM splits a row on every unescaped `|`, code spans included, so the row had six cells and the last was dropped; it is now `run: \|`. Row 79 (Spec 10014, added in `86e85d04`) had two of its five cells; it now has Since 2026-12-06, an ADAPT verdict naming the files a port must keep the 400 in and the three copies of the seven categories, and the spec, Q-153, Q-154 and the four tests as its record. The same stray pipe is escaped in four `docs/index.md` rows (151, 1679, 5016, 5039) and in Spec 10006's `REDIS_URL` table.
