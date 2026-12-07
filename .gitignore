@@ -28,3 +28,4 @@ tmp/
 .codegraph/
 private/
 .remember/
+.opencode/
