@@ -40,6 +40,10 @@ describe('normalizeJobPost (Spec 5162)', () => {
     expect(out.description).toBe('line one\n\n  line two');
   });
 
+  it('keeps descriptionComplete as the plugin set it (Spec 10015)', () => {
+    expect(normalizeJobPost(job({ description: 'snippet', descriptionComplete: false })).descriptionComplete).toBe(false);
+  });
+
   it('cleans + dedupes emails and skills', () => {
     const out = normalizeJobPost(job({
       emails: [' a@x.test ', '', 'a@x.test', '  b@x.test'],

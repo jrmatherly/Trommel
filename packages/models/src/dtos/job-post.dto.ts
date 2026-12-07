@@ -44,6 +44,8 @@ export class JobPostDto {
   countryCode?: string | null;
 
   description?: string | null;
+  /** `true`: `description` is the posting's full text; `false`: a snippet; unset: null or unknown (Spec 10015). */
+  descriptionComplete?: boolean | null;
   companyUrl?: string | null;
   companyUrlDirect?: string | null;
 

@@ -7,6 +7,10 @@
 
 ## 2026-12-07 — Spec 10015: whether a description is the full text (plan 8 Phase 0)
 
+### The field
+
+`JobPostDto.descriptionComplete?: boolean | null`, with a one-line doc comment next to `description`. No plugin sets it yet. `docs/API_CHANGELOG.md` gains an Added entry (REST JSON and NDJSON only; GraphQL `JobPostGql` unchanged). The `descriptionDepth` description in `scraper-input.dto.ts` names Dice, BuiltIn, Wellfound, SimplifyJobs and JobsByLevel, where unset means `detail-25`. `docs/upstream-review/deviations.md` gains a row for `job-post.dto.ts` (ADAPT). Tests: `packages/models/__tests__/job-post-description-complete.spec.ts` (the flag is kept; a DTO without it serialises with no key) and a case in `packages/common/__tests__/job-post-normalize.spec.ts` (`normalizeJobPost` keeps `false`); they passed in Jest before the field existed (SWC does not type-check) and failed the type check, which now passes. The tests land with the field so no commit leaves the type check red. Plan 8 Phase 0 Steps 2 and 3 ticked; Spec 10015 done.
+
 ### The spec
 
 `.specify/specs/10015-description-complete/` (spec, plan, tasks) and its `docs/index.md` row. An additive `descriptionComplete?: boolean | null` on `JobPostDto`: `true` for the posting's full text, `false` for a non-empty snippet, unset when the description is null or the plugin does not know (D4, F18, F19). The spec lists what Trommel derives from the description (`careerLevel` from the first 3,000 visible characters; the `excludeKeywords` and `excludePresets` filters) and carries Assay's rule (plan 8 Phase H item 1) for the Assay session to copy. Plan 8 Phase 0 Step 1 ticked. No code changed.

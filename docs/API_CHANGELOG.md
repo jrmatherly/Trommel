@@ -1,5 +1,11 @@
 # API Changelog
 
+### [Unreleased] - 2026-12-07
+
+#### Added
+
+- **`descriptionComplete` on each job** (Spec 10015, plan 8 D4). `POST /api/jobs/search` (JSON and NDJSON) may now carry `descriptionComplete` on a job: `true` when `description` is the posting's full text, `false` when it is a non-empty snippet, summary or card text, and absent (or `null`) when the description is null or the source does not know. A client can keep a full description it already stored when a later search sends a snippet or none. The field is additive: a job whose source does not set it has no `descriptionComplete` key, and no source sets it yet (Dice, BuiltIn, Wellfound, SimplifyJobs and JobsByLevel will, in plan 8's later specs). GraphQL `searchJobs` is unchanged. The `descriptionDepth` request field's description now names those five boards, where unset means `detail-25`.
+
 ### [Unreleased] - 2026-12-06
 
 #### Breaking

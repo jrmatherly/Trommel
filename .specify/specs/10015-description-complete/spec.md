@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10015 |
-| Status       | in progress |
+| Status       | done |
 | Area         | `@ever-jobs/models` (`JobPostDto`, `ScraperInputDto`), API response contract with Assay |
 | Last updated | 2026-12-07 |
 

@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10015 |
-| Status       | in progress |
+| Status       | done |
 | Last updated | 2026-12-07 |
 
 The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase 0 of [plan 8](../../../docs/plans/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order: the spec (Step 1), then the tests with the field, the `descriptionDepth` description, the `docs/API_CHANGELOG.md` entry and the deviations row (Steps 2 and 3). The tests fail the type check until the field exists, so they land in the same commit as the field to keep every commit green.
