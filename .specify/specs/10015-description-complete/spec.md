@@ -11,7 +11,7 @@ Plan 8 Phase 0 ([`docs/plans/2026-12-07-plan-8-descriptions-and-skills.md`](../.
 
 ## 1. Problem
 
-Plan 8's later phases give five boards (Dice, BuiltIn, Wellfound, SimplifyJobs, JobsByLevel) a full description fetched from each job's own page. Those fetches are capped per scrape and cached only in process memory, so a later scrape of the same job can send a snippet (Dice's 500-char summary) or no description at all.
+Plan 8's later phases give four boards (Dice, Wellfound, SimplifyJobs, JobsByLevel) a full description fetched from each job's own page; BuiltIn sends its card summary, marked `false`. Those fetches are capped per scrape and cached only in process memory, so a later scrape of the same job can send a snippet (Dice's 500-char summary) or no description at all.
 
 - Assay overwrites `description` with whatever arrives, null included (F18, read: `assay/packages/triggers/src/ingest/job-store.ts:309-329,441-456`; `map-job.ts:39`). JobsByLevel rows were rewritten in 2.6 days: 2,190 of 4,155 without a description and 129 of 137 with one (measured), which fits description flips.
 - Trommel cannot keep the text stable alone. Postings are first seen at a median age of about 16 to 52 days, and trommel-api restarted 6 times in about 37 hours on 2026-12-05/06 (F19, measured), so a process cache with a 7-day TTL rarely lives long enough. Trommel's Redis caches whole search responses only (`apps/api/src/cache/cache.module.ts:52-74`, read).
@@ -34,7 +34,7 @@ descriptionComplete?: boolean | null;
 
 The field is additive. It appears in REST JSON and NDJSON responses (both serialise the DTO with `JSON.stringify`); a job whose plugin does not set it carries no `descriptionComplete` key. GraphQL's `JobPostGql` is unchanged. No plugin sets the field in this spec; Phases A to F of plan 8 set it per board, each in its own spec. `normalizeJobPost` (`packages/common/src/utils/job-post-normalize.ts`, read) copies every field it does not clean, so the flag passes through it unchanged.
 
-The `descriptionDepth` request field's description names the plugins that honour it after plan 8: Tesla and Softy today, and Dice, BuiltIn, Wellfound, SimplifyJobs and JobsByLevel, where unset means `detail-25`.
+The `descriptionDepth` request field's description names the plugins that honour it after plan 8: Tesla and Softy today, and Dice, Wellfound, SimplifyJobs and JobsByLevel, where unset means `detail-25`.
 
 ## 3. Fields Trommel derives from the description
 

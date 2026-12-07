@@ -7,6 +7,10 @@
 
 ## 2026-12-07 — Spec 10015: whether a description is the full text (plan 8 Phase 0)
 
+### BuiltIn does not honour `descriptionDepth`
+
+Phase B gives BuiltIn no job-page fetches (a non-goal of its spec), so the `descriptionDepth` description, the API changelog, the deviations row, Spec 10015 and plan 8's Phase 0 step now name four boards: Dice, Wellfound, SimplifyJobs and JobsByLevel. BuiltIn still sets `descriptionComplete: false` on its card summary.
+
 ### The field
 
 `JobPostDto.descriptionComplete?: boolean | null`, with a one-line doc comment next to `description`. No plugin sets it yet. `docs/API_CHANGELOG.md` gains an Added entry (REST JSON and NDJSON only; GraphQL `JobPostGql` unchanged). The `descriptionDepth` description in `scraper-input.dto.ts` names Dice, BuiltIn, Wellfound, SimplifyJobs and JobsByLevel, where unset means `detail-25`. `docs/upstream-review/deviations.md` gains a row for `job-post.dto.ts` (ADAPT). Tests: `packages/models/__tests__/job-post-description-complete.spec.ts` (the flag is kept; a DTO without it serialises with no key) and a case in `packages/common/__tests__/job-post-normalize.spec.ts` (`normalizeJobPost` keeps `false`); they passed in Jest before the field existed (SWC does not type-check) and failed the type check, which now passes. The tests land with the field so no commit leaves the type check red. Plan 8 Phase 0 Steps 2 and 3 ticked; Spec 10015 done.
