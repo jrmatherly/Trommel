@@ -1,19 +1,26 @@
-# Ever Jobs
+# Trommel
 
-> A modular, extensible NestJS monorepo for aggregating job postings from multiple job boards.
+> A job scraping API: one request searches many job sources and returns normalized results.
 
-![visitors](https://visitor-badge.laobi.icu/badge?page_id=ever-co.ever-jobs)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](https://www.typescriptlang.org/)
-[![NestJS](https://img.shields.io/badge/NestJS-10.x-e0234e.svg)](https://nestjs.com/)
+[![CI](https://github.com/jrmatherly/Trommel/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/jrmatherly/Trommel/actions/workflows/ci.yml)
+[![NestJS](https://img.shields.io/badge/NestJS-11.x-e0234e.svg)](https://nestjs.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 > **Run a website and saw `Trommel/1.0` in your logs?** See [`docs/CRAWLER.md`](docs/CRAWLER.md): what it is, how it paces itself, and how to ask it to slow down or stop.
 
 ## ⭐️ Overview
 
-**Ever® Jobs™** searches job postings from **more than 1,900 sources** concurrently and returns aggregated, normalized results through a single REST API, **GraphQL API**, **CLI**, or **MCP server** for AI assistants. Sources span search-based job boards, ATS (Applicant Tracking System) boards, and company-specific career APIs. Each source is an independent, reusable NestJS package — making it easy to add new sources, consume individual packages in other projects, or deploy the full API.
+Trommel searches job postings from **more than 1,900 sources** concurrently and returns aggregated, normalized results through a single REST API, **GraphQL API**, **CLI**, or **MCP server** for AI assistants. Sources span search-based job boards, ATS (Applicant Tracking System) boards, and company-specific career APIs. Each source is an independent, reusable NestJS package — making it easy to add new sources, consume individual packages in other projects, or deploy the full API.
 
-It is also used by our other platform, **Ever® Hust™ — The Anti-Hustle Career OS**: an open, agentic job-search platform that finds and evaluates opportunities, tailors your applications, and then tracks every application from the initial search all the way to a signed offer, see: <https://github.com/ever-hust/ever-hust> (AGPL v3)
+### A fork of Ever Jobs
+
+Trommel is a fork of [`ever-co/ever-jobs`](https://github.com/ever-co/ever-jobs) (Ever Jobs), started on 2026-12-03. It is maintained on its own and ports upstream changes one commit at a time; it never merges upstream. What differs from upstream on purpose, and why, is listed in [`docs/upstream-review/deviations.md`](docs/upstream-review/deviations.md).
+
+The code has not been renamed. Packages are `@ever-jobs/*` (the root is `@ever-jobs/root`), settings keep the `EVER_JOBS_` prefix, and some docs still say Ever Jobs. This is deliberate: renaming them would make every upstream port harder. What site operators see is Trommel's own: the default User-Agent names `Trommel/1.0` and links to [`docs/CRAWLER.md`](docs/CRAWLER.md).
+
+### Used by Assay
+
+[Assay](https://github.com/jrmatherly/Assay), an AI job search app and a fork of Ever Hust, gets its jobs from Trommel. Its scheduled sync calls `POST /api/jobs/search` (paginated JSON or NDJSON stream) with the key in the `x-api-key` header, and stores the results in its own database. Its client also has a method for `POST /api/jobs/analyze`, which nothing calls today. A change to the request or response shape needs Assay's client (`packages/jobs-api`) checked too.
 
 ### Search-Based Job Boards (109)
 
@@ -131,7 +138,7 @@ It is also used by our other platform, **Ever® Hust™ — The Anti-Hustle Care
 
 ### ATS Job Boards (39)
 
-ATS scrapers require a `companySlug` to target a specific company's job board. Ever Jobs integrates directly with each ATS platform's structured API, detecting new postings at the source — often hours before they appear on aggregated job boards like LinkedIn or Indeed.
+ATS scrapers require a `companySlug` to target a specific company's job board. Trommel integrates directly with each ATS platform's structured API, detecting new postings at the source — often hours before they appear on aggregated job boards like LinkedIn or Indeed.
 
 | Source                 | ATS Platform       | Method                    | Notable Users                                                |
 | ---------------------- | ------------------ | ------------------------- | ------------------------------------------------------------ |
@@ -214,7 +221,7 @@ Direct integrations with major tech companies' career APIs.
 - 🏗️ **Modular architecture** — Each source is an independent NestJS package
 - 📖 **Swagger docs** — Full OpenAPI documentation out of the box
 - ⚡ **Concurrent execution** — All sources run in parallel via `Promise.allSettled`
-- 🔐 **API key authentication** — Optional header-based auth with configurable keys
+- 🔐 **API key authentication** — `x-api-key` or `Authorization: Bearer`; on in `.env.example`, the Docker image and the compose files (`ENABLE_API_KEY_AUTH`)
 - 🚦 **Request throttling** — Per-client throttling with configurable limits
 - 📦 **Response caching** — In-memory TTL cache with MD5 key generation
 - 🏥 **Health checks** — `/health` and `/ping` endpoints with uptime & memory stats
@@ -248,12 +255,13 @@ they come from an installation of Trommel, this open-source job search API, a fo
 ### Installation
 
 ```bash
-cd ever-jobs
+git clone https://github.com/jrmatherly/Trommel.git
+cd Trommel
 npm install
 cp .env.example .env   # then set API_KEYS (auth is on by default)
 ```
 
-Auth and the rate limit are on by default. Until API_KEYS holds a key, every /api request and the docs answer 503. Generate one with `openssl rand -hex 32`, set `API_KEYS=<key>` in .env, and send it as the `x-api-key` header or as `Authorization: Bearer <key>`. Send it one way: a request that carries both answers 400.
+The repository uses npm (`package-lock.json`). Auth and the rate limit are on by default. Until API_KEYS holds a key, every /api request and the docs answer 503. Generate one with `openssl rand -hex 32`, set `API_KEYS=<key>` in .env, and send it as the `x-api-key` header or as `Authorization: Bearer <key>`. Send it one way: a request that carries both answers 400.
 
 ### Run in Development
 
@@ -273,18 +281,24 @@ docker compose up -d
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up
 ```
 
+### Release images
+
+A tag of the form `v1.2.3` runs `.github/workflows/release-image.yml`, which publishes `ghcr.io/jrmatherly/trommel-api` and `ghcr.io/jrmatherly/trommel-mcp`, each tagged with the version (without the `v`) and the commit SHA. It publishes nothing unless `ci.yml` passed on the tagged commit. [`docs/CI.md`](docs/CI.md) covers cutting a release.
+
 ### Swagger Documentation
 
 Scalar is at /docs and Swagger UI at /swg. .env.example turns both on; the Docker image alone turns them off. With API key auth on they need the key header, so a browser cannot open them unless EVER_JOBS_PUBLIC_DOCS=true.
 
 ### MCP Server (AI Agent Integration)
 
-Connect Ever Jobs to ChatGPT, Claude, or Copilot via the MCP server:
+Connect Trommel to ChatGPT, Claude, or Copilot via the MCP server:
 
 ```bash
-# Start the MCP server (requires Ever Jobs API running on port 3001)
-cd apps/mcp && npm start
+# Build and start the MCP server (requires the Trommel API running on port 3001)
+cd apps/mcp && npm run build && npm start
 ```
+
+Set `EVER_JOBS_API_KEY` to one of the API's `API_KEYS`, and `EVER_JOBS_API_URL` when the API is not on `http://localhost:3001`.
 
 **Available MCP Tools:**
 
@@ -402,7 +416,7 @@ All settings are configurable via environment variables. Copy `.env.example` to 
 | `PORT`                 | `3001`      | Server port                    |
 | `EVER_JOBS_CLASSIFY_CAREER_LEVEL` | `true` | Attach `careerLevel` to every returned job; `false` removes it ([Career level](#career-level)) |
 | `EVER_JOBS_CRAWL_PRESET` | `polite`  | Crawl behaviour preset: `polite`, `legacy` (pre-1690 crawl behaviour, plus the pre-1714 defaults of the Spec 1714/1715 switches; what it leaves alone is listed in [`docs/CRAWL_POLICY.md`](docs/CRAWL_POLICY.md) §16), `strict` |
-| `EVER_JOBS_CRAWL_USER_AGENT` | `default` | User-Agent; `default` = honest Ever Jobs UA, `browser` = pre-1690 Chrome UA, or any string |
+| `EVER_JOBS_CRAWL_USER_AGENT` | `default` | User-Agent; `default` = honest Trommel UA, `browser` = pre-1690 Chrome UA, or any string |
 | `EVER_JOBS_CRAWL_USER_AGENT_MODE` | `identify` | `identify`, `strict`, `plugin` — who decides the UA on the wire |
 | `EVER_JOBS_CRAWL_CONTACT` | (empty) | Contact (e-mail/URL) inserted into the default UA so site operators can reach you |
 | `EVER_JOBS_CRAWL_FROM` | (empty) | Adds a `From:` header                                |
@@ -430,7 +444,7 @@ See [`.env.example`](.env.example) for the full list, and [`docs/CRAWL_POLICY.md
 
 ### Storage backends
 
-Persisting search results is **off by default** (Spec 1722). Ever Jobs is a live aggregator:
+Persisting search results is **off by default** (Spec 1722). Trommel is a live aggregator:
 the search API answers from the fan-out, and nothing in the API reads the store back. A fork
 that wants its own corpus switches on a durable backend:
 
@@ -869,7 +883,7 @@ All parameters are optional. When `siteType` is omitted, search + company scrape
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `userAgent` | `string` | Ever Jobs UA | UA to send; keywords `default`, `browser` |
+| `userAgent` | `string` | Trommel UA | UA to send; keywords `default`, `browser` |
 | `userAgentMode` | `string` | `identify` | `identify` (our UA; plugins with a stated reason may use theirs), `strict` (our UA always), `plugin` (the plugin's declared UA) |
 | `from` | `string` | — | `From:` header |
 | `stripClientHints` | `boolean` | `true` | Drop `sec-ch-ua*` headers when our UA is sent |
@@ -968,7 +982,7 @@ JobPost
 ## Project Structure
 
 ```
-ever-jobs/
+trommel/
 ├── apps/
 │   ├── api/                          NestJS REST API
 │   │   └── src/
@@ -1228,7 +1242,7 @@ Humanitarian and development jobs from the ReliefWeb API v2 (`https://api.relief
 
 ## Using Individual Packages
 
-Each source package can be used independently in your own NestJS application:
+Each source package is its own NestJS module, so another app or package inside this workspace can import just the sources it needs. The packages are not published to npm.
 
 ```typescript
 import { Module } from "@nestjs/common";
@@ -1299,7 +1313,7 @@ You've been rate-limited. Solutions:
 - Use `rateDelayMin` and `rateDelayMax` to add configurable delay between requests
 - Use the `proxies` parameter to rotate IPs (not for sources whose site owner asked for one stable origin, such as Softy: a lock ignores caller proxies there)
 - Reduce `resultsWanted`
-- Since Spec 1690 Ever Jobs already backs off on 429 and honours `Retry-After` (a long one cools the whole host and is reported as `rate_limited` in the search diagnostics). The polite fix is to slow down for that host — `crawl.maxConcurrentPerHost` / `crawl.minIntervalMs` per request, or an operator host policy — rather than to rotate IPs past the site's limit. See [`docs/CRAWL_POLICY.md`](docs/CRAWL_POLICY.md) §18.
+- Since Spec 1690 Trommel already backs off on 429 and honours `Retry-After` (a long one cools the whole host and is reported as `rate_limited` in the search diagnostics). The polite fix is to slow down for that host — `crawl.maxConcurrentPerHost` / `crawl.minIntervalMs` per request, or an operator host policy — rather than to rotate IPs past the site's limit. See [`docs/CRAWL_POLICY.md`](docs/CRAWL_POLICY.md) §18.
 
 **Q: No results from Google?**
 Google requires very specific query syntax. Search for jobs on Google in your browser, then copy the exact search box text into `googleSearchTerm`.
@@ -1346,7 +1360,7 @@ npx jest --verbose --no-coverage --testPathPatterns __tests__
 
 ## ChatGPT & LLM Integration
 
-Ever Jobs is designed to be used as a tool by ChatGPT, Claude, and other LLMs.
+Trommel is designed to be used as a tool by ChatGPT, Claude, and other LLMs.
 
 ### Quick Start
 
@@ -1417,6 +1431,8 @@ Run: npm run cli -- compare --search-term "data engineer" --results 15
 
 ## Contributing
 
+Open issues and pull requests on [jrmatherly/Trommel](https://github.com/jrmatherly/Trommel). Base pull requests on `develop`. One person maintains the fork, so replies are best effort. Problems that also affect upstream belong in [`ever-co/ever-jobs`](https://github.com/ever-co/ever-jobs) as well.
+
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/new-source`)
 3. Add your source plugin under `packages/plugins/source-<name>/`, following [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -1426,12 +1442,9 @@ Run: npm run cli -- compare --search-term "data engineer" --results 15
 
 ## 🔐 Security
 
-**Ever Jobs** follows good security practices, but 100% security cannot be guaranteed in any software!
-**Ever Jobs** is provided AS IS without any warranty. Use at your own risk!
+Trommel is provided as is, without warranty. Serve the API and the MCP server over HTTPS in production.
 
-In a production setup, all client-side to server-side (backend, APIs) communications should be encrypted using HTTPS/WSS/SSL (REST APIs, GraphQL endpoint, Socket.io WebSockets, etc.).
-
-If you discover any issue regarding security, please disclose the information responsibly by emailing <mailto:security@ever.co> and not by creating a GitHub issue.
+Report a vulnerability through GitHub's [private vulnerability reporting](https://github.com/jrmatherly/Trommel/security/advisories/new) on this repository, not in a public issue. [`.github/SECURITY.md`](.github/SECURITY.md) has the policy.
 
 ## ⚠️ Legal Disclaimer
 
@@ -1452,7 +1465,7 @@ Several source modules in this project interact with third-party websites using 
 
 ### Limitation of Liability
 
-Ever Co and the contributors to this project:
+Ever Co, the Trommel maintainer and the contributors to this project:
 
 - **Do not endorse or encourage** the violation of any website's Terms of Service.
 - **Are not responsible** for any consequences resulting from the use of this software, including but not limited to account bans, legal action, data loss, or financial damages.
@@ -1463,47 +1476,16 @@ Ever Co and the contributors to this project:
 
 ---
 
-## 🛡️ License
+## License
 
-MIT © [Ever Co](https://github.com/ever-co)
+MIT, the license of upstream Ever Jobs. The fork keeps upstream's license and copyright notice: Copyright (c) 2026 Ever Co. LTD. See [`LICENSE`](LICENSE).
 
-## ™️ Trademarks
+## Trademarks
 
-**Ever**® is a registered trademark of [Ever Co. LTD](https://ever.co).
-**Ever® Jobs™**, **Ever® Demand™**, **Ever® Gauzy™**, **Ever® Teams™** and **Ever® OpenSaaS™** are all trademarks of [Ever Co. LTD](https://ever.co).
-
-The trademarks may only be used with the written permission of Ever Co. LTD. and may not be used to promote or otherwise market competitive products or services.
-
-All other brand and product names are trademarks, registered trademarks, or service marks of their respective holders.
-
-## 🍺 Contribute
-
-- Please give us a :star: on Github, it **helps**!
-- You are more than welcome to submit feature requests in the [separate repo](https://github.com/ever-co/feature-requests/issues)
-- Pull requests are always welcome! Please base pull requests against the _develop_ branch and follow the [contributing guide](.github/CONTRIBUTING.MD).
-
-## 💪 Thanks to our Contributors
-
-See our contributors list in [CONTRIBUTORS.md](https://github.com/ever-jobs/ever-jobs/blob/develop/.github/CONTRIBUTORS.md).
-You can also view a full list of our [contributors tracked by GitHub](https://github.com/ever-jobs/ever-jobs/graphs/contributors).
-
-<img src="https://contributors-img.web.app/image?repo=ever-jobs/ever-jobs" />
-
-## ⭐ Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=ever-jobs/ever-jobs&type=Date)](https://star-history.com/#ever-jobs/ever-jobs&Date)
+"Ever", "Ever Jobs" and the other Ever product names are trademarks of Ever Co. LTD. Trommel is an independent fork and is not an Ever Co. product.
 
 ## Credits
 
 - This project is a TypeScript/NestJS port of the original Python [JobSpy](https://github.com/speedyapply/JobSpy) library by Cullen Watson, re-architected as a modular monorepo for server-side deployment and package reuse.
 - Implements many features from [JobSpy-api](https://github.com/rainmanjam/jobspy-api) in TypeScript/NestJS.
 - Company-specific and ATS scrapers ported from [ats-scrapers](https://github.com/speedyapply/ats-scrapers).
-
-## ©️ Copyright
-
-#### Copyright © 2026-present, Ever Co. LTD. All rights reserved
-
-## 🔥 P.S
-
-- If you are running any business or doing freelance, check our new project [Ever Gauzy](https://github.com/ever-co/ever-gauzy) - Open Business Management Platform (ERP/CRM/HRM)
-- [We are Hiring: remote TypeScript / NodeJS / NestJS / Angular & React developers](https://github.com/ever-co/jobs#available-positions)

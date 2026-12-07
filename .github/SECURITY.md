@@ -4,7 +4,8 @@
 
 | Version | Supported |
 | ------- | --------- |
-| 0.1.x   | ✅ Active |
+| 0.6.x   | ✅ Active |
+| < 0.6   | ❌ No     |
 
 ## Reporting Vulnerabilities
 
@@ -13,13 +14,13 @@ If you discover a security vulnerability, please report it responsibly:
 1. **Do NOT** create a public GitHub issue
 2. Report it privately through GitHub's [private vulnerability reporting](https://github.com/jrmatherly/Trommel/security/advisories/new) for this repository
 3. Include steps to reproduce and potential impact
-4. We aim to respond within 48 hours
+4. Replies are best effort: one person maintains this fork
 
 ## Security Measures
 
 ### API Authentication
 
-- Optional API key authentication via configurable header
+- API key authentication, on by default, via a configurable header
 - Multiple API keys supported (comma-separated list)
 - Keys compared in constant-time to prevent timing attacks
 
