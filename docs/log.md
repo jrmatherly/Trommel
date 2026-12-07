@@ -13,7 +13,7 @@ A review of Spec 10014 noted that no test showed what a GraphQL client gets when
 
 ### `.opencode/` is ignored
 
-`.gitignore` ends with `.opencode/`, the local OpenCode folder, next to the other agent-tooling lines; `deviations.md` row 19 names it. Nothing under it was tracked.
+`.gitignore` ends with `.opencode/`, the local OpenCode folder, next to the other agent-tooling lines; `deviations.md` row 19 names it. Nothing under it was tracked. `.dockerignore` ends with `.opencode` too, so a local folder never enters the Docker build context; row 48 names it.
 
 ### Table rows keep their cells
 
