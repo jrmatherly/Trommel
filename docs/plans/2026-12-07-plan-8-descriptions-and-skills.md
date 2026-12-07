@@ -63,7 +63,7 @@ Written 2026-12-07; revised the same evening after a second research round and t
 
 ## Phase J: records of refused sources (docs only, any time)
 
-- [ ] Correct the refused list (F13) in Q-150 and `docs/CRAWL_POLICY.md:1069`: 17 sources on robots.txt; Indeed and Glassdoor on Cloudflare challenges. Resolve Q-111 as option C with F21 as the reason. Add Q-156: `fourdayweek` moves to `/api/v1` or `/api/v2` (F22), default "a small spec after plan 8". Tell the owner that home-cluster's `.claude/rules/apps/trommel.md:10` names the old list. Tick this step, log entry; `npm run lint:docs` passes; commit `docs: which sources production refuses, and why`.
+- [x] Correct the refused list (F13) in Q-150 and `docs/CRAWL_POLICY.md:1069`: 17 sources on robots.txt; Indeed and Glassdoor on Cloudflare challenges. Resolve Q-111 as option C with F21 as the reason. Add Q-156: `fourdayweek` moves to `/api/v1` or `/api/v2` (F22), default "a small spec after plan 8". Tell the owner that home-cluster's `.claude/rules/apps/trommel.md:10` names the old list. Tick this step, log entry; `npm run lint:docs` passes; commit `docs: which sources production refuses, and why`.
 
 ## Phase 0: the `descriptionComplete` contract (Spec 10015)
 

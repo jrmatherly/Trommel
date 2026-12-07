@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-07 run 2 — Which sources production refuses (plan 8 Phase J)
+
+Q-150 and `docs/CRAWL_POLICY.md` named five boards refused on robots.txt. Production's log shows 17, plus jobindex for long queries and the 218 SmartRecruiters sources; Indeed and Glassdoor fail on Cloudflare challenges instead (findings F13, F21). Q-150 gains a correction and `CRAWL_POLICY.md` the measured list. Q-111 is resolved as option C, since SmartRecruiters' API robots.txt refuses every crawler but `LinkedInBot` (F21). New Q-156: move `fourdayweek` to `/api/v1` or `/api/v2` (F22), default a small spec after plan 8. Home-cluster's `.claude/rules/apps/trommel.md:10` still names the old five-board list.
+
 ## 2026-12-07 — Spec 10014: GraphQL keeps the no-source refusal a 400
 
 A review of Spec 10014 noted that no test showed what a GraphQL client gets when a search names no source. `apps/api/src/config/__tests__/graphql-security.spec.ts` now boots Apollo with the real error formatting and has the resolver's `assertSearchable` throw the service's `BadRequestException(NO_SOURCE_SELECTED_MESSAGE)`. The client gets `data: null` and one error with that message, `extensions.code: 'BAD_REQUEST'` and `originalError.statusCode: 400`, no search runs, and nothing is logged at error level. Red control: the same text thrown as a plain `Error` comes back masked as `Internal error`, and the test fails. `empty-search.spec.ts` already covers the resolver calling the check before the cache.

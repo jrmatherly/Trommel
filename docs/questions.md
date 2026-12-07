@@ -10,6 +10,19 @@
 
 ---
 
+## Q-156 — `fourdayweek` calls a path robots.txt disallows
+
+**Context:** the plugin calls `/api/jobs`, which `4dayweek.io/robots.txt` disallows, so production refuses it on every search; `/api/v1` and `/api/v2` are allowed ([plan 8's findings](plans/2026-12-07-description-skills-findings.md) F22).
+
+**Options:**
+
+- **A. A small spec after plan 8** moves the plugin to `/api/v1` or `/api/v2`, with a dated capture of the new response.
+- **B. Leave it refused.**
+
+**Default:** **A (default — proceeding)**, after plan 8.
+
+---
+
 ## Q-155 — Plan 8's decisions (descriptions and skills for Assay)
 
 **Context:** Assay `v0.3.9` reads skills from descriptions, and several boards send none. [`docs/plans/2026-12-07-plan-8-descriptions-and-skills.md`](plans/2026-12-07-plan-8-descriptions-and-skills.md) sets out decisions D1 to D6, D1a and D5a, each tested by a second research round ([findings](plans/2026-12-07-description-skills-findings.md) F13 to F23).
@@ -133,6 +146,8 @@ Only 297 of 1,961 source plugins set `atsId`; every job has a source `id` and a 
 **Recommendation:** A. The fork names itself honestly and links a page that says it obeys robots.txt where enabled; crawling disallowed paths under that name from a public repository is the likeliest way to be blocked or to draw a complaint. 300 s is 60 s above the stub floor and 120 s under Assay's ceiling, and it also stops today's 120 s cut of the catalogue's tail. B claims to read robots.txt while overriding it.
 
 **Resolution (owner, 2026-12-05):** A. With it: `EVER_JOBS_FANOUT_DEADLINE_MS=300000`; the MCP server's `EVER_JOBS_MCP_API_TIMEOUT_MS` at least 330000 and the ingress timeout above it; the pod's termination grace period above 330 s (the shutdown drain is the deadline + 30 s). After the first full syncs, read the end-of-search park line and the Lever rows cut as `timeout`, and raise toward 360000 if they are cut. Not before Spec 10009 is in a tagged release.
+
+**Correction (2026-12-07):** the list of refused boards above is wrong. Production's log shows 17 sources refused on robots.txt on every search: linkedin, builtin, zip_recruiter, google, snagajob, remotive, reliefweb, nofluffjobs, jobsch, landingjobs, jobdataapi, fourdayweek, vuejobs, larajobs, jobspresso, icrunchdata and undpjobs; jobindex for queries of three or more words; and the 218 SmartRecruiters sources. Indeed and Glassdoor fail on Cloudflare challenges, not robots.txt. Evidence: [plan 8's findings](plans/2026-12-07-description-skills-findings.md) F13 and F21.
 
 ---
 
@@ -787,6 +802,10 @@ fixed the link (`jobUrl` is now the public page) without adding requests.
 
 **Default:** **C (default — proceeding)** — no change in request volume in this branch; B is the
 likely end state, and the scaffold should stop fabricating a list `jobAd` when it lands.
+
+**Resolution (owner, 2026-12-07, plan 8 D6):** C. `api.smartrecruiters.com/robots.txt` allows only
+`LinkedInBot` and disallows everyone else, so under `respect` the list and detail requests are both
+refused and a detail fetch could never run ([plan 8's findings](plans/2026-12-07-description-skills-findings.md) F21).
 
 ---
 

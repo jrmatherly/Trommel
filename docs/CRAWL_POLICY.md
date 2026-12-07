@@ -1066,9 +1066,13 @@ deadline, which cuts the rest, so raise the deadline to cover it.
   into a second search. Two settings follow the deadline on their own: the shutdown drain
   (deadline + 30 s by default), so the orchestrator's grace period must rise too, and
   `EVER_JOBS_SEARCH_DEADLINE_MAX_MS`, so callers may ask for a `deadline_ms` up to it.
-- **Five large boards report `robots_disallowed` on every search.** LinkedIn, Indeed,
-  Glassdoor, Google and ZipRecruiter disallow the paths their plugins call. Select them out,
-  or accept the five failed rows.
+- **17 sources report `robots_disallowed` on every search** (production log, 2026-12-07):
+  linkedin, builtin, zip_recruiter, google, snagajob, remotive, reliefweb, nofluffjobs,
+  jobsch, landingjobs, jobdataapi, fourdayweek, vuejobs, larajobs, jobspresso, icrunchdata
+  and undpjobs. Jobindex is refused only for queries of three or more words. All 218
+  SmartRecruiters sources are refused too, since `api.smartrecruiters.com` allows only
+  `LinkedInBot`. Indeed and Glassdoor fail on Cloudflare challenges, not robots.txt. Select
+  the refused sources out, or accept their failed rows.
 - **SimplifyJobs keeps its own check.** It reads its feed host's robots.txt in every mode,
   `off` included, and reports `robots_disallowed` itself, or `robots_unreachable` when the
   file cannot be fetched (`fetch_error` before Spec 10009). Our own hold-back on that fetch
