@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10029 |
-| Status       | draft |
+| Status       | done |
 | Area         | plugin `source-dice` (`dice.detail.ts`, `dice.constants.ts`), `.env.example`, API response contract with Assay |
 | Last updated | 2026-12-08 |
 

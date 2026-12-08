@@ -3,7 +3,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { Logger } from '@nestjs/common';
 import { EVER_JOBS_DEFAULT_USER_AGENT, RobotsTxtCache, extractLdJsonBlocks } from '@ever-jobs/common';
-import { diceDetailBudget, looksLikeDiceChallenge, parseDiceDetail } from '../src/dice.detail';
+import { diceDetailBudget, diceSendExpiresAt, looksLikeDiceChallenge, parseDiceDetail } from '../src/dice.detail';
 import type { DiceApiResponse } from '../src/dice.types';
 
 const fixture = (name: string): string => readFileSync(join(__dirname, 'fixtures', name), 'utf8');
@@ -13,9 +13,12 @@ const CHALLENGE = fixture('challenge.synthetic.html');
 const ROBOTS = fixture('robots.2026-12-07.txt');
 
 /** The captured page with its JSON-LD description replaced. */
-const withDescription = (description: string): string => {
+const withDescription = (description: string): string => withPosting({ description });
+
+/** The captured page with its JSON-LD fields replaced (`undefined` drops one). */
+const withPosting = (fields: Record<string, unknown>): string => {
   const posting = extractLdJsonBlocks(DETAIL)[0] as Record<string, unknown>;
-  return `<html><head><script type="application/ld+json">${JSON.stringify({ ...posting, description })}</script></head></html>`;
+  return `<html><head><script type="application/ld+json">${JSON.stringify({ ...posting, ...fields })}</script></head></html>`;
 };
 
 describe('parseDiceDetail', () => {
@@ -38,6 +41,42 @@ describe('parseDiceDetail', () => {
 
   it('caps the kept HTML at 50,000 characters', () => {
     expect(parseDiceDetail(withDescription(`<p>${'x'.repeat(60_000)}</p>`))?.descriptionHtml).toHaveLength(50_000);
+  });
+});
+
+describe('parseDiceDetail expiresAt (Spec 10029)', () => {
+  it.each([
+    ['detail-89a13bad.2026-12-07.html', '2027-01-08T00:15:14.000Z'],
+    ['detail-069d7cdc.2026-12-07.html', '2026-12-25T18:41:57.000Z'],
+    ['detail-a055a90a.2026-12-07.html', '2027-01-07T22:46:07.000Z'],
+  ])('reads %s validThrough as %s', (name, expiresAt) => {
+    expect(parseDiceDetail(fixture(name))?.expiresAt).toBe(expiresAt);
+  });
+
+  it.each([undefined, '', 'soon', '9999-12-31'])('has no expiresAt for validThrough %j and keeps the description', (validThrough) => {
+    const detail = parseDiceDetail(withPosting({ validThrough }));
+    expect(detail?.descriptionHtml.length).toBeGreaterThan(6000);
+    expect(detail).not.toHaveProperty('expiresAt');
+  });
+});
+
+describe('diceSendExpiresAt', () => {
+  it.each([
+    [undefined, false],
+    ['', false],
+    ['false', false],
+    ['FALSE', false],
+    ['true', true],
+    [' True ', true],
+  ])('DICE_SEND_EXPIRES_AT=%j is %s', (value, on) => {
+    expect(diceSendExpiresAt(value === undefined ? {} : { DICE_SEND_EXPIRES_AT: value })).toBe(on);
+  });
+
+  it.each(['yes', '1', 'on'])('reads DICE_SEND_EXPIRES_AT=%s as off with a warning', (value) => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    expect(diceSendExpiresAt({ DICE_SEND_EXPIRES_AT: value })).toBe(false);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('DICE_SEND_EXPIRES_AT'));
+    warn.mockRestore();
   });
 });
 

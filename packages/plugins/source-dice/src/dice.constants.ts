@@ -58,6 +58,12 @@ export const DICE_DETAIL_BUDGET = { board: 0, 'detail-25': 25, 'detail-all': 100
 /** Operator cap on job pages fetched per scrape, a non-negative integer. */
 export const DICE_MAX_DETAIL_FETCHES_ENV = 'DICE_MAX_DETAIL_FETCHES';
 
+/**
+ * Operator switch, `true` or `false` (default): send the job page's `validThrough` as `expiresAt`
+ * (Spec 10029). Off until Assay keeps a stored expiry when a run sends none (Q-160).
+ */
+export const DICE_SEND_EXPIRES_AT_ENV = 'DICE_SEND_EXPIRES_AT';
+
 /** The detail phase starts no fetch after this long, well inside the fan-out deadline. */
 export const DICE_DETAIL_TIME_BUDGET_MS = 45_000;
 

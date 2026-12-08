@@ -94,6 +94,7 @@ beforeEach(() => {
   maxInFlight = 0;
   detailFetched = [];
   delete process.env.DICE_MAX_DETAIL_FETCHES;
+  delete process.env.DICE_SEND_EXPIRES_AT;
 });
 
 afterAll(() => {
@@ -380,5 +381,56 @@ describe('DiceService detail phase', () => {
     serve(apiJobs(1));
     const cached = await scrape({ resultsWanted: 1, descriptionDepth: 'board', descriptionFormat: DescriptionFormat.HTML });
     expect(cached.jobs[0].descriptionComplete).toBe(false);
+  });
+});
+
+describe('DiceService expiresAt (Spec 10029)', () => {
+  const EXPIRES = '2027-01-08T00:15:14.000Z';
+  const withExpiry = (jobs: JobPostDto[]) => jobs.filter((j) => 'expiresAt' in j).map((j) => j.id);
+
+  it('sends none when DICE_SEND_EXPIRES_AT is unset', async () => {
+    serve(apiJobs(3));
+    const result = await scrape({ resultsWanted: 3 });
+    expect(complete(result.jobs)).toHaveLength(3);
+    expect(withExpiry(result.jobs)).toEqual([]);
+  });
+
+  it('sends the page validThrough on fetched jobs only when on', async () => {
+    process.env.DICE_SEND_EXPIRES_AT = 'true';
+    process.env.DICE_MAX_DETAIL_FETCHES = '2';
+    serve(sameDay(3));
+    const result = await scrape({ resultsWanted: 3 });
+    expect(withExpiry(result.jobs)).toEqual(['dice-id0', 'dice-id1']);
+    expect(result.jobs[0].expiresAt).toBe(EXPIRES);
+  });
+
+  it('a cache hit carries it, also for a detail cached while off', async () => {
+    serve(apiJobs(2));
+    await scrape({ resultsWanted: 2 });
+
+    process.env.DICE_SEND_EXPIRES_AT = 'true';
+    detailFetched = [];
+    const result = await scrape({ descriptionDepth: 'board', resultsWanted: 2 });
+    expect(detailFetched).toEqual([]);
+    expect(result.jobs.map((j) => j.expiresAt)).toEqual([EXPIRES, EXPIRES]);
+  });
+
+  it('DICE_SEND_EXPIRES_AT=false sends none from a cached detail', async () => {
+    process.env.DICE_SEND_EXPIRES_AT = 'true';
+    serve(apiJobs(2));
+    await scrape({ resultsWanted: 2 });
+
+    process.env.DICE_SEND_EXPIRES_AT = 'false';
+    const result = await scrape({ descriptionDepth: 'board', resultsWanted: 2 });
+    expect(complete(result.jobs)).toHaveLength(2);
+    expect(withExpiry(result.jobs)).toEqual([]);
+  });
+
+  it('a page without validThrough gives no expiresAt', async () => {
+    process.env.DICE_SEND_EXPIRES_AT = 'true';
+    serve(apiJobs(1), async () => ({ data: ldPage('<p>A full description of the role.</p>') }));
+    const result = await scrape({ resultsWanted: 1 });
+    expect(complete(result.jobs)).toEqual(['dice-id0']);
+    expect(withExpiry(result.jobs)).toEqual([]);
   });
 });

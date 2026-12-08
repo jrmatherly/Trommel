@@ -7,6 +7,7 @@ import {
   htmlToPlainText,
   markdownConverter,
   parseJobPostingLd,
+  toExpiresAt,
   type HttpClient,
 } from '@ever-jobs/common';
 import {
@@ -24,12 +25,15 @@ import {
   DICE_DETAIL_HTML_MAX,
   DICE_DETAIL_TIME_BUDGET_MS,
   DICE_MAX_DETAIL_FETCHES_ENV,
+  DICE_SEND_EXPIRES_AT_ENV,
 } from './dice.constants';
 
 export interface DiceDetail {
   descriptionHtml: string;
   /** Set when the description was cut at `DICE_DETAIL_HTML_MAX`: the kept text is not the whole posting. */
   truncated?: true;
+  /** The page's `validThrough` through `toExpiresAt`; kept whatever `DICE_SEND_EXPIRES_AT` says, so a cache hit has it (Spec 10029). */
+  expiresAt?: string;
 }
 
 /** A search job and the key its detail is cached under (`guid`, else the page URL). */
@@ -59,8 +63,10 @@ export function parseDiceDetail(html: string): DiceDetail | null {
   for (const posting of parseJobPostingLd(html)) {
     const description = posting.description?.trim();
     if (!description) continue;
-    if (description.length <= DICE_DETAIL_HTML_MAX) return { descriptionHtml: description };
-    return { descriptionHtml: description.slice(0, DICE_DETAIL_HTML_MAX), truncated: true };
+    const expiresAt = toExpiresAt(posting.validThrough);
+    const expiry = expiresAt ? { expiresAt } : {};
+    if (description.length <= DICE_DETAIL_HTML_MAX) return { descriptionHtml: description, ...expiry };
+    return { descriptionHtml: description.slice(0, DICE_DETAIL_HTML_MAX), truncated: true, ...expiry };
   }
   return null;
 }
@@ -91,13 +97,28 @@ export function diceDetailBudget(depth: string | undefined, env: NodeJS.ProcessE
   return Math.min(budget, Number(raw));
 }
 
+/** Whether `DICE_SEND_EXPIRES_AT` is `true`; unset, empty or `false` is off, anything else is off with a warning. */
+export function diceSendExpiresAt(env: NodeJS.ProcessEnv = process.env): boolean {
+  const raw = env[DICE_SEND_EXPIRES_AT_ENV]?.trim().toLowerCase();
+  if (!raw || raw === 'false') return false;
+  if (raw === 'true') return true;
+  logger.warn(`${DICE_SEND_EXPIRES_AT_ENV}=${raw} is not true or false; read as false`);
+  return false;
+}
+
 function formatDescription(html: string, format: DescriptionFormat | undefined): string | null {
   if (format === DescriptionFormat.HTML) return html;
   if (format === DescriptionFormat.PLAIN) return htmlToPlainText(html) || null;
   return markdownConverter(html) || htmlToPlainText(html) || null;
 }
 
-function applyDetail(job: JobPostDto, detail: DiceDetail, format: DescriptionFormat | undefined): void {
+function applyDetail(
+  job: JobPostDto,
+  detail: DiceDetail,
+  format: DescriptionFormat | undefined,
+  sendExpiresAt: boolean,
+): void {
+  if (sendExpiresAt && detail.expiresAt) job.expiresAt = detail.expiresAt;
   const description = formatDescription(detail.descriptionHtml, format);
   if (!description) return;
   job.description = description;
@@ -138,6 +159,7 @@ export async function enrichDiceJobs(
   input: ScraperInputDto,
 ): Promise<ScrapeDiagnostics | undefined> {
   const format = input.descriptionFormat;
+  const sendExpiresAt = diceSendExpiresAt();
   const uncached: DiceDetailTarget[] = [];
   let hits = 0;
   for (const target of targets) {
@@ -145,7 +167,7 @@ export async function enrichDiceJobs(
     const cached = detailCache.get(target.key);
     if (cached) {
       hits++;
-      applyDetail(target.job, cached, format);
+      applyDetail(target.job, cached, format, sendExpiresAt);
     } else {
       uncached.push(target);
     }
@@ -181,7 +203,7 @@ export async function enrichDiceJobs(
         continue;
       }
       detailCache.set(key, detail);
-      applyDetail(job, detail, format);
+      applyDetail(job, detail, format, sendExpiresAt);
     } catch (err) {
       if (stopped()) break;
       const refusal = refusalFromScrapeError(err);

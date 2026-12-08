@@ -1,5 +1,18 @@
 # Upgrade Guide
 
+## Unreleased (2026-12-08) — Dice expiry dates behind a setting (Spec 10029)
+
+Dice can send `expiresAt` from its job pages. Details: [`API_CHANGELOG.md`](./API_CHANGELOG.md), Unreleased 2026-12-08.
+
+- **Leave `DICE_SEND_EXPIRES_AT` unset (off) until Assay `v0.3.16` is live** (Q-160). Only Dice jobs whose page was fetched or cached carry an expiry, so most runs send none for a given row; Assay before `v0.3.16` writes null over a stored `expires_at` when a run sends none, and its column would flip between a date and null. Turn it on (`true`) once the Assay session reports `v0.3.16` live. Off, Dice sends exactly what it sent in 0.8.0.
+- **No cache flush needed.** The detail cache keeps the expiry whatever the setting, so turning it on applies it to cached pages at once.
+
+### New Environment Variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DICE_SEND_EXPIRES_AT` | unset (`false`) | `true` sends a Dice job page's `validThrough` as `expiresAt`; any value but `true` or `false` is read as `false` with a warning (Spec 10029) |
+
 ## 0.8.0 (2026-12-08) — retired sources, expiry dates, a robots.txt fetch cap (Specs 10022 to 10028)
 
 - **Breaking: `EVER_JOBS_EMPTY_SEARCH=allow` is removed** (Spec 10026, Q-154). A server with `EVER_JOBS_EMPTY_SEARCH=allow` does not boot; the error says the setting was removed. Unset it (or set `refuse`, still accepted): a search that names no source is always a 400. A caller that relied on `allow` sends `siteCategories: ["job-board","niche","regional","remote","government","freelance","company"]` to search every default source, which any release since Spec 1720 accepts, so update the caller before upgrading. Production never set it, and Assay, the MCP server and the CLI already name their sources.

@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 13 — Spec 10029 done: Dice `expiresAt` behind `DICE_SEND_EXPIRES_AT`
+
+[Spec 10029](../.specify/specs/10029-dice-expires-at/spec.md) built. `parseDiceDetail` reads the job page's `validThrough` through `toExpiresAt` and keeps it in the cached detail whatever the setting; `diceSendExpiresAt` reads `DICE_SEND_EXPIRES_AT` (unset, empty or `false` off; `true` on; anything else off with a warning) once per detail phase; `applyDetail` sets `job.expiresAt` only when on, for fetched and cached details alike. Default off: production turns it on after Assay reports `v0.3.16` live (Q-160). The 14 new Dice tests failed on the spec commit (65 of 79 passed) and pass with the code (79 of 79). Records: `API_CHANGELOG.md` and `UPGRADE_GUIDE.md` Unreleased 2026-12-08, `.env.example`, deviations row `source-dice`, plan 9 Phase L's item reworded (still open until production turns it on), index row, spec done, tasks 2 to 4 ticked. Checks: type check exit 0, `test:scripts` 486 passed, Dice suites 79 passed, `test:core` 7,321 passed (10 skipped).
+
 ## 2026-12-08 Spec 10029 — Dice `expiresAt` behind `DICE_SEND_EXPIRES_AT` (spec)
 
 [Spec 10029](../.specify/specs/10029-dice-expires-at/spec.md) written after the owner's decision on Q-160: Assay will keep a stored `expires_at` when a run sends none, in its `v0.3.16`, and Trommel must not send Dice's expiry in production before that is live. The spec reads the job page's JSON-LD `validThrough` through `toExpiresAt`, keeps it in the 7-day detail cache, and sends it only with `DICE_SEND_EXPIRES_AT=true` (default off). Measured on the three dated job pages: `validThrough` is the search API's `modifiedDate` plus 31 days to the second, not the page-load time. Q-160 records the decision and the order; `docs/index.md` row.

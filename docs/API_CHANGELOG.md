@@ -1,5 +1,11 @@
 # API Changelog
 
+### [Unreleased] - 2026-12-08
+
+#### Added
+
+- **`expiresAt` on Dice jobs, behind `DICE_SEND_EXPIRES_AT`** (Spec 10029, Q-160). With `DICE_SEND_EXPIRES_AT=true` on the server, a Dice job whose job page was fetched or read from the 7-day detail cache carries `expiresAt`, the page's JSON-LD `validThrough` (in the captures the posting's last modification plus 31 days), as an ISO-8601 UTC instant ending in `Z`. Other Dice jobs, and every Dice job with the setting unset or `false` (the default), carry no `expiresAt` key, as in 0.8.0. A value other than `true` or `false` is read as `false` and logged as a warning. REST JSON and NDJSON; GraphQL unchanged. A cached expiry can lag a posting refreshed on Dice by up to 7 days.
+
 ### [0.8.0] - 2026-12-08
 
 #### Breaking
