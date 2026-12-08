@@ -2,13 +2,16 @@
 
 ## 0.9.0 (unreleased)
 
+**`LOG_LEVEL` works, and the `DEFAULT_*` settings are removed (Spec 10030).**
+
 - **`LOG_LEVEL` now filters the API's log** (Spec 10030). Before, Nest printed every level whatever it said. It takes `error`, `warn`, `info`, `debug` or `verbose` (any case), each printing that level and every more severe one. Unset or blank still prints every level. A deployment that sets `LOG_LEVEL=info` (the upstream Kubernetes example does; `docker-compose.yml` did before this release and is now blank) stops seeing debug lines, including the robots.txt fetch timings and per-source notes; unset it or set `debug` to keep them. Any other value stops the boot: `LOG_LEVEL="<value>" is not error, warn, info, debug or verbose`.
 - **`DEFAULT_SITE_NAMES`, `DEFAULT_RESULTS_WANTED`, `DEFAULT_DISTANCE`, `DEFAULT_DESCRIPTION_FORMAT` and `DEFAULT_COUNTRY` are removed** (Spec 10030). Nothing ever read them: a request's defaults come from the request (`resultsWanted` 15, `distance` 50, `country` USA, `descriptionFormat` markdown) and a search must name its sources (Spec 10014). Nothing changes for a search. The server logs `<name> has no effect and was removed in 0.9.0 (Spec 10030)` once at startup for each one still set; remove them. A bad `DEFAULT_RESULTS_WANTED` or `DEFAULT_DISTANCE` no longer stops the boot.
 
 **Dice expiry dates behind a setting (Spec 10029).** Dice can send `expiresAt` from its job pages. Details: [`API_CHANGELOG.md`](./API_CHANGELOG.md), Unreleased 2026-12-08.
 
 - **Leave `DICE_SEND_EXPIRES_AT` unset (off) until Assay `v0.3.16` is live** (Q-160). Only Dice jobs whose page was fetched or cached carry an expiry, so most runs send none for a given row; Assay before `v0.3.16` writes null over a stored `expires_at` when a run sends none, and its column would flip between a date and null. Turn it on (`true`) once the Assay session reports `v0.3.16` live. Off, Dice sends exactly what it sent in 0.8.0.
-- **No cache flush needed.** The detail cache keeps the expiry whatever the setting, so turning it on applies it to cached pages at once.
+- **No cache flush needed to turn it on.** The detail cache keeps the expiry whatever the setting, so turning it on applies it to cached pages at once.
+- **Turning it off again** (for example, rolling Assay back before `v0.3.16`): a shared Redis search cache keeps serving results with `expiresAt` until they expire (`CACHE_EXPIRY`), so flush it. An in-memory cache is emptied by the restart.
 
 ### New Environment Variables
 

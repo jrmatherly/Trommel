@@ -16,6 +16,7 @@ import { warnRemovedSettings } from './config/env-check';
 
 async function bootstrap() {
   // Spec 10030 — LOG_LEVEL; unset keeps every level. `.env` is already in process.env (ConfigModule.forRoot ran at import).
+  // Only loggers first used from here on are filtered: a Logger that logs at import time keeps every level.
   const app = await NestFactory.create(AppModule, { logger: resolveLogLevels(process.env) });
   const config = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
