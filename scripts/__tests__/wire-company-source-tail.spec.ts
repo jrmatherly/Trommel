@@ -60,6 +60,17 @@ const SOURCES: WiringSources = {
     '};',
     '',
   ].join('\n'),
+  sourceMarkets: [
+    'export const SOURCE_MARKETS: Readonly<Partial<Record<Site, SourceMarket>>> = Object.freeze({',
+    "  [Site.REED]: countries('GB'),",
+    '  [Site.SOUNDRYX]: GLOBAL,',
+    '});',
+    '',
+    'export function sourceMarket(site: string): SourceMarket {',
+    '  return SOURCE_MARKETS[site as Site] ?? GLOBAL;',
+    '}',
+    '',
+  ].join('\n'),
 };
 
 const BATCH = [
@@ -117,6 +128,16 @@ describe('wireTail', () => {
     expect(out.jestConfig).toContain("transformIgnorePatterns: ['node_modules[/\\\\](?!(uuid)[/\\\\])']");
   });
 
+  it('tags each new company plugin global at the tail of SOURCE_MARKETS (Spec 10033)', () => {
+    const sm = lines(out.sourceMarkets);
+    const close = sm.indexOf('});');
+    expect(sm.slice(close - 3, close)).toEqual([
+      '  [Site.SOUNDRYX]: GLOBAL,',
+      '  [Site.SALESFORCE]: GLOBAL,',
+      '  [Site.THREE_M]: GLOBAL,',
+    ]);
+  });
+
   it('is a pure tail addition: every original line survives in order', () => {
     for (const k of Object.keys(SOURCES) as Array<keyof WiringSources>) {
       const before = lines(SOURCES[k]);
@@ -125,6 +146,7 @@ describe('wireTail', () => {
       for (const line of after) if (line === before[i]) i++;
       expect(i).toBe(before.length);
       expect(after.length - before.length).toBe(k === 'siteEnum' || k === 'pluginsIndex' ? 4 : 2);
+      expect(Object.keys(out)).toContain('sourceMarkets');
     }
   });
 

@@ -64,8 +64,8 @@ The owner adopted the market design on 2026-12-08 (M1 to M5) after asking for ea
 ## Phase 3: company-board markets (Spec 10033)
 
 - [x] **Step 1:** Spec from M4, M7. A script `scripts/propose-source-markets.ts` reads each company plugin's recorded jobs and writes proposals; the rule for one country, several, US, none and too few jobs; its output reviewed and merged into `SOURCE_MARKETS`; the 24 `regional` boards that are not retired (naukri is) tagged by hand from their hosts; the scaffolders write the tag for a new company plugin from the probe's jobs. Index row; commit.
-- [ ] **Step 2:** Tests for the script's rule (`scripts/__tests__/`) and for each scaffolder's tag. Show they fail first.
-- [ ] **Step 3:** Run the script; check the boards it lists for a hand check (one fetch each only if the fixtures cannot settle it); shrink the untagged baseline; records; spec done; commit `feat: market tags for the company boards`.
+- [x] **Step 2:** Tests for the script's rule (`scripts/__tests__/`) and for each scaffolder's tag. Show they fail first.
+- [x] **Step 3:** Run the script; check the boards it lists for a hand check (one fetch each only if the fixtures cannot settle it); shrink the untagged baseline; records; spec done; commit `feat: market tags for the company boards`.
 
 ## Phase 4: decode HTML entities once (Spec 10034)
 

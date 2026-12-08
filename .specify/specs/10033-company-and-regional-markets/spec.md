@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10033 |
-| Status       | draft |
+| Status       | done |
 | Area         | `packages/plugin/src/config/source-markets.ts`, `scripts/propose-source-markets.ts` (new), `scripts/wire-company-source-tail.ts`, docs |
 | Last updated | 2026-12-08 |
 

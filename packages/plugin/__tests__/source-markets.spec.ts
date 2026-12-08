@@ -110,3 +110,17 @@ describe('notRegisteredDetail with markets (Spec 10032)', () => {
     expect(isNamedUnregisteredRow({ reason: 'not_registered', detail: OUTSIDE_MARKETS_DETAIL })).toBe(true);
   });
 });
+
+describe('regional market tags (Spec 10033)', () => {
+  it.each([
+    [Site.BAYT, 'AE'], [Site.BDJOBS, 'BD'], [Site.BERLINSTARTUPJOBS, 'DE'], [Site.DJINNI, 'UA'],
+    [Site.DUUNITORI, 'FI'], [Site.EUROJOBS, 'DE'], [Site.GERMANTECHJOBS, 'DE'], [Site.GETONBOARD, 'CL'],
+    [Site.GUARDIANJOBS, 'GB'], [Site.HABRCAREER, 'RU'], [Site.HASJOB, 'IN'], [Site.HEADHUNTER, 'RU'],
+    [Site.INFOJOBS, 'ES'], [Site.INTERNSHALA, 'IN'], [Site.JOBINDEX, 'DK'], [Site.JOBSCH, 'CH'],
+    [Site.JOBSDB, 'HK'], [Site.JOBSINJAPAN, 'JP'], [Site.JOBSTREET, 'MY'], [Site.MYCAREERSFUTURE, 'SG'],
+    [Site.NOFLUFFJOBS, 'PL'], [Site.SOLIDJOBS, 'PL'], [Site.STEPSTONE, 'DE'], [Site.SWISSDEVJOBS, 'CH'],
+  ])('%s is outside US and inside %s', (site, home) => {
+    expect(isOutsideMarkets(site, new Set(['US']))).toBe(true);
+    expect(isOutsideMarkets(site, new Set([home]))).toBe(false);
+  });
+});

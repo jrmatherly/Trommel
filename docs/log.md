@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 19 — Spec 10033 done: market tags for the regional boards; company boards stay global
+
+[Spec 10033](../.specify/specs/10033-company-and-regional-markets/spec.md) implemented, for 0.9.0 (plan 10 Phase 3 as ruled). 24 regional boards tagged from their plugin code (bayt's eight MENA countries from `BAYT_COUNTRY_PATHS`, stepstone `DE` because it always searches `www.stepstone.de`, jobstreet `MY`, jobsdb `SG`/`HK`/`TH`, eurojobs the EU members with GB, CH, NO and IS, and the single-country rest); the `noMarketTag` baseline shrinks from 1,902 to 1,878. `scripts/propose-source-markets.ts` reports proposals from fixtures and changes nothing (run on the tree: few 1,288, US only 229, US and others 108, one non-US 131, several non-US 122). `wireTail` writes `[Site.KEY]: GLOBAL,` at the tail of `SOURCE_MARKETS` for each new company plugin. Tests shown failing first (26 of 62). Checks: type check; `test:scripts` 494; `test:core` in the ledger. Records: the plugin rules, the new-plugin skill, `UPGRADE_GUIDE.md`.
+
 ## 2026-12-08 Spec 10033 — market tags for the regional boards; company boards stay global (spec)
 
 [Spec 10033](../.specify/specs/10033-company-and-regional-markets/spec.md) written for plan 10 Phase 3, which a measurement changed. Over the 1,902 untagged plugins' JSON fixtures: 229 have none, 1,083 have fewer than three jobs with a country, 229 are US only, 108 US and others, 131 one non-US country, 122 several non-US. The samples misplace multinationals (abbvie: Mexico, Ireland, Costa Rica), so M7's fixture tags are not applied: company boards stay global, the script reports proposals for the owner, the 24 regional boards are tagged by hand from their plugin code, and the tail wiring script tags a new company plugin global.

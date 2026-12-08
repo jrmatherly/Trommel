@@ -5,7 +5,7 @@ description: Add a job source plugin to ever-jobs (a job board, an ATS adapter, 
 
 # New source plugin
 
-A source plugin is a package under `packages/plugins/source-*` plus four registration lines and a market tag (`SOURCE_MARKETS` in `packages/plugin/src/config/source-markets.ts`, Spec 10032: the countries the board serves, `GLOBAL`, or a request-country resolver; add it by hand). The repo already has generators for the common cases. Use them: 1,961 plugins follow their output, and a hand-written one drifts.
+A source plugin is a package under `packages/plugins/source-*` plus four registration lines and a market tag (`SOURCE_MARKETS` in `packages/plugin/src/config/source-markets.ts`, Spec 10032: the countries the board serves, `GLOBAL`, or a request-country resolver; `wire-company-source-tail.ts` writes `GLOBAL` for a company plugin, add it by hand otherwise). The repo already has generators for the common cases. Use them: 1,961 plugins follow their output, and a hand-written one drifts.
 
 ## 1. Pick the kind
 

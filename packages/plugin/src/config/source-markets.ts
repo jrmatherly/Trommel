@@ -6,7 +6,9 @@
  * registered (discovery), and a board that follows the request's country is
  * left out of a request that would make it search outside them (the search
  * selection). A board with no tag counts as global. Tags come from the
- * 2026-12-08 board research (plan 10 decision M6).
+ * 2026-12-08 board research (plan 10 decision M6) and, for the regional
+ * boards, their plugin code (Spec 10033). Company boards are not tagged:
+ * their recorded jobs are too few to place a multinational (Spec 10033).
  */
 import { ISO_ALPHA2_TO_ALPHA3 } from '@ever-jobs/common';
 import { COUNTRY_CONFIG, COUNTRY_ISO2, Country, getIndeedDomain, Iso2, Site } from '@ever-jobs/models';
@@ -57,6 +59,33 @@ export const SOURCE_MARKETS: Readonly<Partial<Record<Site, SourceMarket>>> = Obj
   [Site.LANDINGJOBS]: countries('PT'),
   // Jobs in Germany (medium confidence: the API carries no country).
   [Site.ARBEITNOW]: countries('DE'),
+
+  // Regional boards (Spec 10033), each from its plugin's host and the country it searches.
+  [Site.BAYT]: countries('AE', 'SA', 'QA', 'KW', 'BH', 'OM', 'EG', 'MA'),
+  [Site.BDJOBS]: countries('BD'),
+  [Site.BERLINSTARTUPJOBS]: countries('DE'),
+  [Site.DJINNI]: countries('UA'),
+  [Site.DUUNITORI]: countries('FI'),
+  [Site.EUROJOBS]: countries('AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'GB', 'CH', 'NO', 'IS'),
+  [Site.GERMANTECHJOBS]: countries('DE'),
+  [Site.GETONBOARD]: countries('CL', 'CO', 'MX', 'PE', 'AR', 'BR', 'UY', 'EC'),
+  [Site.GUARDIANJOBS]: countries('GB'),
+  [Site.HABRCAREER]: countries('RU'),
+  [Site.HASJOB]: countries('IN'),
+  [Site.HEADHUNTER]: countries('RU', 'BY', 'KZ', 'UZ'),
+  [Site.INFOJOBS]: countries('ES'),
+  [Site.INTERNSHALA]: countries('IN'),
+  [Site.JOBINDEX]: countries('DK'),
+  [Site.JOBSCH]: countries('CH'),
+  [Site.JOBSDB]: countries('SG', 'HK', 'TH'),
+  [Site.JOBSINJAPAN]: countries('JP'),
+  [Site.JOBSTREET]: countries('MY'),
+  [Site.MYCAREERSFUTURE]: countries('SG'),
+  [Site.NOFLUFFJOBS]: countries('PL'),
+  [Site.SOLIDJOBS]: countries('PL'),
+  // Always www.stepstone.de (stepstone.service.ts: multi-country is a TODO).
+  [Site.STEPSTONE]: countries('DE'),
+  [Site.SWISSDEVJOBS]: countries('CH'),
 
   // US.
   [Site.MONSTER]: US,

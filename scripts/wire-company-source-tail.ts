@@ -2,8 +2,7 @@
  * wire-company-source-tail.ts — Spec 1735
  *
  * Idempotent, **append-at-tail** registration of company-source plugins in the
- * four shared wiring files (the fifth place, a `SOURCE_MARKETS` tag in
- * packages/plugin/src/config/source-markets.ts, Spec 10032, is added by hand):
+ * five shared wiring files:
  *
  *   1. packages/models/src/enums/site.enum.ts — a `Site` member just above the
  *      enum's closing brace;
@@ -12,7 +11,10 @@
  *   3. tsconfig.base.json — the path alias after the last
  *      `@ever-jobs/source-company-*` alias;
  *   4. jest.config.js — the `moduleNameMapper` entry after the last
- *      `^@ever-jobs/source-company-*` entry.
+ *      `^@ever-jobs/source-company-*` entry;
+ *   5. packages/plugin/src/config/source-markets.ts — `[Site.KEY]: GLOBAL,` just
+ *      above the closing `});` of `SOURCE_MARKETS` (Spec 10033: a company board is
+ *      global until the owner tags it).
  *
  * `wire-company-source.ts` inserts tsconfig/jest entries at the FIRST company
  * alias and imports just above `ALL_SOURCE_MODULES`; that is fine for a single
@@ -46,6 +48,7 @@ export interface WiringSources {
   pluginsIndex: string;
   tsconfig: string;
   jestConfig: string;
+  sourceMarkets: string;
 }
 
 export const WIRING_PATHS: Record<keyof WiringSources, string> = {
@@ -53,6 +56,7 @@ export const WIRING_PATHS: Record<keyof WiringSources, string> = {
   pluginsIndex: path.join('packages', 'plugins', 'index.ts'),
   tsconfig: 'tsconfig.base.json',
   jestConfig: 'jest.config.js',
+  sourceMarkets: path.join('packages', 'plugin', 'src', 'config', 'source-markets.ts'),
 };
 
 /** Index just past the end of the last line matching `re` (which must be /m and /g). */
@@ -80,7 +84,7 @@ export function siteMembers(siteEnum: string): Map<string, string> {
  * value is taken by a different plugin.
  */
 export function wireTail(src: WiringSources, batch: WireDescriptor[]): WiringSources {
-  let { siteEnum, pluginsIndex, tsconfig, jestConfig } = src;
+  let { siteEnum, pluginsIndex, tsconfig, jestConfig, sourceMarkets } = src;
   const members = siteMembers(siteEnum);
   const values = new Map([...members].map(([k, v]) => [v, k]));
 
@@ -150,9 +154,18 @@ export function wireTail(src: WiringSources, batch: WireDescriptor[]): WiringSou
         `    '^@ever-jobs/${pkg}$': '<rootDir>/packages/plugins/${pkg}/src/index.ts',\n`,
       );
     }
+
+    // 5. Market tag (Spec 10033).
+    const tagLine = `  [Site.${d.enumKey}]: GLOBAL,\n`;
+    if (!sourceMarkets.includes(tagLine)) {
+      const tableIdx = sourceMarkets.indexOf('export const SOURCE_MARKETS');
+      const closeIdx = sourceMarkets.indexOf('\n});', tableIdx);
+      if (tableIdx < 0 || closeIdx < 0) throw new Error('SOURCE_MARKETS close not found');
+      sourceMarkets = splice(sourceMarkets, closeIdx + 1, tagLine);
+    }
   }
 
-  return { siteEnum, pluginsIndex, tsconfig, jestConfig };
+  return { siteEnum, pluginsIndex, tsconfig, jestConfig, sourceMarkets };
 }
 
 function main(): void {
@@ -170,6 +183,7 @@ function main(): void {
     pluginsIndex: read('pluginsIndex'),
     tsconfig: read('tsconfig'),
     jestConfig: read('jestConfig'),
+    sourceMarkets: read('sourceMarkets'),
   };
   // Throws before any file is written.
   const after = wireTail(before, batch);
@@ -177,7 +191,7 @@ function main(): void {
     if (after[k] !== before[k]) fs.writeFileSync(path.join(repoRoot, WIRING_PATHS[k]), after[k]);
   }
   // eslint-disable-next-line no-console
-  console.log(`Wired ${batch.length} company-source plugin(s) at the tail of 4 shared files.`);
+  console.log(`Wired ${batch.length} company-source plugin(s) at the tail of 5 shared files.`);
 }
 
 if (require.main === module) {
