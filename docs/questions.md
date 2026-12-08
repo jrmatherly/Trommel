@@ -22,6 +22,8 @@
 
 **Default:** **A (default — proceeding).** Ask the Assay session in plan 9 Phase R's note whether it will keep a stored expiry; when it ships, a small spec maps Dice's expiry through `toExpiresAt`.
 
+**Assay's answer (2026-12-08, session `ses_daa3e6f21ffeEkYWg1h1j267ji`):** not today. `expires_at` is an ordinary content column in Assay's job store (`CONTENT_COLUMNS`, `job-store.ts:200`), so a run without `expiresAt` writes null over a stored one. Keeping the stored value when none arrives, as Assay already does for liveness and legitimacy, is an owner decision the Assay session has raised with Jason; it will report the Assay version that ships it, if approved. Until then Trommel keeps holding Dice's expiry (A stands).
+
 ---
 
 ## Q-157 — Measure plan 8 a week after 0.7.0 deploys
