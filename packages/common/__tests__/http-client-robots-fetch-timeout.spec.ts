@@ -182,17 +182,29 @@ describe('robots.txt fetch timeout (Spec 10023)', () => {
     expect(elapsed).toBeLessThan(4000);
   }, 20_000);
 
-  it('a cap hit cools the bucket when serverErrorCooldownMs is on, also when the client timeout is the caller\'s', async () => {
+  it('a cap hit does not cool the bucket, even with serverErrorCooldownMs on', async () => {
     setEnv({ [CRAWL_ENV.SERVER_ERROR_COOLDOWN_MS]: '30000' });
-    // A caller's 2 s timeout, accepted under `any`: before Spec 10023 the fetch ended at it
-    // and Spec 1715 C0 exempted it; the cap ends it first, and the cap is ours.
-    const { http, penalize } = client({ timeout: 2, timeoutFromCaller: true });
+    // Owner decision (Spec 10023 review): the cache's unreachable entry is the whole
+    // penalty; a slow robots.txt must not cool every tenant of a domain-scoped bucket.
+    for (const timeoutFromCaller of [false, true]) {
+      const { http, penalize } = client({ timeout: 2, timeoutFromCaller });
 
-    const { error, elapsed } = await timed(http.get(pageUrl()));
+      const { error, elapsed } = await timed(http.get(pageUrl()));
+
+      expect(error).toBeInstanceOf(RobotsUnreachableError);
+      expect(penalize).not.toHaveBeenCalled();
+      expect(elapsed).toBeLessThan(1500);
+    }
+  }, 20_000);
+
+  it('a timeout at the uncapped request timeout still cools the bucket (the pre-10023 behaviour)', async () => {
+    setEnv({ [CRAWL_ENV.SERVER_ERROR_COOLDOWN_MS]: '30000', [FETCH_TIMEOUT]: '5000' });
+    const { http, penalize } = client({ timeout: 1 });
+
+    const { error } = await timed(http.get(pageUrl()));
 
     expect(error).toBeInstanceOf(RobotsUnreachableError);
     expect(penalize).toHaveBeenCalledWith(expect.any(String), 30_000);
-    expect(elapsed).toBeLessThan(1500);
   }, 20_000);
 
   it('a fetch that ends at the caller\'s own short timeout is still exempt (Spec 1715 C0)', async () => {
@@ -215,7 +227,7 @@ describe('robots.txt fetch timeout (Spec 10023)', () => {
     const capLines = log.mock.calls.map((call) => String(call[0])).filter((line) => line.includes(FETCH_TIMEOUT));
     expect(capLines).toEqual([
       `robots.txt ${pageUrl('/robots.txt')} did not answer within ${CAP_MS} ms (${FETCH_TIMEOUT}); ` +
-        'unreachable until the error TTL expires',
+        'retried after the error TTL',
     ]);
   }, 30_000);
 

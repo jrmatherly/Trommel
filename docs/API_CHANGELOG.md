@@ -2,6 +2,10 @@
 
 ### [Unreleased] - 2026-12-08
 
+#### Added
+
+- **`meta.switches.robotsFetchTimeoutMs`** on `GET /api/sources/:site/crawl-policy`, and `crawl.robotsFetchTimeoutMs` in the boot-time config mirror (Spec 10023 review): the cap on one robots.txt fetch in ms as in force, `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS` (`10000` by default, `0` = no cap and the `legacy` default). Additive.
+
 #### Changed
 
 - **naukri, joinrise and echojobs are retired** (Spec 10022, Q-159). None has returned a job since 2026-12-05. The server never registers them, so a category search no longer selects them, and the MCP server's `list_sources` and the CLI's `--site` help no longer list them. Their `siteType` values stay valid until 0.9.0 removes them.

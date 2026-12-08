@@ -18,5 +18,5 @@ Packages touched: `@ever-jobs/common` only (`http/crawl/env.ts`, `http/http-clie
 ## Risks
 
 - A robots.txt that answers in 10 to 60 s was answered before and is refused after, for 5 minutes at a time. The cap-hit `log` line names each such host; an operator raises the cap, or sets `0`, for one that matters.
-- A cap timeout cools the bucket only when `serverErrorCooldownMs` is on (default 0), as a 60 s timeout did. Under a host policy with a cool-down (Softy's 30 s) a slow robots.txt now cools the bucket after 10 s instead of 60 s.
+- ~~A cap timeout cools the bucket only when `serverErrorCooldownMs` is on~~ Changed in review (owner, 2026-12-08): a cap timeout never cools the bucket, so a slow tenant robots.txt cannot cool Softy's domain-scoped bucket; the cache's 5-minute unreachable entry is its penalty. A timeout at the uncapped request timeout cools as before.
 - `BrowserPool` is changed though plan 9 names only `HttpClient`: both fetch robots.txt into the same cache, and a navigation waiting 60 s for it is the same problem.

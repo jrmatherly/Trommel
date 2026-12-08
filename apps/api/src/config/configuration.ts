@@ -19,6 +19,7 @@ import {
   crawlPaceRedirectsEnabled,
   crawlProxyPinScope,
   crawlRobotsBackoffEnabled,
+  crawlRobotsFetchTimeoutMs,
   crawlStricterRules,
   readCrawlPolicyEnv,
   resolveCrawlPolicy,
@@ -226,6 +227,8 @@ export default () => {
         proxyPinScope: crawlProxyPinScope(env),
         /** EVER_JOBS_CRAWL_ROBOTS_BACKOFF — robots.txt answers feed the host limiter (Spec 1714; `false` = pre-1714). */
         robotsBackoff: crawlRobotsBackoffEnabled(env),
+        /** EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS — cap on one robots.txt fetch, ms (Spec 10023; `0` = no cap, the `legacy` default). */
+        robotsFetchTimeoutMs: crawlRobotsFetchTimeoutMs(env),
         /**
          * EVER_JOBS_CRAWL_CALLER_PROXY_ROTATION — a `stricter` caller's proxyRotation (Spec 1715 review round 2;
          * `ranked` = pre-fix).

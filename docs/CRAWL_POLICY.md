@@ -1031,12 +1031,15 @@ default `10000`, `0` = no cap and the default under `legacy`): its axios timeout
 smaller of the cap and the request timeout (60 s by default), in `HttpClient` and in browser
 navigations, so a host that never answers its robots.txt costs a request 10 s and the
 fetch's limiter slot is freed then. A cap hit is unreachable like any timeout: refused under
-`respect` for the 5-minute error TTL (a kept good copy still decides), and in `HttpClient`,
-with a cool-down on (`serverErrorCooldownMs`, robots back-off on), it cools the bucket as a
-timeout of ours, whatever timeout the caller asked for (a browser navigation's robots.txt
-failure never cooled the bucket, and still does not). Each fetch logs its duration at `debug`; a cap hit
-logs `robots.txt <url> did not answer within <cap> ms (EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS);
-unreachable until the error TTL expires` at `log`, once per origin per error TTL. Those lines
+`respect` for the 5-minute error TTL (a kept good copy still decides). It does **not** cool the
+bucket, even with `serverErrorCooldownMs` on: the cached unreachable entry is its whole
+penalty, so one tenant's slow robots.txt does not cool a domain-scoped bucket such as
+Softy's (every `*.softy.pro` tenant). A timeout at the uncapped request timeout (cap `0`, or a
+cap at or above the request timeout) still applies `serverErrorCooldownMs` as before. A
+browser navigation's robots.txt failure never cooled the bucket, and still does not. Each
+fetch logs its duration at `debug`; a cap hit logs `robots.txt <url> did not answer within
+<cap> ms (EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS); retried after the error TTL` at `log`,
+once per origin per error TTL. Those lines
 name the hosts whose robots.txt answers in 10 to 60 s, which were used before the cap and are
 refused after it: raise the cap, or set `0`, for one that matters.
 
@@ -1406,7 +1409,7 @@ curl 'http://localhost:3001/api/sources/softy/crawl-policy?host=acme.softy.pro'
     "builtinHostsDisabled": [],
     "clientMinIntervalFloorMs": 1000,
     "clientMinIntervalFloorSwitch": "SOFTY_LEGACY=no-interval-floor",
-    "switches": { "stricterRules": "1714", "proxyPinScope": "base", "robotsBackoff": true, "paceRedirects": true, "callerProxyRotation": "base" },
+    "switches": { "stricterRules": "1714", "proxyPinScope": "base", "robotsBackoff": true, "robotsFetchTimeoutMs": 10000, "paceRedirects": true, "callerProxyRotation": "base" },
     "proxyPin": { "scope": "base", "keyedOn": "domain" },
     "fleetSize": 1,
     "abortOnDeadline": true,
@@ -1440,7 +1443,7 @@ the wire; only the plugin's own switch removes it, and like `minIntervalMs` it i
 multiplied by `fleetSize`. Also since review round 2: `meta.switches` shows the
 process-wide restore switches as they are in force — `stricterRules`
 (`EVER_JOBS_CRAWL_STRICTER_RULES`), `proxyPinScope` (`_PROXY_PIN_SCOPE`), `robotsBackoff`
-(`_ROBOTS_BACKOFF`), `paceRedirects` (`_PACE_REDIRECTS`), `callerProxyRotation`
+(`_ROBOTS_BACKOFF`), `robotsFetchTimeoutMs` (`_ROBOTS_FETCH_TIMEOUT_MS`, ms; Spec 10023), `paceRedirects` (`_PACE_REDIRECTS`), `callerProxyRotation`
 (`_CALLER_PROXY_ROTATION`), `cooldownBeforeRelease` (`_COOLDOWN_BEFORE_RELEASE`), each at its
 preset's default unless set, so after
 `EVER_JOBS_CRAWL_PRESET=legacy` you can confirm each took its pre-1714 value — and
@@ -1469,7 +1472,7 @@ Crawl-policy refusals carry a stable `code`, and search diagnostics
 | `HostCoolingDownError` (`ERR_CRAWL_HOST_COOLING_DOWN`) | `rate_limited` | the host sent a `Retry-After` longer than `maxRetryAfterMs` (60 s), or its bucket is still cooling down from one for longer than the request may wait | Usually: wait — the server asked for it. The message names the bucket and the time. To wait longer instead of failing: raise `maxRetryAfterMs` (and/or `maxQueueWaitMs`) for that host; to retry after the maximum anyway: `retryAfterOverMax: "cap"`. If it keeps happening, lower `maxConcurrentPerHost` / raise `minIntervalMs` for that host. |
 | `CrawlQueueTimeoutError` (`ERR_CRAWL_QUEUE_TIMEOUT`) | `rate_limited` | no slot within `maxQueueWaitMs` (only when it is > 0) | raise `maxQueueWaitMs`, or the host's `maxConcurrentPerHost`, or lower the number of sources searched at once |
 | `RobotsDisallowedError` (`ERR_CRAWL_ROBOTS_DISALLOWED`) | `robots_disallowed` (neutral to the circuit breaker; Spec 10007) | `robotsTxt: respect` and the site's robots.txt disallows the URL for `Trommel` (or, with no `Trommel` group, the old `EverJobs`), or is too costly to evaluate for it | respect it, or use `crawl-delay`/`off` for that site if you have permission |
-| `RobotsUnreachableError` (`ERR_CRAWL_ROBOTS_UNREACHABLE`) | `robots_unreachable` (neutral to the circuit breaker; Spec 10009) | `robotsTxt: respect`, the site's robots.txt answered 5xx or 429 or did not answer, no good copy is kept, and `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow` (the default); the message names the cause. A 429 or 503 whose `Retry-After` is over `maxRetryAfterMs` fails as `HostCoolingDownError` instead (§12) | wait: the file is retried after 5 minutes (`EVER_JOBS_CRAWL_ROBOTS_ERROR_TTL_MS`); if it lasts, the site is down or blocking us. `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=allow` restores the old allow-all |
+| `RobotsUnreachableError` (`ERR_CRAWL_ROBOTS_UNREACHABLE`) | `robots_unreachable` (neutral to the circuit breaker; Spec 10009) | `robotsTxt: respect`, the site's robots.txt answered 5xx or 429 or did not answer, no good copy is kept, and `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow` (the default); the message names the cause. A 429 or 503 whose `Retry-After` is over `maxRetryAfterMs` fails as `HostCoolingDownError` instead (§12) | wait: the file is retried after 5 minutes (`EVER_JOBS_CRAWL_ROBOTS_ERROR_TTL_MS`); if it lasts, the site is down or blocking us, or raise `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS` when the cap-hit line names the host (§12). `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=allow` restores the old allow-all |
 | `EgressBlockedError` (`ERR_CRAWL_EGRESS_BLOCKED`) | `bad_input` | the URL, a redirect or a caller proxy points at a private/internal address | fix the input; for local mocks see §13; for split-horizon DNS allow-list the host |
 
 Common symptoms:

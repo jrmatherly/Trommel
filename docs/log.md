@@ -5,9 +5,17 @@
 
 ---
 
+## 2026-12-08 run 5 — Spec 10023 review: a robots.txt cap hit does not cool the host
+
+Owner decision on the Spec 10023 review: a robots.txt fetch that ends at `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS` no longer cools the host bucket, even with `serverErrorCooldownMs` on. Softy's builtin policy (domain scope, 30 s) would otherwise let one tenant's slow robots.txt cool every `*.softy.pro` tenant, also during a background refresh while a kept good copy still allows pages; the cache's 5-minute unreachable entry is the cap hit's penalty. A timeout at the uncapped request timeout cools as before. `HttpClient.fetchRobotsTxt` skips `penalize` on a cap hit and computes its timeout with `robotsFetchTimeoutMs`; the cap-hit line ends `retried after the error TTL`; `crawl.robotsFetchTimeoutMs` (config mirror) and `meta.switches.robotsFetchTimeoutMs` (`GET /api/sources/:site/crawl-policy`) show the cap. Records: Spec 10023 (§2.3, §2.3 logs, §5, plan risk, task 4), `docs/CRAWL_POLICY.md` (§12, the policy API section, the `RobotsUnreachableError` row), `UPGRADE_GUIDE.md`, `API_CHANGELOG.md`, the deviations row, plan 9 E3 (preset names).
+
 ## 2026-12-08 run 4 — Spec 10023 done: a robots.txt fetch is capped at 10 s
 
 Plan 9 Phase 2 done. `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS` (`CRAWL_EXTRA_ENV`, read by `readCrawlPolicyEnv`; `crawlRobotsFetchTimeoutMs`, `robotsFetchTimeoutMs`) is the axios timeout of `HttpClient.fetchRobotsTxt` and `BrowserPool.fetchRobotsTxt`, the smaller of it and the request timeout. A fetch that ends at the cap is a timeout of ours: cached unreachable for the error TTL, it cools the bucket in `HttpClient` when a cool-down is on (Spec 1715 C0's caller exemption no longer covers it), and logs one `log` line; every fetch logs its duration at debug. `isClientTimeout` is exported for the browser path. Tests: `crawl-env.spec.ts`, a new `http-client-robots-fetch-timeout.spec.ts` against a loopback server that never answers, `browser-navigate.spec.ts`; the C0 test that pinned the robots fetch's gated 60 s now sets the cap to 0. Records: `docs/CRAWL_POLICY.md` (§3 presets, §5.2, §12, the retired-sources note), `.env.example`, `UPGRADE_GUIDE.md` (0.8.0), deviations row for the robots cache.
+
+### Review
+
+0 blocker, 0 major, 5 minor, all applied: plan 9 E3 named the presets `respect`/`strict` (now `polite` and `strict`); the cap was not shown in the config mirror or the crawl-policy switches; the cap-hit line said "unreachable until the error TTL expires", false while a kept good copy decides; the `RobotsUnreachableError` troubleshooting row did not name the cap; `HttpClient` did not use the `robotsFetchTimeoutMs` helper `BrowserPool` uses. Owner decision: a cap hit does not cool the bucket (above).
 
 ## 2026-12-08 Spec 10023 — Cap a robots.txt fetch at 10 s (spec)
 

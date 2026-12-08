@@ -13,6 +13,7 @@ describe('configuration — crawl switches mirror (Spec 1715 review round 2)', (
     CRAWL_EXTRA_ENV.STRICTER_RULES,
     CRAWL_EXTRA_ENV.PROXY_PIN_SCOPE,
     CRAWL_EXTRA_ENV.ROBOTS_BACKOFF,
+    CRAWL_EXTRA_ENV.ROBOTS_FETCH_TIMEOUT_MS,
     CRAWL_EXTRA_ENV.PACE_REDIRECTS,
     CRAWL_EXTRA_ENV.CALLER_PROXY_ROTATION,
     CRAWL_EXTRA_ENV.COOLDOWN_BEFORE_RELEASE,
@@ -42,6 +43,7 @@ describe('configuration — crawl switches mirror (Spec 1715 review round 2)', (
       stricterRules: crawl.stricterRules,
       proxyPinScope: crawl.proxyPinScope,
       robotsBackoff: crawl.robotsBackoff,
+      robotsFetchTimeoutMs: crawl.robotsFetchTimeoutMs,
       paceRedirects: crawl.paceRedirects,
       callerProxyRotation: crawl.callerProxyRotation,
       cooldownBeforeRelease: crawl.cooldownBeforeRelease,
@@ -54,6 +56,7 @@ describe('configuration — crawl switches mirror (Spec 1715 review round 2)', (
       stricterRules: '1714',
       proxyPinScope: 'base',
       robotsBackoff: true,
+      robotsFetchTimeoutMs: 10_000,
       paceRedirects: true,
       callerProxyRotation: 'base',
       cooldownBeforeRelease: 'locked',
@@ -67,6 +70,7 @@ describe('configuration — crawl switches mirror (Spec 1715 review round 2)', (
       stricterRules: '1690',
       proxyPinScope: 'bucket',
       robotsBackoff: false,
+      robotsFetchTimeoutMs: 0,
       paceRedirects: false,
       callerProxyRotation: 'ranked',
       cooldownBeforeRelease: 'off',
@@ -77,11 +81,13 @@ describe('configuration — crawl switches mirror (Spec 1715 review round 2)', (
   it('explicit restore values show up one by one', () => {
     process.env[CRAWL_EXTRA_ENV.PROXY_PIN_SCOPE] = 'bucket';
     process.env[CRAWL_EXTRA_ENV.ROBOTS_BACKOFF] = 'false';
+    process.env[CRAWL_EXTRA_ENV.ROBOTS_FETCH_TIMEOUT_MS] = '2500';
     process.env[CRAWL_EXTRA_ENV.CALLER_PROXY_ROTATION] = 'ranked';
     process.env[CRAWL_EXTRA_ENV.COOLDOWN_BEFORE_RELEASE] = 'off';
     expect(switches()).toMatchObject({
       proxyPinScope: 'bucket',
       robotsBackoff: false,
+      robotsFetchTimeoutMs: 2500,
       callerProxyRotation: 'ranked',
       cooldownBeforeRelease: 'off',
       stricterRules: '1714',

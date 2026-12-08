@@ -44,6 +44,7 @@ import {
   crawlStricterRules,
   expandUserAgent,
   readCrawlPolicyEnv,
+  robotsFetchTimeoutMs,
 } from './crawl/env';
 import { CrawlPolicyError, HostCoolingDownError, robotsRefusalError } from './crawl/errors';
 import {
@@ -2112,9 +2113,10 @@ export class HttpClient {
    * Spec 10023 (`EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS`, default 10 s): the axios
    * timeout is the smaller of the cap and the request timeout, so the request, and
    * with it the slot, ends at the cap. A fetch that ends at the cap is judged as a
-   * timeout of ours (`fromCaller: false`): it cools the bucket like any, and logs one
-   * line; the cache keeps it unreachable for the error TTL, so that line comes once
-   * per origin per error TTL.
+   * timeout of ours (`fromCaller: false`) but does not cool the bucket (review: one
+   * tenant's slow robots.txt must not cool a domain-scoped bucket); it logs one line,
+   * and the cache keeps it unreachable for the error TTL, so that line comes once per
+   * origin per error TTL. A timeout at the uncapped request timeout cools as before.
    */
   private async fetchRobotsTxt(
     robotsUrl: string,
@@ -2133,8 +2135,9 @@ export class HttpClient {
     const requestMs = timing.overrideMs ?? timing.seconds * 1000;
     const requestTimeoutMs = Number.isFinite(requestMs) && requestMs > 0 ? requestMs : 0;
     // The cap decides only when it is shorter than the request timeout (0 = none).
-    const capped = capMs > 0 && (requestTimeoutMs === 0 || capMs < requestTimeoutMs);
-    const fetchTiming: TimeoutPlan = capped ? { seconds: capMs / 1000, fromCaller: false, overrideMs: capMs } : timing;
+    const fetchTimeoutMs = robotsFetchTimeoutMs(requestTimeoutMs, capMs);
+    const capped = fetchTimeoutMs !== requestTimeoutMs;
+    const fetchTiming: TimeoutPlan = capped ? { seconds: fetchTimeoutMs / 1000, fromCaller: false, overrideMs: fetchTimeoutMs } : timing;
     const release = await limiter.acquire(bucket, this.acquireOptions(policy, signal));
     const startedAt = Date.now();
     try {
@@ -2156,15 +2159,17 @@ export class HttpClient {
         } as AxiosRequestConfig);
       } catch (err) {
         this.logger.debug(`robots.txt ${robotsUrl} failed after ${Date.now() - startedAt} ms: ${(err as Error)?.message ?? String(err)}`);
-        if (capped && isClientTimeout(err)) {
+        const capHit = capped && isClientTimeout(err);
+        if (capHit) {
           this.logger.log(
             `robots.txt ${robotsUrl} did not answer within ${capMs} ms (${CRAWL_EXTRA_ENV.ROBOTS_FETCH_TIMEOUT_MS}); ` +
-              'unreachable until the error TTL expires',
+              'retried after the error TTL',
           );
         }
         const cooldown = serverErrorCooldownOf(policy);
         // Spec 1715 audit C0: a search caller's short timeout says nothing about the server.
-        if (backoff && cooldown > 0 && isServerStruggling(undefined, err) && !this.isCallersShortTimeout(err, fetchTiming)) {
+        // Spec 10023 review: nor does a cap hit; the cache's unreachable entry is its penalty.
+        if (backoff && cooldown > 0 && !capHit && isServerStruggling(undefined, err) && !this.isCallersShortTimeout(err, fetchTiming)) {
           limiter.penalize(bucket, cooldown);
         }
         throw err;

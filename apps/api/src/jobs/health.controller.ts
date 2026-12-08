@@ -47,6 +47,7 @@ import {
   crawlPaceRedirectsEnabled,
   crawlProxyPinScope,
   crawlRobotsBackoffEnabled,
+  crawlRobotsFetchTimeoutMs,
   crawlStricterRules,
   effectiveProxyPinScope,
   explainCrawlPolicy,
@@ -112,12 +113,14 @@ export type SourceCrawlPolicyResponse = ResolvedCrawlPolicy & {
      * round 2), each at its default unless set — the `legacy` preset flips each to its
      * pre-1714 value unless it is set explicitly:
      * `EVER_JOBS_CRAWL_STRICTER_RULES`, `_PROXY_PIN_SCOPE`, `_ROBOTS_BACKOFF`,
-     * `_PACE_REDIRECTS`, `_CALLER_PROXY_ROTATION`, `_COOLDOWN_BEFORE_RELEASE`.
+     * `_ROBOTS_FETCH_TIMEOUT_MS` (Spec 10023; ms, `0` = no cap), `_PACE_REDIRECTS`,
+     * `_CALLER_PROXY_ROTATION`, `_COOLDOWN_BEFORE_RELEASE`.
      */
     switches: {
       stricterRules: CrawlStricterRules;
       proxyPinScope: CrawlProxyPinScope;
       robotsBackoff: boolean;
+      robotsFetchTimeoutMs: number;
       paceRedirects: boolean;
       callerProxyRotation: CrawlCallerProxyRotation;
       cooldownBeforeRelease: CrawlCooldownBeforeRelease;
@@ -524,6 +527,7 @@ export class SourcesHealthController {
           stricterRules: crawlStricterRules(env),
           proxyPinScope: crawlProxyPinScope(env),
           robotsBackoff: crawlRobotsBackoffEnabled(env),
+          robotsFetchTimeoutMs: crawlRobotsFetchTimeoutMs(env),
           paceRedirects: crawlPaceRedirectsEnabled(env),
           callerProxyRotation: crawlCallerProxyRotation(env),
           cooldownBeforeRelease: crawlCooldownBeforeRelease(env),

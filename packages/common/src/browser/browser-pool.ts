@@ -770,7 +770,7 @@ export class BrowserPool {
         if (capped && isClientTimeout(err)) {
           this.logger.log(
             `robots.txt ${robotsUrl} did not answer within ${capMs} ms (${CRAWL_EXTRA_ENV.ROBOTS_FETCH_TIMEOUT_MS}); ` +
-              'unreachable until the error TTL expires',
+              'retried after the error TTL',
           );
         }
         throw err;
