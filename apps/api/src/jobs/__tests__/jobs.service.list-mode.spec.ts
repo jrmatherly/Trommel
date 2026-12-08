@@ -112,7 +112,6 @@ function createService(plugins: FakePlugin[]): JobsService {
         return { defaultRetries: 0, defaultDelayMs: 0, defaultBackoff: 'linear', perSource: {} };
       }
       if (key === 'search.concurrency') return 4;
-      // These cases test the no-selector default fan-out, kept behind allow (Spec 10014); empty-search.spec.ts covers refuse.
       if (key === 'search.deadlineMs') return 0;
       return def;
     },
