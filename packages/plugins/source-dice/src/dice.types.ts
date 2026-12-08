@@ -9,7 +9,8 @@ export interface DiceApiJob {
   companyName?: string;
   summary?: string;
   detailsPageUrl?: string;
-  formattedLocation?: string;
+  /** The job page's id (`/job-detail/<guid>`); `id` is a different, 32-hex id. */
+  guid?: string;
   postedDate?: string;
   modifiedDate?: string;
   jobLocation?: {
@@ -18,12 +19,10 @@ export interface DiceApiJob {
     longitude?: number;
   };
   salary?: string;
-  payRateRange?: {
-    min?: number;
-    max?: number;
-  };
   employmentType?: string;
   isRemote?: boolean;
+  /** Any of `Remote`, `Hybrid`, `On-Site` (Spec 10018 §3.2). */
+  workplaceTypes?: string[];
   jobId?: string;
 }
 

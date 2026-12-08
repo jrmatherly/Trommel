@@ -15,15 +15,12 @@ import {
   ScraperInputDto,
   JobResponseDto,
   JobPostDto,
-  LocationDto,
   CompensationDto,
-  CompensationInterval,
-  JobType,
   Site,
+  getJobTypesFromString,
 } from '@ever-jobs/models';
 import {
   createHttpClient,
-  randomSleep,
   extractSalary,
   parseLocationList,
 } from '@ever-jobs/common';
@@ -33,16 +30,88 @@ import {
   DICE_SEARCH_URL,
   DICE_API_HEADERS,
   DICE_HEADERS,
-  DICE_DELAY_MIN,
-  DICE_DELAY_MAX,
   DICE_PAGE_SIZE,
+  DICE_CRAWL_POLICY,
+  DICE_JOB_DETAIL_URL,
+  DICE_SEARCH_FIELDS,
 } from './dice.constants';
 import type { DiceApiJob, DiceApiResponse } from './dice.types';
+
+/** `workplaceTypes` lists with a single meaning (Spec 10018 §4.1); any other list leaves the work mode unset. */
+const WORK_MODES: Readonly<Record<string, string>> = {
+  Remote: 'Remote',
+  Hybrid: 'Hybrid',
+  'On-Site': 'On Site',
+  'Hybrid,Remote': 'Hybrid or Remote',
+};
+
+function hashCode(str: string): number {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash << 5) - hash + str.charCodeAt(i);
+    hash |= 0;
+  }
+  return hash;
+}
+
+/** Map one search API job; `null` when it has no title. */
+export function mapDiceSearchJob(job: DiceApiJob): JobPostDto | null {
+  const title = job.title;
+  if (!title) return null;
+
+  let jobUrl = job.detailsPageUrl ?? '';
+  if (jobUrl && !jobUrl.startsWith('http')) jobUrl = `https://www.dice.com${jobUrl}`;
+  if (!jobUrl && job.guid) jobUrl = `${DICE_JOB_DETAIL_URL}${job.guid}`;
+
+  const locationStr = job.jobLocation?.displayName ?? null;
+  const locationParsed = parseLocationList([locationStr]);
+
+  const types = job.workplaceTypes?.length ? job.workplaceTypes : null;
+  const workMode = types ? WORK_MODES[[...new Set(types)].sort().join(',')] : undefined;
+  const isRemote = types
+    ? types.includes('Remote')
+    : job.isRemote ??
+      ((locationStr?.toLowerCase().includes('remote') ?? false) || locationParsed.remoteMentioned);
+
+  let compensation: CompensationDto | null = null;
+  if (job.salary) {
+    const parsed = extractSalary(job.salary);
+    if (parsed.minAmount != null) {
+      compensation = new CompensationDto({
+        interval: parsed.interval as any,
+        minAmount: parsed.minAmount,
+        maxAmount: parsed.maxAmount,
+        currency: parsed.currency ?? 'USD',
+      });
+    }
+  }
+
+  const summary = job.summary?.trim() ? job.summary : null;
+
+  return new JobPostDto({
+    id: `dice-${job.id ?? job.jobId ?? Math.abs(hashCode(jobUrl))}`,
+    title,
+    companyName: job.companyName ?? null,
+    jobUrl,
+    location: locationStr ? locationParsed.location : null,
+    ...(locationParsed.locations.length > 0 ? { locations: locationParsed.locations } : {}),
+    description: summary,
+    ...(summary ? { descriptionComplete: false } : {}),
+    compensation,
+    datePosted: job.postedDate ?? job.modifiedDate ?? null,
+    isRemote,
+    ...(workMode ? { workFromHomeType: workMode } : {}),
+    jobType: getJobTypesFromString(job.employmentType) ?? null,
+    skills: [],
+    site: Site.DICE,
+  });
+}
 
 @SourcePlugin({
   site: Site.DICE,
   name: 'Dice',
   category: 'niche',
+  crawl: DICE_CRAWL_POLICY,
 })
 @Injectable()
 export class DiceService implements IScraper, OnModuleDestroy {
@@ -113,6 +182,7 @@ export class DiceService implements IScraper, OnModuleDestroy {
         url.searchParams.set('pageSize', String(DICE_PAGE_SIZE));
         url.searchParams.set('countryCode2', 'US');
         url.searchParams.set('language', 'en');
+        url.searchParams.set('fields', DICE_SEARCH_FIELDS);
 
         this.logger.log(`Fetching Dice API page ${page}`);
         const response = await client.get<DiceApiResponse>(url.toString());
@@ -120,16 +190,13 @@ export class DiceService implements IScraper, OnModuleDestroy {
 
         if (!data?.data?.length) break;
 
-        const jobs = data.data.map((job) => this.processApiJob(job)).filter(Boolean) as JobPostDto[];
+        const jobs = data.data.map(mapDiceSearchJob).filter((job): job is JobPostDto => job !== null);
         allJobs.push(...jobs);
 
         // If we got fewer results than page size, there are no more pages
         if (data.data.length < DICE_PAGE_SIZE) break;
 
         page++;
-        if (page <= maxPages && allJobs.length < resultsWanted) {
-          await randomSleep(DICE_DELAY_MIN, DICE_DELAY_MAX);
-        }
       } catch (err: any) {
         this.logger.error(`Dice API error page ${page}: ${err.message}`);
         if (allJobs.length === 0) throw err;
@@ -138,74 +205,6 @@ export class DiceService implements IScraper, OnModuleDestroy {
     }
 
     return allJobs.slice(0, resultsWanted);
-  }
-
-  /** Convert a Dice API job result to a JobPostDto */
-  private processApiJob(job: DiceApiJob): JobPostDto | null {
-    try {
-      const title = job.title;
-      if (!title) return null;
-
-      // Build job URL
-      let jobUrl = job.detailsPageUrl ?? '';
-      if (jobUrl && !jobUrl.startsWith('http')) {
-        jobUrl = `https://www.dice.com${jobUrl}`;
-      }
-      if (!jobUrl && job.id) {
-        jobUrl = `https://www.dice.com/job-detail/${job.id}`;
-      }
-
-      // Build location
-      const locationStr = job.formattedLocation ?? job.jobLocation?.displayName ?? null;
-      const locationParsed = parseLocationList([locationStr]);
-      const location = locationStr ? locationParsed.location : null;
-
-      // Check remote
-      const isRemote =
-        job.isRemote ??
-        ((locationStr?.toLowerCase().includes('remote') ?? false) ||
-          locationParsed.remoteMentioned);
-
-      // Build compensation
-      let compensation = null;
-      if (job.payRateRange?.min || job.payRateRange?.max) {
-        compensation = new CompensationDto({
-          interval: CompensationInterval.YEARLY,
-          minAmount: job.payRateRange.min ?? null,
-          maxAmount: job.payRateRange.max ?? null,
-          currency: 'USD',
-        });
-      } else if (job.salary) {
-        const parsed = extractSalary(job.salary);
-        if (parsed.minAmount != null) {
-          compensation = new CompensationDto({
-            interval: parsed.interval as any,
-            minAmount: parsed.minAmount,
-            maxAmount: parsed.maxAmount,
-            currency: parsed.currency ?? 'USD',
-          });
-        }
-      }
-
-      return new JobPostDto({
-        id: `dice-${job.id ?? job.jobId ?? Math.abs(this.hashCode(jobUrl))}`,
-        title,
-        companyName: job.companyName ?? null,
-        jobUrl,
-        location,
-        ...(locationParsed.locations.length > 0
-          ? { locations: locationParsed.locations }
-          : {}),
-        description: job.summary ?? null,
-        compensation: compensation as any,
-        datePosted: job.postedDate ?? job.modifiedDate ?? null,
-        isRemote,
-        jobType: job.employmentType ? [job.employmentType as JobType] : null,
-        site: Site.DICE,
-      });
-    } catch {
-      return null;
-    }
   }
 
   // ── Fallback 1: Cheerio HTML ─────────────────────────────────────────
@@ -242,10 +241,6 @@ export class DiceService implements IScraper, OnModuleDestroy {
 
         allJobs.push(...jobs);
         page++;
-
-        if (page <= maxPages && allJobs.length < resultsWanted) {
-          await randomSleep(DICE_DELAY_MIN, DICE_DELAY_MAX);
-        }
       } catch (err: any) {
         this.logger.error(`Dice HTML error page ${page}: ${err.message}`);
         if (allJobs.length === 0) throw err;
@@ -279,7 +274,9 @@ export class DiceService implements IScraper, OnModuleDestroy {
         timeout: timeoutMs,
       });
 
-      await this.delay(5000);
+      await page
+        .waitForSelector('[data-cy="search-card"], dhi-search-card, .search-card, a[data-id]', { timeout: timeoutMs })
+        .catch(() => undefined);
 
       const html = await page.content();
       const jobs = this.parseHtml(html);
@@ -357,7 +354,7 @@ export class DiceService implements IScraper, OnModuleDestroy {
         }
 
         const idMatch = href.match(/\/job-detail\/([^/?]+)/);
-        const id = idMatch ? `dice-${idMatch[1]}` : `dice-${Math.abs(this.hashCode(href))}`;
+        const id = idMatch ? `dice-${idMatch[1]}` : `dice-${Math.abs(hashCode(href))}`;
 
         jobs.push(new JobPostDto({
           id,
@@ -384,17 +381,4 @@ export class DiceService implements IScraper, OnModuleDestroy {
     await BrowserPool.close();
   }
 
-  private delay(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-  }
-
-  private hashCode(str: string): number {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = (hash << 5) - hash + char;
-      hash |= 0;
-    }
-    return hash;
-  }
 }

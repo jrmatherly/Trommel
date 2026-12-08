@@ -7,6 +7,10 @@
 
 ## 2026-12-07 — Spec 10018: Dice detail descriptions (plan 8 Phase A)
 
+### The search mapping
+
+`source-dice` asks the search API for exactly the fields it reads (`fields=`, `DICE_SEARCH_FIELDS`), and `mapDiceSearchJob` replaces `processApiJob`: the work mode from `workplaceTypes` (`Remote`, `Hybrid`, `On Site`, `Hybrid or Remote`; a mixed list such as `["Remote","On-Site"]` leaves it unset), `isRemote` whenever the list holds `Remote`, job types through `getJobTypesFromString` (`Contract, Third Party` gives `contract`; it was cast into the enum unmapped), the summary marked `descriptionComplete: false`, `skills: []` (D3), and the page URL by `guid` when `detailsPageUrl` is missing (it used the 32-hex id). `formattedLocation` and `payRateRange`, which the API never sends, are gone from `DiceApiJob`. `crawl: DICE_CRAWL_POLICY` (one request at a time per host, a second apart) replaces both `randomSleep` calls; the Playwright path waits for a card selector instead of 5 s; the Chrome User-Agent goes. Tests: `packages/plugins/source-dice/__tests__/dice.mapping.spec.ts` (15) against the dated captures. `source-dice` leaves `pacing` in `plugin-rules-baseline.json`. Correction to the spec entry below: the job without a work mode omits `workplaceTypes` rather than sending `null`; Spec 10018 §3.2 says so. Plan 8 Task A2 ticked, its text corrected to the code (`getJobTypesFromString`, no `workFromHomeAvailability`); Spec 10018 Task 3 ticked.
+
 ### The captures
 
 `packages/plugins/source-dice/__tests__/fixtures/`: Dice's robots.txt as served; the search API page without `fields=` trimmed to 3 of its 20 jobs, and the page with `fields=` trimmed to 6 of its 100 (one per work-mode list seen, the three job pages among them), values as served, re-indented; three job pages (On-Site, Hybrid, Remote and On-Site) trimmed to their title and JSON-LD `JobPosting`, as served; and `challenge.synthetic.html`, written by hand and named so, since Dice served no challenge. Spec 10018 Task 2 and plan 8 Task A1 Steps 2 and 3 ticked.

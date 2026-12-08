@@ -53,7 +53,7 @@ Without `fields=`, each job carries 21 fields (request 1, measured): `clientBran
 | `["Hybrid"]` | `false` | 10 |
 | `["Remote","On-Site"]` | `true` | 2 |
 | `["On-Site","Hybrid"]` | `false` | 2 |
-| `null` | `false` | 1 |
+| absent | `false` | 1 |
 
 The literals are `Remote`, `Hybrid` and `On-Site` (measured). `isRemote` is `true` exactly when `Remote` is in the list, on 100 of 100 (measured). No job had `["Remote"]` alone; the mapping test sets it on a captured job. `workFromHomeAvailability` is `"TRUE"` on one `["On-Site","Hybrid"]` job (measured), so it is not a work-mode flag and the plugin does not read it.
 
@@ -76,7 +76,7 @@ Each job page has one `<script type="application/ld+json" id="jobDetailStructure
 ### 4.1 Search mapping (Task A2)
 
 - The search request sends `fields=` `DICE_SEARCH_FIELDS`: `id|jobId|guid|title|companyName|summary|detailsPageUrl|postedDate|modifiedDate|jobLocation|salary|employmentType|isRemote|workplaceTypes`.
-- `DiceApiJob` drops `formattedLocation` and `payRateRange`, keeps `isRemote`, and gains `guid?: string` and `workplaceTypes?: string[] | null`.
+- `DiceApiJob` drops `formattedLocation` and `payRateRange`, keeps `isRemote`, and gains `guid?: string` and `workplaceTypes?: string[]`.
 - `mapDiceSearchJob(job: DiceApiJob): JobPostDto | null` (exported from `dice.service.ts`) replaces `processApiJob`; `null` when the job has no title.
   - `id` `dice-<id>` (else `jobId`, else a hash of the URL), unchanged.
   - `jobUrl` `detailsPageUrl` (made absolute), else `https://www.dice.com/job-detail/<guid>`.
@@ -119,7 +119,7 @@ export interface DiceApiJob {
   id: string; jobId?: string; guid?: string; title: string; companyName?: string;
   summary?: string; detailsPageUrl?: string; postedDate?: string; modifiedDate?: string;
   jobLocation?: { displayName?: string; latitude?: number; longitude?: number };
-  salary?: string; employmentType?: string; isRemote?: boolean; workplaceTypes?: string[] | null;
+  salary?: string; employmentType?: string; isRemote?: boolean; workplaceTypes?: string[];
 }
 
 // dice.detail.ts
