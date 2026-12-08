@@ -514,6 +514,10 @@
               }
             },
             "description": { "type": "string" },
+            "descriptionComplete": {
+              "type": "boolean",
+              "description": "true: description is the posting's full text; false: a snippet or summary. Absent when the description is null or the source does not know (Spec 10015)."
+            },
             "datePosted": { "type": "string", "format": "date" },
             "datePostedAt": {
               "type": "string",
@@ -529,6 +533,11 @@
               "type": "string",
               "enum": ["timestamp", "date", "relative"],
               "description": "Where the posting time came from; relative = estimated from an age label at fetch time."
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the posting stops taking applications, ISO-8601 UTC. A date-only expiry or closing date ends at 23:59:59.999Z of its day. Absent when the source gives none (Spec 10025)."
             },
             "isRemote": { "type": "boolean" },
             "jobType": { "type": "array", "items": { "type": "string" } },

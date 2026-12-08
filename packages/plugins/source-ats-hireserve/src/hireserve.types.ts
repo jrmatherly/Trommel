@@ -85,8 +85,8 @@ export interface HireserveJob {
   /** Employment-type label (from the work-type text). */
   employmentType?: string | null;
 
-  /** Posted / closing date — parsed to YYYY-MM-DD when an absolute date is available. */
-  datePosted?: string | null;
+  /** Application closing date as YYYY-MM-DD, when an absolute date is shown (Spec 10025: sent as `expiresAt`). */
+  closingDate?: string | null;
 
   /** True when the role advertises remote / home-working. */
   isRemote?: boolean | null;

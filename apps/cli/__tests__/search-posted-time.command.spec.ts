@@ -68,21 +68,49 @@ describe('search --format csv (Spec 1696)', () => {
     const [header] = (await render([dateOnly()], 'csv')).split('\n');
     const columns = header.split(',');
     expect(columns.slice(0, LEGACY_CSV_HEADERS.length)).toEqual(LEGACY_CSV_HEADERS);
-    expect(columns.slice(LEGACY_CSV_HEADERS.length)).toEqual(['datePostedAt', 'datePostedPrecision', 'datePostedBasis']);
+    expect(columns.slice(LEGACY_CSV_HEADERS.length, LEGACY_CSV_HEADERS.length + 3)).toEqual(['datePostedAt', 'datePostedPrecision', 'datePostedBasis']);
   });
 
   it('fills them from the job and leaves them empty for a date-only job', async () => {
     const [, first, second] = (await render([detailed(), dateOnly()], 'csv')).trimEnd().split('\n');
     const a = first.split(',');
     const b = second.split(',');
-    expect(a).toHaveLength(LEGACY_CSV_HEADERS.length + 3);
-    expect(b).toHaveLength(LEGACY_CSV_HEADERS.length + 3);
-    expect(a.slice(-3)).toEqual(['2026-09-24T19:34:00.000Z', 'minute', 'relative']);
-    expect(b.slice(-3)).toEqual(['', '', '']);
+    const start = LEGACY_CSV_HEADERS.length;
+    expect(a.slice(start, start + 3)).toEqual(['2026-09-24T19:34:00.000Z', 'minute', 'relative']);
+    expect(b.slice(start, start + 3)).toEqual(['', '', '']);
     // The pre-existing columns keep their positions and values.
     expect(a[LEGACY_CSV_HEADERS.indexOf('datePosted')]).toBe('2026-09-24');
     expect(b[LEGACY_CSV_HEADERS.indexOf('datePosted')]).toBe('2026-09-20');
     expect(a[LEGACY_CSV_HEADERS.indexOf('isRemote')]).toBe('true');
+  });
+});
+
+describe('search --format csv (Spec 10025)', () => {
+  /** The CSV header before Spec 10025, in order. */
+  const BEFORE_10025 = [...LEGACY_CSV_HEADERS, 'datePostedAt', 'datePostedPrecision', 'datePostedBasis'];
+
+  it('appends expiresAt and descriptionComplete after the Spec 1696 columns', async () => {
+    const [header] = (await render([dateOnly()], 'csv')).split('\n');
+    const columns = header.split(',');
+    expect(columns.slice(0, BEFORE_10025.length)).toEqual(BEFORE_10025);
+    expect(columns.slice(BEFORE_10025.length)).toEqual(['expiresAt', 'descriptionComplete']);
+  });
+
+  it('fills them from the job and leaves them empty when unset', async () => {
+    const withBoth = new JobPostDto({
+      ...detailed(),
+      description: 'Full text',
+      descriptionComplete: false,
+      expiresAt: '2027-02-05T23:10:14.000Z',
+    });
+    const [, first, second] = (await render([withBoth, dateOnly()], 'csv')).trimEnd().split('\n');
+    const a = first.split(',');
+    const b = second.split(',');
+    expect(a).toHaveLength(BEFORE_10025.length + 2);
+    expect(b).toHaveLength(BEFORE_10025.length + 2);
+    expect(a.slice(-2)).toEqual(['2027-02-05T23:10:14.000Z', 'false']);
+    expect(b.slice(-2)).toEqual(['', '']);
+    expect(a[BEFORE_10025.indexOf('datePostedBasis')]).toBe('relative');
   });
 });
 

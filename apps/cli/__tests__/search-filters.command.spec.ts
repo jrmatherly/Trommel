@@ -160,7 +160,7 @@ describe('search command — input and output', () => {
 describe('search command — --no-description', () => {
   const ORIGINAL_CSV_HEADER =
     'id,site,title,companyName,location,jobUrl,datePosted,jobType,isRemote,minAmount,maxAmount,' +
-    'currency,interval,description,datePostedAt,datePostedPrecision,datePostedBasis';
+    'currency,interval,description,datePostedAt,datePostedPrecision,datePostedBasis,expiresAt,descriptionComplete';
 
   function described(id: string): JobPostDto {
     return new JobPostDto({

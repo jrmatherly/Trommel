@@ -34,6 +34,12 @@ describe('tool_manifest.json', () => {
     expect(job.datePostedBasis.enum).toEqual(Object.values(DatePostedBasis));
   });
 
+  it('advertises descriptionComplete and expiresAt in the output (Specs 10015, 10025)', () => {
+    const job = manifest.output_schema.properties.jobs.items.properties;
+    expect(job.descriptionComplete).toMatchObject({ type: 'boolean' });
+    expect(job.expiresAt).toMatchObject({ type: 'string', format: 'date-time' });
+  });
+
   describe('crawl (Spec 1690 / 1714)', () => {
     const crawl = manifest.input_schema.properties.crawl as unknown as { properties: Record<string, SchemaNode & { minimum?: number }> };
 

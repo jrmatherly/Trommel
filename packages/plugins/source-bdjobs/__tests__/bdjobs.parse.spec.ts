@@ -279,6 +279,19 @@ describe('bdjobs.parse — Spec 1711', () => {
       expect(job.listingType).toBeUndefined();
     });
 
+    it('maps deadlineDB, an apply-by date at midnight Z, to the end of that day (Spec 10025)', () => {
+      const raw = item('1537681');
+      expect(raw.deadlineDB).toBe('2026-10-24T00:00:00Z');
+      expect(mapListItem(raw)!.expiresAt).toBe('2026-10-24T23:59:59.999Z');
+    });
+
+    it('sends no expiresAt key without a usable deadlineDB (Spec 10025)', () => {
+      for (const deadlineDB of [null, '', 'Oct 24, 2026']) {
+        const job = mapListItem({ ...item('1537681'), deadlineDB })!;
+        expect(Object.keys(JSON.parse(JSON.stringify(job)))).not.toContain('expiresAt');
+      }
+    });
+
     it('description is null without a jobContext', () => {
       expect(mapListItem(item('1536338'))!.description).toBeNull();
     });

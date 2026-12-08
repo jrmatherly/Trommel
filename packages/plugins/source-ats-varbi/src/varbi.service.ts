@@ -17,6 +17,7 @@ import {
   markdownConverter,
   extractEmails,
   toDateOnly,
+  toExpiresAt,
 } from '@ever-jobs/common';
 import {
   VARBI_HOST_TEMPLATE,
@@ -259,6 +260,8 @@ export class VarbiService implements IScraper {
     const description = this.formatDescription(rawHtml, rawText, format);
 
     const location = this.extractLocation(job);
+    // Spec 10025: the "ends" cell is the application deadline, not a posting date.
+    const expiresAt = toExpiresAt(this.parseDate(job.application_deadline ?? job.applicationDeadline));
     return new JobPostDto({
       id: `varbi-${atsId}`,
       title,
@@ -267,7 +270,8 @@ export class VarbiService implements IScraper {
       location,
       ...(location ? { locations: [location] } : {}),
       description,
-      datePosted: this.parseDate(job.application_deadline ?? job.applicationDeadline),
+      datePosted: null,
+      ...(expiresAt ? { expiresAt } : {}),
       isRemote: this.detectRemote(job),
       emails: extractEmails(description ?? ''),
       site: Site.VARBI,

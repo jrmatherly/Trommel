@@ -327,6 +327,8 @@ export class SearchCommand extends CommandRunner {
       'currency', 'interval', 'description',
       // Spec 1696 — appended, so every column above keeps its position.
       'datePostedAt', 'datePostedPrecision', 'datePostedBasis',
+      // Spec 10025 — appended the same way.
+      'expiresAt', 'descriptionComplete',
     ];
     // --no-description leaves the column out (the columns after it move one to the left).
     const headers = withDescription ? allHeaders : allHeaders.filter((h) => h !== 'description');

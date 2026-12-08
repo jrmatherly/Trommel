@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10025 |
-| Status       | draft |
+| Status       | done |
 | Area         | `@ever-jobs/models` (`JobPostDto`), `@ever-jobs/common` (`converters/`), plugins `source-himalayas`, `source-bdjobs`, `source-ats-varbi`, `source-ats-tribepad`, `source-ats-hireserve`, `source-ats-applied`, `apps/mcp`, `apps/cli`, `tool_manifest.json`, API response contract with Assay |
 | Last updated | 2026-12-08 |
 

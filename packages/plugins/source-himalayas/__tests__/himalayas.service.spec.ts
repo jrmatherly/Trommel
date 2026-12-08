@@ -64,6 +64,20 @@ describe('HimalayasService', () => {
     expect(job.compensation).toMatchObject({ interval, minAmount: min, maxAmount: max, currency });
   });
 
+  it('maps expiryDate (epoch seconds) to expiresAt, an ISO UTC instant (Spec 10025)', async () => {
+    const job = await scrapeOne(ANNUAL_NO_PAY);
+
+    expect(ANNUAL_NO_PAY.expiryDate).toBe(1801869014);
+    expect(job.expiresAt).toBe('2027-02-05T23:10:14.000Z');
+  });
+
+  it('sends no expiresAt key without an expiryDate (Spec 10025)', async () => {
+    const { expiryDate: _omitted, ...withoutExpiry } = ANNUAL;
+    const job = await scrapeOne(withoutExpiry as HimalayasJob);
+
+    expect(Object.keys(JSON.parse(JSON.stringify(job)))).not.toContain('expiresAt');
+  });
+
   it('maps weekly', async () => {
     const job = await scrapeOne({ ...ANNUAL, salaryPeriod: 'weekly' });
 

@@ -62,6 +62,11 @@ export class JobPostDto {
   /** Where the posting time came from. `relative` = estimated from an age label at fetch time. */
   datePostedBasis?: DatePostedBasis | null;
 
+  /** When the posting stops taking applications, ISO-8601 UTC (`...Z`), as `datePostedAt`.
+   *  Present only when the source gives an expiry or closing date (Spec 10025); a
+   *  date-only value ends at `23:59:59.999Z` of its day. */
+  expiresAt?: string | null;
+
   emails?: string[] | null;
   isRemote?: boolean | null;
   listingType?: string | null;

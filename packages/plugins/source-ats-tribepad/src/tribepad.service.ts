@@ -19,6 +19,7 @@ import {
   parseLocationText,
   randomSleep,
   toDateOnly,
+  toExpiresAt,
 } from '@ever-jobs/common';
 import {
   TRIBEPAD_GRO_HOST_TEMPLATE,
@@ -413,9 +414,9 @@ export class TribepadService implements IScraper {
       }
     }
 
-    // Use the more precise detail-page closing date when available.
-    const closingDateStr = job.closingDate ?? null;
-    const datePosted = this.parseDate(closingDateStr);
+    // Spec 10025: the closing date (the detail page's when fetched) is the
+    // application deadline, not a posting date.
+    const expiresAt = toExpiresAt(this.parseDate(job.closingDate ?? null));
     const location = this.extractLocation(job);
 
     return new JobPostDto({
@@ -426,7 +427,8 @@ export class TribepadService implements IScraper {
       location,
       ...(location ? { locations: [location] } : {}),
       description,
-      datePosted,
+      datePosted: null,
+      ...(expiresAt ? { expiresAt } : {}),
       isRemote: this.detectRemote(job),
       emails: extractEmails(description),
       site: Site.TRIBEPAD,

@@ -18,6 +18,7 @@ import {
   extractEmails,
   parseLocationText,
   toDateOnly,
+  toExpiresAt,
 } from '@ever-jobs/common';
 import {
   HIRESERVE_BASE,
@@ -391,7 +392,7 @@ export class HireserveService implements IScraper {
       descriptionHtml: this.cleanText(detail.descriptionHtml),
       department: this.cleanText(detail.department),
       employmentType: this.normaliseEmploymentType(workType),
-      datePosted: this.parseDate(detail.closingDate),
+      closingDate: this.parseDate(detail.closingDate),
       isRemote: this.detectRemote(title, locationText, workType),
     };
   }
@@ -416,6 +417,8 @@ export class HireserveService implements IScraper {
     const source = job.descriptionHtml ?? job.locationText ?? null;
     const description = this.formatDescription(source, format);
     const location = this.extractLocation(job);
+    // Spec 10025: the closing date is the application deadline, not a posting date.
+    const expiresAt = toExpiresAt(job.closingDate);
 
     return new JobPostDto({
       id: `hireserve-${atsId}`,
@@ -425,7 +428,8 @@ export class HireserveService implements IScraper {
       location,
       ...(location ? { locations: [location] } : {}),
       description,
-      datePosted: job.datePosted ?? null,
+      datePosted: null,
+      ...(expiresAt ? { expiresAt } : {}),
       isRemote: job.isRemote ?? false,
       emails: extractEmails(description ?? ''),
       site: Site.HIRESERVE,

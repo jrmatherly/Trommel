@@ -21,6 +21,7 @@ import {
   markdownConverter,
   extractEmails,
   toDateOnly,
+  toExpiresAt,
 } from '@ever-jobs/common';
 import { HIMALAYAS_API_URL, HIMALAYAS_HEADERS, HIMALAYAS_PAGE_SIZE } from './himalayas.constants';
 import { HimalayasJob, HimalayasApiResponse } from './himalayas.types';
@@ -136,6 +137,7 @@ export class HimalayasService implements IScraper {
         datePosted = null;
       }
     }
+    const expiresAt = toExpiresAt(raw.expiryDate);
 
     return new JobPostDto({
       id: `himalayas-${raw.guid}`,
@@ -149,6 +151,7 @@ export class HimalayasService implements IScraper {
       ...(description?.trim() ? { descriptionComplete: true } : {}),
       compensation,
       datePosted,
+      ...(expiresAt ? { expiresAt } : {}),
       isRemote: true,
       employmentType: raw.employmentType ?? null,
       jobLevel: raw.seniority?.join(', ') ?? null,

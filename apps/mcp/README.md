@@ -169,6 +169,11 @@ Posting time: every job from `search_jobs`, `search_remote_jobs` and `get_job_de
 `date_posted_basis` (`timestamp | date | relative`, where `relative` means estimated from an age
 label such as "3 hours ago" at fetch time). A job without that detail has none of the three keys.
 
+Expiry and description (Specs 10025, 10015): after the posting-time keys, `expires_at` (ISO-8601
+UTC instant at which the posting stops taking applications; a date-only closing date ends at
+`23:59:59.999Z`) and `description_complete` (`true` when the description is the posting's full
+text, `false` for a snippet), each present only when the API sent it.
+
 ## HTTP mode
 
 `MCP_TRANSPORT=http` serves the MCP at `POST /mcp` on `PORT` (default `3002`). `GET /health` runs

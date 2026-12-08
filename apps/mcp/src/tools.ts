@@ -332,7 +332,18 @@ export interface PostedTimeDetail {
   date_posted_basis?: string;
 }
 
-export interface JobResult extends PostedTimeDetail {
+/**
+ * Expiry and description completeness (Specs 10025, 10015). Each key is present
+ * only when the API sent it, so a job without them keeps its previous shape.
+ */
+export interface ListingDetail {
+  /** When the posting stops taking applications, ISO-8601 UTC. */
+  expires_at?: string;
+  /** `true`: the description is the posting's full text; `false`: a snippet. */
+  description_complete?: boolean;
+}
+
+export interface JobResult extends PostedTimeDetail, ListingDetail {
   id: string;
   title: string;
   company: string;
@@ -366,7 +377,7 @@ export interface SearchResponse {
   excluded?: number;
 }
 
-export interface JobDetailsResponse extends PostedTimeDetail {
+export interface JobDetailsResponse extends PostedTimeDetail, ListingDetail {
   id: string;
   title: string;
   company: string;
@@ -697,6 +708,7 @@ async function runJobSearch(params: JobSearchParams, signal?: AbortSignal): Prom
       description: truncateDescription(job.description),
       date_posted: job.datePosted ?? job.date_posted ?? null,
       ...postedTimeDetail(job),
+    ...listingDetail(job),
       is_remote: job.isRemote ?? job.is_remote ?? false,
       source: job.site ?? '',
       salary: formatSalary(job.compensation),
@@ -789,6 +801,7 @@ export async function getJobDetails(params: {
     full_description: job.description ?? null,
     date_posted: job.datePosted ?? job.date_posted ?? null,
     ...postedTimeDetail(job),
+    ...listingDetail(job),
     is_remote: job.isRemote ?? job.is_remote ?? false,
     source: job.site ?? '',
     salary: formatSalary(job.compensation),
@@ -1231,6 +1244,17 @@ export function postedTimeDetail(job: unknown): PostedTimeDetail {
     ...(at ? { date_posted_at: at } : {}),
     ...(precision ? { date_posted_precision: precision } : {}),
     ...(basis ? { date_posted_basis: basis } : {}),
+  };
+}
+
+/** `expires_at` and `description_complete` from a job the API returned (Spec 10025 §2.4). */
+export function listingDetail(job: unknown): ListingDetail {
+  const j = (job && typeof job === 'object' ? job : {}) as Record<string, unknown>;
+  const expiresAt = nonEmpty(j.expiresAt ?? j.expires_at);
+  const complete = j.descriptionComplete ?? j.description_complete;
+  return {
+    ...(expiresAt ? { expires_at: expiresAt } : {}),
+    ...(typeof complete === 'boolean' ? { description_complete: complete } : {}),
   };
 }
 

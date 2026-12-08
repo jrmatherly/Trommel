@@ -25,6 +25,7 @@ import {
   markdownConverter,
   parseLocationList,
   parseLocationText,
+  toExpiresAt,
 } from '@ever-jobs/common';
 import {
   BDJOBS_COUNTRY_CODE,
@@ -525,6 +526,8 @@ export function mapListItem(item: BdjobsListItem, options: MapListItemOptions = 
   const experience = text(item.experience);
   const logo = text(item.logoUrl);
   const premium = options.fromPremium === true || text(item.AdType) === '2';
+  // Spec 10025: the apply-by date, sent as midnight Z; it ends at 23:59:59.999Z of that day.
+  const expiresAt = toExpiresAt(item.deadlineDB, { dateOnly: true });
 
   return new JobPostDto({
     id,
@@ -536,6 +539,7 @@ export function mapListItem(item: BdjobsListItem, options: MapListItemOptions = 
     locations: loc.locations,
     ...(loc.countryCode ? { countryCode: loc.countryCode } : {}),
     datePosted: isoDateOnly(item.publishDate),
+    ...(expiresAt ? { expiresAt } : {}),
     compensation: toCompensation(parseBdjobsSalary(item.Salary)),
     jobType: mapJobType(item.JobType),
     isRemote: workplace.isRemote,

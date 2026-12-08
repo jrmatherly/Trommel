@@ -20,6 +20,7 @@ import {
   parseLocationText,
   randomSleep,
   toDateOnly,
+  toExpiresAt,
 } from '@ever-jobs/common';
 import {
   APPLIED_BASE_URL,
@@ -438,7 +439,8 @@ export class AppliedService implements IScraper {
     const location = this.extractLocation(detail, link);
     const isRemote = this.detectRemote(detail, link);
     const employmentType = detail?.employmentType ?? null;
-    const datePosted = this.parseClosingDate(detail?.closingDateRaw);
+    // Spec 10025: the page shows the closing date, not a posting date.
+    const expiresAt = toExpiresAt(this.parseClosingDate(detail?.closingDateRaw));
 
     return new JobPostDto({
       id: `applied-${link.jobSlug}`,
@@ -448,7 +450,8 @@ export class AppliedService implements IScraper {
       location,
       ...(location ? { locations: [location] } : {}),
       description,
-      datePosted,
+      datePosted: null,
+      ...(expiresAt ? { expiresAt } : {}),
       isRemote,
       emails: extractEmails(description),
       site: Site.APPLIED,

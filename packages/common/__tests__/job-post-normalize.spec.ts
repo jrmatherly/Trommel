@@ -44,6 +44,10 @@ describe('normalizeJobPost (Spec 5162)', () => {
     expect(normalizeJobPost(job({ description: 'snippet', descriptionComplete: false })).descriptionComplete).toBe(false);
   });
 
+  it('keeps expiresAt as the plugin set it (Spec 10025)', () => {
+    expect(normalizeJobPost(job({ expiresAt: '2026-10-24T23:59:59.999Z' })).expiresAt).toBe('2026-10-24T23:59:59.999Z');
+  });
+
   it('cleans + dedupes emails and skills', () => {
     const out = normalizeJobPost(job({
       emails: [' a@x.test ', '', 'a@x.test', '  b@x.test'],

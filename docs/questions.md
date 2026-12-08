@@ -10,6 +10,20 @@
 
 ---
 
+## Q-160 — Dice `expiresAt` after Assay keeps a stored expiry when a run sends none
+
+**Context:** Spec 10025 (plan 9 E5) adds `JobPostDto.expiresAt` from Himalayas, bdjobs and four ATS plugins. Dice carries an expiry too, but only on jobs whose job page the detail phase fetched (Spec 10018: up to 25 a scrape, cached 7 days in process). Assay writes `expires_at` on every upsert (`assay/packages/triggers/src/ingest/job-store.ts:200`, read 2026-12-08), so a Dice row's expiry would flip between a date and null from run to run. Found by plan 9's research, 2026-12-08.
+
+**Options:**
+
+- **A. Wait:** send Dice's expiry once Assay keeps a stored `expires_at` when a run sends none (an Assay change, its call).
+- **B. Send it now** and accept the flipping column, and the "Expired" badge appearing and disappearing.
+- **C. Never send it** for Dice.
+
+**Default:** **A (default — proceeding).** Ask the Assay session in plan 9 Phase R's note whether it will keep a stored expiry; when it ships, a small spec maps Dice's expiry through `toExpiresAt`.
+
+---
+
 ## Q-157 — Measure plan 8 a week after 0.7.0 deploys
 
 **Context:** plan 8 ([completed](plans/completed/2026-12-07-plan-8-descriptions-and-skills.md)) gives Assay full descriptions and cleaner skills for dice, builtin, wellfound, simplifyjobs and jobsbylevel. The [findings register](plans/2026-12-07-description-skills-findings.md) F28 holds the before-figures: snapshot 1 (2026-12-08 01:43 UTC) of `(site, external_id, md5(description), md5(skills::text), job_level, work_mode)` for those five sites. The owner chose on 2026-12-08 not to wait 24 h for snapshot 2: the home-cluster session takes it immediately before 0.7.0 is deployed, and the before-rate of rows rewritten is that interval's changed rows scaled to a day. Taken 2026-12-08 04:26:49 UTC (2.73 h after snapshot 1): per day about 9 dice rows and 70 jobsbylevel rows rewritten, none for builtin, wellfound or simplifyjobs (findings F28).
