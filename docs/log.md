@@ -5,6 +5,30 @@
 
 ---
 
+## 2026-12-08 run 29 — Plan 11: Dice copies and `postingFingerprint`
+
+Assay asked whether 0.9.0 changed Dice's ids: 10.6% of its Dice rows share company, title and location. It did not. Measured on Assay's standby (read-only, by home-cluster) and on 200 live Dice jobs: the groups are new Dice pages, some exact copies or reposts and most different roles that share a title, and Dice's API has nothing that links a repost. Evidence in [findings §8](./plans/2026-12-08-plan-11-findings.md).
+
+The owner chose to fold exact copies within one Dice scrape into one job (`vacancyCount`) and to send a versioned `postingFingerprint` (`v1:<sha256 hex>` of search-API fields only) for Assay's same-site takeover. Assay agreed: oldest row kept, newest content carried forward, Dice only. [Plan 11](./plans/2026-12-08-plan-11-after-0-9-0.md) gains decision F1 and 0.10.0 Phase 7 (Spec 10043). The 0.11.0 phases move from 7–12 to 8–13 (Specs 10044–10049).
+
+Four fresh reviews followed (the Dice edit; 0.10.0 against the code; 0.11.0 against the code; coherence). Each finding was checked against the code, and all were applied but two:
+- **Question numbers:** M1 takes Q-165, because Phases 2 and 7 reserve Q-163 and Q-164.
+- **Names:** decision R1 is renamed X1, apart from Phase R1.
+- **Phase 4:** it changes `@ever-jobs/common`, so it runs the browser-pool plugins' suites. tesla-playwright joins the probe, and the keyed plugins' startup warnings go.
+- **Phase 5:** the breaker can't tell a queue timeout from a host cool-down (both `rate_limited`), so the spec picks a stable marker or a Jooble-only rule. Jooble's page size and the key's country site are settled first.
+- **Phase 6:** a case-insensitive grep, and `site-category-defaults.ts`.
+- **Phase 7:** a `DICE_FOLD_COPIES` switch, and the README's `vacancyCount` row.
+- **Phase 8:** logs where `settledDiagnostic` runs.
+- **Phase 9:** prints demoted calls without a stray "undefined". A CI registration test replaces the startup check, which had no data to read.
+- **Phase 10:** " - X" becomes a state only for a known region.
+- **Phase 11:** checks the title as Assay does.
+- **Phase 13:** handles an empty `RETIREMENTS`.
+- **R1 and R2:** post-deploy measurements, and the move to `completed/` as the last step.
+
+Not applied:
+- the claim that the parser has no Indian-state table (it does, `location-parser.ts:279-285`);
+- moving G2's repeat suppression into G3's logger (G2's line is logged outside a scrape, so that logger never sees it).
+
 ## 2026-12-08 run 28 — Plan 11: Jooble's interval measured; Adzuna unused
 
 Home-cluster set the Jooble key (19:10 UTC, interim `EVER_JOBS_CRAWL_POLICIES` with a 15-minute interval). On the first run, Trommel's own robots.txt fetch to `jooble.org` took the slot, and the API request was refused (`http-client.ts:2130-2141`: robots fetches acquire the same per-host bucket). robots.txt is cached 24 h, so that costs one request after each restart and one a day. Plan 11's K1 and K2 now use 870,000 ms (14.5 minutes, about 99 requests a day) for 30 s of slack against Assay's 15-minute cadence, and Phase 5 decides whether to exempt robots fetches. The owner decided not to use Adzuna, whose API needs a paid plan after 25 test calls, so its pacing and fixes move to Phase L; K4 is moot. Assay v0.3.18 labels Adzuna jobs anyway. Assay asked whether 0.9.0 changed Dice's ids. It did not: the id is Dice's own posting id (`dice.service.ts:93`, unchanged since `6717b7677`), so a relisted Dice job arrives under a new id. Same-board postings are not merged (Q-151).

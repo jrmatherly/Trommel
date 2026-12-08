@@ -1088,3 +1088,68 @@ Q-003 (circuit breaker 5 failures / 30 s): the hand-rolled breaker is in `packag
 3. (Optional, plan 11) `fix(source-landingjobs): read locations, gross salary and url` — item 6's defect.
 
 Every Trommel fix that starts here gets a deviations row only if it's a standing difference from upstream (items 1–3, 7, 8 touch fork-only files or fork-added code: `wire-company-source-tail.ts`, the market tagging, and the Spec 10029 Dice setting are fork work, so no new row is needed; the landingjobs field fix would be a fork fix in an upstream plugin and needs a row unless upstream fixed it).
+
+---
+
+## 8. Dice duplicates in Assay (added 2026-12-08, evening)
+
+Assay asked whether 0.9.0 changed Dice's external id: 8 of the 10 new duplicate groups after 0.9.0's first sync were Dice rows under a new `dice-<32 hex>` id, with the same company, title and location. **It did not.** The id is Dice's own posting id (`dice.service.ts:93`, unchanged since `6717b7677`), and 0.9.0 touched only Dice's detail and `expiresAt` code.
+
+### Production measurement
+Home-cluster ran two queries, read-only on Assay's standby, at 19:39 UTC; the queries are in Assay's research note below.
+- **Query (a), same-site groups** (site, company, title and location equal):
+
+  | Site | Groups | Extra rows | Share of the site's rows |
+  | --- | --- | --- | --- |
+  | dice | 280 | 362 | 10.6% |
+  | builtin | 242 | 394 | 10.3% |
+  | mycareersfuture | 906 | 2,408 | 37% |
+  | canadajobbank | 161 | 400 | 49% |
+  | simplifyjobs | 84 | 124 | 12.6% |
+
+  - builtin is a one-time leftover: its ids changed to `builtin-<n>` in 0.7.0.
+  - mycareersfuture, canadajobbank, internshala and solidjobs are outside `EVER_JOBS_MARKETS=US` since 0.9.0.
+- **Query (b), 20 Dice groups:**
+  - every row has its own guid, so they are different Dice pages, not one page whose id changed;
+  - each group shares one `dedupKey`;
+  - in 5 groups the description is identical, with copies 13.5 to 40 h apart (one group: 12-05 07:01, 12-06 23:32, 12-08 16:01);
+  - groups 15 to 20 predate 0.9.0.
+
+### What Dice's API offers
+Measured on 209 jobs: 9 from the fixtures and 200 from two live searches with the Trommel User-Agent.
+- `jobId` equals `id` on every job, and `guid` maps one to one to `id`.
+- There is no requisition or reference field (`positionId`, `jobReferenceId`, `externalId`, `requisitionId` and others came back on no job).
+- The extra fields are `recruiterId` (40% of jobs), `clientBrandId` (the posting account) and `employerType`.
+- An edit keeps the id (inferred): `modifiedDate` advanced under the same id on 143 of 200 jobs, and `validThrough` = `modifiedDate` + 31 days on the 3 fixture pages.
+- A repost or an ATS re-send gets a new `id`, `guid` and `postedDate`.
+
+### Live sample (200 jobs)
+There were 7 groups with the same company, title and location.
+- **6 were different roles:** summary similarity 0.02 to 0.36, different pay, or different `Job#` numbers (Apex 3060883 and 3060770).
+- **1 was exact copies:** Genesis10 posted the same job 6 times within 35 s, with the same summary, salary, type and account.
+- **So a company + title + location rule would wrongly merge real sibling roles** (Assay's D23, Trommel's Q-151). Only an exact content match is safe.
+
+### Assay side (read in Assay's code)
+- `external_id` is unique, and the `dedupKey` lives in `raw_data`.
+- A new id is a copy only of another site's row with the same key (`ingestor.ts:28-29,234-245,816`). D23 accepts "a source that lists one posting under two ids gets two rows" (Assay `docs/specs/01a-full-and-keyword-sync/spec.md:397-423`).
+- Both copies show in Best for me (`best-for-me.ts:61-91`) and in search, and each one spends its own evaluation.
+- An unseen row gets a badge after 14 days and is cleaned up after 90 (`freshness.ts:31`, `cleanup.ts:164-168`).
+
+### Options and the owner's choice
+The owner chose (2026-12-08): **fold identical copies within one Dice scrape into one job (`vacancyCount` = n), and send a `postingFingerprint`** (a hash of `clientBrandId`, normalised title, location, employment type, salary text and the search summary, all from the search API), so Assay can replace an older same-site row with an equal fingerprint. **Condition: Assay agrees first.** A proposal went to Assay's coordinator session at ~21:00 UTC.
+
+Assay agreed the same day, from its own code (read-only); its side still needs its own plan and the owner's approval:
+- **a) Format:** an optional string, sent as `v1:<sha256 hex>` and never compared across versions. Same site and equal value means the same posting. Absent, not empty, when not computed. The DTO docs list the exact fields and normalisation.
+- **b) Takeover:** the oldest row is kept and the newest content carried forward. `jobs.external_id` is unique (Assay `packages/db/src/schema/jobs.ts:45`), and applications, evaluations and `user_jobs` cascade on `jobs.id`, so both stay; the new Dice id goes into `raw_data.id`. It takes over at once, with no 14-day wait.
+- **c) Scope:** Dice only. Before Trommel sends the field for another board, it tells Assay, with that board's measured false-match check.
+- **d) Copies:** `vacancyCount` goes into `raw_data`, unused for now. Dropping copy ids is fine if the kept id is deterministic across scrapes (earliest `postedDate`, then smallest id); one that alternates costs Assay a write every sync.
+
+Plan 11 records this as decision F1 and 0.10.0 Phase 7 (Spec 10043).
+
+Rejected:
+- switching the id to `jobId` (it equals `id`) or to `guid` (no gain, and every stored row's id would change once);
+- a company + title + location merge (it merges real sibling roles);
+- doing nothing.
+
+### Raw research
+The research notes and the live samples are in a session scratch folder and are not kept. This section carries their findings.
