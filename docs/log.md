@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 Spec 10029 — Dice `expiresAt` behind `DICE_SEND_EXPIRES_AT` (spec)
+
+[Spec 10029](../.specify/specs/10029-dice-expires-at/spec.md) written after the owner's decision on Q-160: Assay will keep a stored `expires_at` when a run sends none, in its `v0.3.16`, and Trommel must not send Dice's expiry in production before that is live. The spec reads the job page's JSON-LD `validThrough` through `toExpiresAt`, keeps it in the 7-day detail cache, and sends it only with `DICE_SEND_EXPIRES_AT=true` (default off). Measured on the three dated job pages: `validThrough` is the search API's `modifiedDate` plus 31 days to the second, not the page-load time. Q-160 records the decision and the order; `docs/index.md` row.
+
 ## 2026-12-08 run 12 — 0.8.0; plan 9 Phase R done
 
 The version is 0.8.0 in its eight places (`docs/CI.md`), and `v0.8.0` is tagged on this commit once its CI run is green and the owner says. It carries Specs 10022 (naukri, joinrise and echojobs retired; a named site that is not registered gets a `not_registered` row), 10023 (robots.txt fetch cap), 10024 (detail phases end before the search deadline), 10025 (`expiresAt`; closing dates out of `datePosted`), 10026 (`EVER_JOBS_EMPTY_SEARCH=allow` removed, the breaking change), 10027 (fourdayweek on its v2 API, new ids) and 10028 (dead parsers removed). `docs/API_CHANGELOG.md`'s 2026-12-08 entry is now `[0.8.0]`; `docs/UPGRADE_GUIDE.md`'s 0.8.0 section is dated and gains tables of the new and the removed variable. Plan 9 Phase R is ticked; Phases O and L stay open (not part of 0.8.0), so the plan stays in `docs/plans/` instead of moving to `completed/`, which the docs lint refuses with unticked steps. Next: push and tag on the owner's yes, then Phase R's notes to the home-cluster and Assay sessions.

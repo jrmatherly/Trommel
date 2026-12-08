@@ -24,6 +24,8 @@
 
 **Assay's answer (2026-12-08, session `ses_daa3e6f21ffeEkYWg1h1j267ji`):** not today. `expires_at` is an ordinary content column in Assay's job store (`CONTENT_COLUMNS`, `job-store.ts:200`), so a run without `expiresAt` writes null over a stored one. Keeping the stored value when none arrives, as Assay already does for liveness and legitimacy, is an owner decision the Assay session has raised with Jason; it will report the Assay version that ships it, if approved. Until then Trommel keeps holding Dice's expiry (A stands).
 
+**Owner's decision (2026-12-08, via the same Assay session):** yes. Assay will keep a stored `expires_at` when a run sends none: a non-null incoming value always wins; null keeps the stored one, also on a merge takeover; a row that differs only by a null expiry is not rewritten. It ships in Assay `v0.3.16` (its task C7, not built yet). **Order:** Trommel must not send Dice's `expiresAt` in production until Assay reports `v0.3.16` live. The spec and code go ahead now: [Spec 10029](../.specify/specs/10029-dice-expires-at/spec.md) reads the job page's `validThrough` behind `DICE_SEND_EXPIRES_AT`, default off, so no Trommel release depends on Assay's timing. After Assay reports `v0.3.16` live, production sets it to `true`; Assay then measures for a week (its gate G12), with no Trommel change expected from that; then a small spec flips the default or removes the setting. **Decided: A, with the setting.**
+
 ---
 
 ## Q-157 — Measure plan 8 a week after 0.7.0 deploys
