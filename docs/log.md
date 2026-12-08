@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-07 run 5 — BuiltIn Top Skills measured (findings F27)
+
+Finding F27 asked whether BuiltIn's Top Skills, sent as `skills` since Spec 10016, are real skills, as F17 measured for Dice. Measured offline with the plugin's own parser on the five dated captures: 95.9% hard skills against Dice's 41%, 0.3% noise, no soft skills or role words. Assay's own scoring gives a typical profile a median 25% on matching cards, against 3 to 20% on Dice's long lists. They stay unfiltered. The findings register records the numbers, and plan 8's Phase I splits its pre-release step: F27 is ticked, F28 (Q-157's before-snapshots) is open. Two Assay-side aliases surfaced: `PostgreSQL` does not match `Postgres`, and `React` matches `React Native`.
+
 ## 2026-12-07 — Spec 10018: Dice detail descriptions (plan 8 Phase A)
 
 ### The job pages
