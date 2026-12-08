@@ -1,0 +1,124 @@
+{
+  "data": [
+    {
+      "id": "70e5c5645efc1aef777b41b64253a628",
+      "title": "Software Engineer",
+      "jobLocation": {
+        "city": "Broomfield",
+        "state": "Colorado",
+        "country": "USA",
+        "region": "CO",
+        "displayName": "Broomfield, Colorado, USA"
+      },
+      "postedDate": "2026-12-08T00:15:14Z",
+      "detailsPageUrl": "https://www.dice.com/job-detail/89a13bad-6d39-49be-84f7-287d814d1f17",
+      "companyPageUrl": "https://www.dice.com/company/10100245B",
+      "companyLogoUrl": "https://d3qscgr6xsioh.cloudfront.net/NB3WxW5QsOP57VpOhe5N_5fc7f859f12ebdf1b59094a6d95c1bcd.png?format=webp",
+      "salary": "$74000 - $81000 per annum",
+      "clientBrandId": "10100245B",
+      "companyName": "Ledgent Technology",
+      "employmentType": "Full-time",
+      "summary": "Title: Software Engineer II (Full Stack .NET)Type: Direct HireLocation: Hybrid - Broomfield or Greeley, CO (4 days onsite / 1 day remote)Pay: $74,000 - $81,000 annually, plus bonus eligibility and comprehensive benefits Position OverviewWe are looking for a motivated Full Stack Software Engineer II to join a growing, collaborative engineering team building modern financial and operational business applications. In this role, you will split your time evenly between developing brand-new greenfield",
+      "jobId": "70e5c5645efc1aef777b41b64253a628",
+      "score": 10424.217,
+      "easyApply": true,
+      "willingToSponsor": false,
+      "employerType": "Recruiter",
+      "workFromHomeAvailability": "FALSE",
+      "modifiedDate": "2026-12-08T00:15:14Z",
+      "firstActiveDate": "2026-12-08T00:15:14Z",
+      "guid": "89a13bad-6d39-49be-84f7-287d814d1f17"
+    },
+    {
+      "id": "247023d51132e6f7f2857d82d814f0a6",
+      "title": "Software Engineer",
+      "jobLocation": {
+        "city": "Bellevue",
+        "state": "Washington",
+        "country": "USA",
+        "region": "WA",
+        "displayName": "Bellevue, Washington, USA"
+      },
+      "postedDate": "2026-11-24T19:12:54Z",
+      "detailsPageUrl": "https://www.dice.com/job-detail/817e5fb4-7c88-4999-ac04-150a76058376",
+      "companyPageUrl": "https://www.dice.com/company/RTX17a7ad",
+      "companyLogoUrl": "https://d3qscgr6xsioh.cloudfront.net/jWELIxs4RTGmI0PSg9Jw_a5a2f98848d8f809d13a251e4f844f53.jpg?format=webp",
+      "salary": "Depends on Experience",
+      "clientBrandId": "RTX17a7ad",
+      "companyName": "Meta Platforms, Inc. (f/k/a Facebook, Inc.)",
+      "employmentType": "Full-time, Third Party",
+      "summary": "Meta Platforms, Inc. (f/k/a Facebook, Inc.) has the following multiple positions in Bellevue, WA  Software Engineer: Meta Platforms, Inc. is accepting resumes for multiple Software Engineer positions in Bellevue, Washington to develop, design, create, modify, and/or test software applications or systems for various products or software services.(ref. code REQ-2610-166421: $211,778.00/year to $250,250.00/year).  Individual pay is determined by skills, qualifications, experience, and location. Com",
+      "jobId": "247023d51132e6f7f2857d82d814f0a6",
+      "score": 10167.687,
+      "easyApply": false,
+      "willingToSponsor": true,
+      "employerType": "Direct Hire",
+      "workFromHomeAvailability": "FALSE",
+      "modifiedDate": "2026-11-25T15:08:08Z",
+      "firstActiveDate": "2026-11-24T19:12:54Z",
+      "guid": "817e5fb4-7c88-4999-ac04-150a76058376"
+    },
+    {
+      "id": "e209ccef7095eda9633041244efdc7b2",
+      "title": "Full Stack Software Engineer - Top Secret Clearance Required",
+      "jobLocation": {
+        "city": "Malvern",
+        "state": "Pennsylvania",
+        "country": "USA",
+        "region": "PA",
+        "displayName": "Malvern, Pennsylvania, USA"
+      },
+      "postedDate": "2026-12-04T00:14:05Z",
+      "detailsPageUrl": "https://www.dice.com/job-detail/7ac0feaf-52dd-441f-9754-acb4b958d974",
+      "companyPageUrl": "https://www.dice.com/company/10427010",
+      "companyLogoUrl": "https://assets.dice.com/external/images/empLogos/47fdec17e78fe7a23f513fa83dc61cbe.jpg",
+      "salary": "$70 - $100 per hour",
+      "clientBrandId": "10427010",
+      "companyName": "Beacon Hill",
+      "employmentType": "Contract",
+      "summary": "Location: Fully On Site Malvern, PA  Poriject is funded through 2030  Active Top Secret Government Clearance Required  Duration: 3+ years  Pay Rate: Depending on level of experience - 70-100/hr We are seeking hands-on Software Engineers to join an Agile development team building and enhancing mission-critical command and control web applications. Opportunities are available across mid-level through senior-level experience, with responsibilities and technical leadership expectations aligned to ex",
+      "jobId": "e209ccef7095eda9633041244efdc7b2",
+      "score": 10058.3,
+      "easyApply": true,
+      "willingToSponsor": false,
+      "employerType": "Recruiter",
+      "workFromHomeAvailability": "FALSE",
+      "modifiedDate": "2026-12-08T00:13:20Z",
+      "firstActiveDate": "2026-12-04T00:14:05Z",
+      "guid": "7ac0feaf-52dd-441f-9754-acb4b958d974"
+    }
+  ],
+  "meta": {
+    "currentPage": 1,
+    "pageSize": 20,
+    "pageCount": 3962,
+    "totalResults": 79240,
+    "recommendedSearches": {},
+    "searchedLocation": {
+      "countryCode2": "US",
+      "radius": 30,
+      "radiusUnit": "mi"
+    },
+    "searchId": "88b3ca66-ec80-4dff-b3bf-96c3d51d2e0f",
+    "totalJobCount": 134680,
+    "includeRemote": false,
+    "sortBy": "relevance"
+  },
+  "_links": {
+    "self": {
+      "href": "/v1/dice/jobs/search?countryCode2=US&language=en&page=1&pageSize=20&q=software+engineer"
+    },
+    "first": {
+      "href": "/v1/dice/jobs/search?countryCode2=US&language=en&page=1&pageSize=20&q=software%20engineer"
+    },
+    "prev": {
+      "href": "/v1/dice/jobs/search?countryCode2=US&language=en&page=1&pageSize=20&q=software%20engineer"
+    },
+    "next": {
+      "href": "/v1/dice/jobs/search?countryCode2=US&language=en&page=2&pageSize=20&q=software%20engineer"
+    },
+    "last": {
+      "href": "/v1/dice/jobs/search?countryCode2=US&language=en&page=3962&pageSize=20&q=software%20engineer"
+    }
+  }
+}

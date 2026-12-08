@@ -83,8 +83,8 @@ Written 2026-12-07; revised the same evening after a second research round and t
 ### Task A1: Spec and fixtures
 
 - [x] **Step 1:** Write `.specify/specs/10018-dice-detail-description/` from F1, F1b, F17, F23, D3, D4.
-- [ ] **Step 2:** Send one plain-term search with the plugin's key (F23). If it is refused, try once from production's egress; if that is refused too, stop and report to the owner. Otherwise capture, trimmed and dated (at most 7 requests, User-Agent `Ever Jobs research`): the `www.dice.com` robots.txt; one search page without `fields=` and one with `fields=` naming `isRemote|workplaceTypes`; three detail pages; a challenge page if served (else the synthetic rule in Global constraints). Record in the spec: whether `fields=` replaces or adds to the 21 default fields; Dice's exact `workplaceTypes` literals; that `guid` equals the path segment of `detailsPageUrl`; whether the JSON-LD `description` is HTML or entity-escaped HTML.
-- [ ] **Step 3:** Index row; `npm run lint:docs`; tick; commit `docs(spec-10018): Dice detail descriptions`, then the fixtures as `test(plugin/source-dice): dated captures for Spec 10018`.
+- [x] **Step 2:** Send one plain-term search with the plugin's key (F23). If it is refused, try once from production's egress; if that is refused too, stop and report to the owner. Otherwise capture, trimmed and dated (at most 7 requests, User-Agent `Ever Jobs research`): the `www.dice.com` robots.txt; one search page without `fields=` and one with `fields=` naming `isRemote|workplaceTypes`; three detail pages; a challenge page if served (else the synthetic rule in Global constraints). Record in the spec: whether `fields=` replaces or adds to the 21 default fields; Dice's exact `workplaceTypes` literals; that `guid` equals the path segment of `detailsPageUrl`; whether the JSON-LD `description` is HTML or entity-escaped HTML.
+- [x] **Step 3:** Index row; `npm run lint:docs`; tick; commit `docs(spec-10018): Dice detail descriptions`, then the fixtures as `test(plugin/source-dice): dated captures for Spec 10018`.
 
 ### Task A2: Search mapping
 

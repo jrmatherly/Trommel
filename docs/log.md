@@ -7,6 +7,10 @@
 
 ## 2026-12-07 — Spec 10018: Dice detail descriptions (plan 8 Phase A)
 
+### The captures
+
+`packages/plugins/source-dice/__tests__/fixtures/`: Dice's robots.txt as served; the search API page without `fields=` trimmed to 3 of its 20 jobs, and the page with `fields=` trimmed to 6 of its 100 (one per work-mode list seen, the three job pages among them), values as served, re-indented; three job pages (On-Site, Hybrid, Remote and On-Site) trimmed to their title and JSON-LD `JobPosting`, as served; and `challenge.synthetic.html`, written by hand and named so, since Dice served no challenge. Spec 10018 Task 2 and plan 8 Task A1 Steps 2 and 3 ticked.
+
 ### The spec
 
 `.specify/specs/10018-dice-detail-description/` (spec, plan, tasks) and its `docs/index.md` row. Seven requests (User-Agent `Ever Jobs research`, 2026-12-08 00:59 UTC), each URL checked first with `RobotsTxtCache` in `respect`. The search API answered a plain term with the plugin's key (F23's 403s were `OR` queries); one request with a raw `|` in `fields=` met CloudFront's 400 and was resent encoded, as the plugin sends it. `fields=` replaces the 21 default fields rather than adding to them; `workplaceTypes` holds `Remote`, `Hybrid` and `On-Site` (85 `["On-Site"]`, 10 `["Hybrid"]`, 2 `["Remote","On-Site"]`, 2 `["On-Site","Hybrid"]`, 1 `null` of 100); `guid` is the job page's id on 120 of 120 jobs; the JSON-LD `description` is HTML (4,857 to 8,201 characters), JSON-escaped, not entity-escaped. Combined `employmentType` values (`Contract, Third Party`) need `getJobTypesFromString`. No challenge page was served, so the challenge fixture will be synthetic. Plan 8 Phase A now numbers 10018. No code changed.

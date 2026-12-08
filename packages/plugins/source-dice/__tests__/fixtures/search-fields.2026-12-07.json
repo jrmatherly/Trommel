@@ -1,0 +1,185 @@
+{
+  "data": [
+    {
+      "id": "70e5c5645efc1aef777b41b64253a628",
+      "title": "Software Engineer",
+      "jobLocation": {
+        "city": "Broomfield",
+        "state": "Colorado",
+        "country": "USA",
+        "region": "CO",
+        "displayName": "Broomfield, Colorado, USA"
+      },
+      "postedDate": "2026-12-08T00:15:14Z",
+      "detailsPageUrl": "https://www.dice.com/job-detail/89a13bad-6d39-49be-84f7-287d814d1f17",
+      "salary": "$74000 - $81000 per annum",
+      "companyName": "Ledgent Technology",
+      "employmentType": "Full-time",
+      "summary": "Title: Software Engineer II (Full Stack .NET)Type: Direct HireLocation: Hybrid - Broomfield or Greeley, CO (4 days onsite / 1 day remote)Pay: $74,000 - $81,000 annually, plus bonus eligibility and comprehensive benefits Position OverviewWe are looking for a motivated Full Stack Software Engineer II to join a growing, collaborative engineering team building modern financial and operational business applications. In this role, you will split your time evenly between developing brand-new greenfield",
+      "jobId": "70e5c5645efc1aef777b41b64253a628",
+      "workFromHomeAvailability": "FALSE",
+      "isRemote": false,
+      "modifiedDate": "2026-12-08T00:15:14Z",
+      "guid": "89a13bad-6d39-49be-84f7-287d814d1f17",
+      "workplaceTypes": [
+        "On-Site"
+      ]
+    },
+    {
+      "id": "5d8d54bc0ef4e31f362f88c23253ab28",
+      "title": "Salesforce Software Engineer (DSM or Charlotte)",
+      "jobLocation": {
+        "city": "Des Moines",
+        "state": "Iowa",
+        "country": "USA",
+        "region": "IA",
+        "displayName": "Des Moines, Iowa, USA"
+      },
+      "postedDate": "2026-11-19T20:10:39Z",
+      "detailsPageUrl": "https://www.dice.com/job-detail/d7c46bf3-3285-4ec0-a0d6-41aa22a654e4",
+      "salary": "$55 - $65 per hour",
+      "companyName": "Dexian LLC",
+      "employmentType": "Full-time, Third Party, Contract",
+      "summary": "Salesforce Software Engineer Needed. 1 year contract , likely to extend.  Hybrid in Charlotte, NC or DSM, Iowa.  Experience Needed: Recently a Software Engineer with Salesforce Development experience. API Integration. AWS. Typescript. Service Cloud. APEX, LWC. Dexian stands at the forefront of Talent + Technology solutions with a presence spanning more than 70 locations worldwide and a team exceeding 10,000 professionals. As one of the largest technology and professional staffing companies and o",
+      "jobId": "5d8d54bc0ef4e31f362f88c23253ab28",
+      "workFromHomeAvailability": "TRUE",
+      "isRemote": false,
+      "modifiedDate": "2026-12-08T00:13:32Z",
+      "guid": "d7c46bf3-3285-4ec0-a0d6-41aa22a654e4",
+      "workplaceTypes": [
+        "On-Site",
+        "Hybrid"
+      ]
+    },
+    {
+      "id": "6dbaa57985b48797a5b5602cdcc817ca",
+      "title": "Software Engineer",
+      "jobLocation": {
+        "state": "Maryland",
+        "country": "USA",
+        "region": "MD",
+        "displayName": "Maryland, USA"
+      },
+      "postedDate": "2026-12-01T21:21:06Z",
+      "detailsPageUrl": "https://www.dice.com/job-detail/43506ea5-7fc4-4c97-a245-af9da22f3cf4",
+      "salary": "USD 87,100.00 - 157,450.00 per year",
+      "companyName": "Leidos",
+      "employmentType": "Full-time",
+      "summary": "The Intelligence & Operations Solutions (I&OS) Division has an opening for a Software Engineer supporting a CONUS-based Operations, Sustainment and Development program. Leidos is the prime contractor on a 10-year single award indefinite delivery, indefinite quantity (IDIQ) contract supporting the United States Army. The Software Engineer is charged with directly supporting Research, Development, Test & Evaluation (RDT&E) and Integration & Test (I&T) engineering and technical services to US Army ",
+      "jobId": "6dbaa57985b48797a5b5602cdcc817ca",
+      "workFromHomeAvailability": "FALSE",
+      "isRemote": false,
+      "modifiedDate": "2026-12-07T22:15:03Z",
+      "guid": "43506ea5-7fc4-4c97-a245-af9da22f3cf4"
+    },
+    {
+      "id": "b7ca73198c0d998273842d194d00cf18",
+      "title": "Software Engineer - Embedded Networking & Time Synchronization",
+      "jobLocation": {
+        "city": "Palo Alto",
+        "state": "California",
+        "country": "USA",
+        "region": "CA",
+        "displayName": "Palo Alto, California, USA"
+      },
+      "postedDate": "2026-12-04T23:53:36Z",
+      "detailsPageUrl": "https://www.dice.com/job-detail/a055a90a-5715-4ab1-81ef-9a6e94cb3084",
+      "salary": "USD60 - USD90 per hour",
+      "companyName": "Yoh - A Day & Zimmerman Company",
+      "employmentType": "Full-time",
+      "summary": "Software Engineer Embedded Networking & Time Synchronization The embedded networking and time-synchronization team develops systems that support autonomous vehicles. This contract role contributes to software development, integration, and validation across networking and timing systems. The work includes Python-based test automation and opportunities to develop embedded software in C or C++. The team collaborates across software, hardware, and test engineering to investigate issues and deliver r",
+      "jobId": "b7ca73198c0d998273842d194d00cf18",
+      "workFromHomeAvailability": "FALSE",
+      "isRemote": true,
+      "modifiedDate": "2026-12-07T22:46:07Z",
+      "guid": "a055a90a-5715-4ab1-81ef-9a6e94cb3084",
+      "workplaceTypes": [
+        "Remote",
+        "On-Site"
+      ]
+    },
+    {
+      "id": "c56a8c5f2002d811e2dce5a30abd7512",
+      "title": "Lead Software Engineer",
+      "jobLocation": {
+        "city": "Los Angeles",
+        "state": "California",
+        "country": "USA",
+        "region": "CA",
+        "displayName": "Los Angeles, California, USA"
+      },
+      "postedDate": "2026-11-24T18:41:57Z",
+      "detailsPageUrl": "https://www.dice.com/job-detail/069d7cdc-a7b5-4210-a5e2-dd0d8866f81d",
+      "salary": "70 - 75",
+      "companyName": "WinMax Systems Corporation",
+      "employmentType": "Contract",
+      "summary": "Lead Software EngineerLocation:Los Angeles, CA (hybrid)Contract: 6+ monthJob Description:We are seeking a highly skilled and motivated Lead Software Engineer to join our team, supporting a highly transactional (approx. 500-800 TPS) system. This role will be instrumental in building and supporting scalable, secure, and high-performance systems that enable embedded financial services across our partner ecosystem.  Key ResponsibilitiesLead the design and development of APIs and microservices that s",
+      "jobId": "c56a8c5f2002d811e2dce5a30abd7512",
+      "workFromHomeAvailability": "FALSE",
+      "isRemote": false,
+      "modifiedDate": "2026-11-24T18:41:57Z",
+      "guid": "069d7cdc-a7b5-4210-a5e2-dd0d8866f81d",
+      "workplaceTypes": [
+        "Hybrid"
+      ]
+    },
+    {
+      "id": "7b02056e9da1ff44bef8c30da83c42f5",
+      "title": "Software Engineer",
+      "jobLocation": {
+        "city": "Miamisburg",
+        "state": "Ohio",
+        "country": "USA",
+        "region": "OH",
+        "displayName": "Miamisburg, Ohio, USA"
+      },
+      "postedDate": "2026-12-02T18:41:37Z",
+      "detailsPageUrl": "https://www.dice.com/job-detail/cfda241b-5245-4f86-8606-0ead94fcc8a7",
+      "salary": "$58.8 - $84",
+      "companyName": "Mitchell Martin, Inc.",
+      "employmentType": "Contract, Third Party",
+      "summary": "Title: Software Engineer Location: Miamisburg, OH Employment Type:Contract  Compensation: Pay Range:$58.80-$84.00 Per Hr  Description Join our team in a dynamic environment based in Miamisburg, OH, where you will work on a contract basis. As a Software Engineer, you will be responsible for developing and maintaining software solutions, interfacing with hardware designs, and providing customer support. This role requires proficiency in programming languages and a strong understanding of software ",
+      "jobId": "7b02056e9da1ff44bef8c30da83c42f5",
+      "workFromHomeAvailability": "FALSE",
+      "isRemote": false,
+      "modifiedDate": "2026-12-02T18:41:37Z",
+      "guid": "cfda241b-5245-4f86-8606-0ead94fcc8a7",
+      "workplaceTypes": [
+        "Hybrid"
+      ]
+    }
+  ],
+  "meta": {
+    "currentPage": 1,
+    "pageSize": 100,
+    "pageCount": 793,
+    "totalResults": 79239,
+    "recommendedSearches": {},
+    "searchedLocation": {
+      "countryCode2": "US",
+      "radius": 30,
+      "radiusUnit": "mi"
+    },
+    "searchId": "9073b1f1-a438-4f5d-8c77-f5e363c49e43",
+    "totalJobCount": 134679,
+    "includeRemote": false,
+    "sortBy": "relevance"
+  },
+  "_links": {
+    "self": {
+      "href": "/v1/dice/jobs/search?countryCode2=US&fields=id%7CjobId%7Cguid%7Ctitle%7CcompanyName%7Csummary%7CdetailsPageUrl%7CpostedDate%7CmodifiedDate%7CjobLocation%7Csalary%7CemploymentType%7CworkFromHomeAvailability%7CisRemote%7CworkplaceTypes&language=en&page=1&pageSize=100&q=software+engineer"
+    },
+    "first": {
+      "href": "/v1/dice/jobs/search?countryCode2=US&fields=id%7CjobId%7Cguid%7Ctitle%7CcompanyName%7Csummary%7CdetailsPageUrl%7CpostedDate%7CmodifiedDate%7CjobLocation%7Csalary%7CemploymentType%7CworkFromHomeAvailability%7CisRemote%7CworkplaceTypes&language=en&page=1&pageSize=100&q=software%20engineer"
+    },
+    "prev": {
+      "href": "/v1/dice/jobs/search?countryCode2=US&fields=id%7CjobId%7Cguid%7Ctitle%7CcompanyName%7Csummary%7CdetailsPageUrl%7CpostedDate%7CmodifiedDate%7CjobLocation%7Csalary%7CemploymentType%7CworkFromHomeAvailability%7CisRemote%7CworkplaceTypes&language=en&page=1&pageSize=100&q=software%20engineer"
+    },
+    "next": {
+      "href": "/v1/dice/jobs/search?countryCode2=US&fields=id%7CjobId%7Cguid%7Ctitle%7CcompanyName%7Csummary%7CdetailsPageUrl%7CpostedDate%7CmodifiedDate%7CjobLocation%7Csalary%7CemploymentType%7CworkFromHomeAvailability%7CisRemote%7CworkplaceTypes&language=en&page=2&pageSize=100&q=software%20engineer"
+    },
+    "last": {
+      "href": "/v1/dice/jobs/search?countryCode2=US&fields=id%7CjobId%7Cguid%7Ctitle%7CcompanyName%7Csummary%7CdetailsPageUrl%7CpostedDate%7CmodifiedDate%7CjobLocation%7Csalary%7CemploymentType%7CworkFromHomeAvailability%7CisRemote%7CworkplaceTypes&language=en&page=793&pageSize=100&q=software%20engineer"
+    }
+  }
+}
