@@ -1,6 +1,6 @@
 # Upgrade Guide
 
-## 0.10.0 (unreleased)
+## 0.10.0 (2026-12-08) — keys and browser checked first, Jooble paced, Dice copies folded, boards retired and deleted (Specs 10037 to 10043)
 
 **Dice folds exact copies and sends `postingFingerprint` (Spec 10043).**
 

@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 41 — 0.10.0 release commit (plan 11 Phase R1)
+
+Version 0.10.0 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `UPGRADE_GUIDE.md` 0.10.0 is dated; `API_CHANGELOG.md` `[Unreleased]` becomes `[0.10.0]`. Phases 1 to 7 are on `develop`, not pushed. The push and the tag wait for the owner's yes, each separately, and the tag waits for green CI on the pushed commit.
+
 ## 2026-12-08 run 40 — Pre-release review of 0.10.0
 
 Two fresh reviewers read `88821418b..HEAD`, one the core and one the plugins, scripts and docs. They found no critical issue. Each finding was checked against the code.
