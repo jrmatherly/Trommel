@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10021 |
-| Status       | in progress |
+| Status       | done |
 | Area         | `@ever-jobs/source-jobsbylevel` |
 | Last updated | 2026-12-07 |
 
@@ -164,7 +164,7 @@ export interface JobsByLevelDetail { /* … as before … */ truncated?: true }
 - Refusals: a listing refused with 429 (or 403) leads to no `get_job` call; the first 429 or 403 read makes exactly one call and reports `fetch_error` or `blocked`; the daily-limit fixture makes no further `get_job` call in that scrape or a later one before 00:00 UTC, adds no diagnostic to the later one, and reads again after 00:00 UTC; `resetJobsByLevelState` clears the mark.
 - A `get_job` payload without `description_text` reports `unknown`, the phase goes on, and it is not cached; a not-found read (the capture, or a 404) is no failure; a 503 reports `fetch_error` as "`1 of <m> detail fetches failed: …`".
 - A description over 50,000 characters gives `descriptionComplete: false`, and so does its cache hit under `board`; a fetched job gets `true` and `get_job`'s skills merged with the listing's `tools`; a skill equal to the title or over 60 characters is dropped.
-- Cache: a detail 6 days 23 hours old is served from cache while the listing cache has expired; at 7 days it is read again; `JOBSBYLEVEL_DETAIL_CACHE_TTL_MS` above 30 days is clamped and 0 turns it off; `JOBSBYLEVEL_CACHE_TTL_MS` no longer changes the detail TTL; at most 2,500 entries.
+- Cache: a detail 6 days 23 hours old is served from cache while the listing cache has expired; at 7 days it is read again; `JOBSBYLEVEL_DETAIL_CACHE_TTL_MS` above 30 days is clamped and 0 turns it off; `JOBSBYLEVEL_CACHE_TTL_MS` no longer changes the detail TTL. The 2,500-entry cap is the existing `JobsByLevelTtlCache` eviction with a new constant, not tested again.
 
 Every new service test is also run against the old service, to show it fails there.
 

@@ -94,15 +94,19 @@ export const JOBSBYLEVEL_CRAWL_POLICY: PluginCrawlPolicy = {
   minIntervalMs: JOBSBYLEVEL_MIN_INTERVAL_MS,
 };
 
-/** Detail fetches per `descriptionDepth`. The default stays below the repo-wide 25. */
+/**
+ * Network detail reads per `descriptionDepth` (Spec 10021): cached details cost
+ * nothing. 40 reads at 1.1 s fit the 45 s time budget. The server's daily cap
+ * (about 300 `get_job` reads per client) governs the day, not this budget.
+ */
 export const JOBSBYLEVEL_DETAIL_BUDGET: Readonly<Record<'board' | 'detail-25' | 'detail-all', number>> = {
   board: 0,
-  'detail-25': 5,
-  'detail-all': 25,
+  'detail-25': 25,
+  'detail-all': 40,
 };
 
 /** Wall-clock budget for the whole detail phase of one scrape. */
-export const JOBSBYLEVEL_DETAIL_TIME_BUDGET_MS = 30_000;
+export const JOBSBYLEVEL_DETAIL_TIME_BUDGET_MS = 45_000;
 
 /**
  * Ceiling, in seconds, on one detail request. An uncached listing page took
@@ -112,7 +116,21 @@ export const JOBSBYLEVEL_DETAIL_TIMEOUT_S = 20;
 
 export const JOBSBYLEVEL_PAGE_CACHE_TTL_MS = 10 * 60_000;
 export const JOBSBYLEVEL_PAGE_CACHE_MAX = 50;
-export const JOBSBYLEVEL_DETAIL_CACHE_MAX = 200;
+/** A week of the daily cap (about 2,100 reads) with room. */
+export const JOBSBYLEVEL_DETAIL_CACHE_MAX = 2500;
+export const JOBSBYLEVEL_DETAIL_CACHE_TTL_MS = 7 * 24 * 3_600_000;
+/** Ceiling for the `JOBSBYLEVEL_DETAIL_CACHE_TTL_MS` override. */
+export const JOBSBYLEVEL_DETAIL_CACHE_TTL_MAX_MS = 30 * 24 * 3_600_000;
+
+/** Longest description kept; a longer one is cut and sent with `descriptionComplete: false`. */
+export const JOBSBYLEVEL_DETAIL_TEXT_MAX = 50_000;
+/** Longest skill kept; longer entries are sentences, not skills. */
+export const JOBSBYLEVEL_SKILL_MAX_CHARS = 60;
+
+/** The `get_job` tool error after the daily fair-use limit; it resets at 00:00 UTC. */
+export const JOBSBYLEVEL_DAILY_LIMIT_RE = /daily fair-use limit/i;
+/** The `get_job` tool error for a slug the server does not know (live capture, Spec 10021 §2.2). */
+export const JOBSBYLEVEL_NOT_FOUND_RE = /^no listing found\b/i;
 
 /** Items read from one RSS body at most (the live feed held ~1 000). */
 export const JOBSBYLEVEL_FEED_MAX_ITEMS = 2_000;
@@ -151,8 +169,10 @@ export const JOBSBYLEVEL_MAX_AI_LEVEL_ENV = 'JOBSBYLEVEL_MAX_AI_LEVEL';
 export const JOBSBYLEVEL_CATEGORIES_ENV = 'JOBSBYLEVEL_CATEGORIES';
 /** Listing-page cap, 1 to {@link JOBSBYLEVEL_MAX_PAGES_CEILING}. */
 export const JOBSBYLEVEL_MAX_PAGES_ENV = 'JOBSBYLEVEL_MAX_PAGES';
-/** Response cache TTL in ms; `0` turns the cache off. */
+/** Listing cache TTL in ms; `0` turns it off. Details have their own TTL. */
 export const JOBSBYLEVEL_CACHE_TTL_ENV = 'JOBSBYLEVEL_CACHE_TTL_MS';
+/** Detail cache TTL in ms, 0 to 30 days (clamped); `0` turns it off. */
+export const JOBSBYLEVEL_DETAIL_CACHE_TTL_ENV = 'JOBSBYLEVEL_DETAIL_CACHE_TTL_MS';
 /**
  * Emit the additive `aiLevel` key on each job. Default on; `false` / `0` /
  * `no` / `off` leaves it out, so every job has only the standard DTO keys.

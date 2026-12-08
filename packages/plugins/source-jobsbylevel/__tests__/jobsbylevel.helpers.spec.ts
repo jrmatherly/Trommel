@@ -8,6 +8,7 @@ import {
   buildLocationLabel,
   buildLocationMatcher,
   detailBudgetFor,
+  detailFromMcpItem,
   humaniseSlug,
   isAllowedJobsByLevelUrl,
   isTruthyFlag,
@@ -198,6 +199,7 @@ describe('jobsbylevel helpers — Spec 1693', () => {
     it('merges skills case-insensitively in first-seen order', () => {
       expect(mergeSkills(['SQL', 'Python', ''], ['python', 'dbt', 3], null)).toEqual(['SQL', 'Python', 'dbt']);
       expect(mergeSkills(undefined)).toEqual([]);
+      expect(mergeSkills(['a'.repeat(60), 'b'.repeat(61)])).toEqual(['a'.repeat(60)]);
     });
 
     it.each([
@@ -216,10 +218,10 @@ describe('jobsbylevel helpers — Spec 1693', () => {
 
     it('maps descriptionDepth to a detail budget', () => {
       expect(detailBudgetFor('board')).toBe(0);
-      expect(detailBudgetFor('detail-25')).toBe(5);
-      expect(detailBudgetFor(undefined)).toBe(5);
-      expect(detailBudgetFor('detail-all')).toBe(25);
-      expect(detailBudgetFor('__proto__')).toBe(5);
+      expect(detailBudgetFor('detail-25')).toBe(25);
+      expect(detailBudgetFor(undefined)).toBe(25);
+      expect(detailBudgetFor('detail-all')).toBe(40);
+      expect(detailBudgetFor('__proto__')).toBe(25);
     });
   });
 
@@ -309,6 +311,41 @@ describe('jobsbylevel helpers — Spec 1693', () => {
       expect(diagnosticsOf(() => parseMcpToolPayload(toolError('Too Many Requests'))).reason).toBe('fetch_error');
     });
 
+    it('marks the daily fair-use refusal: a rate-limit refusal, kind daily_limit', () => {
+      const daily = JSON.parse(readFixture('jobsbylevel-get-job-daily-limit.synthetic.json'));
+      let thrown: unknown;
+      try {
+        parseMcpToolPayload(daily);
+      } catch (err) {
+        thrown = err;
+      }
+      expect(thrown).toBeInstanceOf(JobsByLevelResponseError);
+      expect((thrown as JobsByLevelResponseError).kind).toBe('daily_limit');
+      expect((thrown as JobsByLevelResponseError).diagnostics.reason).toBe('fetch_error');
+      expect((thrown as JobsByLevelResponseError).diagnostics.detail).toMatch(/^MCP tool error: Rate limit reached/);
+    });
+
+    it("marks the server's not-found answer (live capture) as kind not_found", () => {
+      const notFound = JSON.parse(readFixture('jobsbylevel-get-job-not-found.2026-12-07.json'));
+      let thrown: unknown;
+      try {
+        parseMcpToolPayload(notFound);
+      } catch (err) {
+        thrown = err;
+      }
+      expect((thrown as JobsByLevelResponseError).kind).toBe('not_found');
+      expect((thrown as JobsByLevelResponseError).diagnostics.reason).toBe('unknown');
+    });
+
+    it('a get_job description over 50,000 chars is cut and marked; a shorter one is not', () => {
+      const long = detailFromMcpItem({ slug: 's', description_text: 'y'.repeat(50_001) });
+      expect(long.description).toHaveLength(50_000);
+      expect(long.truncated).toBe(true);
+      const short = detailFromMcpItem({ slug: 's', description_text: 'y'.repeat(50_000) });
+      expect(short.description).toHaveLength(50_000);
+      expect(short).not.toHaveProperty('truncated');
+    });
+
     it('rejects shapes it cannot read', () => {
       expect(diagnosticsOf(() => parseMcpToolPayload(null)).reason).toBe('unknown');
       expect(diagnosticsOf(() => parseMcpToolPayload('garbage')).reason).toBe('unknown');
@@ -391,6 +428,13 @@ describe('jobsbylevel helpers — Spec 1693', () => {
 
     it('returns null for a page without a JobPosting', () => {
       expect(parseDetailPage('<html><body>Just a moment...</body></html>')).toBeNull();
+    });
+
+    it('cuts a JSON-LD description over 50,000 chars and marks it', () => {
+      const ld = { '@context': 'https://schema.org', '@type': 'JobPosting', title: 'T', description: `<p>${'z'.repeat(60_000)}</p>` };
+      const detail = parseDetailPage(`<script type="application/ld+json">${JSON.stringify(ld)}</script>`);
+      expect(detail?.description).toHaveLength(50_000);
+      expect(detail?.truncated).toBe(true);
     });
   });
 

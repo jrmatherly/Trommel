@@ -18,12 +18,16 @@ import {
 import {
   JOBSBYLEVEL_BASE_URL,
   JOBSBYLEVEL_COMPANY_PATH,
+  JOBSBYLEVEL_DAILY_LIMIT_RE,
   JOBSBYLEVEL_DETAIL_BUDGET,
+  JOBSBYLEVEL_DETAIL_TEXT_MAX,
   JOBSBYLEVEL_DISALLOWED_PATH_PREFIXES,
   JOBSBYLEVEL_HOST,
   JOBSBYLEVEL_JOB_PATH,
   JOBSBYLEVEL_LEVEL_BANDS,
   JOBSBYLEVEL_MAX_ARG_LENGTH,
+  JOBSBYLEVEL_NOT_FOUND_RE,
+  JOBSBYLEVEL_SKILL_MAX_CHARS,
   JOBSBYLEVEL_YEARLY_SALARY_FLOOR,
 } from './jobsbylevel.constants';
 import {
@@ -41,16 +45,27 @@ import {
  * throw {@link JobsByLevelResponseError} carrying a ready diagnostic.
  */
 
-/** A response we could read but must not use; carries the diagnostic to report. */
+/**
+ * A response we could read but must not use; carries the diagnostic to report.
+ * `kind` names the two tool errors the detail phase treats apart: the daily
+ * fair-use refusal and an unknown listing.
+ */
 export class JobsByLevelResponseError extends Error {
-  constructor(readonly diagnostics: ScrapeDiagnostics) {
+  constructor(
+    readonly diagnostics: ScrapeDiagnostics,
+    readonly kind?: 'daily_limit' | 'not_found',
+  ) {
     super(diagnostics.detail ?? diagnostics.reason);
     this.name = 'JobsByLevelResponseError';
   }
 }
 
-function responseError(reason: ScrapeDiagnostics['reason'], detail: string): JobsByLevelResponseError {
-  return new JobsByLevelResponseError(new ScrapeDiagnostics(reason, detail.slice(0, 300)));
+function responseError(
+  reason: ScrapeDiagnostics['reason'],
+  detail: string,
+  kind?: JobsByLevelResponseError['kind'],
+): JobsByLevelResponseError {
+  return new JobsByLevelResponseError(new ScrapeDiagnostics(reason, detail.slice(0, 300)), kind);
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -281,7 +296,7 @@ export function seniorityLabel(value: unknown): string | null {
   return text && !EMPTY_LABELS.has(text.toLowerCase()) ? text : null;
 }
 
-/** Case-insensitive, order-preserving union of string arrays. */
+/** Case-insensitive, order-preserving union of string arrays; entries over 60 chars are dropped. */
 export function mergeSkills(...lists: unknown[]): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
@@ -289,7 +304,7 @@ export function mergeSkills(...lists: unknown[]): string[] {
     if (!Array.isArray(list)) continue;
     for (const entry of list) {
       const text = trimmed(entry);
-      if (!text) continue;
+      if (!text || text.length > JOBSBYLEVEL_SKILL_MAX_CHARS) continue;
       const key = text.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
@@ -460,7 +475,9 @@ export function parseMcpToolPayload(data: unknown): unknown {
 
   if (result.isError) {
     const message = `MCP tool error: ${text ?? 'no message'}`;
-    throw responseError(/rate.?limit|too many requests|\b429\b/i.test(message) ? 'fetch_error' : 'unknown', message);
+    if (JOBSBYLEVEL_NOT_FOUND_RE.test(text?.trim() ?? '')) throw responseError('unknown', message, 'not_found');
+    const kind = JOBSBYLEVEL_DAILY_LIMIT_RE.test(message) ? 'daily_limit' : undefined;
+    throw responseError(/rate.?limit|too many requests|\b429\b/i.test(message) ? 'fetch_error' : 'unknown', message, kind);
   }
   if (isObject(result.structuredContent)) return result.structuredContent;
   if (!text) throw responseError('unknown', 'MCP tool result has no text content');
@@ -479,11 +496,16 @@ export function isDetailItem(value: unknown): value is JobsByLevelItem {
   return isObject(value) && (typeof value.slug === 'string' || typeof value.id === 'string');
 }
 
+/** A description cut at `JOBSBYLEVEL_DETAIL_TEXT_MAX`, and whether it was cut. */
+function capDescription(text: string | null): Pick<JobsByLevelDetail, 'description' | 'truncated'> {
+  if (!text || text.length <= JOBSBYLEVEL_DETAIL_TEXT_MAX) return { description: text };
+  return { description: text.slice(0, JOBSBYLEVEL_DETAIL_TEXT_MAX), truncated: true };
+}
+
 /** The plain-text detail a `get_job` payload adds. */
 export function detailFromMcpItem(item: JobsByLevelItem): JobsByLevelDetail {
-  const description = trimmed(item.description_text);
   return {
-    description,
+    ...capDescription(trimmed(item.description_text)),
     descriptionIsHtml: false,
     skills: mergeSkills(item.tools, item.skills),
     companyWebsite: companyFields(item).website,
@@ -616,7 +638,7 @@ export function parseDetailPage(html: string): JobsByLevelDetail | null {
   }
 
   return {
-    description: trimmed(ld.description),
+    ...capDescription(trimmed(ld.description)),
     descriptionIsHtml: true,
     skills: [],
     companyWebsite,
@@ -658,7 +680,7 @@ export function readEnvCsv(name: string): string[] | null {
   return values.length ? values : null;
 }
 
-/** Detail reads allowed for a `descriptionDepth` (default `detail-25`: 5). */
+/** Network detail reads allowed for a `descriptionDepth` (unset means `detail-25`: 25). */
 export function detailBudgetFor(depth: string | undefined | null): number {
   if (depth && Object.prototype.hasOwnProperty.call(JOBSBYLEVEL_DETAIL_BUDGET, depth)) {
     return JOBSBYLEVEL_DETAIL_BUDGET[depth as keyof typeof JOBSBYLEVEL_DETAIL_BUDGET];

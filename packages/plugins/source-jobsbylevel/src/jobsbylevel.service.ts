@@ -18,6 +18,7 @@ import {
 import {
   createHttpClient,
   extractEmails,
+  getScrapeContext,
   htmlToPlainText,
   HttpClient,
   markdownConverter,
@@ -34,6 +35,9 @@ import {
   JOBSBYLEVEL_DEFAULT_MAX_PAGES,
   JOBSBYLEVEL_DEFAULT_RESULTS,
   JOBSBYLEVEL_DETAIL_CACHE_MAX,
+  JOBSBYLEVEL_DETAIL_CACHE_TTL_ENV,
+  JOBSBYLEVEL_DETAIL_CACHE_TTL_MAX_MS,
+  JOBSBYLEVEL_DETAIL_CACHE_TTL_MS,
   JOBSBYLEVEL_DETAIL_HTML_HEADERS,
   JOBSBYLEVEL_DETAIL_TIME_BUDGET_MS,
   JOBSBYLEVEL_DETAIL_TIMEOUT_S,
@@ -93,9 +97,11 @@ import {
   toFiniteNumber,
 } from './jobsbylevel.helpers';
 import {
+  jobsByLevelDailyLimitActive,
   jobsByLevelDetailCache,
   jobsByLevelPageCache,
   jobsByLevelRuntime,
+  markJobsByLevelDailyLimit,
   reserveJobsByLevelSlot,
 } from './jobsbylevel.state';
 import {
@@ -125,7 +131,9 @@ interface ScrapePlan {
   detailBudget: number;
   detailTimeoutMs: number;
   descriptionFormat: DescriptionFormat | undefined;
+  /** Listing cache TTL. */
   cacheTtlMs: number;
+  detailCacheTtlMs: number;
   emitAiLevel: boolean;
   /** A filter the server cannot apply is active, so `offset` counts matches, not raw items. */
   clientFilters: boolean;
@@ -146,20 +154,40 @@ interface TransportOutcome {
   jobs: JobsByLevelJobPost[];
   /** Set when a listing request failed; the jobs collected before it are kept. */
   failure: ScrapeDiagnostics | null;
-  detailAttempted: number;
-  detailFailed: number;
-  /** Set when the host refused a detail read; the reads stopped there. */
-  detailRefusal: ScrapeDiagnostics | null;
+  /** Set when a detail read failed; a refusal among them ended the reads. */
+  detail: ScrapeDiagnostics | null;
 }
 
-/** What a detail loop did, and the refusal that stopped it, if any. */
-interface DetailRun {
-  attempted: number;
+type DetailFetch = (slug: string, signal: AbortSignal) => Promise<JobsByLevelDetail>;
+
+/** One scrape's detail reads: their time budget, its signal, and what they did. */
+interface DetailWindow {
+  signal: AbortSignal;
+  /** The time budget's signal or the scrape's abort fired. */
+  cutOff(): boolean;
+  /** No further network read: cut off, out of time, or the daily mark is set. */
+  closed(): boolean;
+  reads: number;
   failed: number;
-  refusal: ScrapeDiagnostics | null;
+  firstFailure: ScrapeDiagnostics | null;
 }
 
 let rpcSequence = 0;
+
+/** Newest `datePosted` first; ties keep their order; undated last. */
+function newestFirst(candidates: Candidate[]): Candidate[] {
+  return [...candidates].sort((a, b) => {
+    if (a.postedMs === null || b.postedMs === null) return (a.postedMs === null ? 1 : 0) - (b.postedMs === null ? 1 : 0);
+    return b.postedMs - a.postedMs;
+  });
+}
+
+/** Skills from the lists, without the job's own title (Spec 10021 §4.1); `null` when none is left. */
+function skillsFor(title: string, ...lists: unknown[]): string[] | null {
+  const own = title.trim().toLowerCase();
+  const skills = mergeSkills(...lists).filter((skill) => skill.toLowerCase() !== own);
+  return skills.length ? skills : null;
+}
 
 /**
  * Level (jobsbylevel.com) — AI-rated job listings (Spec 1693).
@@ -226,20 +254,8 @@ export class JobsByLevelService implements IScraper {
     }
 
     this.logger.log(`Level returned ${outcome.jobs.length} jobs via ${transport}`);
-    if (outcome.failure) return new JobResponseDto(outcome.jobs, outcome.failure);
-    // A refused detail read is reported as the refusal itself, so the caller
-    // (and a multi-location search) knows the host said stop.
-    if (outcome.detailRefusal) return new JobResponseDto(outcome.jobs, outcome.detailRefusal);
-    if (outcome.detailFailed > 0) {
-      return new JobResponseDto(
-        outcome.jobs,
-        new ScrapeDiagnostics(
-          'partial',
-          `${outcome.detailFailed}/${outcome.detailAttempted} detail fetches failed`,
-        ),
-      );
-    }
-    return new JobResponseDto(outcome.jobs);
+    const diagnostics = outcome.failure ?? outcome.detail;
+    return diagnostics ? new JobResponseDto(outcome.jobs, diagnostics) : new JobResponseDto(outcome.jobs);
   }
 
   // ── Plan ──────────────────────────────────────────────────────────────────
@@ -287,6 +303,7 @@ export class JobsByLevelService implements IScraper {
       detailTimeoutMs: detailTimeoutS * 1000,
       descriptionFormat: input.descriptionFormat,
       cacheTtlMs: ttlOverride ?? JOBSBYLEVEL_PAGE_CACHE_TTL_MS,
+      detailCacheTtlMs: this.readDetailCacheTtl(),
       emitAiLevel: readEnvFlag(JOBSBYLEVEL_EMIT_AI_LEVEL_ENV, true),
       clientFilters: Boolean(location || jobType || cutoffMs !== null || companySlug || categories),
     };
@@ -301,6 +318,18 @@ export class JobsByLevelService implements IScraper {
       return null;
     }
     return level;
+  }
+
+  /** `JOBSBYLEVEL_DETAIL_CACHE_TTL_MS` clamped to 0 to 30 days; not an integer gives the 7-day default. */
+  private readDetailCacheTtl(): number {
+    const raw = process.env[JOBSBYLEVEL_DETAIL_CACHE_TTL_ENV];
+    if (raw === undefined || raw.trim() === '') return JOBSBYLEVEL_DETAIL_CACHE_TTL_MS;
+    const n = toFiniteNumber(raw);
+    if (n === null || !Number.isInteger(n)) {
+      this.logger.warn(`Ignoring ${JOBSBYLEVEL_DETAIL_CACHE_TTL_ENV}=${raw.slice(0, 20)}: expected an integer`);
+      return JOBSBYLEVEL_DETAIL_CACHE_TTL_MS;
+    }
+    return Math.min(Math.max(n, 0), JOBSBYLEVEL_DETAIL_CACHE_TTL_MAX_MS);
   }
 
   private resolveTransport(): JobsByLevelTransport {
@@ -395,18 +424,15 @@ export class JobsByLevelService implements IScraper {
       if (total !== null && page * effectiveSize >= total) break;
     }
 
-    // No detail reads after the listing itself was refused.
-    const { attempted, failed, refusal }: DetailRun =
-      failure !== null && isRefusalDiagnostics(failure)
-        ? { attempted: 0, failed: 0, refusal: null }
-        : await this.enrich(candidates, plan, (slug) => this.fetchMcpDetail(client, slug, plan));
-    return {
-      jobs: candidates.map((c) => this.emit(c, plan)),
-      failure,
-      detailAttempted: attempted,
-      detailFailed: failed,
-      detailRefusal: refusal,
-    };
+    // No detail reads after the listing itself was refused; cached details still apply.
+    const detail = await this.enrich(
+      candidates,
+      plan,
+      'mcp',
+      (slug, signal) => this.fetchMcpDetail(client, slug, plan, signal),
+      !(failure !== null && isRefusalDiagnostics(failure)),
+    );
+    return { jobs: candidates.map((c) => this.emit(c, plan)), failure, detail };
   }
 
   private async searchPage(
@@ -428,20 +454,19 @@ export class JobsByLevelService implements IScraper {
     return payload;
   }
 
+  /** One `get_job` read; only a detail with a description is cached. */
   private async fetchMcpDetail(
     client: HttpClient,
     slug: string,
     plan: ScrapePlan,
+    signal: AbortSignal,
   ): Promise<JobsByLevelDetail> {
-    const key = `mcp:${slug}`;
-    const cached = jobsByLevelDetailCache.get(key, plan.cacheTtlMs, jobsByLevelRuntime.now());
-    if (cached !== undefined) return cached as JobsByLevelDetail;
-
     const payload = await this.callTool(
       client,
       JOBSBYLEVEL_MCP_DETAIL_TOOL,
       { id_or_slug: slug },
       plan.detailTimeoutMs,
+      signal,
     );
     if (!isDetailItem(payload)) {
       throw new JobsByLevelResponseError(
@@ -449,7 +474,12 @@ export class JobsByLevelService implements IScraper {
       );
     }
     const detail = detailFromMcpItem(payload);
-    jobsByLevelDetailCache.set(key, detail, plan.cacheTtlMs, JOBSBYLEVEL_DETAIL_CACHE_MAX, jobsByLevelRuntime.now());
+    if (!detail.description) {
+      throw new JobsByLevelResponseError(
+        new ScrapeDiagnostics('unknown', `${JOBSBYLEVEL_MCP_DETAIL_TOOL} ${slug} has no description`),
+      );
+    }
+    this.cacheDetail('mcp', slug, detail, plan);
     return detail;
   }
 
@@ -459,6 +489,7 @@ export class JobsByLevelService implements IScraper {
     name: string,
     args: Record<string, unknown>,
     timeoutMs?: number,
+    signal?: AbortSignal,
   ): Promise<unknown> {
     this.assertAllowed(JOBSBYLEVEL_MCP_URL);
     await this.pace();
@@ -472,20 +503,23 @@ export class JobsByLevelService implements IScraper {
     const response = await client.post(JOBSBYLEVEL_MCP_URL, body, {
       headers: JOBSBYLEVEL_MCP_HEADERS,
       ...(timeoutMs ? { timeout: timeoutMs } : {}),
+      ...(signal ? { signal } : {}),
     });
-    return parseMcpToolPayload(response?.data);
+    try {
+      return parseMcpToolPayload(response?.data);
+    } catch (err) {
+      if (err instanceof JobsByLevelResponseError && err.kind === 'daily_limit') {
+        markJobsByLevelDailyLimit(jobsByLevelRuntime.now());
+        this.logger.warn('Level daily fair-use limit reached; no detail reads until 00:00 UTC');
+      }
+      throw err;
+    }
   }
 
   // ── Feed transport ────────────────────────────────────────────────────────
 
   private async scrapeFeed(client: HttpClient, plan: ScrapePlan): Promise<TransportOutcome> {
-    const empty = (failure: ScrapeDiagnostics): TransportOutcome => ({
-      jobs: [],
-      failure,
-      detailAttempted: 0,
-      detailFailed: 0,
-      detailRefusal: null,
-    });
+    const empty = (failure: ScrapeDiagnostics): TransportOutcome => ({ jobs: [], failure, detail: null });
     if (plan.jobType || plan.categories) {
       return empty(
         new ScrapeDiagnostics(
@@ -516,10 +550,8 @@ export class JobsByLevelService implements IScraper {
 
     const candidates: Candidate[] = [];
     let skip = plan.offset;
-    let attempted = 0;
-    let failed = 0;
-    let refusal: ScrapeDiagnostics | null = null;
-    const startedAt = jobsByLevelRuntime.now();
+    const window = needsDetail ? this.openDetailWindow() : null;
+    const fetchPage: DetailFetch = (slug, signal) => this.fetchHtmlDetail(client, slug, plan, signal);
 
     for (const item of items) {
       if (candidates.length >= plan.wanted) break;
@@ -535,24 +567,16 @@ export class JobsByLevelService implements IScraper {
         continue;
       }
 
-      const withinBudget =
-        attempted < plan.detailBudget &&
-        jobsByLevelRuntime.now() - startedAt < JOBSBYLEVEL_DETAIL_TIME_BUDGET_MS;
-      if (!withinBudget) break;
-      attempted++;
-      let detail: JobsByLevelDetail;
-      try {
-        detail = await this.fetchHtmlDetail(client, candidate.slug, plan);
-      } catch (err) {
-        failed++;
-        this.logger.debug(`Level listing page ${candidate.slug} failed: ${this.diagnose(err).detail ?? err}`);
-        refusal = this.refusalOf(err);
-        if (refusal) {
-          this.logger.warn(`Level refused listing page ${candidate.slug} (${refusal.reason}); stopping listing-page reads`);
-          break;
-        }
-        continue;
+      // Filters on data the feed lacks: a cached page is free, an uncached one spends the budget.
+      let detail = this.cachedDetail('html', candidate.slug, plan);
+      if (!detail && window) {
+        if (window.reads >= plan.detailBudget || window.closed()) break;
+        const read = await this.readDetail(candidate.slug, fetchPage, window);
+        if (read === 'stop') break;
+        if (read === 'skip') continue;
+        detail = read;
       }
+      if (!detail) continue;
       this.applyDetail(candidate, detail, plan);
       if (!this.matches(candidate, plan)) continue;
       if (skip > 0) {
@@ -562,20 +586,10 @@ export class JobsByLevelService implements IScraper {
       candidates.push(candidate);
     }
 
-    if (!needsDetail) {
-      const enriched = await this.enrich(candidates, plan, (slug) => this.fetchHtmlDetail(client, slug, plan));
-      attempted += enriched.attempted;
-      failed += enriched.failed;
-      refusal = enriched.refusal;
-    }
-
-    return {
-      jobs: candidates.map((c) => this.emit(c, plan)),
-      failure: null,
-      detailAttempted: attempted,
-      detailFailed: failed,
-      detailRefusal: refusal,
-    };
+    const detail = window
+      ? this.detailDiagnostics(window)
+      : await this.enrich(candidates, plan, 'html', fetchPage, true);
+    return { jobs: candidates.map((c) => this.emit(c, plan)), failure: null, detail };
   }
 
   private async loadFeed(client: HttpClient, plan: ScrapePlan): Promise<JobsByLevelFeedItem[]> {
@@ -603,15 +617,13 @@ export class JobsByLevelService implements IScraper {
     return items;
   }
 
+  /** One listing-page read; only a JSON-LD description is a detail, and only it is cached. */
   private async fetchHtmlDetail(
     client: HttpClient,
     slug: string,
     plan: ScrapePlan,
+    signal: AbortSignal,
   ): Promise<JobsByLevelDetail> {
-    const key = `html:${slug}`;
-    const cached = jobsByLevelDetailCache.get(key, plan.cacheTtlMs, jobsByLevelRuntime.now());
-    if (cached !== undefined) return cached as JobsByLevelDetail;
-
     const url = `${JOBSBYLEVEL_BASE_URL}${JOBSBYLEVEL_JOB_PATH}${encodeURIComponent(slug)}`;
     this.assertAllowed(url);
     await this.pace();
@@ -619,58 +631,140 @@ export class JobsByLevelService implements IScraper {
       headers: JOBSBYLEVEL_DETAIL_HTML_HEADERS,
       responseType: 'text',
       timeout: plan.detailTimeoutMs,
+      signal,
     });
     const html = typeof response?.data === 'string' ? response.data : '';
     const detail = parseDetailPage(html);
-    if (!detail) {
+    if (!detail?.description) {
       throw new JobsByLevelResponseError(
         looksLikeChallenge(html)
           ? new ScrapeDiagnostics('blocked', `listing page ${slug} is a challenge page`)
           : new ScrapeDiagnostics('unknown', `listing page ${slug} has no JobPosting JSON-LD`),
       );
     }
-    jobsByLevelDetailCache.set(key, detail, plan.cacheTtlMs, JOBSBYLEVEL_DETAIL_CACHE_MAX, jobsByLevelRuntime.now());
+    this.cacheDetail('html', slug, detail, plan);
     return detail;
   }
 
   // ── Details (both transports) ─────────────────────────────────────────────
 
+  private cachedDetail(transport: 'mcp' | 'html', slug: string, plan: ScrapePlan): JobsByLevelDetail | undefined {
+    const key = `${transport}:${slug}`;
+    return jobsByLevelDetailCache.get(key, plan.detailCacheTtlMs, jobsByLevelRuntime.now()) as
+      | JobsByLevelDetail
+      | undefined;
+  }
+
+  private cacheDetail(transport: 'mcp' | 'html', slug: string, detail: JobsByLevelDetail, plan: ScrapePlan): void {
+    const key = `${transport}:${slug}`;
+    jobsByLevelDetailCache.set(key, detail, plan.detailCacheTtlMs, JOBSBYLEVEL_DETAIL_CACHE_MAX, jobsByLevelRuntime.now());
+  }
+
+  private openDetailWindow(): DetailWindow {
+    const deadline = jobsByLevelRuntime.now() + JOBSBYLEVEL_DETAIL_TIME_BUDGET_MS;
+    // Cancels a read still running when the time budget ends, so a slow read cannot carry the scrape past the fan-out deadline.
+    const signal = jobsByLevelRuntime.budgetSignal(JOBSBYLEVEL_DETAIL_TIME_BUDGET_MS);
+    const scrapeSignal = getScrapeContext()?.signal;
+    const cutOff = (): boolean => signal.aborted || Boolean(scrapeSignal?.aborted);
+    return {
+      signal,
+      cutOff,
+      closed: () => {
+        const now = jobsByLevelRuntime.now();
+        return cutOff() || now >= deadline || jobsByLevelDailyLimitActive(now);
+      },
+      reads: 0,
+      failed: 0,
+      firstFailure: null,
+    };
+  }
+
   /**
-   * Read details for the first `detailBudget` candidates, one at a time, and
-   * stop when the time budget is spent. A failed read keeps the job (with no
-   * description) and is counted, never thrown. A refused read (429, block,
-   * challenge) stops the reads and is returned as `refusal`.
+   * One network detail read. `stop` ends the reads: the host refused (counted
+   * as a failure) or the window was cut off (not counted). `skip` keeps the job
+   * with its list data: not found (not a failure) or another failure (counted).
+   */
+  private async readDetail(
+    slug: string,
+    fetchDetail: DetailFetch,
+    window: DetailWindow,
+  ): Promise<JobsByLevelDetail | 'skip' | 'stop'> {
+    window.reads++;
+    try {
+      return await fetchDetail(slug, window.signal);
+    } catch (err) {
+      if (window.cutOff()) return 'stop';
+      const refusal = this.refusalOf(err);
+      if (refusal) {
+        window.failed++;
+        window.firstFailure ??= refusal;
+        this.logger.warn(`Level refused detail ${slug} (${refusal.reason}); stopping detail reads`);
+        return 'stop';
+      }
+      if (this.isNotFound(err)) return 'skip';
+      window.failed++;
+      const failure = this.diagnose(err);
+      window.firstFailure ??= failure;
+      this.logger.debug(`Level detail ${slug} failed: ${failure.detail ?? failure.reason}`);
+      return 'skip';
+    }
+  }
+
+  private detailDiagnostics(window: DetailWindow): ScrapeDiagnostics | null {
+    const first = window.firstFailure;
+    if (!first) return null;
+    return new ScrapeDiagnostics(
+      first.reason,
+      `${window.failed} of ${window.reads} detail fetches failed: ${first.detail ?? first.reason}`.slice(0, 300),
+    );
+  }
+
+  /**
+   * Give each candidate its detail (Spec 10021 §4.1): cached details first, at
+   * no cost, in every depth; then network reads of uncached candidates, newest
+   * first, one at a time, until the budget, the time budget, the scrape's
+   * abort, the daily mark or the host's first refusal ends them. Returns a
+   * diagnostic only when a read failed.
    */
   private async enrich(
     candidates: Candidate[],
     plan: ScrapePlan,
-    fetchDetail: (slug: string) => Promise<JobsByLevelDetail>,
-  ): Promise<DetailRun> {
-    let attempted = 0;
-    let failed = 0;
-    const limit = Math.min(plan.detailBudget, candidates.length);
-    const startedAt = jobsByLevelRuntime.now();
-    for (let i = 0; i < limit; i++) {
-      if (jobsByLevelRuntime.now() - startedAt >= JOBSBYLEVEL_DETAIL_TIME_BUDGET_MS) {
-        this.logger.debug(`Level detail time budget spent after ${attempted} reads`);
-        break;
-      }
-      const candidate = candidates[i];
-      attempted++;
-      try {
-        const detail = await fetchDetail(candidate.slug);
-        this.applyDetail(candidate, detail, plan);
-      } catch (err) {
-        failed++;
-        this.logger.debug(`Level detail ${candidate.slug} failed: ${this.diagnose(err).detail ?? err}`);
-        const refusal = this.refusalOf(err);
-        if (refusal) {
-          this.logger.warn(`Level refused detail ${candidate.slug} (${refusal.reason}); stopping detail reads`);
-          return { attempted, failed, refusal };
-        }
+    transport: 'mcp' | 'html',
+    fetchDetail: DetailFetch,
+    fetchAllowed: boolean,
+  ): Promise<ScrapeDiagnostics | null> {
+    const uncached: Candidate[] = [];
+    let hits = 0;
+    for (const candidate of candidates) {
+      const cached = this.cachedDetail(transport, candidate.slug, plan);
+      if (cached) {
+        hits++;
+        this.applyDetail(candidate, cached, plan);
+      } else {
+        uncached.push(candidate);
       }
     }
-    return { attempted, failed, refusal: null };
+    const budget = fetchAllowed ? plan.detailBudget : 0;
+    if (budget === 0 || uncached.length === 0) {
+      this.logger.log(`Level details: ${hits} cached, 0 read`);
+      return null;
+    }
+
+    const window = this.openDetailWindow();
+    for (const candidate of newestFirst(uncached)) {
+      if (window.reads >= budget || window.closed()) break;
+      const read = await this.readDetail(candidate.slug, fetchDetail, window);
+      if (read === 'stop') break;
+      if (read !== 'skip') this.applyDetail(candidate, read, plan);
+    }
+    this.logger.log(`Level details: ${hits} cached, ${window.reads} read, ${window.failed} failed`);
+    return this.detailDiagnostics(window);
+  }
+
+  private isNotFound(err: unknown): boolean {
+    if (err instanceof JobsByLevelResponseError) return err.kind === 'not_found';
+    const status = (err as { response?: { status?: unknown } })?.response?.status;
+    return status === 404 || status === 410;
   }
 
   private applyDetail(candidate: Candidate, detail: JobsByLevelDetail, plan: ScrapePlan): void {
@@ -678,12 +772,10 @@ export class JobsByLevelService implements IScraper {
     const description = this.formatDescription(detail.description, detail.descriptionIsHtml, plan.descriptionFormat);
     if (description) {
       job.description = description;
+      job.descriptionComplete = !detail.truncated;
       job.emails = extractEmails(description);
     }
-    if (detail.skills.length) {
-      const skills = mergeSkills(job.skills ?? [], detail.skills);
-      job.skills = skills.length ? skills : null;
-    }
+    if (detail.skills.length) job.skills = skillsFor(job.title, job.skills, detail.skills);
     if (!job.companyUrlDirect && detail.companyWebsite) job.companyUrlDirect = detail.companyWebsite;
     if (!job.countryCode && detail.countryCode) job.countryCode = detail.countryCode;
     if (detail.remote === true) job.isRemote = true;
@@ -740,7 +832,6 @@ export class JobsByLevelService implements IScraper {
     const jobType = employmentType ? getJobTypeFromString(employmentType) : null;
     const posted = postedFromTimestamp(item.posted_at, jobsByLevelRuntime.now());
     const postedMs = posted.datePostedAt ? Date.parse(posted.datePostedAt) : Number.NaN;
-    const skills = mergeSkills(item.tools, item.skills);
     const category = typeof item.category === 'string' ? item.category.trim().toLowerCase() || null : null;
 
     const job = new JobPostDto({
@@ -762,7 +853,7 @@ export class JobsByLevelService implements IScraper {
       ...postedTimeFields(posted),
       jobLevel: seniorityLabel(item.seniority),
       jobFunction: humaniseSlug(item.category),
-      skills: skills.length ? skills : null,
+      skills: skillsFor(title, item.tools, item.skills),
       listingType: item.sponsored === true ? 'sponsored' : null,
       description: null,
       emails: null,

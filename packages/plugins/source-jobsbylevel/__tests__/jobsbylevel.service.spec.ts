@@ -29,13 +29,19 @@ jest.mock('@ever-jobs/common', () => {
   };
 });
 
+import { runWithScrapeContext } from '@ever-jobs/common';
 import { JobsByLevelModule, JobsByLevelService } from '@ever-jobs/source-jobsbylevel';
 import {
   JOBSBYLEVEL_MCP_URL,
   JOBSBYLEVEL_SITE,
   JOBSBYLEVEL_USER_AGENT,
 } from '../src/jobsbylevel.constants';
-import { jobsByLevelRuntime, resetJobsByLevelState } from '../src/jobsbylevel.state';
+import {
+  jobsByLevelDailyLimitActive,
+  jobsByLevelRuntime,
+  markJobsByLevelDailyLimit,
+  resetJobsByLevelState,
+} from '../src/jobsbylevel.state';
 import { JobsByLevelItem, JobsByLevelJobPost } from '../src/jobsbylevel.types';
 
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -45,6 +51,8 @@ const GET_JOB = JSON.parse(readFixture('jobsbylevel-get-job.json'));
 const FEED_XML = readFixture('jobsbylevel-feed.rss.xml');
 const DETAIL_HTML = readFixture('jobsbylevel-detail.html');
 const RPC_WIRE = JSON.parse(readFixture('jobsbylevel-mcp-search.rpc.json'));
+const DAILY_LIMIT = JSON.parse(readFixture('jobsbylevel-get-job-daily-limit.synthetic.json'));
+const NOT_FOUND = JSON.parse(readFixture('jobsbylevel-get-job-not-found.2026-12-07.json'));
 
 const ENV_KEYS = [
   'JOBSBYLEVEL_TRANSPORT',
@@ -54,6 +62,7 @@ const ENV_KEYS = [
   'JOBSBYLEVEL_CATEGORIES',
   'JOBSBYLEVEL_MAX_PAGES',
   'JOBSBYLEVEL_CACHE_TTL_MS',
+  'JOBSBYLEVEL_DETAIL_CACHE_TTL_MS',
   'JOBSBYLEVEL_EMIT_AI_LEVEL',
 ];
 
@@ -190,6 +199,7 @@ beforeEach(() => {
   jobsByLevelRuntime.sleep = jest.fn(async (ms: number) => {
     clock += ms;
   });
+  jobsByLevelRuntime.budgetSignal = originalRuntime.budgetSignal;
   jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
   jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
   jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
@@ -202,6 +212,7 @@ afterEach(() => {
 afterAll(() => {
   jobsByLevelRuntime.now = originalRuntime.now;
   jobsByLevelRuntime.sleep = originalRuntime.sleep;
+  jobsByLevelRuntime.budgetSignal = originalRuntime.budgetSignal;
   for (const key of ENV_KEYS) delete process.env[key];
   resetJobsByLevelState();
 });
@@ -674,33 +685,33 @@ describe('JobsByLevelService — Spec 1693', () => {
       expect(detailCalls()).toEqual([]);
     });
 
-    it('the default depth reads at most 5 details, in order, one at a time', async () => {
+    it('the default depth reads every job of a short page, one at a time', async () => {
       mockPost.mockImplementation(
         withConcurrencyProbe({ search: () => clone(SEARCH_PAGE), detail: () => clone(GET_JOB) }),
       );
       const { jobs } = await scrape({ descriptionDepth: undefined });
-      expect(detailCalls()).toEqual(jobs.slice(0, 5).map((j) => (j.id ?? '').replace(/^jobsbylevel-/, '')));
+      expect([...detailCalls()].sort()).toEqual(jobs.map((j) => (j.id ?? '').replace(/^jobsbylevel-/, '')).sort());
       expect(maxInFlight).toBe(1);
     });
 
-    it("'detail-all' reads at most 25 details", async () => {
+    it("'detail-all' reads at most 40 details", async () => {
       mockPost.mockImplementation(
         routeMcp({
           search: (args) =>
             envelope(
               Array.from({ length: 20 }, (_, i) => makeItem((args.page - 1) * 20 + i)),
-              40,
+              60,
               args.page,
             ),
           detail: (slug) => ({ ...clone(GET_JOB), slug }),
         }),
       );
-      const { jobs } = await scrape({ descriptionDepth: 'detail-all', resultsWanted: 40 });
-      expect(jobs).toHaveLength(40);
-      expect(detailCalls()).toHaveLength(25);
+      const { jobs } = await scrape({ descriptionDepth: 'detail-all', resultsWanted: 60 });
+      expect(jobs).toHaveLength(60);
+      expect(detailCalls()).toHaveLength(40);
     });
 
-    it('stops reading details when the 30 s time budget is spent', async () => {
+    it('stops reading details when the 45 s time budget is spent', async () => {
       mockPost.mockImplementation(async (url: string, body: never) => {
         const out = await routeMcp({
           search: () => envelope(Array.from({ length: 20 }, (_, i) => makeItem(i)), 20),
@@ -711,8 +722,7 @@ describe('JobsByLevelService — Spec 1693', () => {
       });
       const { jobs } = await scrape({ descriptionDepth: 'detail-all', resultsWanted: 20 });
       expect(jobs).toHaveLength(20);
-      expect(detailCalls().length).toBeGreaterThan(0);
-      expect(detailCalls().length).toBeLessThanOrEqual(3);
+      expect(detailCalls()).toHaveLength(5);
     });
 
     it('a failed detail keeps the job without a description and reports partial', async () => {
@@ -726,7 +736,8 @@ describe('JobsByLevelService — Spec 1693', () => {
       expect(jobs).toHaveLength(7);
       expect(byId(jobs, SLUG.snowflake).description).toBeNull();
       expect(byId(jobs, SLUG.thinkingMachines).description).toContain('Coinbase');
-      expect(diagnostics).toEqual({ reason: 'partial', detail: '1/5 detail fetches failed' });
+      expect(diagnostics?.reason).toBe('fetch_error');
+      expect(diagnostics?.detail).toMatch(/^1 of 7 detail fetches failed: .*500/);
     });
 
     it('merges get_job: plain-text description, skills, no AI level text', async () => {
@@ -912,10 +923,11 @@ describe('JobsByLevelService — Spec 1693', () => {
         routeMcp({ search: () => clone(SEARCH_PAGE), detail: () => httpError(503) }),
       );
       const { jobs, diagnostics } = await scrape({ descriptionDepth: 'detail-25' });
-      // Bounded by the detail time budget, not by the first failure.
-      expect(detailCalls().length).toBeGreaterThan(1);
+      // Bounded by the budget, not by the first failure.
+      expect(detailCalls()).toHaveLength(7);
       expect(jobs).toHaveLength(7);
-      expect(diagnostics?.reason).toBe('partial');
+      expect(diagnostics?.reason).toBe('fetch_error');
+      expect(diagnostics?.detail).toMatch(/^7 of 7 detail fetches failed: /);
     });
 
     it('JOBSBYLEVEL_FEED_FALLBACK=false keeps the MCP failure and never reads the feed', async () => {
@@ -979,7 +991,7 @@ describe('JobsByLevelService — Spec 1693', () => {
     it('caches details by slug', async () => {
       await scrape({ descriptionDepth: 'detail-25' });
       await scrape({ descriptionDepth: 'detail-25' });
-      expect(detailCalls()).toHaveLength(5);
+      expect(detailCalls()).toHaveLength(7);
     });
   });
 
@@ -1155,13 +1167,347 @@ describe('JobsByLevelService — Spec 1693', () => {
       const { jobs, diagnostics } = await scrape({ descriptionDepth: 'detail-25' });
       expect(jobs).toHaveLength(4);
       expect(jobs[3].description).toBeNull();
-      expect(diagnostics).toEqual({ reason: 'partial', detail: '1/4 detail fetches failed' });
+      expect(diagnostics?.reason).toBe('timeout');
+      expect(diagnostics?.detail).toMatch(/^1 of 4 detail fetches failed: timeout/);
     });
 
     it('offset skips feed matches', async () => {
       const { jobs } = await scrape({ offset: 3 });
       expect(jobs).toHaveLength(1);
       expect(jobs[0].companyName).toBe('Zscaler');
+    });
+  });
+});
+
+describe('JobsByLevel detail phase — Spec 10021', () => {
+  const DAY = 24 * 3_600_000;
+  const slugOf = (i: number) => makeItem(i).slug as string;
+  const described = (jobs: JobsByLevelJobPost[]) => jobs.filter((j) => j.description);
+
+  /** `n` listings on pages of 20, each `get_job` answering with a description naming its slug. */
+  function serve(n: number, detail?: (slug: string) => unknown, item = (i: number) => makeItem(i)) {
+    mockPost.mockImplementation(
+      routeMcp({
+        search: (args) =>
+          envelope(
+            Array.from({ length: Math.max(0, Math.min(20, n - (args.page - 1) * 20)) }, (_, k) => item((args.page - 1) * 20 + k)),
+            n,
+            args.page,
+          ),
+        detail: (slug) => detail?.(slug) ?? { ...clone(GET_JOB), slug, description_text: `About ${slug}` },
+      }),
+    );
+  }
+
+  function detailConfigs(): Array<{ signal?: AbortSignal }> {
+    return mockPost.mock.calls.filter((call) => call[1]?.params?.name === 'get_job').map((call) => call[2]);
+  }
+
+  describe('cache first', () => {
+    it('applies cached details to every job and reads only the uncached ones', async () => {
+      serve(30);
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 20 });
+      expect(detailCalls()).toHaveLength(20);
+      mockPost.mockClear();
+
+      const { jobs } = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 30 });
+      expect(detailCalls()).toHaveLength(10);
+      expect(described(jobs)).toHaveLength(30);
+    });
+
+    it("'board' reads nothing and applies a cached detail as complete", async () => {
+      serve(3);
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      mockPost.mockClear();
+
+      const { jobs } = await scrape({ descriptionDepth: 'board', resultsWanted: 3 });
+      expect(detailCalls()).toEqual([]);
+      expect(jobs[0]).toMatchObject({ description: `About ${slugOf(0)}`, descriptionComplete: true });
+      expect(jobs[1].description).toBeNull();
+      expect(jobs[1].descriptionComplete).toBeUndefined();
+    });
+
+    it('a refused listing page leads to no read, and a cached detail still applies', async () => {
+      serve(40);
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      mockPost.mockClear();
+      const route = routeMcp({
+        search: (args) => (args.page === 1 ? envelope(Array.from({ length: 20 }, (_, i) => makeItem(i)), 40) : httpError(429)),
+        detail: (slug) => ({ ...clone(GET_JOB), slug }),
+      });
+      mockPost.mockImplementation(route);
+
+      const { jobs, diagnostics } = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 40 });
+      expect(diagnostics?.reason).toBe('fetch_error');
+      expect(detailCalls()).toEqual([]);
+      expect(jobs).toHaveLength(20);
+      expect(jobs[0]).toMatchObject({ description: `About ${slugOf(0)}`, descriptionComplete: true });
+    });
+
+    it('while the daily mark is set, a cached detail still applies and nothing is read', async () => {
+      serve(3);
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      mockPost.mockClear();
+      markJobsByLevelDailyLimit(clock);
+
+      const { jobs, diagnostics } = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 3 });
+      expect(detailCalls()).toEqual([]);
+      expect(diagnostics).toBeUndefined();
+      expect(jobs[0].description).toBe(`About ${slugOf(0)}`);
+    });
+  });
+
+  describe('budget and order', () => {
+    it('unset depth reads 25 of 30 uncached jobs, the newest first, and leaves the 5 oldest', async () => {
+      // Item i is i hours older than item 0.
+      serve(30, undefined, (i) => makeItem(i, { posted_at: new Date(NOW - (i + 1) * 3_600_000).toISOString() }));
+      const { jobs } = await scrape({ descriptionDepth: undefined, resultsWanted: 30 });
+      expect(detailCalls()).toEqual(Array.from({ length: 25 }, (_, i) => slugOf(i)));
+      expect(described(jobs)).toHaveLength(25);
+      expect(jobs.slice(25).every((j) => j.description === null)).toBe(true);
+    });
+
+    it('reads newest datePosted first, ties in board order, undated last', async () => {
+      const at = (h: number) => new Date(NOW - h * 3_600_000).toISOString();
+      const posted = [at(30), null, at(10), at(10), null, at(20)];
+      serve(6, undefined, (i) => makeItem(i, { posted_at: posted[i] }));
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 6 });
+      expect(detailCalls()).toEqual([2, 3, 5, 0, 1, 4].map(slugOf));
+    });
+
+    it('a failed read counts against the budget', async () => {
+      process.env.JOBSBYLEVEL_FEED_FALLBACK = 'no';
+      serve(30, (slug) => (slug === slugOf(0) ? httpError(503) : undefined));
+      const { diagnostics } = await scrape({ descriptionDepth: undefined, resultsWanted: 30 });
+      expect(detailCalls()).toHaveLength(25);
+      expect(diagnostics?.detail).toMatch(/^1 of 25 detail fetches failed/);
+    });
+  });
+
+  describe('stops and signals', () => {
+    it('every get_job read carries the time-budget signal', async () => {
+      const budget = new AbortController();
+      jobsByLevelRuntime.budgetSignal = jest.fn(() => budget.signal);
+      serve(3);
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 3 });
+      expect(jobsByLevelRuntime.budgetSignal).toHaveBeenCalledWith(45_000);
+      expect(detailConfigs().map((c) => c.signal)).toEqual([budget.signal, budget.signal, budget.signal]);
+    });
+
+    it('a read cut off by the time-budget signal ends the phase without a diagnostic', async () => {
+      const budget = new AbortController();
+      jobsByLevelRuntime.budgetSignal = () => budget.signal;
+      serve(5, (slug) => {
+        if (slug !== slugOf(1)) return undefined;
+        budget.abort();
+        return new Error('canceled');
+      });
+      const { jobs, diagnostics } = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 5 });
+      expect(detailCalls()).toEqual([slugOf(0), slugOf(1)]);
+      expect(jobs).toHaveLength(5);
+      expect(described(jobs)).toHaveLength(1);
+      expect(diagnostics).toBeUndefined();
+    });
+
+    it("the scrape's abort stops the reads, and a read it cut off adds no diagnostic", async () => {
+      const controller = new AbortController();
+      serve(5, (slug) => {
+        if (slug !== slugOf(1)) return undefined;
+        controller.abort();
+        return new Error('canceled');
+      });
+      const result = await runWithScrapeContext({ signal: controller.signal }, () =>
+        new JobsByLevelService().scrape(input({ descriptionDepth: 'detail-25', resultsWanted: 5 })),
+      );
+      expect(detailCalls()).toEqual([slugOf(0), slugOf(1)]);
+      expect(result.jobs).toHaveLength(5);
+      expect(result.diagnostics).toBeUndefined();
+    });
+
+    it('an already aborted scrape reads nothing and keeps its list jobs', async () => {
+      const controller = new AbortController();
+      controller.abort();
+      serve(3);
+      // The listing itself goes through the mocked client, which ignores the signal.
+      const result = await runWithScrapeContext({ signal: controller.signal }, () =>
+        new JobsByLevelService().scrape(input({ descriptionDepth: 'detail-25', resultsWanted: 3 })),
+      );
+      expect(detailCalls()).toEqual([]);
+      expect(result.jobs).toHaveLength(3);
+    });
+  });
+
+  describe('refusals and the daily mark', () => {
+    it.each([
+      [403, 'blocked'],
+      [429, 'fetch_error'],
+    ])('the first read refused with %p is the only one and reports %p', async (status, reason) => {
+      serve(5, () => httpError(status));
+      const { jobs, diagnostics } = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 5 });
+      expect(detailCalls()).toHaveLength(1);
+      expect(jobs).toHaveLength(5);
+      expect(diagnostics?.reason).toBe(reason);
+      expect(diagnostics?.detail).toMatch(/^1 of 1 detail fetches failed: /);
+    });
+
+    it('the daily refusal stops reads until 00:00 UTC, then reads resume', async () => {
+      let refuse = true;
+      serve(5, () => (refuse ? { data: clone(DAILY_LIMIT) } : undefined));
+      const first = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 5 });
+      expect(detailCalls()).toHaveLength(1);
+      expect(first.diagnostics?.reason).toBe('fetch_error');
+      expect(first.diagnostics?.detail).toContain('daily fair-use limit');
+      expect(jobsByLevelDailyLimitActive(clock)).toBe(true);
+
+      mockPost.mockClear();
+      clock = Date.parse('2026-09-25T23:59:59.000Z');
+      const later = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 5 });
+      expect(detailCalls()).toEqual([]);
+      expect(later.jobs).toHaveLength(5);
+      expect(later.diagnostics).toBeUndefined();
+
+      refuse = false;
+      clock = Date.parse('2026-09-26T00:00:00.000Z');
+      const nextDay = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 5 });
+      expect(detailCalls()).toHaveLength(5);
+      expect(described(nextDay.jobs)).toHaveLength(5);
+    });
+
+    it('resetJobsByLevelState clears the daily mark', () => {
+      markJobsByLevelDailyLimit(clock);
+      resetJobsByLevelState();
+      expect(jobsByLevelDailyLimitActive(clock)).toBe(false);
+    });
+  });
+
+  describe('reads that give no detail', () => {
+    it('a get_job without a description is unknown, the reads go on, and it is not cached', async () => {
+      serve(3, (slug) => (slug === slugOf(0) ? { ...clone(GET_JOB), slug, description_text: null } : undefined));
+      const { jobs, diagnostics } = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 3 });
+      expect(detailCalls()).toHaveLength(3);
+      expect(jobs[0].description).toBeNull();
+      expect(jobs[0].descriptionComplete).toBeUndefined();
+      expect(described(jobs)).toHaveLength(2);
+      expect(diagnostics?.reason).toBe('unknown');
+      expect(diagnostics?.detail).toMatch(/^1 of 3 detail fetches failed: /);
+
+      mockPost.mockClear();
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 3 });
+      expect(detailCalls()).toEqual([slugOf(0)]);
+    });
+
+    it("the server's not-found answer and a 404 keep the list data and are not failures", async () => {
+      serve(3, (slug) => (slug === slugOf(0) ? { data: clone(NOT_FOUND) } : slug === slugOf(1) ? httpError(404) : undefined));
+      const { jobs, diagnostics } = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 3 });
+      expect(detailCalls()).toHaveLength(3);
+      expect(jobs).toHaveLength(3);
+      expect(described(jobs)).toHaveLength(1);
+      expect(diagnostics).toBeUndefined();
+    });
+  });
+
+  describe('what a detail sets', () => {
+    it('a description cut at 50,000 chars is not complete, also from cache under board', async () => {
+      serve(2, (slug) => (slug === slugOf(0) ? { ...clone(GET_JOB), slug, description_text: 'x'.repeat(60_000) } : undefined));
+      const { jobs } = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 2 });
+      expect(jobs[0].description).toHaveLength(50_000);
+      expect(jobs[0].descriptionComplete).toBe(false);
+      expect(jobs[1].descriptionComplete).toBe(true);
+
+      const board = await scrape({ descriptionDepth: 'board', resultsWanted: 2 });
+      expect(board.jobs[0].description).toHaveLength(50_000);
+      expect(board.jobs[0].descriptionComplete).toBe(false);
+      expect(board.jobs[1].descriptionComplete).toBe(true);
+    });
+
+    it("merges get_job's skills with the listing's tools, without the title or an over-long entry", async () => {
+      const long = 'k'.repeat(61);
+      serve(
+        1,
+        (slug) => ({ ...clone(GET_JOB), slug, skills: ['ml-ops', 'Role 0', 'PyTorch', long, 'rag'] }),
+        (i) => makeItem(i, { tools: ['pytorch', 'role 0', 'mlflow'] }),
+      );
+      const { jobs } = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      expect(jobs[0].skills).toEqual(['pytorch', 'mlflow', 'ml-ops', 'rag']);
+    });
+
+    it('reads emails from the description', async () => {
+      serve(1, (slug) => ({ ...clone(GET_JOB), slug, description_text: 'Write to jobs@example.com today.' }));
+      const { jobs } = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      expect(jobs[0].emails).toEqual(['jobs@example.com']);
+    });
+  });
+
+  describe('detail cache lifetime', () => {
+    it('keeps a detail 7 days while the listing cache keeps 10 minutes', async () => {
+      serve(1);
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      mockPost.mockClear();
+
+      clock += 7 * DAY - 3_600_000;
+      const cached = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      expect(searchCalls()).toHaveLength(1);
+      expect(detailCalls()).toEqual([]);
+      expect(cached.jobs[0].description).toBe(`About ${slugOf(0)}`);
+
+      mockPost.mockClear();
+      clock += 3_600_000;
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      expect(detailCalls()).toHaveLength(1);
+    });
+
+    it('JOBSBYLEVEL_DETAIL_CACHE_TTL_MS above 30 days is clamped to 30 days', async () => {
+      process.env.JOBSBYLEVEL_DETAIL_CACHE_TTL_MS = String(40 * DAY);
+      serve(1);
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      clock += 29 * DAY;
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      expect(detailCalls()).toHaveLength(1);
+      clock += 1 * DAY;
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      expect(detailCalls()).toHaveLength(2);
+    });
+
+    it('JOBSBYLEVEL_DETAIL_CACHE_TTL_MS=0 turns the detail cache off', async () => {
+      process.env.JOBSBYLEVEL_DETAIL_CACHE_TTL_MS = '0';
+      serve(1);
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      expect(detailCalls()).toHaveLength(2);
+    });
+
+    it('JOBSBYLEVEL_CACHE_TTL_MS no longer changes the detail cache', async () => {
+      process.env.JOBSBYLEVEL_CACHE_TTL_MS = '0';
+      serve(1);
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      expect(searchCalls()).toHaveLength(2);
+      expect(detailCalls()).toHaveLength(1);
+    });
+  });
+
+  describe('feed transport', () => {
+    beforeEach(() => {
+      process.env.JOBSBYLEVEL_TRANSPORT = 'feed';
+    });
+
+    it('each listing-page read carries the time-budget signal', async () => {
+      const budget = new AbortController();
+      jobsByLevelRuntime.budgetSignal = () => budget.signal;
+      mockGet.mockImplementation(async (url: string) => ({ data: url.endsWith('/feed.xml') ? FEED_XML : DETAIL_HTML }));
+      await scrape({ descriptionDepth: 'detail-25' });
+      const pageConfigs = mockGet.mock.calls.filter((c) => !String(c[0]).endsWith('/feed.xml')).map((c) => c[1]);
+      expect(pageConfigs).toHaveLength(4);
+      expect(pageConfigs.every((c) => c.signal === budget.signal)).toBe(true);
+    });
+
+    it('the daily mark stops listing-page reads too', async () => {
+      markJobsByLevelDailyLimit(clock);
+      mockGet.mockImplementation(async (url: string) => ({ data: url.endsWith('/feed.xml') ? FEED_XML : DETAIL_HTML }));
+      const { jobs, diagnostics } = await scrape({ descriptionDepth: 'detail-25' });
+      expect(mockGet).toHaveBeenCalledTimes(1);
+      expect(jobs).toHaveLength(4);
+      expect(diagnostics).toBeUndefined();
     });
   });
 });

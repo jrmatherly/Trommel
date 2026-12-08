@@ -111,6 +111,8 @@ export interface JobsByLevelDetail {
   compensation: CompensationDto | null;
   employmentType: string | null;
   atsId: string | null;
+  /** Set when the description was cut at `JOBSBYLEVEL_DETAIL_TEXT_MAX`: not the whole posting. */
+  truncated?: true;
 }
 
 /**

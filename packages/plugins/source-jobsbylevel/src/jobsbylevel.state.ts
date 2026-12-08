@@ -5,16 +5,17 @@
  */
 
 /**
- * Clock and sleep the plugin uses for pacing and for the detail time budget.
- * Replaceable so tests can drive time deterministically; production code
- * never reassigns them.
+ * Clock, sleep and the detail time-budget signal the plugin uses. Replaceable
+ * so tests can drive time deterministically; production code never reassigns them.
  */
 export const jobsByLevelRuntime: {
   now: () => number;
   sleep: (ms: number) => Promise<void>;
+  budgetSignal: (ms: number) => AbortSignal;
 } = {
   now: () => Date.now(),
   sleep: (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+  budgetSignal: (ms: number) => AbortSignal.timeout(ms),
 };
 
 interface CacheEntry<T> {
@@ -79,9 +80,25 @@ export function reserveJobsByLevelSlot(now: number, intervalMs: number): number 
   return at - now;
 }
 
-/** Drop the cache and the pacer's memory (tests, and a process-level reset). */
+let dailyLimitUntil = 0;
+
+/**
+ * Record the server's daily fair-use refusal: no detail read until the next
+ * 00:00 UTC, when it resets. In memory by design: a restart costs one refused call.
+ */
+export function markJobsByLevelDailyLimit(nowMs: number): void {
+  const day = new Date(nowMs);
+  dailyLimitUntil = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() + 1);
+}
+
+export function jobsByLevelDailyLimitActive(nowMs: number): boolean {
+  return nowMs < dailyLimitUntil;
+}
+
+/** Drop the caches, the pacer's memory and the daily mark (tests, and a process-level reset). */
 export function resetJobsByLevelState(): void {
   jobsByLevelPageCache.clear();
   jobsByLevelDetailCache.clear();
   nextSlotAt = 0;
+  dailyLimitUntil = 0;
 }
