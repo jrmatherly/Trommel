@@ -50,7 +50,7 @@
 
 **Default:** **A (default — proceeding)**, as a small spec after plan 8.
 
-**Resolution (2026-12-08, researched; the owner asked for the research's recommendation to stand as the decision):** B, not the default A. Each detail phase's budget becomes `min(45 s, deadlineAt − now − 5 s)` through one helper and an optional `ScrapeContext.deadlineAt`; it also covers a low `EVER_JOBS_FANOUT_DEADLINE_MS`, which A does not. No shared detail loop yet. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E4, Phase 3.
+**Resolution (2026-12-08, researched; the owner asked for the research's recommendation to stand as the decision):** B, not the default A. Each detail phase's budget becomes `min(45 s, deadlineAt − now − 5 s)` through one helper and an optional `ScrapeContext.deadlineAt`; it also covers a low `EVER_JOBS_FANOUT_DEADLINE_MS`, which A does not. No shared detail loop yet. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E4, Phase 3; specified in [Spec 10024](../.specify/specs/10024-detail-phase-deadline/spec.md) (margin 5 s; no split of the remaining time across locations).
 
 ---
 

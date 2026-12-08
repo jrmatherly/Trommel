@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 Spec 10024 — Detail phases end before the search's deadline (spec)
+
+[Spec 10024](../.specify/specs/10024-detail-phase-deadline/spec.md) written for plan 9 Phase 3 (E4), resolving Q-158 as option B: an optional `ScrapeContext.deadlineAt`, set by `JobsService.scrapeOne` on both its paths when the search has a finite deadline, and one helper `detailTimeBudgetMs(maxMs, marginMs = 5_000, now)` in `@ever-jobs/common`. The four detail phases (Dice, Wellfound, SimplifyJobs, JobsByLevel) take `min(45 s, deadlineAt − now − 5 s)`, floored at 0, so a third location at the default 120 s deadline, or a scrape under a low `EVER_JOBS_FANOUT_DEADLINE_MS`, returns its list jobs instead of being cut. Non-goals: splitting the remaining time across locations, a shared detail loop. Q-158 links the spec; `docs/index.md` row; plan 9 Phase 3 Step 1 ticked.
+
 ## 2026-12-08 run 5 — Spec 10023 review: a robots.txt cap hit does not cool the host
 
 Owner decision on the Spec 10023 review: a robots.txt fetch that ends at `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS` no longer cools the host bucket, even with `serverErrorCooldownMs` on. Softy's builtin policy (domain scope, 30 s) would otherwise let one tenant's slow robots.txt cool every `*.softy.pro` tenant, also during a background refresh while a kept good copy still allows pages; the cache's 5-minute unreachable entry is the cap hit's penalty. A timeout at the uncapped request timeout cools as before. `HttpClient.fetchRobotsTxt` skips `penalize` on a cap hit and computes its timeout with `robotsFetchTimeoutMs`; the cap-hit line ends `retried after the error TTL`; `crawl.robotsFetchTimeoutMs` (config mirror) and `meta.switches.robotsFetchTimeoutMs` (`GET /api/sources/:site/crawl-policy`) show the cap. Records: Spec 10023 (§2.3, §2.3 logs, §5, plan risk, task 4), `docs/CRAWL_POLICY.md` (§12, the policy API section, the `RobotsUnreachableError` row), `UPGRADE_GUIDE.md`, `API_CHANGELOG.md`, the deviations row, plan 9 E3 (preset names).
