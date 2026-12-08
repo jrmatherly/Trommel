@@ -1555,5 +1555,78 @@ describe('JobsByLevel detail phase — Spec 10021', () => {
       expect(jobs).toHaveLength(4);
       expect(diagnostics).toBeUndefined();
     });
+
+    describe('filter reads after the window closes (Spec 10024 review)', () => {
+      const FEED_SLUGS = [...FEED_XML.matchAll(/<link>https:\/\/jobsbylevel\.com\/jobs\/([^<]+)<\/link>/g)].map((m) => m[1]);
+      const pageReads = () => mockGet.mock.calls.filter((c) => !String(c[0]).endsWith('/feed.xml')).map((c) => String(c[0]));
+
+      /** Serve the fixture feed; the first item's listing page is gone (404, not cached), the others are cached by a first scrape. */
+      async function warmAllButFirst(): Promise<void> {
+        mockGet.mockImplementation(async (url: string) => {
+          if (url.endsWith('/feed.xml')) return { data: FEED_XML };
+          if (url.endsWith(FEED_SLUGS[0])) throw httpError(404);
+          return { data: DETAIL_HTML };
+        });
+        const warm = await scrape({ isRemote: true, descriptionDepth: 'detail-25' });
+        expect(warm.jobs).toHaveLength(3);
+        mockGet.mockClear();
+      }
+
+      it('a deadline inside the margin skips the uncached job and still serves the cached ones after it', async () => {
+        await warmAllButFirst();
+        const result = await runWithScrapeContext({ deadlineAt: clock + 5_000 }, () =>
+          new JobsByLevelService().scrape(input({ isRemote: true, descriptionDepth: 'detail-25' })),
+        );
+        expect(pageReads()).toEqual([]);
+        expect(result.jobs.map((j) => j.id)).toEqual(FEED_SLUGS.slice(1).map((s) => `jobsbylevel-${s}`));
+        expect(result.diagnostics).toBeUndefined();
+      });
+
+      it('a read cut off by the time-budget signal skips the rest of the uncached jobs, not the cached ones', async () => {
+        await warmAllButFirst();
+        const budget = new AbortController();
+        jobsByLevelRuntime.budgetSignal = () => budget.signal;
+        mockGet.mockImplementation(async (url: string) => {
+          if (url.endsWith('/feed.xml')) return { data: FEED_XML };
+          budget.abort();
+          throw new Error('canceled');
+        });
+        const { jobs, diagnostics } = await scrape({ isRemote: true, descriptionDepth: 'detail-25' });
+        expect(pageReads()).toHaveLength(1);
+        expect(jobs).toHaveLength(3);
+        expect(diagnostics).toBeUndefined();
+      });
+
+      it('a spent read budget skips later uncached jobs and still serves later cached ones', async () => {
+        const slug = (i: number) => `role-${i}-at-example-${String(i).padStart(6, '0')}`;
+        const feed = (ids: number[]) =>
+          `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Level</title>${ids
+            .map(
+              (i) =>
+                `<item><title>Role ${i} at Example</title><link>https://jobsbylevel.com/jobs/${slug(i)}</link>` +
+                `<guid isPermaLink="true">https://jobsbylevel.com/jobs/${slug(i)}</guid>` +
+                `<pubDate>Thu, 24 Sep 2026 19:12:11 GMT</pubDate><description>Role ${i}</description></item>`,
+            )
+            .join('')}</channel></rss>`;
+        let body = feed([26, 27]);
+        mockGet.mockImplementation(async (url: string) => {
+          if (url.endsWith('/feed.xml')) return { data: body };
+          const i = Number(/role-(\d+)-/.exec(url)?.[1]);
+          if (i < 26) throw httpError(404);
+          return { data: DETAIL_HTML };
+        });
+        await scrape({ isRemote: true, descriptionDepth: 'detail-25' });
+        mockGet.mockClear();
+
+        // A fresh feed (the listing cache has expired): 26 uncached jobs, then the two cached ones.
+        clock += 11 * 60_000;
+        body = feed(Array.from({ length: 28 }, (_, i) => i));
+        const { jobs, diagnostics } = await scrape({ isRemote: true, descriptionDepth: 'detail-25', resultsWanted: 50 });
+        expect(pageReads()).toHaveLength(25);
+        expect(pageReads().some((u) => u.endsWith(slug(25)))).toBe(false);
+        expect(jobs.map((j) => j.id)).toEqual([`jobsbylevel-${slug(26)}`, `jobsbylevel-${slug(27)}`]);
+        expect(diagnostics).toBeUndefined();
+      });
+    });
   });
 });

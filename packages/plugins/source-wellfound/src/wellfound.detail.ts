@@ -192,7 +192,7 @@ export async function enrichWellfoundJobs(
     }
   }
 
-  logger.log(`Wellfound details: ${hits} cached, ${fetched} fetched, ${failed} failed`);
+  logger.log(`Wellfound details: ${hits} cached, ${fetched} fetched, ${failed} failed (window ${timeBudget} ms)`);
   if (!firstFailure) return undefined;
   return new ScrapeDiagnostics(
     firstFailure.reason,

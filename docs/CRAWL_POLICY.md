@@ -332,7 +332,7 @@ the CLI run) after changing it. The `SOFTY_*` variables are read per scrape.
 | `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | still honoured by axios when no proxy list applies | unset |
 | `RETRY_DEFAULT_RETRIES` / `RETRY_DEFAULT_DELAY_MS` / `RETRY_DEFAULT_BACKOFF` | pre-1690; mapped to `retries` / `retryBaseDelayMs` / `retryBackoff` in layer 2 **only when set** and the `EVER_JOBS_CRAWL_*` twin is not | unset |
 | `RETRY_PER_SOURCE` | pre-1690 JSON `{ "<site>": { retries, delayMs, backoff, maxDelayMs } }`; mapped into layer 5a, below the policy file and `EVER_JOBS_CRAWL_POLICIES` | unset |
-| `EVER_JOBS_SEARCH_DEADLINE_MS` | search deadline | `120000` |
+| `EVER_JOBS_FANOUT_DEADLINE_MS` | search deadline; the pre-1721 name `EVER_JOBS_SEARCH_DEADLINE_MS` is read only when it is unset | `120000` |
 | `EVER_JOBS_FANOUT_PARK_AFTER_MS` / `EVER_JOBS_FANOUT_MAX_STARTED` | fan-out parking of a scrape that only waits in a host queue, and the cap on live scrapes ([PERFORMANCE_TUNING](./PERFORMANCE_TUNING.md); Spec 10008) | `250` / 5 × concurrency (at most 512) |
 | `EVER_JOBS_LIVENESS_DEADLINE_MS` | bound on one liveness-enrichment batch; `0` = none | `60000` |
 | `EVER_JOBS_CIRCUIT_MAX_SITES` | sites the circuit breaker tracks; `0` = no cap; `250` = pre-1690 | `4096` |
@@ -1184,7 +1184,7 @@ source (Softy) may only choose `sitemap` (§7.2); the operator may choose anythi
 
 ## 15. Search deadline, circuit breaker, liveness
 
-- **Deadline abort.** When the search deadline (`EVER_JOBS_SEARCH_DEADLINE_MS`, 120 s)
+- **Deadline abort.** When the search deadline (`EVER_JOBS_FANOUT_DEADLINE_MS`, 120 s)
   abandons a slow source, its queued requests leave the queue and its in-flight requests
   are cancelled — no orphan traffic after we stopped listening.
   `EVER_JOBS_CRAWL_ABORT_ON_DEADLINE=false` restores the old detached behaviour.
@@ -1479,7 +1479,7 @@ Common symptoms:
 
 - **A search is slower than before / sources hit the deadline.** Check the policy of the
   slow source's host (§17). Raise its limits with an operator host entry (§6.2), raise
-  `EVER_JOBS_SEARCH_DEADLINE_MS`, or search fewer sources. `EVER_JOBS_CRAWL_PRESET=legacy`
+  `EVER_JOBS_FANOUT_DEADLINE_MS`, or search fewer sources. `EVER_JOBS_CRAWL_PRESET=legacy`
   confirms whether pacing is the cause.
 - **A site returns 403/406 or a captcha since the upgrade.** It may refuse non-browser
   clients. Per site: `{"sites": {"<site>": {"userAgentMode": "plugin"}}}` if the plugin

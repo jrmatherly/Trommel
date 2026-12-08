@@ -56,7 +56,7 @@ A search with `locations` runs every selected source once per location, so the w
   so N locations cost one board fetch (the board is still parsed N times). A source that sends
   the location to its host builds a different request per location and still makes one request
   each. The memo lives only for that loop; failed requests are never kept.
-- Every location call counts against `EVER_JOBS_SEARCH_DEADLINE_MS` (default 120 s). With the
+- Every location call counts against `EVER_JOBS_FANOUT_DEADLINE_MS` (default 120 s). With the
   catalogue-wide default site selection, narrow `siteType` or `locations` if the diagnostics show
   `timeout` rows for skipped locations.
 - The detail phases (Dice, Wellfound, SimplifyJobs, JobsByLevel) spend at most 45 s on job pages

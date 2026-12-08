@@ -67,7 +67,7 @@
 
 **Default:** **A (default — proceeding)**, after plan 8.
 
-**Resolution (2026-12-08, researched, as Q-158):** A. Move fourdayweek to `/api/v2/jobs`, which robots.txt allows and the site documents as a free API (60 requests a minute); confirm the salary unit with one capture first. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E7, Phase 6.
+**Resolution (2026-12-08, researched; the owner asked for the research's recommendation to stand as the decision):** A. Move fourdayweek to `/api/v2/jobs`, which robots.txt allows and the site documents as a free API (60 requests a minute); confirm the salary unit with one capture first. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E7, Phase 6.
 
 ---
 
@@ -92,7 +92,7 @@
 
 **Recommendation:** A, as plan 7 Task B1 set out: a setting nobody needs is one more way to crawl every source by accident.
 
-**Resolution (2026-12-08, researched, as Q-158):** A, decoupled from the full sync: remove `allow` in 0.8.0. Production never set it, Assay names its categories in both syncs, the MCP server sends default categories, and a full sync never sends an empty search. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E6, Phase 5.
+**Resolution (2026-12-08, researched; the owner asked for the research's recommendation to stand as the decision):** A, decoupled from the full sync: remove `allow` in 0.8.0. Production never set it, Assay names its categories in both syncs, the MCP server sends default categories, and a full sync never sends an empty search. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E6, Phase 5.
 
 ---
 

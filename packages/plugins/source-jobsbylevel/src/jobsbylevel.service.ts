@@ -168,6 +168,8 @@ interface DetailWindow {
   cutOff(): boolean;
   /** No further network read: cut off, out of time, or the daily mark is set. */
   closed(): boolean;
+  /** The time budget in ms, for the log line. */
+  timeBudget: number;
   reads: number;
   failed: number;
   firstFailure: ScrapeDiagnostics | null;
@@ -552,6 +554,8 @@ export class JobsByLevelService implements IScraper {
     const candidates: Candidate[] = [];
     let skip = plan.offset;
     const window = needsDetail ? this.openDetailWindow() : null;
+    let hits = 0;
+    let skipped = 0;
     const fetchPage: DetailFetch = (slug, signal) => this.fetchHtmlDetail(client, slug, plan, signal);
 
     for (const item of items) {
@@ -569,11 +573,22 @@ export class JobsByLevelService implements IScraper {
       }
 
       // Filters on data the feed lacks: a cached page is free, an uncached one spends the budget.
+      // Once the budget is spent or the window has closed, an uncached job is skipped, not the
+      // rest of the feed, so the cached jobs after it still count (Spec 10024 review).
       let detail = this.cachedDetail('html', candidate.slug, plan);
+      if (detail) hits++;
       if (!detail && window) {
-        if (window.reads >= plan.detailBudget || window.closed()) break;
+        if (window.reads >= plan.detailBudget || window.closed()) {
+          skipped++;
+          continue;
+        }
         const read = await this.readDetail(candidate.slug, fetchPage, window, 'html');
-        if (read === 'stop') break;
+        // A refusal ends the filter (Spec 10021 §4.2); a read cut off by the window skips the job.
+        if (read === 'stop') {
+          if (!window.closed()) break;
+          skipped++;
+          continue;
+        }
         if (read === 'skip') continue;
         detail = read;
       }
@@ -587,6 +602,11 @@ export class JobsByLevelService implements IScraper {
       candidates.push(candidate);
     }
 
+    if (window) {
+      this.logger.log(
+        `Level details: ${hits} cached, ${window.reads} read, ${window.failed} failed, ${skipped} skipped (window ${window.timeBudget} ms)`,
+      );
+    }
     const detail = window
       ? this.detailDiagnostics(window)
       : await this.enrich(candidates, plan, 'html', fetchPage, true);
@@ -676,6 +696,7 @@ export class JobsByLevelService implements IScraper {
         const now = jobsByLevelRuntime.now();
         return cutOff() || now >= deadline || jobsByLevelDailyLimitActive(now);
       },
+      timeBudget,
       reads: 0,
       failed: 0,
       firstFailure: null,
@@ -761,7 +782,7 @@ export class JobsByLevelService implements IScraper {
       if (read === 'stop') break;
       if (read !== 'skip') this.applyDetail(candidate, read, plan);
     }
-    this.logger.log(`Level details: ${hits} cached, ${window.reads} read, ${window.failed} failed`);
+    this.logger.log(`Level details: ${hits} cached, ${window.reads} read, ${window.failed} failed (window ${window.timeBudget} ms)`);
     return this.detailDiagnostics(window);
   }
 

@@ -198,7 +198,7 @@ export async function enrichDiceJobs(
     }
   }
 
-  logger.log(`Dice details: ${hits} cached, ${fetched} fetched, ${failed} failed`);
+  logger.log(`Dice details: ${hits} cached, ${fetched} fetched, ${failed} failed (window ${timeBudget} ms)`);
   if (!firstFailure) return undefined;
   return new ScrapeDiagnostics(
     firstFailure.reason,
