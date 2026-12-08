@@ -5,6 +5,23 @@
 
 ---
 
+## 2026-12-08 run 40 — Pre-release review of 0.10.0
+
+Two fresh reviewers read `88821418b..HEAD`, one the core and one the plugins, scripts and docs. They found no critical issue. Each finding was checked against the code.
+- **Fixed, with a failing test first:**
+  - The browser probe called a server that has only Playwright's headless shell browser-less. When the full Chromium is missing, one real launch now decides.
+  - nodesk dated a job by its UTC day; it now uses the feed's own day.
+- **Fixed (small):** "Browser unavailable: …" now classifies as `browser_unavailable`, and the exempt robots.txt fetch also skips the adaptive slow-down.
+- **Documented:**
+  - Until Assay reads `postingFingerprint`, dropped Dice copy ids stop arriving, and `DICE_FOLD_COPIES=false` waits for Assay (guide and the R1 note to Assay).
+  - Dice's page cap can return fewer than `resultsWanted` when copies are many.
+  - The probe lasts until a restart.
+  - The keyed-source row in the guide, and bayt in the changelog.
+  - Stale lines: CareerOneStop as a list-mode example, and nodesk's README row.
+- **Deferred (minor), in the ledger:** cached fan-outs without a keyless source; the queue-timeout rule's dependence on the detail prefix.
+
+Checks: type check clean; `test:core` 7,498 passed; `test:scripts` 495 passed; `packages/common` and the browser and nodesk plugins 4,360 passed; docs lint clean.
+
 ## 2026-12-08 run 39 — Spec 10043: Dice copies and `postingFingerprint` (plan 11 Phase 7)
 
 [Spec 10043](../.specify/specs/10043-dice-copies-fingerprint/spec.md) and Q-164.

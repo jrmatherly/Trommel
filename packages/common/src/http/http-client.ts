@@ -2146,7 +2146,7 @@ export class HttpClient {
     const pageCannotWait = acquire.maxWaitMs > 0 && acquire.minIntervalMs > acquire.maxWaitMs;
     const release = await limiter.acquire(
       bucket,
-      pageCannotWait ? { ...acquire, minIntervalMs: 0, jitterMs: 0, minGapMs: 0 } : acquire,
+      pageCannotWait ? { ...acquire, minIntervalMs: 0, jitterMs: 0, minGapMs: 0, adaptive: false } : acquire,
     );
     const startedAt = Date.now();
     try {

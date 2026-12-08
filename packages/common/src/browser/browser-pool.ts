@@ -382,7 +382,14 @@ export class BrowserPool {
         const { chromium } = await import('playwright');
         const executable = chromium.executablePath();
         if (executable && existsSync(executable)) return null;
-        reason = `Chromium executable doesn't exist at ${executable || '(no path)'}`;
+        // Headless runs may use the separate headless shell (`playwright install --only-shell`),
+        // which `executablePath()` does not name: one real launch decides.
+        try {
+          await (await chromium.launch(this.DEFAULT_OPTS)).close();
+          return null;
+        } catch (err) {
+          reason = `Chromium executable doesn't exist at ${executable || '(no path)'}, and a launch failed: ${(err as Error).message}`;
+        }
       } catch (err) {
         reason = `Playwright could not load: ${(err as Error).message}`;
       }

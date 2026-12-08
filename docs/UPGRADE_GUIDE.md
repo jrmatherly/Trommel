@@ -5,6 +5,7 @@
 **Dice folds exact copies and sends `postingFingerprint` (Spec 10043).**
 
 - A staffing account that posts the same job several times within one search now gives one job, with `vacancyCount` set to the copies. Each Dice job carries `postingFingerprint` (`v1:<sha256 hex>`) so a client can recognise a repost under a new id. `DICE_FOLD_COPIES=false` turns both off. Dice's search request also asks for `clientBrandId`.
+- **Until Assay reads `postingFingerprint`**, the ids of dropped copies stop arriving, and the kept id can change between runs when a group spans different pages or searches. Set `DICE_FOLD_COPIES=false` to wait for Assay.
 
 **Breaking: four closed boards are deleted (Spec 10042).**
 
@@ -17,11 +18,11 @@
 
 **The browser is probed once (Spec 10040).**
 
-- A server without Chromium logs `No browser in this process (…); browser steps are skipped` once at the first browser use, instead of an error per search. Dice and SimplyHired skip their browser fallback; Tesla, tesla-playwright and kula_ai report `browser_unavailable`. `WELLFOUND_FETCH_MODE=browser` without a browser now fails fast with `browser_unavailable`. Install Chromium (`npx playwright install chromium`) to keep the fallbacks.
+- A server without Chromium logs `No browser in this process (…); browser steps are skipped` once at the first browser use, instead of an error per search. Dice and SimplyHired skip their browser fallback; Tesla, tesla-playwright and kula_ai report `browser_unavailable`. `WELLFOUND_FETCH_MODE=browser` without a browser now fails fast with `browser_unavailable`. Install Chromium (`npx playwright install chromium`, or only the headless shell) to keep the fallbacks. The check runs once per process: restart after installing a browser.
 
 **Keyed sources without credentials are skipped (Spec 10040).**
 
-- The 14 sources that need an API key no longer run, warn and fail on every search when their key is unset. The server logs one line at startup, `Sources without credentials: …`, and their own "not set" warnings are gone. A source with part of its keys (Adzuna's id without its key, say) still runs and warns as before. A request's `auth.<site>` still enables a source per request.
+- The 14 sources that need an API key no longer run, warn and fail on every search when their key is unset. The server logs one line at startup, `Sources without credentials: …`, and their own "not set" warnings are gone. A source with part of its keys (Adzuna's id without its key, say) still runs and warns as before. A request's `auth.<site>` still enables a source per request. A search that names such a source gets a `per_source` row `{ reason: "not_registered", detail: "missing credentials" }`, outside `problemSources`.
 
 **nodesk returns jobs again (Spec 10039).**
 

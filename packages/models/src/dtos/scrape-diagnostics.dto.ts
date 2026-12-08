@@ -288,7 +288,7 @@ export function classifyScrapeError(err: unknown): ScrapeDiagnostics {
   }
 
   if (
-    /executable doesn'?t exist|launchpersistentcontext|playwright install|failed to launch|browsertype\.launch|browser has been closed|no usable sandbox|missing dependencies to run browsers/.test(
+    /browser unavailable|executable doesn'?t exist|launchpersistentcontext|playwright install|failed to launch|browsertype\.launch|browser has been closed|no usable sandbox|missing dependencies to run browsers/.test(
       m,
     )
   ) {

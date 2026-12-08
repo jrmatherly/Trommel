@@ -18,6 +18,7 @@ import {
 } from '../browser-pool';
 import * as browserIndex from '../index';
 import { USER_AGENT_POOL, VIEWPORT_POOL } from '../stealth-scripts';
+import { classifyScrapeError } from '@ever-jobs/models';
 
 const mockLaunch = jest.fn();
 const mockLaunchPersistentContext = jest.fn();
@@ -912,18 +913,26 @@ describe('BrowserPool', () => {
     beforeEach(() => mockExecutablePath.mockImplementation(() => '/nonexistent/chromium'));
 
     it('reports the browser unavailable and warns once', async () => {
+      mockLaunch.mockRejectedValue(new Error('no browser'));
       const warn = jest.spyOn((BrowserPool as any).logger, 'warn').mockImplementation(() => undefined);
       expect(await BrowserPool.isBrowserAvailable()).toBe(false);
       expect(await BrowserPool.isBrowserAvailable()).toBe(false);
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('launches nothing, and the error classifies as browser_unavailable', async () => {
+    it('tries one launch, then launches nothing more, and the error classifies as browser_unavailable', async () => {
       jest.spyOn((BrowserPool as any).logger, 'warn').mockImplementation(() => undefined);
-      await expect(BrowserPool.getBrowser()).rejects.toThrow(/executable doesn't exist/);
-      await expect(BrowserPool.getPage()).rejects.toThrow(/executable doesn't exist/);
-      expect(mockLaunch).not.toHaveBeenCalled();
+      mockLaunch.mockRejectedValue(new Error("browserType.launch: Executable doesn't exist"));
+      await expect(BrowserPool.getBrowser()).rejects.toThrow(/Browser unavailable/);
+      await expect(BrowserPool.getPage()).rejects.toThrow(/Browser unavailable/);
+      expect(mockLaunch).toHaveBeenCalledTimes(1);
       expect(mockLaunchPersistentContext).not.toHaveBeenCalled();
+      expect(classifyScrapeError(new Error('Browser unavailable: Playwright could not load: x')).reason).toBe('browser_unavailable');
+    });
+
+    it('counts a headless shell that launches as a browser, though the full Chromium is missing', async () => {
+      expect(await BrowserPool.isBrowserAvailable()).toBe(true);
+      expect(mockBrowser.close).toHaveBeenCalledTimes(1);
     });
   });
 });

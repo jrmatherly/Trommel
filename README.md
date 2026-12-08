@@ -60,7 +60,7 @@ The code has not been renamed. Packages are `@ever-jobs/*` (the root is `@ever-j
 | **Working Nomads**          | REST API (JSON)        | Global (remote)                     |
 | **4 Day Week**              | REST API (JSON)        | Global (4-day work week)            |
 | **Startup.jobs**            | REST API (JSON)        | Global (startups)                   |
-| **NoDesk**                  | REST API (JSON)        | Global (remote/flexible)            |
+| **NoDesk**                  | RSS feed               | Global (remote/flexible)            |
 | **Jobstreet**               | REST API (JSON)        | Southeast Asia (SEEK)               |
 | **Arbeitsagentur**          | REST API (API key)     | Germany                             |
 | **Hacker News**             | Firebase API (free)    | YC startups (Global)                |

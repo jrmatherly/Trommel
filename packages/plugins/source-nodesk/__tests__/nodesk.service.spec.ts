@@ -42,6 +42,12 @@ describe('NoDeskService (Spec 10039)', () => {
     expect(first.site).toBe(Site.NODESK);
   });
 
+  it("dates a job by the feed's own day, not the UTC day", async () => {
+    const early = feedWith('Engineer at Acme').replace('Tue, 08 Dec 2026 10:00:00 +0200', 'Tue, 08 Dec 2026 01:30:00 +0200');
+    const { jobs } = await scrape(early);
+    expect(jobs[0].datePosted).toBe('2026-12-08');
+  });
+
   it('splits on the last " at "', async () => {
     const { jobs } = await scrape(feedWith('Head of Data at Scale at Acme'));
     expect([jobs[0].title, jobs[0].companyName]).toEqual(['Head of Data at Scale', 'Acme']);

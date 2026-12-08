@@ -35,6 +35,16 @@ export function parseNoDeskFeed(xml: string): NoDeskFeedItem[] | null {
   return items;
 }
 
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** The day an RFC 822 `pubDate` names in its own offset ("Tue, 08 Dec 2026 01:30:00 +0200" is 2026-12-08), as YYYY-MM-DD. */
+export function feedDay(pubDate: string | null): string | null {
+  const match = /(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/.exec(pubDate ?? '');
+  const month = match ? MONTHS.indexOf(match[2].toLowerCase()) : -1;
+  if (!match || month < 0) return null;
+  return `${match[3]}-${String(month + 1).padStart(2, '0')}-${match[1].padStart(2, '0')}`;
+}
+
 /** "Role at Company" split on the last " at "; a title without one is all role. */
 export function splitNoDeskTitle(title: string): { role: string; company: string | null } {
   const at = title.lastIndexOf(' at ');
@@ -79,7 +89,6 @@ export class NoDeskService implements IScraper {
     const { role, company } = splitNoDeskTitle(decodeHtmlEntities(item.title));
     // The feed carries plain text only, so every description format gets it as is.
     const description = item.description ? decodeHtmlEntities(item.description) : null;
-    const posted = item.pubDate ? new Date(item.pubDate) : null;
     const slug = item.link.replace(/\/+$/, '').split('/').pop() ?? item.link;
 
     return new JobPostDto({
@@ -89,7 +98,7 @@ export class NoDeskService implements IScraper {
       jobUrl: item.link,
       description,
       compensation: null,
-      datePosted: posted && !Number.isNaN(posted.getTime()) ? posted.toISOString().slice(0, 10) : null,
+      datePosted: feedDay(item.pubDate),
       isRemote: true,
       emails: extractEmails(description),
       site: Site.NODESK,
