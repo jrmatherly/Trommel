@@ -30,6 +30,8 @@ import {
 export interface SimplifyDetail {
   descriptionHtml: string;
   skills: string[];
+  /** Set when the description was cut at `SIMPLIFYJOBS_DETAIL_HTML_MAX`: the kept text is not the whole posting. */
+  truncated?: true;
 }
 
 /** A mapped job, the key its detail is cached under (the feed row's id), and its job page. */
@@ -100,7 +102,10 @@ function skillsFromNextData(html: string): string[] {
 export function parseSimplifyDetail(html: string): SimplifyDetail | null {
   for (const posting of parseJobPostingLd(html)) {
     const description = posting.description?.trim();
-    if (description) return { descriptionHtml: description.slice(0, SIMPLIFYJOBS_DETAIL_HTML_MAX), skills: skillsFromNextData(html) };
+    if (!description) continue;
+    const skills = skillsFromNextData(html);
+    if (description.length <= SIMPLIFYJOBS_DETAIL_HTML_MAX) return { descriptionHtml: description, skills };
+    return { descriptionHtml: description.slice(0, SIMPLIFYJOBS_DETAIL_HTML_MAX), skills, truncated: true };
   }
   return null;
 }
@@ -131,7 +136,7 @@ function applyDetail(job: JobPostDto, detail: SimplifyDetail, format: Descriptio
   const description = formatDescription(detail.descriptionHtml, format);
   if (!description) return;
   job.description = description;
-  job.descriptionComplete = true;
+  job.descriptionComplete = !detail.truncated;
   job.emails = extractEmails(description);
   const title = job.title.trim().toLowerCase();
   const skills = detail.skills.filter((skill) => skill.toLowerCase() !== title);

@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-07 run 10 — Dice and Wellfound follow SimplifyJobs' refusal rules; a capped description is not complete
+
+Plan 8's three detail phases now follow the same rules before Phase E copies them. Dice and Wellfound stop at the first job page `refusalFromScrapeError` reads as a refusal (one request, then `blocked`, or `fetch_error` for a 429). A 200 page without a JSON-LD description reports `unknown` and the phase goes on, unless the plugin's challenge check flags it: then `blocked`, and the phase stops (Wellfound uses `looksLikeWellfoundChallenge`; Dice gains `looksLikeDiceChallenge`, Cloudflare's markers as SimplifyJobs'). Wellfound reads a refused list page with `isRefusalDiagnostics`, so a plain 429 now stops its job pages too. Dice's search API is a different host from its job pages, so a search-API failure still leaves them running; Spec 10018 says so. Dice's job-page GET asks for `responseType: 'text'` through a client that pins redirects to `dice.com`, and Dice now reads `emails` from the full description, as Wellfound and SimplifyJobs do. In all three, a description the 50,000-character cap cut is sent with `descriptionComplete: false`. Tests: 7 new in `dice.service.spec.ts` (55 in the plugin), 6 new or rewritten in `wellfound.service.spec.ts` (169), 1 new in `simplifyjobs.service.spec.ts` (365); every new one failed on the previous code except Wellfound's 403 list case, which already passed. The challenge tests of Dice and Wellfound now put the challenge on a page that is not the last, so they show the stop.
+
+Records: Specs 10018, 10019 and 10020 each gain a §4 section "Refusal and truncation rules" with the same four rules and a line for their own host and challenge check (Specs 10018 and 10019 renumber the sections after it; Spec 10018's `plan.md` points at the new arithmetic number). Plan 8's Global constraints state the four rules, so Phase E inherits them, and add `unknown` to the detail diagnostics. Plan 8's Phase H item 1 now says, as Spec 10015 §4, that under a blank incoming description any level the incoming posting resolves wins (`careerLevel` first, then `jobLevel`). Q-158's context adds that the fixed 45 s budget ignores `EVER_JOBS_FANOUT_DEADLINE_MS`: an operator deadline under about 50 s loses every Dice or Wellfound list job still in its detail phase. `API_CHANGELOG.md`'s 2026-12-07 entry names Dice's `emails` and the capped description.
+
+Two earlier records: commit `1f5f069c1` recorded Q-157's before-snapshot 1 for five sites in the findings' F28 and had no log entry; this is it. Correction to run 7: "production still ran Assay 0.3.11 at about 02:00 UTC" was wrong; `v0.3.12` was live from 01:33 UTC (run 9).
+
 ## 2026-12-07 — Spec 10020: SimplifyJobs description and skills (plan 8 Phase D)
 
 ### The job pages

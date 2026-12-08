@@ -12,7 +12,7 @@
 
 ## Q-158 — A multi-location search and the detail phases' time budget
 
-**Context:** plan 8 gives Dice (Spec 10018) and Wellfound (Spec 10019) a detail phase of up to 45 s per scrape. The fan-out runs a request's `locations` one after another under one search deadline (`apps/api/src/jobs/jobs.service.ts`), so with the default 120 s deadline a third location can be cut and lose its list jobs too. Assay sends one `location` and is not affected; CLI, MCP and API callers that send `locations` are. Found by the Spec 10019 code review, 2026-12-07.
+**Context:** plan 8 gives Dice (Spec 10018) and Wellfound (Spec 10019) a detail phase of up to 45 s per scrape. The fan-out runs a request's `locations` one after another under one search deadline (`apps/api/src/jobs/jobs.service.ts`), so with the default 120 s deadline a third location can be cut and lose its list jobs too. Assay sends one `location` and is not affected; CLI, MCP and API callers that send `locations` are. Found by the Spec 10019 code review, 2026-12-07. The fixed 45 s budget also ignores `EVER_JOBS_FANOUT_DEADLINE_MS`: an operator deadline under about 50 s cuts a Dice or Wellfound scrape still in its detail phase, and with it every list job of that scrape (SimplifyJobs too, and Phase E's JobsByLevel would; cross-cutting review, 2026-12-07).
 
 **Options:**
 

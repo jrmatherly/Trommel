@@ -1164,4 +1164,14 @@ describe('SimplifyJobsService job pages (Spec 10020)', () => {
     expect(result.jobs[0].emails).toEqual(['jobs@acme.test']);
     expect(result.jobs[0].skills).toBeNull();
   });
+
+  it('a description cut at the 50,000-character cap is not complete', async () => {
+    const posting = { '@context': 'https://schema.org', '@type': 'JobPosting', title: 'Engineer', description: `<p>${'x'.repeat(60_000)}</p>` };
+    serveFeed(1);
+    servePages(() => ok(`<script type="application/ld+json">${JSON.stringify(posting)}</script>`));
+    const result = await scrape({ descriptionFormat: DescriptionFormat.HTML });
+
+    expect(result.jobs[0].description).toHaveLength(50_000);
+    expect(result.jobs[0].descriptionComplete).toBe(false);
+  });
 });
