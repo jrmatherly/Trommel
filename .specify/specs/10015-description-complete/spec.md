@@ -49,7 +49,7 @@ A consumer that keeps a stored description must keep what Trommel derived from i
 Before any of plan 8's Phases A, C, D or E reaches a deployed Trommel, Assay:
 
 1. Reads `descriptionComplete` and stores it in its own column.
-2. When the stored description was complete and the incoming one is not marked `true`, keeps the stored description, `skills`, `workMode`, `isRemote` and `job_level`. A level the board states (`jobLevel`) still wins when the incoming description is blank.
+2. When the stored description was complete and the incoming one is not marked `true`, keeps the stored description, `skills`, `workMode`, `isRemote` and `job_level`. When the incoming description is blank, any level the incoming posting resolves still wins (`careerLevel` first, then `jobLevel`): with no description, the classifier decides from the title and the structured fields only, so the level cannot come from description text. Aligned with Assay `v0.3.12` (2026-12-07), which built it that way.
 3. Never overwrites a description with null or an empty string.
 4. Feeds the kept values to `contentChanged`, and skips its `raw_data->'careerLevel'` comparison while the text is kept (Trommel derives the career level from the description, §3, and `upsertSet` replaces `raw_data` whole).
 5. Guards a merge takeover the same way (the owner's decision 4 in Assay's description-guard plan).
@@ -57,6 +57,12 @@ Before any of plan 8's Phases A, C, D or E reaches a deployed Trommel, Assay:
 A kept row keeps its old work mode even when Dice's or BuiltIn's structured `workFromHomeType` changes, until a complete text arrives: accepted. An older Assay ignores the field, so this spec is safe to deploy alone (plan 8, "Order").
 
 Contract check (washplant `CLAUDE.md`, "The one contract between them"): Assay's `packages/jobs-api/src/types.ts` gains the field (Assay description-guard Task 1); `stream.ts` and `ndjson.ts` pass the job object through and need no change.
+
+### 4.1 As built in Assay `v0.3.12` (commit `6372a99`, reported 2026-12-07)
+
+Assay stores the flag in `jobs.description_complete`; a blank description is stored as null with a null flag. A complete stored text survives an incoming snippet or blank, with its flag, skills, work mode, `is_remote` and `job_level`, and the row counts as unchanged. Under a blank incoming description, non-empty incoming skills, a work mode not derived as unknown, and a resolved level still win. Merge takeovers are guarded. Existing rows start with a null flag, so a snippet marked `false` still replaces their text until a `true` arrives. Known gap (Assay follow-up): a complete text from another source cannot take over an owner holding a snippet until the 14-day takeover window passes.
+
+**Rollback.** A Trommel release that stops sending `descriptionComplete` leaves rows already marked `true` frozen (text, skills, work mode, level) until a `true` arrives again. Tell the Assay session before any such rollback; its plan documents the reset (`description_complete` set to null).
 
 ## 5. Non-goals
 
