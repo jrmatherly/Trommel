@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-08 run 34 — Spec 10039: nodesk reads its RSS feed (plan 11 Phase 3)
+
+[Spec 10039](../.specify/specs/10039-nodesk-rss/spec.md) rewrites `source-nodesk` to read `nodesk.co/remote-jobs/index.xml`, because its API address answers 404.
+- **Live request:** one GET at 20:20 UTC, robots.txt first (`Allow: /`, `search=yes`). It answered 200, RSS 2.0, 10 items with only title, link, guid, pubDate and description. Three items are a dated fixture.
+- **Mapping:** the title, escaped twice in the feed, is decoded and split on the last " at " into role and company. Ids are `nodesk-<slug>`. The description is plain text for every format: wrapping decoded text in HTML would let feed text through as markup.
+- **User-Agent:** the plugin's browser User-Agent is gone.
+- **Records:** the plugin-rules baseline drops nodesk from `noServiceSpec`, and a deviations row records the fork's rewrite.
+
+Checks: six new tests, all of which failed against the JSON reader first; type check clean; `test:core` 7,474 passed; `test:scripts` 495 passed.
+
 ## 2026-12-08 run 33 — Spec 10038: seven boards retired (plan 11 Phase 2)
 
 [Spec 10038](../.specify/specs/10038-retire-failing-boards/spec.md) and Q-163 retire iosdevjobs, jobsacuk, web3career, monster, careerbuilder, authenticjobs and careeronestop, with removal target 0.11.0.

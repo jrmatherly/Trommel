@@ -1,14 +1,7 @@
-export interface NoDeskJob {
-  id: string | number;
+/** One `<item>` of the NoDesk feed, as read (entities still encoded). */
+export interface NoDeskFeedItem {
   title: string;
-  company: string;
-  company_logo?: string;
-  url: string;
-  description?: string;
-  location?: string;
-  category?: string;
-  tags?: string[];
-  date?: string;
-  published_at?: string;
-  is_remote?: boolean;
+  link: string;
+  pubDate: string | null;
+  description: string | null;
 }

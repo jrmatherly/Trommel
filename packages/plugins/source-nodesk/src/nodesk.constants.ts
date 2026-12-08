@@ -1,6 +1,5 @@
-export const NODESK_API_URL = 'https://nodesk.co/api/jobs/';
+/** The remote-jobs RSS feed (Spec 10039); `/api/jobs/` answers 404. It holds the newest 10 jobs. */
+export const NODESK_FEED_URL = 'https://nodesk.co/remote-jobs/index.xml';
 export const NODESK_HEADERS: Record<string, string> = {
-  Accept: 'application/json',
-  'User-Agent':
-    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129 Safari/537.36',
+  Accept: 'application/rss+xml, application/xml;q=0.9, */*;q=0.8',
 };

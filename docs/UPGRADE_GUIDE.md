@@ -2,6 +2,10 @@
 
 ## 0.10.0 (unreleased)
 
+**nodesk returns jobs again (Spec 10039).**
+
+- It reads NoDesk's RSS feed: the newest 10 jobs, plain-text descriptions, no location or tags. Job ids change to `nodesk-<slug>`; nodesk returned nothing before, so no stored job is affected.
+
 **Seven boards retired (Spec 10038).**
 
 - `iosdevjobs`, `jobsacuk`, `web3career`, `monster`, `careerbuilder`, `authenticjobs` and `careeronestop` cannot return jobs within the crawl policy (Q-163). The server logs `Skipping retired plugin: … — retired (Q-163), removal target 0.11.0`. Drop them from `EVER_JOBS_DISABLED_SOURCES` and from any `siteType` list: 0.11.0 deletes them, and naming one then is a 400. The `CAREERONESTOP_*` and `AUTHENTICJOBS_API_KEY` settings do nothing.

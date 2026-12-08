@@ -7,13 +7,40 @@ import {
   ScraperInputDto,
   JobResponseDto,
   JobPostDto,
-  LocationDto,
+  ScrapeDiagnostics,
   Site,
-  DescriptionFormat,
 } from '@ever-jobs/models';
-import { createHttpClient, extractEmails, htmlToPlainText, markdownConverter, parseLocationList } from '@ever-jobs/common';
-import { NODESK_API_URL, NODESK_HEADERS } from './nodesk.constants';
-import { NoDeskJob } from './nodesk.types';
+import { createHttpClient, decodeHtmlEntities, extractEmails } from '@ever-jobs/common';
+import { NODESK_FEED_URL, NODESK_HEADERS } from './nodesk.constants';
+import { NoDeskFeedItem } from './nodesk.types';
+
+/** The text of the first `<tag>` in `xml`, CDATA unwrapped; `null` when absent. */
+function tagText(xml: string, tag: string): string | null {
+  const match = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, 'i').exec(xml);
+  if (!match) return null;
+  return match[1].replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, '$1').trim();
+}
+
+/** The feed's items; `null` when the body is not an RSS feed. */
+export function parseNoDeskFeed(xml: string): NoDeskFeedItem[] | null {
+  if (!/<rss[\s>]/i.test(xml)) return null;
+  const items: NoDeskFeedItem[] = [];
+  for (const block of xml.split(/<item>/i).slice(1)) {
+    const item = block.split(/<\/item>/i)[0];
+    const title = tagText(item, 'title');
+    const link = tagText(item, 'link');
+    if (!title || !link) continue;
+    items.push({ title, link, pubDate: tagText(item, 'pubDate'), description: tagText(item, 'description') });
+  }
+  return items;
+}
+
+/** "Role at Company" split on the last " at "; a title without one is all role. */
+export function splitNoDeskTitle(title: string): { role: string; company: string | null } {
+  const at = title.lastIndexOf(' at ');
+  if (at <= 0) return { role: title, company: null };
+  return { role: title.slice(0, at).trim(), company: title.slice(at + 4).trim() || null };
+}
 
 @SourcePlugin({
   site: Site.NODESK,
@@ -26,122 +53,46 @@ export class NoDeskService implements IScraper {
 
   async scrape(input: ScraperInputDto): Promise<JobResponseDto> {
     const limit = input.resultsWanted ?? 100;
-
-    this.logger.log(
-      `NoDesk scrape: search="${input.searchTerm ?? ''}" limit=${limit}`,
-    );
-
     try {
-      const http = createHttpClient({
-        proxies: input.proxies,
-        caCert: input.caCert,
-        timeout: input.requestTimeout,
-      });
-
-      const response = await http.get<NoDeskJob[] | { jobs: NoDeskJob[] }>(NODESK_API_URL, {
-        headers: NODESK_HEADERS,
-      });
-
-      const raw = response.data;
-
-      // Handle both array and { jobs: [...] } response format
-      let jobEntries: NoDeskJob[];
-      if (Array.isArray(raw)) {
-        jobEntries = raw;
-      } else if (raw && typeof raw === 'object' && Array.isArray((raw as any).jobs)) {
-        jobEntries = (raw as { jobs: NoDeskJob[] }).jobs;
-      } else {
-        this.logger.warn('NoDesk returned empty or invalid response');
-        return new JobResponseDto([]);
+      const http = createHttpClient({ proxies: input.proxies, caCert: input.caCert, timeout: input.requestTimeout });
+      const response = await http.get<string>(NODESK_FEED_URL, { headers: NODESK_HEADERS });
+      const items = parseNoDeskFeed(String(response.data ?? ''));
+      if (!items) {
+        this.logger.warn('NoDesk: the feed URL did not answer an RSS feed');
+        return new JobResponseDto([], new ScrapeDiagnostics('unknown', 'the feed URL did not answer an RSS feed'));
       }
 
-      // Filter by searchTerm if provided
-      let filtered = jobEntries;
-      if (input.searchTerm) {
-        const term = input.searchTerm.toLowerCase();
-        filtered = jobEntries.filter((job) => {
-          const titleMatch = job.title?.toLowerCase().includes(term);
-          const tagsMatch = job.tags?.some((tag) =>
-            tag.toLowerCase().includes(term),
-          );
-          return titleMatch || tagsMatch;
-        });
-      }
-
-      // Limit results
-      const limited = filtered.slice(0, limit);
-
-      this.logger.log(
-        `NoDesk: ${jobEntries.length} total, ${filtered.length} after filter, returning ${limited.length}`,
-      );
-
-      const jobs: JobPostDto[] = [];
-
-      for (const [index, entry] of limited.entries()) {
-        try {
-          const job = this.mapJob(entry, index, input.descriptionFormat);
-          if (job) {
-            jobs.push(job);
-          }
-        } catch (err: any) {
-          this.logger.warn(
-            `Error mapping NoDesk job ${entry.id ?? index}: ${err.message}`,
-          );
-        }
-      }
-
-      return new JobResponseDto(jobs);
+      const jobs = items.map((item) => this.mapItem(item));
+      const term = input.searchTerm?.trim().toLowerCase();
+      const matching = term
+        ? jobs.filter((job) => `${job.title}\n${job.description ?? ''}`.toLowerCase().includes(term))
+        : jobs;
+      this.logger.log(`NoDesk: ${items.length} in the feed, ${matching.length} match, returning ${Math.min(limit, matching.length)}`);
+      return new JobResponseDto(matching.slice(0, limit));
     } catch (err: any) {
       this.logger.error(`NoDesk scrape error: ${err.message}`);
       return new JobResponseDto([], classifyScrapeError(err));
     }
   }
 
-  /**
-   * Map a raw NoDesk API job object to a JobPostDto.
-   */
-  private mapJob(
-    entry: NoDeskJob,
-    index: number,
-    descriptionFormat?: DescriptionFormat,
-  ): JobPostDto | null {
-    if (!entry.title || !entry.url) {
-      return null;
-    }
-
-    // Process description (NoDesk may return HTML)
-    let description: string | null = entry.description ?? null;
-    if (description) {
-      if (descriptionFormat === DescriptionFormat.PLAIN) {
-        description = htmlToPlainText(description);
-      } else if (descriptionFormat === DescriptionFormat.MARKDOWN) {
-        description = markdownConverter(description) ?? description;
-      }
-    }
-
-    // Build location
-    const locationParsed = parseLocationList([entry.location || null]);
-    const location = locationParsed.location;
-
-    // Parse date
-    const rawDate = entry.published_at || entry.date;
-    const datePosted = rawDate ? rawDate.split('T')[0] : null;
+  private mapItem(item: NoDeskFeedItem): JobPostDto {
+    const { role, company } = splitNoDeskTitle(decodeHtmlEntities(item.title));
+    // The feed carries plain text only, so every description format gets it as is.
+    const description = item.description ? decodeHtmlEntities(item.description) : null;
+    const posted = item.pubDate ? new Date(item.pubDate) : null;
+    const slug = item.link.replace(/\/+$/, '').split('/').pop() ?? item.link;
 
     return new JobPostDto({
-      id: `nodesk-${entry.id ?? index}`,
-      title: entry.title,
-      companyName: entry.company || null,
-      companyLogo: entry.company_logo || null,
-      jobUrl: entry.url,
-      location,
-      ...(locationParsed.locations.length > 0 ? { locations: locationParsed.locations } : {}),
+      id: `nodesk-${slug}`,
+      title: role,
+      companyName: company,
+      jobUrl: item.link,
       description,
       compensation: null,
-      datePosted,
-      isRemote: (true) || locationParsed.remoteMentioned,
+      datePosted: posted && !Number.isNaN(posted.getTime()) ? posted.toISOString().slice(0, 10) : null,
+      isRemote: true,
       emails: extractEmails(description),
       site: Site.NODESK,
-      skills: entry.tags?.length ? entry.tags : null,
     });
   }
 }

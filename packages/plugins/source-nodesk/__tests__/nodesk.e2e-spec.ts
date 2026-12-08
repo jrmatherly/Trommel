@@ -2,7 +2,7 @@
  * E2E test for the NoDesk scraper.
  *
  * NoDesk is a remote and flexible work job board.
- * No authentication required -- the API is public.
+ * It reads the public remote-jobs RSS feed (Spec 10039).
  */
 import { Test, TestingModule } from '@nestjs/testing';
 import { NoDeskModule, NoDeskService } from '@ever-jobs/source-nodesk';
