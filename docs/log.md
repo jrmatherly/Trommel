@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-08 run 2 — Plan 9 written
+
+The owner decided Q-159 (retire naukri, joinrise and echojobs) and asked for every other open item to be researched and the recommendations recorded as decisions. Four read-only research passes covered the code, production logs (read-only) and five live requests to 4dayweek.io. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) records ten decisions (E1 to E10) and seven phases for 0.8.0: retire the three sources through a built-in retired list and report a named source that is not registered; cap a robots.txt fetch at 10 s (it costs naukri's every run 60 s today); bound the detail phases by the search's deadline (Q-158 resolved as B, not the default A); `expiresAt` from Himalayas and bdjobs only, plus four plugins that put a closing date into `datePosted`; remove `EVER_JOBS_EMPTY_SEARCH=allow` (Q-154, decoupled from the full sync); move fourdayweek to `/api/v2/jobs` (Q-156); remove the parsers 0.7.0 marked for removal. Operations stay with the owner and the home-cluster session: 0.7.0's 24 h checks, then the full sync on from 2026-12-10, then Q-157. LinkedIn work mode is skipped; ATS "On Site" waits for the full sync's measurement.
+
+A fresh review of the plan (read-only, every reference checked at `e6fbc52e1`) found no blocker, 8 major and 17 minor issues; each was checked against the code and applied. The main ones: `not_registered` is an existing reason (Spec 1680), so E2 reuses it and keeps the row out of `problemSources`; retiring the three also touches the generated MCP source list, `tool_manifest.json`, the README, `docs/CLI.md` and `docs/PERFORMANCE_TUNING.md`; the robots.txt cap is the fetch's axios timeout, not a race, and a cap hit is logged so slow-but-answering hosts can be counted; the fourdayweek package is `source-4dayweek`; moving closing dates out of `datePosted` changes sort order and dedup winners, recorded; `AGENTS.md` and `CLAUDE.md` name `allow` and change with Phase 5. Q-154's stale "open" line goes; Q-159's resolution names E1's variant.
+
 ## 2026-12-08 — Plan 8 done; 0.7.0
 
 ### Q-157 before-snapshot 2

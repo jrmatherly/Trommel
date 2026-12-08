@@ -32,6 +32,8 @@
 
 **Default:** **A, plus B's cap as a general crawl-policy fix (default — proceeding)**, as a small spec after 0.7.0.
 
+**Resolution (owner, 2026-12-08):** retire the three, as A with [plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E1's variant: a built-in retired list now, deletion in 0.9.0; plan 9 also carries the robots.txt fetch cap (E3).
+
 ---
 
 ## Q-158 — A multi-location search and the detail phases' time budget
@@ -46,6 +48,8 @@
 
 **Default:** **A (default — proceeding)**, as a small spec after plan 8.
 
+**Resolution (2026-12-08, researched; the owner asked for the research's recommendation to stand as the decision):** B, not the default A. Each detail phase's budget becomes `min(45 s, deadlineAt − now − 5 s)` through one helper and an optional `ScrapeContext.deadlineAt`; it also covers a low `EVER_JOBS_FANOUT_DEADLINE_MS`, which A does not. No shared detail loop yet. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E4, Phase 3.
+
 ---
 
 ## Q-156 — `fourdayweek` calls a path robots.txt disallows
@@ -58,6 +62,8 @@
 - **B. Leave it refused.**
 
 **Default:** **A (default — proceeding)**, after plan 8.
+
+**Resolution (2026-12-08, researched, as Q-158):** A. Move fourdayweek to `/api/v2/jobs`, which robots.txt allows and the site documents as a free API (60 requests a minute); confirm the salary unit with one capture first. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E7, Phase 6.
 
 ---
 
@@ -82,7 +88,7 @@
 
 **Recommendation:** A, as plan 7 Task B1 set out: a setting nobody needs is one more way to crawl every source by accident.
 
-**Resolution:** open; decided when the release after `v0.6.0` is planned.
+**Resolution (2026-12-08, researched, as Q-158):** A, decoupled from the full sync: remove `allow` in 0.8.0. Production never set it, Assay names its categories in both syncs, the MCP server sends default categories, and a full sync never sends an empty search. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E6, Phase 5.
 
 ---
 
