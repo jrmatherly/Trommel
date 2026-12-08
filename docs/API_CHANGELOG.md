@@ -2,6 +2,10 @@
 
 ### [Unreleased]
 
+#### Breaking
+
+- **`drupaljobs`, `functionalworks`, `crunchboard` and `androidjobs` are deleted** (Spec 10042; retired in 0.9.0 by Spec 10035, Q-162). They are no longer `Site` values: a REST request naming one is a 400 from validation, and a GraphQL query naming one fails on the `Site` enum, where 0.9.0 answered a `not_registered` row. Remove them from every `siteType` list and from `EVER_JOBS_DISABLED_SOURCES`.
+
 #### Changed
 
 - **Jooble is paced to its quota and tagged US** (Spec 10041). One request per 14.5 minutes per process; a request with no free slot answers within 2 s with `{ reason: "rate_limited", detail: "crawl queue timeout: …" }`, and a page-2 refusal keeps page 1's jobs (`partial`). A `429` is not retried. Under `EVER_JOBS_MARKETS` without `US`, Jooble is not registered. Every crawl-policy queue timeout's `detail` now starts with `crawl queue timeout: `.

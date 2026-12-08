@@ -105,7 +105,6 @@ import { HigherEdJobsModule } from '@ever-jobs/source-higheredjobs';
 import { FossJobsModule } from '@ever-jobs/source-fossjobs';
 import { LaraJobsModule } from '@ever-jobs/source-larajobs';
 import { PythonJobsModule } from '@ever-jobs/source-pythonjobs';
-import { DrupalJobsModule } from '@ever-jobs/source-drupaljobs';
 import { RealWorkFromAnywhereModule } from '@ever-jobs/source-realworkfromanywhere';
 import { GolangJobsModule } from '@ever-jobs/source-golangjobs';
 import { WordPressJobsModule } from '@ever-jobs/source-wordpressjobs';
@@ -138,7 +137,6 @@ import { BerlinStartupJobsModule } from '@ever-jobs/source-berlinstartupjobs';
 // Phase 19: Tech niche, crypto, regional expansion
 import { RailsJobsModule } from '@ever-jobs/source-railsjobs';
 import { ElixirJobsModule } from '@ever-jobs/source-elixirjobs';
-import { CrunchboardModule } from '@ever-jobs/source-crunchboard';
 import { CryptocurrencyJobsModule } from '@ever-jobs/source-cryptocurrencyjobs';
 import { HasJobModule } from '@ever-jobs/source-hasjob';
 // Phase 20: European regional & niche expansion
@@ -164,12 +162,10 @@ import { DuunitoriModule } from '@ever-jobs/source-duunitori';
 import { JobsChModule } from '@ever-jobs/source-jobsch';
 // Phase 24: UK & mobile dev expansion
 import { GuardianjobsModule } from '@ever-jobs/source-guardianjobs';
-import { AndroidjobsModule } from '@ever-jobs/source-androidjobs';
 import { IosdevjobsModule } from '@ever-jobs/source-iosdevjobs';
 // Phase 25: DevOps niche expansion
 import { DevopsjobsModule } from '@ever-jobs/source-devopsjobs';
 // Phase 25: FP, diversity & niche expansion
-import { FunctionalworksModule } from '@ever-jobs/source-functionalworks';
 import { PowertoflyModule } from '@ever-jobs/source-powertofly';
 import { ClojurejobsModule } from '@ever-jobs/source-clojurejobs';
 // Phase 26: Sustainability & niche expansion
@@ -308,7 +304,6 @@ import { CompareCommand } from './commands/compare.command';
     FossJobsModule,
     LaraJobsModule,
     PythonJobsModule,
-    DrupalJobsModule,
     RealWorkFromAnywhereModule,
     GolangJobsModule,
     WordPressJobsModule,
@@ -341,7 +336,6 @@ import { CompareCommand } from './commands/compare.command';
     // Phase 19: Tech niche, crypto, regional expansion
     RailsJobsModule,
     ElixirJobsModule,
-    CrunchboardModule,
     CryptocurrencyJobsModule,
     HasJobModule,
     // Phase 20: European regional & niche expansion
@@ -367,12 +361,10 @@ import { CompareCommand } from './commands/compare.command';
     JobsChModule,
     // Phase 24: UK & mobile dev expansion
     GuardianjobsModule,
-    AndroidjobsModule,
     IosdevjobsModule,
     // Phase 25: DevOps niche expansion
     DevopsjobsModule,
     // Phase 25: FP, diversity & niche expansion
-    FunctionalworksModule,
     PowertoflyModule,
     ClojurejobsModule,
     // Phase 26: Sustainability & niche expansion

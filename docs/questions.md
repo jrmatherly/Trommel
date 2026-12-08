@@ -51,6 +51,8 @@
 
 **Correction (2026-12-08, plan 11 decision B2):** iosdevjobs is not alive: its home page says the board has been "no longer active" since 2026-03-10. It is retired with jobsacuk and web3career under Q-163 in plan 11 Phase 2.
 
+**Done (2026-12-08, plan 11 Phase 6):** the four boards are deleted in 0.10.0 ([Spec 10042](../.specify/specs/10042-delete-q162-boards/spec.md)).
+
 ---
 
 ## Q-161 — How does a deployment leave out boards that do not serve its users' countries?

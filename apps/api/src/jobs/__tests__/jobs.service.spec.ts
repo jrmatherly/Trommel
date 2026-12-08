@@ -145,7 +145,6 @@ jest.mock('@ever-jobs/source-higheredjobs', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-fossjobs', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-larajobs', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-pythonjobs', () => mockSourceFactory());
-jest.mock('@ever-jobs/source-drupaljobs', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-realworkfromanywhere', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-golangjobs', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-wordpressjobs', () => mockSourceFactory());
@@ -178,7 +177,6 @@ jest.mock('@ever-jobs/source-berlinstartupjobs', () => mockSourceFactory());
 // Phase 19: Tech niche, crypto, regional expansion
 jest.mock('@ever-jobs/source-railsjobs', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-elixirjobs', () => mockSourceFactory());
-jest.mock('@ever-jobs/source-crunchboard', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-cryptocurrencyjobs', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-hasjob', () => mockSourceFactory());
 // Phase 20: European regional & niche expansion
@@ -204,12 +202,10 @@ jest.mock('@ever-jobs/source-duunitori', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-jobsch', () => mockSourceFactory());
 // Phase 24: UK & mobile dev expansion
 jest.mock('@ever-jobs/source-guardianjobs', () => mockSourceFactory());
-jest.mock('@ever-jobs/source-androidjobs', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-iosdevjobs', () => mockSourceFactory());
 // Phase 25: DevOps niche expansion
 jest.mock('@ever-jobs/source-devopsjobs', () => mockSourceFactory());
 // Phase 25: FP, diversity & niche expansion
-jest.mock('@ever-jobs/source-functionalworks', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-powertofly', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-clojurejobs', () => mockSourceFactory());
 // Phase 26: Sustainability & niche expansion

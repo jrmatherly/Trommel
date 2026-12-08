@@ -6,20 +6,12 @@ import { isOutsideMarkets, OUTSIDE_MARKETS_DETAIL, readMarkets } from './source-
 /**
  * Sources this release never registers, whatever the environment says, each
  * with the question that retired it and the release that deletes it
- * (Spec 10022, Q-159; Spec 10035, Q-162; Spec 10038, Q-163). Discovery skips them as it skips
+ * (Spec 10022, Q-159; Spec 10035, Q-162, deleted by Spec 10042; Spec 10038, Q-163). Discovery skips them as it skips
  * {@link DISABLED_SOURCES_ENV_VAR}, and nothing re-enables them. Their packages
  * and `Site` values stay until `removeIn`, so a request that still names one
  * passes validation and gets a `not_registered` row.
  */
 export const RETIREMENTS: Readonly<Partial<Record<Site, { question: string; removeIn: string }>>> = Object.freeze({
-  // "As of September 2026, jobs.drupal.org is no longer available."
-  [Site.DRUPALJOBS]: { question: 'Q-162', removeIn: '0.10.0' },
-  // The GraphQL endpoint redirects to a works-hub.com 404.
-  [Site.FUNCTIONALWORKS]: { question: 'Q-162', removeIn: '0.10.0' },
-  // Cloudflare error 1014 (CNAME cross-user banned) on every request.
-  [Site.CRUNCHBOARD]: { question: 'Q-162', removeIn: '0.10.0' },
-  // The feed and the home page are 404.
-  [Site.ANDROIDJOBS]: { question: 'Q-162', removeIn: '0.10.0' },
   // Spec 10038: boards that cannot return jobs within the crawl policy.
   // "iOS Dev Jobs is no longer active" on the home page since 2026-03-10.
   [Site.IOSDEVJOBS]: { question: 'Q-163', removeIn: '0.11.0' },

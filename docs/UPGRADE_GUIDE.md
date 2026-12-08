@@ -2,6 +2,10 @@
 
 ## 0.10.0 (unreleased)
 
+**Breaking: four closed boards are deleted (Spec 10042).**
+
+- `drupaljobs`, `functionalworks`, `crunchboard` and `androidjobs`, retired in 0.9.0, are gone with their `Site` values. A request that names one is a 400 (REST) or a `Site` enum error (GraphQL). Remove them from every `siteType` list and from `EVER_JOBS_DISABLED_SOURCES`.
+
 **Jooble paces itself (Spec 10041).**
 
 - Jooble's plugin now declares one request per 14.5 minutes, a 2 s queue wait and no `429` retry. **Remove the interim `EVER_JOBS_CRAWL_POLICIES` entry for `jooble`** set on 2026-12-08: the manifest replaces it. A keyword search gets at most one Jooble page (20 jobs) per slot, and Jooble shows as `rate_limited` or `partial` on most runs; its queue-timeout refusals no longer open its circuit breaker. Jooble is tagged US (the key is from jooble.org). A key from another country's Jooble site needs a different tag.

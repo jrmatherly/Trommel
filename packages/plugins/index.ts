@@ -10,7 +10,6 @@
 import { FourDayWeekModule } from './source-4dayweek';
 import { AcademiccareersModule } from './source-academiccareers';
 import { AdzunaModule } from './source-adzuna';
-import { AndroidjobsModule } from './source-androidjobs';
 import { ArbeitnowModule } from './source-arbeitnow';
 import { ArbeitsagenturModule } from './source-arbeitsagentur';
 import { AdpModule } from './source-ats-adp';
@@ -395,7 +394,6 @@ import { ZoomModule } from './source-company-zoom';
 import { ZoomInfoModule } from './source-company-zoominfo';
 import { ConservationJobsModule } from './source-conservationjobs';
 import { CoroflotModule } from './source-coroflot';
-import { CrunchboardModule } from './source-crunchboard';
 import { CryptocurrencyJobsModule } from './source-cryptocurrencyjobs';
 import { CryptoJobsListModule } from './source-cryptojobslist';
 import { DevITJobsModule } from './source-devitjobs';
@@ -403,7 +401,6 @@ import { DevopsjobsModule } from './source-devopsjobs';
 import { DiceModule } from './source-dice';
 import { DjinniModule } from './source-djinni';
 import { DribbbleModule } from './source-dribbble';
-import { DrupalJobsModule } from './source-drupaljobs';
 import { DuunitoriModule } from './source-duunitori';
 import { EcojobsModule } from './source-ecojobs';
 import { ElixirJobsModule } from './source-elixirjobs';
@@ -413,7 +410,6 @@ import { FindWorkModule } from './source-findwork';
 import { FossJobsModule } from './source-fossjobs';
 import { FranceTravailModule } from './source-francetravail';
 import { FreelancerComModule } from './source-freelancercom';
-import { FunctionalworksModule } from './source-functionalworks';
 import { GermantechjobsModule } from './source-germantechjobs';
 import { GetOnBoardModule } from './source-getonboard';
 import { GlassdoorModule } from './source-glassdoor';
@@ -1969,7 +1965,6 @@ export const ALL_SOURCE_MODULES = [
   FourDayWeekModule,
   AcademiccareersModule,
   AdzunaModule,
-  AndroidjobsModule,
   ArbeitnowModule,
   ArbeitsagenturModule,
   AdpModule,
@@ -2355,7 +2350,6 @@ export const ALL_SOURCE_MODULES = [
   ZoomInfoModule,
   ConservationJobsModule,
   CoroflotModule,
-  CrunchboardModule,
   CryptocurrencyJobsModule,
   CryptoJobsListModule,
   DevITJobsModule,
@@ -2363,7 +2357,6 @@ export const ALL_SOURCE_MODULES = [
   DiceModule,
   DjinniModule,
   DribbbleModule,
-  DrupalJobsModule,
   DuunitoriModule,
   EcojobsModule,
   ElixirJobsModule,
@@ -2373,7 +2366,6 @@ export const ALL_SOURCE_MODULES = [
   FossJobsModule,
   FranceTravailModule,
   FreelancerComModule,
-  FunctionalworksModule,
   GermantechjobsModule,
   GetOnBoardModule,
   GlassdoorModule,

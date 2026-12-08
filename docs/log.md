@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-08 run 38 — Spec 10042: the four Q-162 boards deleted (plan 11 Phase 6)
+
+[Spec 10042](../.specify/specs/10042-delete-q162-boards/spec.md) deletes drupaljobs, functionalworks, crunchboard and androidjobs.
+- **Removed:** their packages, their `Site` values, their lines in the plugin barrel, `tsconfig.base.json`, `jest.config.js`, `cli.module.ts`, `site-category-defaults.ts` and the plugin-rules baseline, and their `RETIREMENTS` entries. The README's retired paragraph now says they were deleted.
+- **Tests:** the validation test failed first for the four names. The tests that used drupaljobs as their retired example use monster (Q-163, removal target 0.11.0), found with a case-insensitive search. `jobs.service.spec.ts` drops its mocks of the deleted packages.
+- **Kept:** history mentions (specs, plans, the log, the changelogs, the PRD and roadmap) stay. The generated MCP ids are unchanged (1,947), because retired ids were already left out.
+- Q-162 is marked done.
+
+Checks: type check clean; `test:core` 7,497 passed; `test:scripts` 495 passed. Plan 11 Phase 6 is done.
+
 ## 2026-12-08 run 37 — Spec 10041: Jooble's interval (plan 11 Phase 5)
 
 [Spec 10041](../.specify/specs/10041-jooble-interval/spec.md):

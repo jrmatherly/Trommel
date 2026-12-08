@@ -118,7 +118,6 @@ export enum Site {
   FOSSJOBS = 'fossjobs',
   LARAJOBS = 'larajobs',
   PYTHONJOBS = 'pythonjobs',
-  DRUPALJOBS = 'drupaljobs',
   REALWORKFROMANYWHERE = 'realworkfromanywhere',
   GOLANGJOBS = 'golangjobs',
   WORDPRESSJOBS = 'wordpressjobs',
@@ -151,7 +150,6 @@ export enum Site {
   // Phase 19: Tech niche, crypto, regional expansion
   RAILSJOBS = 'railsjobs',
   ELIXIRJOBS = 'elixirjobs',
-  CRUNCHBOARD = 'crunchboard',
   CRYPTOCURRENCYJOBS = 'cryptocurrencyjobs',
   HASJOB = 'hasjob',
   // Phase 20: European regional & niche expansion
@@ -177,11 +175,9 @@ export enum Site {
   JOBSCH = 'jobsch',
   // Phase 24: UK & mobile dev expansion
   GUARDIANJOBS = 'guardianjobs',
-  ANDROIDJOBS = 'androidjobs',
   IOSDEVJOBS = 'iosdevjobs',
   // Phase 25: DevOps, FP, diversity & niche expansion
   DEVOPSJOBS = 'devopsjobs',
-  FUNCTIONALWORKS = 'functionalworks',
   POWERTOFLY = 'powertofly',
   CLOJUREJOBS = 'clojurejobs',
   // Phase 26: Environmental & conservation
