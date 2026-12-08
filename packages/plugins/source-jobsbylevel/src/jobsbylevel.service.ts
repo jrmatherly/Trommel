@@ -17,6 +17,7 @@ import {
 } from '@ever-jobs/models';
 import {
   createHttpClient,
+  detailTimeBudgetMs,
   extractEmails,
   getScrapeContext,
   htmlToPlainText,
@@ -661,9 +662,11 @@ export class JobsByLevelService implements IScraper {
   }
 
   private openDetailWindow(): DetailWindow {
-    const deadline = jobsByLevelRuntime.now() + JOBSBYLEVEL_DETAIL_TIME_BUDGET_MS;
+    // Spec 10024: 45 s at most, and over before the search's deadline.
+    const timeBudget = detailTimeBudgetMs(JOBSBYLEVEL_DETAIL_TIME_BUDGET_MS, undefined, jobsByLevelRuntime.now());
+    const deadline = jobsByLevelRuntime.now() + timeBudget;
     // Cancels a read still running when the time budget ends, so a slow read cannot carry the scrape past the fan-out deadline.
-    const signal = jobsByLevelRuntime.budgetSignal(JOBSBYLEVEL_DETAIL_TIME_BUDGET_MS);
+    const signal = jobsByLevelRuntime.budgetSignal(timeBudget);
     const scrapeSignal = getScrapeContext()?.signal;
     const cutOff = (): boolean => signal.aborted || Boolean(scrapeSignal?.aborted);
     return {

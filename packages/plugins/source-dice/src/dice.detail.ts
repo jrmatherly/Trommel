@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import {
   BoundedTtlCache,
+  detailTimeBudgetMs,
   extractEmails,
   getScrapeContext,
   htmlToPlainText,
@@ -151,10 +152,12 @@ export async function enrichDiceJobs(
   }
 
   const budget = diceDetailBudget(input.descriptionDepth);
-  const deadline = diceDetailRuntime.now() + DICE_DETAIL_TIME_BUDGET_MS;
+  // Spec 10024: 45 s at most, and over before the search's deadline.
+  const timeBudget = detailTimeBudgetMs(DICE_DETAIL_TIME_BUDGET_MS, undefined, diceDetailRuntime.now());
+  const deadline = diceDetailRuntime.now() + timeBudget;
   const signal = getScrapeContext()?.signal;
   // Cancels a fetch still running when the time budget ends, so a slow page cannot carry the scrape past the fan-out deadline.
-  const budgetSignal = diceDetailRuntime.budgetSignal(DICE_DETAIL_TIME_BUDGET_MS);
+  const budgetSignal = diceDetailRuntime.budgetSignal(timeBudget);
   const stopped = (): boolean => budgetSignal.aborted || Boolean(signal?.aborted);
   let fetched = 0;
   let failed = 0;

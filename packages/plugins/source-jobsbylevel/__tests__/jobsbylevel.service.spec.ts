@@ -1307,6 +1307,31 @@ describe('JobsByLevel detail phase — Spec 10021', () => {
       expect(detailConfigs().map((c) => c.signal)).toEqual([budget.signal, budget.signal, budget.signal]);
     });
 
+    it('a near search deadline gives a smaller time budget (Spec 10024)', async () => {
+      const budget = new AbortController();
+      jobsByLevelRuntime.budgetSignal = jest.fn(() => budget.signal);
+      serve(3);
+      const result = await runWithScrapeContext({ deadlineAt: clock + 25_000 }, () =>
+        new JobsByLevelService().scrape(input({ descriptionDepth: 'detail-25', resultsWanted: 3 })),
+      );
+      expect(jobsByLevelRuntime.budgetSignal).toHaveBeenCalledWith(20_000);
+      expect(result.jobs).toHaveLength(3);
+    });
+
+    it('a search deadline inside the margin reads nothing, and a cached detail still applies (Spec 10024)', async () => {
+      serve(3);
+      await scrape({ descriptionDepth: 'detail-25', resultsWanted: 1 });
+      mockPost.mockClear();
+
+      const result = await runWithScrapeContext({ deadlineAt: clock + 5_000 }, () =>
+        new JobsByLevelService().scrape(input({ descriptionDepth: 'detail-25', resultsWanted: 3 })),
+      );
+      expect(detailCalls()).toEqual([]);
+      expect(result.jobs).toHaveLength(3);
+      expect(result.jobs[0]).toMatchObject({ description: `About ${slugOf(0)}`, descriptionComplete: true });
+      expect(result.diagnostics).toBeUndefined();
+    });
+
     it('a read cut off by the time-budget signal ends the phase without a diagnostic', async () => {
       const budget = new AbortController();
       jobsByLevelRuntime.budgetSignal = () => budget.signal;

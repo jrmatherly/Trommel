@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10024 |
-| Status       | draft |
+| Status       | done |
 | Area         | `@ever-jobs/common` (`http/crawl/types.ts`, `http/crawl/scrape-context.ts`), `apps/api` (`jobs/jobs.service.ts`), plugins `source-dice`, `source-wellfound`, `source-simplifyjobs`, `source-jobsbylevel`, docs |
 | Last updated | 2026-12-08 |
 
@@ -85,7 +85,7 @@ No live host; fake clocks where time matters.
 - `packages/common/__tests__/crawl-detail-budget.spec.ts` (new): no context gives `maxMs`; a context without `deadlineAt`, and one with `Infinity`, give `maxMs`; a deadline 30 s away gives 25 s with the default margin, and `maxMs` when that is smaller; a passed deadline, and one inside the margin, give 0; a custom margin; a nested `runWithScrapeContext` inherits `deadlineAt`, and an inner one replaces it.
 - `apps/api/src/jobs/__tests__/jobs.service.crawl.spec.ts`: the single-location scrape context carries `deadlineAt` equal to the search's start plus `search.deadlineMs` (frozen clock); with no deadline the field is absent.
 - `apps/api/src/jobs/__tests__/jobs.service.multi-location.spec.ts` (fake timers, 120 s deadline): a source with a 5 s list phase and a detail phase that spends `detailTimeBudgetMs(45_000)` runs three locations; the budgets are 45 s, 45 s and 10 s, and all three locations are `ok` with their list jobs. On the code before Step 3 the third location is cut (`timeout`) and loses its jobs.
-- Each plugin, one test (Dice `dice.detail.spec.ts`, Wellfound `wellfound.detail.spec.ts`, SimplifyJobs `simplifyjobs.detail.spec.ts`, JobsByLevel `jobsbylevel.service.spec.ts`): inside a scrape context whose deadline is near on the plugin's replaced clock, the `budgetSignal` hook is asked for the smaller budget; with a deadline at or inside the margin, no page is fetched and a cached detail still applies.
+- Each plugin, one pair of tests in its service spec, where the detail phase's stub client and replaceable clock already live (`dice.service.spec.ts`, `wellfound.service.spec.ts`, `simplifyjobs.service.spec.ts`, `jobsbylevel.service.spec.ts`), run inside a real `runWithScrapeContext`: inside a scrape context whose deadline is near on the plugin's replaced clock, the `budgetSignal` hook is asked for the smaller budget; with a deadline at or inside the margin, no page is fetched and a cached detail still applies.
 - The new tests fail on the code before the step that makes them pass (shown in the implementation's report).
 - Checks: type check, `npm run test:scripts`, `npm run lint:docs`, `npm run test:core`, the four plugins' suites and the touched `@ever-jobs/common` suites.
 

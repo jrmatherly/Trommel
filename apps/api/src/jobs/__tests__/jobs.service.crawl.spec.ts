@@ -727,6 +727,32 @@ describe('JobsService — deadline abort (Spec 1690 §4.6)', () => {
     expect(seen.ctx!.signal!.aborted).toBe(false);
   });
 
+  // Spec 10024 §2.1 — a detail phase reads the search's deadline from the scrape context.
+  it('the scrape context carries the search deadline when it is finite', async () => {
+    const start = 1_700_000_000_000;
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(start);
+    try {
+      const { scraper, seen } = capturingScraper();
+      const service = createService([[Site.LINKEDIN, scraper]], { deadlineMs: 5_000 });
+
+      await service.searchJobs(new ScraperInputDto({ siteType: [Site.LINKEDIN] }));
+
+      expect(seen.ctx!.deadlineAt).toBe(start + 5_000);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('the scrape context has no deadline when the search has none', async () => {
+    const { scraper, seen } = capturingScraper();
+    const service = createService([[Site.LINKEDIN, scraper]], { deadlineMs: 0 });
+
+    await service.searchJobs(new ScraperInputDto({ siteType: [Site.LINKEDIN] }));
+
+    expect(seen.ctx).toBeDefined();
+    expect('deadlineAt' in seen.ctx!).toBe(false);
+  });
+
   it('keeps deadline aborts out of the circuit breaker; real failures still trip it', async () => {
     const breaker = new CircuitBreakerService();
     const interceptor = new CircuitBreakerInterceptor(breaker, breaker);

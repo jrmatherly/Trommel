@@ -62,6 +62,20 @@ export function getScrapeContext(): ScrapeContext | undefined {
   return getRequestContext()?.scrape;
 }
 
+/** Spec 10024 — the time a detail phase keeps free before the search's deadline. */
+export const DETAIL_DEADLINE_MARGIN_MS = 5_000;
+
+/**
+ * Spec 10024 — a detail phase's time budget: `maxMs`, cut to the search deadline in
+ * scope (`ScrapeContext.deadlineAt`) minus `marginMs` when there is one, never below 0.
+ * Pass the plugin's own clock as `now` so a test that replaces it stays consistent.
+ */
+export function detailTimeBudgetMs(maxMs: number, marginMs = DETAIL_DEADLINE_MARGIN_MS, now = Date.now()): number {
+  const deadlineAt = getScrapeContext()?.deadlineAt;
+  if (deadlineAt === undefined || !Number.isFinite(deadlineAt)) return maxMs;
+  return Math.max(0, Math.min(maxMs, deadlineAt - now - marginMs));
+}
+
 /**
  * Resolve the policy for `host` using the scrape context in scope.
  *

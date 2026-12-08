@@ -205,6 +205,41 @@ describe('DiceService detail phase', () => {
     expect(result.diagnostics).toBeUndefined();
   });
 
+  describe('and the search deadline (Spec 10024)', () => {
+    const { runWithScrapeContext } = jest.requireActual('@ever-jobs/common') as typeof import('@ever-jobs/common');
+
+    it('a near deadline gives a smaller time budget', async () => {
+      const asked: number[] = [];
+      diceDetailRuntime.budgetSignal = (ms) => {
+        asked.push(ms);
+        return budget.signal;
+      };
+      serve(apiJobs(30), async () => {
+        clock += 10_000;
+        return { data: DETAIL };
+      });
+      clock = 1_000_000;
+      const result = await runWithScrapeContext({ deadlineAt: clock + 25_000 }, () => scrape());
+
+      expect(asked).toEqual([20_000]);
+      expect(detailFetched).toHaveLength(2);
+      expect(result.jobs).toHaveLength(30);
+    });
+
+    it('a deadline inside the margin fetches no page, and a cached detail still applies', async () => {
+      serve(apiJobs(3));
+      await scrape({ resultsWanted: 3 });
+      detailFetched = [];
+
+      serve(apiJobs(5));
+      const result = await runWithScrapeContext({ deadlineAt: clock + 5_000 }, () => scrape({ resultsWanted: 5 }));
+
+      expect(detailFetched).toEqual([]);
+      expect(result.jobs).toHaveLength(5);
+      expect(complete(result.jobs)).toEqual(['dice-id0', 'dice-id1', 'dice-id2']);
+    });
+  });
+
   it('cancels a job page still loading when the time budget ends, and returns every list job', async () => {
     serve(apiJobs(30), (_url, config) => {
       if (detailFetched.length < 3) return Promise.resolve({ data: DETAIL });

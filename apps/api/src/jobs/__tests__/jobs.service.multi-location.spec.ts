@@ -8,6 +8,7 @@ import {
   RobotsDisallowedError,
   RobotsUnreachableError,
   createHttpClient,
+  detailTimeBudgetMs,
   getScrapeContext,
   resetCrawlPolicyEnvCache,
   resetEffectiveCrawlPolicyCache,
@@ -1245,5 +1246,54 @@ describe('JobsService — multi-location parking (Spec 10008)', () => {
     expect(out.completeness.sourcesFailed).toBe(0);
     const statuses = inc.mock.calls.filter((c) => c[0].site === Site.THEMUSE).map((c) => c[0].status);
     expect(statuses).toEqual(['success', 'success', 'cancelled_skipped']);
+  });
+});
+
+describe('JobsService — multi-location detail budget (Spec 10024)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("a third location's detail window shrinks to the deadline and its list jobs survive (120 s)", async () => {
+    const budgets: Array<[string, number]> = [];
+    // A 5 s list phase, then a detail phase that spends its whole window (Dice's shape).
+    const dice = scraperOf(async (input) => {
+      await sleep(5_000);
+      const budget = detailTimeBudgetMs(45_000);
+      budgets.push([input.location ?? '', budget]);
+      await sleep(budget);
+      const id = `dice-${(input.location ?? '').slice(0, 3).toLowerCase()}`;
+      return new JobResponseDto([
+        new JobPostDto({ id, title: 'Engineer', companyName: 'Acme', jobUrl: `https://jobs.example.com/${id}` }),
+      ]);
+    });
+    const { service } = createService([[Site.DICE, dice]], { deadlineMs: 120_000 });
+
+    const search = service.searchJobsWithDiagnostics(
+      new ScraperInputDto({ siteType: [Site.DICE], locations: [NEW_YORK, CHICAGO, AUSTIN] }),
+    );
+    let settled = false;
+    search.then(
+      () => (settled = true),
+      () => (settled = true),
+    );
+    for (let ms = 0; !settled && ms < 200_000; ms += 100) await jest.advanceTimersByTimeAsync(100);
+    const out = await search;
+
+    // 0–50 s, 50–100 s, then 100–105 s list and 120 − 105 − 5 = 10 s of details.
+    expect(budgets).toEqual([
+      [NEW_YORK, 45_000],
+      [CHICAGO, 45_000],
+      [AUSTIN, 10_000],
+    ]);
+    expect(rowsFor(out.perSource, Site.DICE).map((r) => [r.location, r.reason])).toEqual([
+      [NEW_YORK, 'ok'],
+      [CHICAGO, 'ok'],
+      [AUSTIN, 'ok'],
+    ]);
+    expect(out.jobs).toHaveLength(3);
   });
 });

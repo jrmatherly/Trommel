@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 6 — Spec 10024 done: detail phases end before the search's deadline
+
+Plan 9 Phase 3 done (Q-158 B, E4). `ScrapeContext.deadlineAt` and `detailTimeBudgetMs(maxMs, marginMs = 5_000, now)` with `DETAIL_DEADLINE_MARGIN_MS` in `@ever-jobs/common` (`crawl/types.ts`, `crawl/scrape-context.ts`); `JobsService.scrapeOne` puts the search deadline into the scrape context on the single-location and multi-location paths when it is finite; the Dice, Wellfound, SimplifyJobs and JobsByLevel detail phases take their window and `budgetSignal` from the helper with their runtime's clock. Tests: `crawl-detail-budget.spec.ts` (new), the context in `jobs.service.crawl.spec.ts`, a third location at a 120 s deadline keeping its list jobs in `jobs.service.multi-location.spec.ts` (fake timers), and a near deadline and a zero budget in each plugin's service spec, each shown failing first. Records: §4 of Specs 10018 to 10021 (45 s is an upper bound; 10019's several-locations note points here), `docs/PERFORMANCE_TUNING.md`, `docs/UPGRADE_GUIDE.md` 0.8.0 (0.7.0's `*_MAX_DETAIL_FETCHES=0` advice no longer applies; its text stays), a new deviations row (row 75 names `scrapeOne`'s context but is about the fan-out pool), Q-158 done, plan 9 Phase 3 ticked, index rows; spec done.
+
 ## 2026-12-08 Spec 10024 — Detail phases end before the search's deadline (spec)
 
 [Spec 10024](../.specify/specs/10024-detail-phase-deadline/spec.md) written for plan 9 Phase 3 (E4), resolving Q-158 as option B: an optional `ScrapeContext.deadlineAt`, set by `JobsService.scrapeOne` on both its paths when the search has a finite deadline, and one helper `detailTimeBudgetMs(maxMs, marginMs = 5_000, now)` in `@ever-jobs/common`. The four detail phases (Dice, Wellfound, SimplifyJobs, JobsByLevel) take `min(45 s, deadlineAt − now − 5 s)`, floored at 0, so a third location at the default 120 s deadline, or a scrape under a low `EVER_JOBS_FANOUT_DEADLINE_MS`, returns its list jobs instead of being cut. Non-goals: splitting the remaining time across locations, a shared detail loop. Q-158 links the spec; `docs/index.md` row; plan 9 Phase 3 Step 1 ticked.

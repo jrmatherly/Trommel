@@ -59,6 +59,12 @@ A search with `locations` runs every selected source once per location, so the w
 - Every location call counts against `EVER_JOBS_SEARCH_DEADLINE_MS` (default 120 s). With the
   catalogue-wide default site selection, narrow `siteType` or `locations` if the diagnostics show
   `timeout` rows for skipped locations.
+- The detail phases (Dice, Wellfound, SimplifyJobs, JobsByLevel) spend at most 45 s on job pages
+  per call, cut to the search deadline minus 5 s (Spec 10024). A later location, or every call under
+  a low `EVER_JOBS_FANOUT_DEADLINE_MS`, gets a shorter detail window, down to none, and still returns
+  its list jobs; more jobs keep `descriptionComplete: false`. Raise the deadline if those boards'
+  full descriptions matter more than the response time; `*_MAX_DETAIL_FETCHES=0` is no longer
+  needed to protect the list jobs.
 - A source that refuses one location (429, a block, an open circuit breaker) is not asked for the
   rest; those rows say `not attempted`. Since Spec 1690 a `rate_limited` answer (the host asked us to
   back off longer than we wait, or its rate-limit bucket gave no slot in time) counts as a refusal too.

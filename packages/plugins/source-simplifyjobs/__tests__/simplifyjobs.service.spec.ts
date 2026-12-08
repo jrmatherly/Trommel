@@ -1000,6 +1000,42 @@ describe('SimplifyJobsService job pages (Spec 10020)', () => {
     expect(result.diagnostics).toBeUndefined();
   });
 
+  describe('and the search deadline (Spec 10024)', () => {
+    const { runWithScrapeContext } = jest.requireActual('@ever-jobs/common') as typeof import('@ever-jobs/common');
+
+    it('a near deadline gives a smaller time budget', async () => {
+      const asked: number[] = [];
+      simplifyDetailRuntime.budgetSignal = (ms) => {
+        asked.push(ms);
+        return budget.signal;
+      };
+      serveFeed(30);
+      servePages(() => {
+        clock += 10_000;
+        return ok(APPLE);
+      });
+      const result = await runWithScrapeContext({ deadlineAt: clock + 25_000 }, () => scrape());
+
+      expect(asked).toEqual([20_000]);
+      expect(detailFetched).toHaveLength(2);
+      expect(result.jobs).toHaveLength(30);
+    });
+
+    it('a deadline inside the margin fetches no page, and a cached detail still applies', async () => {
+      serveFeed(3);
+      servePages();
+      await scrape();
+      detailFetched = [];
+
+      serveFeed(5);
+      const result = await runWithScrapeContext({ deadlineAt: clock + 5_000 }, () => scrape());
+
+      expect(detailFetched).toEqual([]);
+      expect(result.jobs).toHaveLength(5);
+      expect(complete(result.jobs)).toEqual(['row-00', 'row-01', 'row-02']);
+    });
+  });
+
   it('cancels a job page still loading when the time budget ends, and returns every job', async () => {
     serveFeed(30);
     servePages((_id, config) => {

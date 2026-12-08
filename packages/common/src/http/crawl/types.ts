@@ -274,6 +274,12 @@ export interface ScrapeContext {
    * leave the queue without one, or give the slot back (inherited, like every field).
    */
   queueWatcher?: HostQueueWatcher;
+  /**
+   * Spec 10024 — the search's deadline, epoch milliseconds (`Date.now()` scale), when it
+   * has a finite one. A detail phase reads it through `detailTimeBudgetMs`. Inherited by
+   * a nested context, like every field.
+   */
+  deadlineAt?: number;
 }
 
 /**

@@ -243,6 +243,8 @@ interface ScrapeOneOptions {
   sink?: RawCaptureSink;
   /** Spec 10008 — the fan-out's park state for this scrape, passed into its scrape context. */
   queueWatcher?: HostQueueWatcher;
+  /** Spec 10024 — the search's deadline (`Date.now()` scale), passed into the scrape context when finite. */
+  deadlineAt?: number;
 }
 
 /**
@@ -1172,6 +1174,7 @@ export class JobsService implements OnModuleInit {
               signal: controller.signal,
               sink,
               queueWatcher: run.queueWatcher,
+              deadlineAt,
             }),
             deadlineAt,
             site,
@@ -1560,7 +1563,13 @@ export class JobsService implements OnModuleInit {
       let deadlineAborted = false;
       try {
         const value = await withDeadline(
-          this.scrapeOne(site, scraper, perLocation, { callerCrawl, signal: controller.signal, sink, queueWatcher }),
+          this.scrapeOne(site, scraper, perLocation, {
+            callerCrawl,
+            signal: controller.signal,
+            sink,
+            queueWatcher,
+            deadlineAt,
+          }),
           deadlineAt,
           site,
           () => {
@@ -1739,6 +1748,8 @@ export class JobsService implements OnModuleInit {
       signal,
       proxies,
       ...(options.queueWatcher ? { queueWatcher: options.queueWatcher } : {}),
+      // Spec 10024 — the detail phases end before it (`detailTimeBudgetMs`).
+      ...(Number.isFinite(options.deadlineAt) ? { deadlineAt: options.deadlineAt } : {}),
       // Spec 1715 audit C0 — the (site-gated) caller timeout, so HttpClient can gate it
       // again per request HOST: an unlocked plugin (e.g. jsonld with a Softy
       // companyUrl) cannot carry a tiny caller timeout to a locked host, and a short

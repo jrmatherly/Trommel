@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import {
   BoundedTtlCache,
+  detailTimeBudgetMs,
   extractEmails,
   getScrapeContext,
   htmlToPlainText,
@@ -145,10 +146,12 @@ export async function enrichWellfoundJobs(
   }
 
   const budget = fetchAllowed ? wellfoundDetailBudget(input.descriptionDepth) : 0;
-  const deadline = wellfoundDetailRuntime.now() + WELLFOUND_DETAIL_TIME_BUDGET_MS;
+  // Spec 10024: 45 s at most, and over before the search's deadline.
+  const timeBudget = detailTimeBudgetMs(WELLFOUND_DETAIL_TIME_BUDGET_MS, undefined, wellfoundDetailRuntime.now());
+  const deadline = wellfoundDetailRuntime.now() + timeBudget;
   const signal = getScrapeContext()?.signal;
   // Cancels a fetch still running when the time budget ends, so a slow page cannot carry the scrape past the fan-out deadline.
-  const budgetSignal = wellfoundDetailRuntime.budgetSignal(WELLFOUND_DETAIL_TIME_BUDGET_MS);
+  const budgetSignal = wellfoundDetailRuntime.budgetSignal(timeBudget);
   const stopped = (): boolean => budgetSignal.aborted || Boolean(signal?.aborted);
   let fetched = 0;
   let failed = 0;
