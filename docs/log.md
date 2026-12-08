@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-07 run 7 — Assay's description guard is built (plan 8 Phase H item 1)
+
+The Assay session reported its guard released as `v0.3.12` (commit `6372a99`). Spec 10015 §4.1 records it as built: the flag is stored in `jobs.description_complete`; a complete stored text survives a snippet or a blank with its skills, work mode and level; merge takeovers are guarded; existing rows start with a null flag. Spec 10015 §4's wording now matches Assay: under a blank incoming description, any level the posting resolves wins, since the classifier then reads only the title and structured fields. The rollback rule is recorded: tell the Assay session before any Trommel release that stops sending the flag. Plan 8 ticks Phase H item 1 as built; at 2026-12-08 about 02:00 UTC production still ran Assay 0.3.11, so 0.7.0 stays gated on the deploy.
+
 ## 2026-12-07 — Spec 10019: Wellfound detail descriptions (plan 8 Phase C)
 
 ### The job pages
