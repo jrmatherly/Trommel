@@ -16,7 +16,7 @@ import {
   htmlToPlainText,
   markdownConverter,
   extractEmails,
-  toDateOnly,
+  parseCalendarDay,
   toExpiresAt,
 } from '@ever-jobs/common';
 import {
@@ -411,14 +411,8 @@ export class VarbiService implements IScraper {
 
   /** Parse a `YYYY-MM-DD` (or ISO-8601) string into a `YYYY-MM-DD` string. */
   private parseDate(value: string | null | undefined): string | null {
-    if (value == null || value === '') return null;
-    try {
-      const parsed = new Date(value);
-      if (!isNaN(parsed.getTime())) return toDateOnly(value);
-    } catch {
-      // ignore
-    }
-    return null;
+    // Read from the text alone, never through the host's time zone (Spec 10025 review).
+    return parseCalendarDay(value);
   }
 
   /** First numeric jobID captured within a chunk of HTML. */

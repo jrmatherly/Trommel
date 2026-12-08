@@ -708,7 +708,7 @@ async function runJobSearch(params: JobSearchParams, signal?: AbortSignal): Prom
       description: truncateDescription(job.description),
       date_posted: job.datePosted ?? job.date_posted ?? null,
       ...postedTimeDetail(job),
-    ...listingDetail(job),
+      ...listingDetail(job),
       is_remote: job.isRemote ?? job.is_remote ?? false,
       source: job.site ?? '',
       salary: formatSalary(job.compensation),

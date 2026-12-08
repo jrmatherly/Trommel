@@ -61,17 +61,19 @@ export function toExpiresAt(value: unknown, opts?: ExpiresAtOptions): string | u
 | `YYYY-MM-DD` | that day's `23:59:59.999Z` |
 | any accepted value with `dateOnly: true` | the day as written (a string's `YYYY-MM-DD`, a number's UTC day), `23:59:59.999Z` |
 | finite number | epoch: below `1e11` seconds (× 1000), else milliseconds |
-| anything else (null, `''`, a `Date`, a numeric string, `"Oct 24, 2026"`, an impossible calendar date or time, an instant before 2000-01-01 or past the `Date` range, `NaN`) | `undefined` |
+| anything else (null, `''`, a `Date`, a numeric string, `"Oct 24, 2026"`, an impossible calendar date or time, an instant before 2000-01-01 or from the year 9000 on, `NaN`) | `undefined` |
 
 - Pure and total: it never throws.
 - A date-only value ends **late rather than early**: an applicant is never told a posting closed while it was still open. For bdjobs this is 05:59 the next morning in Dhaka (UTC+6), accepted (plan 9 E5).
-- No upper bound beyond the `Date` range: an expiry is in the future by nature. No lower bound beyond 2000-01-01: a passed expiry is real information (Assay shows "Expired").
+- The separator between date and time is `T`, `t` or a space (RFC 3339 allows the lowercase `t`).
+- An expiry is in the future by nature, so the only upper bound is the year 9000: from it on a date is a "never expires" placeholder (`9999-12-31`), not a deadline, and is left unset (review m3; this also keeps every value inside the `Date` range). No lower bound beyond 2000-01-01: a passed expiry is real information (Assay shows "Expired").
 
 ### 2.3 The sources
 
 - **Himalayas**: `expiresAt` from `toExpiresAt(raw.expiryDate)`. `1801869014` → `2027-02-05T23:10:14.000Z`.
 - **bdjobs**: `expiresAt` from `toExpiresAt(item.deadlineDB, { dateOnly: true })` in `mapListItem`. `2026-10-24T00:00:00Z` → `2026-10-24T23:59:59.999Z`. The human `deadline` (`'Oct 24, 2026'`) and the legacy HTML path are not read: `deadlineDB` is on every API row.
-- **varbi, tribepad, hireserve, applied**: `datePosted: null`; the date each parser already reads (a `YYYY-MM-DD`) goes through `toExpiresAt` and becomes `expiresAt` at that day's `23:59:59.999Z`. Hireserve's internal `HireserveJob.datePosted` is renamed `closingDate`. The parsers themselves are unchanged, including their dependence on the host's time zone for a free-text date (`new Date('June 7 2026')` in applied and hireserve), which is pre-existing.
+- **varbi, tribepad, hireserve, applied**: `datePosted: null`; the date each parser already reads (a `YYYY-MM-DD`) goes through `toExpiresAt` and becomes `expiresAt` at that day's `23:59:59.999Z`. Hireserve's internal `HireserveJob.datePosted` is renamed `closingDate`.
+- **The four parsers read the day from the text alone** (review M1, M2). Before, applied and hireserve built the day with `new Date(text)`, which reads a free-text date at the host's local midnight, so on a host east of UTC (`TZ=Asia/Dhaka`) the closing date and `expiresAt` came out a day early, against §2.2's "late rather than early"; and V8 reads `05/01/2027` month first, while hireserve is a UK board (5 January). Tribepad and varbi kept a `new Date(value)` fallback with the same dependence. All four now call `parseCalendarDay(text)` in `@ever-jobs/common` (`converters/calendar-day.ts`), which returns the first `YYYY-MM-DD` it finds, trying in order: ISO `YYYY-MM-DD`; `DD/MM/YYYY` or `DD/MM/YY` (day first, `YY` is `20YY`); `D[st|nd|rd|th] Month YYYY` (an optional weekday before it); `Month D[st|nd|rd|th], YYYY`. Month names are English, full or three letters (and `Sept`), any case. An impossible day, an unknown month or anything else is `null`, so the job has no `expiresAt`. Hireserve still refuses a relative value (`in 3 days`) first; applied still strips its `Closes`, time and zone preamble first.
 
 ### 2.4 Parity: MCP, CLI CSV and the tool manifest (decided with `descriptionComplete`)
 
@@ -85,8 +87,8 @@ Plan 8 (Spec 10015) added `descriptionComplete` to the REST and NDJSON responses
 
 ### 2.5 What follows for a client
 
-- **Sort.** `JobsService` sorts each site's jobs by `postedSortKey`, newest first (`apps/api/src/jobs/jobs.service.ts:1325-1330`); a null `datePosted` sorts after every dated job. Varbi, tribepad, hireserve and applied jobs used to sort first (a future date); now they sort last within their site.
-- **Dedup.** The aggregator keeps the first job of each cluster in that order (`apps/api/src/jobs/jobs.aggregator.ts:595-598`, documented at `:255-258`), so one of these jobs can now lose its cluster to a dated duplicate from another source where it used to win. Ids, `dedupKey` and `canonicalKey` are unchanged.
+- **Sort.** `JobsService` sorts by site name first and then by `postedSortKey`, newest first (`apps/api/src/jobs/jobs.service.ts:1325-1330`); a null `datePosted` gives `0`. Every varbi, tribepad, hireserve and applied job now has a null `datePosted`, so within each of these sites the jobs no longer follow their closing date (the latest first); the stable sort keeps the order the source listed them in. Other sites are not affected, and each site's block keeps its place.
+- **Dedup.** The aggregator keeps the first job of each cluster in that order (`apps/api/src/jobs/jobs.aggregator.ts:595-625`), so across sources the job kept is the one whose site name sorts first, as before: no date takes part. Only a cluster holding two jobs of the same one of these four sites keeps a different job: the one the source listed first, where it was the one with the latest closing date. Ids, `dedupKey` and `canonicalKey` are unchanged. (The first version of this section said these jobs could lose a cluster to a dated duplicate from another source; review m1 corrected it against the code.)
 - **Assay.** A null `datePosted` shows as "Date unknown" (`freshness.ts:56-57`) instead of a future posted date (which computed a negative age and read as "Fresh"); an `expiresAt` in the past shows "Expired" (`:51-54`).
 
 ### 2.6 Contract check with Assay (washplant `CLAUDE.md`, "The one contract between them")
@@ -104,14 +106,14 @@ Read 2026-12-08, Assay not changed:
 - **SimplifyJobs.** Its `validThrough` is generated at page load, not a real expiry.
 - `jobUrlFetchedAt` on the detail phases (nothing reads it while liveness is off).
 - A GraphQL field; a request filter or sort on `expiresAt`; dropping expired jobs.
-- Rewriting the four ATS plugins' date parsers or their time-zone handling.
+- Reading other date formats in the four ATS plugins than §2.3 lists (a localised month name, `MM/DD/YYYY`).
 - Reading a posting date the four ATS plugins do not already parse (none of their pages, as parsed, carries one).
 - The CLI's table and summary formats.
 
 ## 4. Contracts
 
 - `@ever-jobs/models`: `JobPostDto.expiresAt?: string | null`.
-- `@ever-jobs/common`: `toExpiresAt(value, opts?)`, `ExpiresAtOptions`.
+- `@ever-jobs/common`: `toExpiresAt(value, opts?)`, `ExpiresAtOptions`; `parseCalendarDay(text)` (review M1, M2).
 - REST JSON and NDJSON: `expiresAt` on Himalayas and bdjobs jobs and on varbi, tribepad, hireserve and applied jobs that show a closing date; `datePosted` null on those four.
 - MCP: `expires_at`, `description_complete`. CLI CSV: columns `expiresAt`, `descriptionComplete` appended. `tool_manifest.json`: both in the output schema.
 
@@ -119,13 +121,14 @@ Read 2026-12-08, Assay not changed:
 
 No live host; fixtures and HTML strings only.
 
-- `packages/common/__tests__/expires-at.spec.ts` (new): a zoned time converts to `Z` (`2026-10-24T08:00:00+06:00` → `2026-10-24T02:00:00.000Z`); a time without a zone is read as UTC; `YYYY-MM-DD` → `23:59:59.999Z`; `dateOnly` on `2026-10-24T00:00:00Z` → `2026-10-24T23:59:59.999Z` and on epoch seconds → that UTC day's end; epoch seconds and milliseconds; anything else (null, undefined, `''`, `'Oct 24, 2026'`, `'1801869014'`, a `Date`, `NaN`, `Infinity`, `'2026-02-30'`, `'2026-10-24T25:00:00Z'`, `-1`, an object) → `undefined`.
+- `packages/common/__tests__/expires-at.spec.ts` (new): a zoned time converts to `Z` (`2026-10-24T08:00:00+06:00` → `2026-10-24T02:00:00.000Z`); a time without a zone is read as UTC; `YYYY-MM-DD` → `23:59:59.999Z`; `dateOnly` on `2026-10-24T00:00:00Z` → `2026-10-24T23:59:59.999Z` and on epoch seconds → that UTC day's end; epoch seconds and milliseconds; anything else (null, undefined, `''`, `'Oct 24, 2026'`, `'1801869014'`, a `Date`, `NaN`, `Infinity`, `'2026-02-30'`, `'2026-10-24T25:00:00Z'`, `-1`, an object, `8.64e15`, `'9999-12-31'`, `'9000-01-01T00:00:00Z'`) → `undefined`; `'8999-12-31'` is kept; a lowercase `t` separator is read (review m3, m4).
+- `packages/common/__tests__/calendar-day.spec.ts` (new, review M1, M2): ISO, `05/01/2027` → `2027-01-05`, `5/1/27`, `7th Jun 2027`, `15 January 2027`, `Friday 1st Sept 2027`, `June 7, 2027`, `29 February 2028`; `null` for `31/02/2027`, `13/13/2027`, `29 February 2027`, an unknown month, a month without a day, free text.
 - `packages/plugins/source-himalayas/__tests__/himalayas.service.spec.ts`: the fixture's job with `expiryDate: 1801869014` maps to `expiresAt: '2027-02-05T23:10:14.000Z'`; a job without `expiryDate` has no `expiresAt` key.
 - `packages/plugins/source-bdjobs/__tests__/bdjobs.parse.spec.ts`: `mapListItem(item('1537681'))` has `expiresAt: '2026-10-24T23:59:59.999Z'`; a row without `deadlineDB` has no key.
-- One new focused spec per ATS plugin (`varbi.expires-at.spec.ts`, `tribepad.expires-at.spec.ts`, `hireserve.expires-at.spec.ts`, `applied.expires-at.spec.ts`), driving each service's mapping from an HTML string: the closing date is `expiresAt` at `23:59:59.999Z` and `datePosted` is null; a job without a closing date has neither. They are not `*.service.spec.ts` (a service spec must also assert a diagnostic, `scripts/__tests__/plugin-registration.spec.ts:284-287`), so `plugin-rules-baseline.json`'s `noServiceSpec` list is unchanged.
+- One new focused spec per ATS plugin (`varbi.expires-at.spec.ts`, `tribepad.expires-at.spec.ts`, `hireserve.expires-at.spec.ts`, `applied.expires-at.spec.ts`), driving each service's mapping from an HTML string: the closing date is `expiresAt` at `23:59:59.999Z` and `datePosted` is null; a job without a closing date has neither. Review M1, M2 add: applied `7th Jun 2027`, `June 7, 2027`, ISO and `31st December 2027` → that day, an unknown month or `31st Feb` → no `expiresAt`; hireserve `15 January 2027`, `15th January 2027`, `Friday 15th Jan 2027`, `05/01/2027` → `2027-01-05`, ISO, and `31/02/2027`, `13/13/2027`, free text, `in 3 days` → no `expiresAt`; tribepad `31 January 2027` and ISO, and `Ongoing`, `31/02/27` → no `expiresAt`. The four suites run under `TZ=UTC`, `Asia/Dhaka`, `Pacific/Kiritimati` and `America/Los_Angeles`. They are not `*.service.spec.ts` (a service spec must also assert a diagnostic, `scripts/__tests__/plugin-registration.spec.ts:284-287`), so `plugin-rules-baseline.json`'s `noServiceSpec` list is unchanged.
 - `packages/models/__tests__/job-post-expires-at.spec.ts` (new): the DTO keeps `expiresAt` through `JSON.stringify`; a DTO built without it serialises without the key.
 - `packages/common/__tests__/job-post-normalize.spec.ts`: `normalizeJobPost` keeps `expiresAt`.
-- `apps/mcp/__tests__/tools-posted-time.spec.ts`: `expires_at` and `description_complete` in `search_jobs` and `get_job_details` when the API sent them, absent otherwise; `apps/mcp/__tests__/tool-manifest.spec.ts`: the manifest lists both.
+- `apps/mcp/__tests__/tools-expires-at.spec.ts` (new): `expires_at` and `description_complete` in `search_jobs`, `search_remote_jobs` (it maps through the same `runJobSearch`) and `get_job_details` when the API sent them, absent otherwise; `apps/mcp/__tests__/tool-manifest.spec.ts`: the manifest lists both.
 - `apps/cli/__tests__/search-posted-time.command.spec.ts` and `search-filters.command.spec.ts`: the CSV header ends with `expiresAt,descriptionComplete`, earlier columns unchanged, values filled.
 - The new tests fail on `88f832911` (shown in the implementation's report). The DTO and normalize tests pass before the field exists (SWC does not type-check); the type check fails on `expiresAt` as an excess property before it and passes after.
 - Checks: type check, `npm run test:scripts`, `npm run lint:docs`, `npm run test:core`, the six plugins' suites, the touched `@ever-jobs/common` and `@ever-jobs/models` suites, `apps/mcp` and `apps/cli` suites touched.

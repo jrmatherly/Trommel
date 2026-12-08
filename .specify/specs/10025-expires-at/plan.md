@@ -17,7 +17,8 @@ Packages touched: `@ever-jobs/models`, `@ever-jobs/common`, `source-himalayas`, 
 
 ## Risks
 
-- The four ATS plugins' jobs now sort last within their site and can lose a dedup cluster to a dated duplicate (spec §2.5). Accepted: a future posting date was wrong, and a dated duplicate is the better representative.
+- Within each of the four ATS sites the jobs no longer follow their closing date, and a dedup cluster of two jobs from the same one of those sites keeps the one listed first (spec §2.5; across sources the site name decides, unchanged). Accepted: a future posting date was wrong.
+- Review M1, M2: the four plugins' date parsing is replaced by `parseCalendarDay` in `@ever-jobs/common`, so a free-text date no longer depends on the host's time zone and a slash date is day first. A format it does not read (a localised month, `MM/DD/YYYY`) now gives no `expiresAt` where `new Date` may have guessed one.
 - Assay's `expires_at` is overwritten by every run; a source that sends `expiresAt` on some runs and not others makes it flip. Himalayas and bdjobs send it on every row; Dice is held back for this reason (Q-160).
 - Assay's cleanup in `delete` mode would remove rows past their expiry. Its default is `dry-run`; the Phase R note asks the Assay session to keep it there until its "not expired" filter exists.
 - Two CSV columns appended: a reader that indexes columns by position keeps every earlier position; a reader that checks the column count sees two more.

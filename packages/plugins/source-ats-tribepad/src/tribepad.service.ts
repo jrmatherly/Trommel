@@ -18,7 +18,7 @@ import {
   extractEmails,
   parseLocationText,
   randomSleep,
-  toDateOnly,
+  parseCalendarDay,
   toExpiresAt,
 } from '@ever-jobs/common';
 import {
@@ -501,22 +501,8 @@ export class TribepadService implements IScraper {
    * Returns null when the input is absent or unparseable.
    */
   private parseDate(value: string | null | undefined): string | null {
-    if (!value) return null;
-    try {
-      // Match DD/MM/YY or DD/MM/YYYY
-      const match = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
-      if (match) {
-        const [, dd, mm, yy] = match;
-        const fullYear = yy.length === 2 ? `20${yy}` : yy;
-        const d = new Date(`${fullYear}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}T00:00:00Z`);
-        if (!isNaN(d.getTime())) return toDateOnly(`${fullYear}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}T00:00:00Z`);
-      }
-      // Attempt generic Date parse as fallback.
-      const parsed = new Date(value);
-      if (!isNaN(parsed.getTime())) return toDateOnly(value);
-    } catch {
-      // ignore
-    }
-    return null;
+    // DD/MM/YY(YY) as Tribepad writes it, read without the host's time zone
+    // (Spec 10025 review); ISO and "31 January 2027" too.
+    return parseCalendarDay(value);
   }
 }

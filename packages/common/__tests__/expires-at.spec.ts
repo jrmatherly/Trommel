@@ -13,6 +13,16 @@ describe('toExpiresAt (Spec 10025)', () => {
     expect(toExpiresAt('2026-10-24 17:30')).toBe('2026-10-24T17:30:00.000Z');
   });
 
+  it('accepts a lowercase t between date and time (review m4)', () => {
+    expect(toExpiresAt('2026-10-24t08:00:00z')).toBe('2026-10-24T08:00:00.000Z');
+    expect(toExpiresAt('2026-10-24t08:00:00+06:00')).toBe('2026-10-24T02:00:00.000Z');
+  });
+
+  it('keeps a deadline in 8999 but leaves a year from 9000 on unset (review m3)', () => {
+    expect(toExpiresAt('8999-12-31')).toBe('8999-12-31T23:59:59.999Z');
+    expect(toExpiresAt(Date.UTC(9000, 0, 1) - 1)).toBe('8999-12-31T23:59:59.999Z');
+  });
+
   it('ends a date-only value at 23:59:59.999Z, late rather than early', () => {
     expect(toExpiresAt('2026-10-24')).toBe('2026-10-24T23:59:59.999Z');
     expect(toExpiresAt(' 2026-10-24 ')).toBe('2026-10-24T23:59:59.999Z');
@@ -42,6 +52,11 @@ describe('toExpiresAt (Spec 10025)', () => {
     [-1],
     [0],
     [9e15],
+    [8.64e15],
+    [Date.UTC(9000, 0, 1)],
+    ['9999-12-31'],
+    ['9999-12-31T23:59:59Z'],
+    ['9000-01-01T00:00:00Z'],
     ['2026-02-30'],
     ['2026-10-24T25:00:00Z'],
     ['2026-10-24T08:00:00+25:00'],

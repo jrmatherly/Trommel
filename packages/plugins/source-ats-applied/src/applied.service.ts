@@ -17,9 +17,9 @@ import {
   htmlToPlainText,
   markdownConverter,
   extractEmails,
+  parseCalendarDay,
   parseLocationText,
   randomSleep,
-  toDateOnly,
   toExpiresAt,
 } from '@ever-jobs/common';
 import {
@@ -552,40 +552,18 @@ export class AppliedService implements IScraper {
 
   /**
    * Applied job pages show the APPLICATION CLOSING DATE rather than the
-   * posting date.  We parse this as a best-effort date; when the closing date
-   * is in the past or unparseable, we return null.
+   * posting date ("Closes 11:59pm, 7th Jun 2026 BST", "Closes June 7, 2026").
+   * Returns that calendar day as YYYY-MM-DD, read from the text alone so the
+   * host's time zone cannot move it (Spec 10025 review), or null.
    */
   private parseClosingDate(value: string | null | undefined): string | null {
     if (!value) return null;
-    try {
-      // Strip preamble like "Closes in 4 days", "11:59pm, 7th Jun 2026 BST"
-      // Attempt direct parse of the raw string.
-      const cleaned = value
-        .replace(/closes\s+in\s+\d+\s+days?/i, '')
-        .replace(/^closes?\s*/i, '')
-        .replace(/\d{1,2}:\d{2}(am|pm)?,?\s*/i, '') // strip time portion
-        .replace(/(BST|GMT|UTC|EST|PST)\s*$/i, '')    // strip timezone
-        .trim();
-
-      // Try to match "7th Jun 2026" or "June 7, 2026" patterns.
-      const dateMatch = cleaned.match(
-        /(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\s+(\d{4})/,
-      );
-      if (dateMatch) {
-        const day = parseInt(dateMatch[1], 10);
-        const month = dateMatch[2];
-        const year = parseInt(dateMatch[3], 10);
-        const parsed = new Date(`${month} ${day} ${year}`);
-        if (!isNaN(parsed.getTime())) {
-          return toDateOnly(`${month} ${day} ${year}`);
-        }
-      }
-
-      const parsed = new Date(cleaned);
-      if (!isNaN(parsed.getTime())) return toDateOnly(cleaned);
-    } catch {
-      // Silently ignore parse errors.
-    }
-    return null;
+    const cleaned = value
+      .replace(/closes\s+in\s+\d+\s+days?/i, '')
+      .replace(/^closes?\s*/i, '')
+      .replace(/\d{1,2}:\d{2}(am|pm)?,?\s*/i, '') // strip time portion
+      .replace(/(BST|GMT|UTC|EST|PST)\s*$/i, '') // strip timezone
+      .trim();
+    return parseCalendarDay(cleaned);
   }
 }

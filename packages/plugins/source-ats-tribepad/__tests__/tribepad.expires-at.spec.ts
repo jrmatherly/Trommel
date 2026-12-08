@@ -33,6 +33,18 @@ describe('Tribepad closing date (Spec 10025)', () => {
     expect(job.datePosted).toBeNull();
   });
 
+  // Review M2: the fallback no longer goes through the host's time zone.
+  it.each([
+    ['31 January 2027', '2027-01-31T23:59:59.999Z'],
+    ['2027-01-31', '2027-01-31T23:59:59.999Z'],
+  ])('reads a list chip %p as that calendar day', (closingDate, expected) => {
+    expect(map({ closingDate }).expiresAt).toBe(expected);
+  });
+
+  it.each([['Ongoing'], ['31/02/27']])('sends no expiresAt for %p', (closingDate) => {
+    expect(Object.keys(JSON.parse(JSON.stringify(map({ closingDate }))))).not.toContain('expiresAt');
+  });
+
   it('sends neither without a closing date', () => {
     const job = map({ closingDate: null });
 

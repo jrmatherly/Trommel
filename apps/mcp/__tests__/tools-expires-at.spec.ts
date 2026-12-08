@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { getJobDetails, searchJobs } from '../src/tools';
+import { getJobDetails, searchJobs, searchRemoteJobs } from '../src/tools';
 
 jest.mock('axios', () => ({
   __esModule: true,
@@ -65,7 +65,7 @@ beforeEach(() => {
   createMock.mockReset();
 });
 
-describe('search_jobs / get_job_details carry expires_at and description_complete (Spec 10025)', () => {
+describe('search_jobs / search_remote_jobs / get_job_details carry expires_at and description_complete (Spec 10025)', () => {
   it('search_jobs: both after the posting-time keys; false is kept; a job without them keeps its shape', async () => {
     mockClient({ jobs: [WITH_BOTH, SNIPPET, PLAIN] });
     const res = await searchJobs({ query: 'engineer' });
@@ -81,6 +81,14 @@ describe('search_jobs / get_job_details carry expires_at and description_complet
     expect(snippet).not.toHaveProperty('expires_at');
 
     expect(Object.keys(plain)).toEqual(LEGACY_JOB_KEYS);
+  });
+
+  it('search_remote_jobs: carries both too (it maps through the same runJobSearch)', async () => {
+    mockClient({ jobs: [{ ...WITH_BOTH, isRemote: true }] });
+    const res = await searchRemoteJobs({ query: 'engineer' });
+
+    expect(res.jobs).toHaveLength(1);
+    expect(res.jobs[0]).toMatchObject({ expires_at: '2027-02-05T23:10:14.000Z', description_complete: true });
   });
 
   it('get_job_details: carries both, and omits them for a job without them', async () => {

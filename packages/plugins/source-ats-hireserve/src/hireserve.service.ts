@@ -16,8 +16,8 @@ import {
   htmlToPlainText,
   markdownConverter,
   extractEmails,
+  parseCalendarDay,
   parseLocationText,
-  toDateOnly,
   toExpiresAt,
 } from '@ever-jobs/common';
 import {
@@ -664,21 +664,16 @@ export class HireserveService implements IScraper {
   }
 
   /**
-   * Parse a date-ish value into a YYYY-MM-DD string. A relative value ("in 3 days")
-   * is not an absolute date and yields null; an absolute date string is parsed and
-   * normalised.
+   * Parse a closing date into a YYYY-MM-DD string. A relative value ("in 3 days")
+   * is not an absolute date and yields null. Absolute dates are read from the text
+   * alone, never through the host's time zone, and slash dates day first as UK
+   * pages write them (`05/01/2027` is 5 January; Spec 10025 review).
    */
   private parseDate(value: string | null | undefined): string | null {
     const cleaned = this.cleanText(value);
     if (!cleaned) return null;
     if (/\bago\b|\bin\s+\d/i.test(cleaned)) return null; // relative, not absolute
-    try {
-      const parsed = new Date(cleaned);
-      if (!isNaN(parsed.getTime())) return toDateOnly(cleaned);
-    } catch {
-      // ignore
-    }
-    return null;
+    return parseCalendarDay(cleaned);
   }
 
   /** Trim a string, returning null for empty / non-string values. */

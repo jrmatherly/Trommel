@@ -22,6 +22,29 @@ describe('Hireserve closing date (Spec 10025)', () => {
     expect(job.datePosted).toBeNull();
   });
 
+  // Review M2: UK dates are day first, and no value is read through the host's time zone.
+  it.each([
+    ['15 January 2027', '2027-01-15T23:59:59.999Z'],
+    ['15th January 2027', '2027-01-15T23:59:59.999Z'],
+    ['Friday 15th Jan 2027', '2027-01-15T23:59:59.999Z'],
+    ['05/01/2027', '2027-01-05T23:59:59.999Z'],
+    ['2027-01-15', '2027-01-15T23:59:59.999Z'],
+  ])('reads Closing Date %p as that calendar day', (value, expected) => {
+    const job = map(`<html><body><h1>Business Analyst</h1><p>Location: Oxford</p><p>Closing Date: ${value}</p></body></html>`);
+
+    expect(job.expiresAt).toBe(expected);
+    expect(job.datePosted).toBeNull();
+  });
+
+  it.each([['As soon as possible'], ['31/02/2027'], ['13/13/2027'], ['in 3 days']])(
+    'sends no expiresAt for Closing Date %p',
+    (value) => {
+      const job = map(`<html><body><h1>Business Analyst</h1><p>Location: Oxford</p><p>Closing Date: ${value}</p></body></html>`);
+
+      expect(Object.keys(JSON.parse(JSON.stringify(job)))).not.toContain('expiresAt');
+    },
+  );
+
   it('sends neither without a closing date', () => {
     const job = map('<html><body><h1>Business Analyst</h1><p>Location: Oxford</p></body></html>');
 
