@@ -220,12 +220,10 @@ describe('Integration — JobsAggregator + CircuitBreaker (Spec 005 / T04)', () 
       scraperDuration: { startTimer: jest.fn(() => noopTimer) },
     } as any;
     const configService = {
-      get: () => ({
-        defaultRetries: 0,
-        defaultDelayMs: 0,
-        defaultBackoff: 'linear',
-        perSource: {},
-      }),
+      get: (key: string) =>
+        key === 'retry'
+          ? { defaultRetries: 0, defaultDelayMs: 0, defaultBackoff: 'linear', perSource: {} }
+          : undefined,
     } as any;
 
     const service = new JobsService(registry, configService, metrics);
