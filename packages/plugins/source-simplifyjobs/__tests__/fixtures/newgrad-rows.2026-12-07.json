@@ -1,0 +1,43 @@
+[
+  {
+    "source": "Simplify",
+    "category": "AI/ML/Data",
+    "company_name": "Ascension",
+    "id": "1fbefab0-42a8-4019-8a10-94be501f7c98",
+    "title": "Data Quality Analyst",
+    "active": true,
+    "date_updated": 1796688001,
+    "date_posted": 1796687839,
+    "url": "https://jobs.ascension.org/us/en/job/34021",
+    "locations": [
+      "Wichita, KS"
+    ],
+    "company_url": "https://simplify.jobs/c/Ascension",
+    "is_visible": true,
+    "sponsorship": "Other",
+    "degrees": [
+      "Bachelor's",
+      "Associate's"
+    ]
+  },
+  {
+    "source": "Simplify",
+    "category": "Software",
+    "company_name": "Apple",
+    "id": "09b85c76-5ea9-4efa-a54a-fe5548e6c474",
+    "title": "Home Energy Software Engineer",
+    "active": true,
+    "date_updated": 1796688001,
+    "date_posted": 1796687871,
+    "url": "https://jobs.apple.com/en-us/details/200693245",
+    "locations": [
+      "Cupertino, CA"
+    ],
+    "company_url": "https://simplify.jobs/c/Apple",
+    "is_visible": true,
+    "sponsorship": "Other",
+    "degrees": [
+      "Bachelor's"
+    ]
+  }
+]

@@ -1,0 +1,37 @@
+# All crawlers (including AI: GPTBot, ClaudeBot, PerplexityBot, etc.)
+User-agent: *
+Disallow: /profile
+Disallow: /dashboard
+Disallow: /tracker
+Disallow: /matches
+Disallow: /documents
+Disallow: /builder
+Disallow: /honorscarolina
+Disallow: /marshall
+Disallow: /pathrise
+Disallow: /rtc
+Disallow: /ucsc
+Disallow: /uncucs
+Disallow: /uw
+Disallow: /maintenance
+Disallow: /recruiter
+Disallow: /new-builder
+Disallow: /jobs/v2
+Disallow: /cover-letter
+Allow: /cover-letter-builder
+Disallow: /question-answer
+Disallow: /network
+Allow: /networking
+Disallow: /scout/*
+Disallow: /refer/*
+Disallow: /jobs/click/*
+Disallow: /test/*
+Disallow: /sso/*
+Allow: /
+
+# Host
+Host: https://simplify.jobs
+
+# Sitemap location
+Sitemap: https://simplify.jobs/sitemap.xml
+Sitemap: https://help.simplify.jobs/sitemap.xml

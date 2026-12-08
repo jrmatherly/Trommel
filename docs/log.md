@@ -7,6 +7,10 @@
 
 ## 2026-12-07 — Spec 10020: SimplifyJobs description and skills (plan 8 Phase D)
 
+### The captures
+
+`packages/plugins/source-simplifyjobs/__tests__/fixtures/` gains the dated captures of Spec 10020 §2: `robots.2026-12-07.txt` as served; `job-09b85c76.2026-12-07.html` (Apple, 9 skills) and `job-1fbefab0.2026-12-07.html` (Ascension, 1 skill), each job page trimmed to its title, its JSON-LD and its whole `__NEXT_DATA__`; `newgrad-rows.2026-12-07.json`, the two feed rows those pages belong to. No challenge was served, so `challenge.synthetic.html` is written and named as such. Plan 8 Phase D Step 1 ticked; Spec 10020 Task 2 ticked.
+
 ### The spec
 
 [Spec 10020](../.specify/specs/10020-simplifyjobs-detail/spec.md) records six live requests (the `simplify.jobs` robots.txt, the new-grad feed for job ids, two job pages, each a 308 to its slugged address and a 200; no challenge) and what they settle: each job page `/p/{id}` holds the posting's full description as HTML in its JSON-LD `JobPosting` and, the same string, in `__NEXT_DATA__`'s `jobPosting`, and a curated skills list only in `__NEXT_DATA__` (9 and 1 skills, no role titles); robots.txt allows `/p/` and refuses `/jobs/click/`, the page's own `jobPosting.url`. The detail phase copies Spec 10019's with its review fixes, plus the skills rules (trimmed, deduplicated case-insensitively, 1 to 60 characters, not the title) and no job page after a refused feed. `SIMPLIFYJOBS_CRAWL_POLICY` already paces the new host: the manifest applies to every request of the site, in its own `host:simplify.jobs` bucket, and the 308 is followed inside the same limiter slot. One page every 2 s reaches about 22 a scrape; at most 2,400 pages a day from Assay's 96 keyword runs. Plan 8 Phase D's heading names Spec 10020; its Step 1 is ticked by the fixtures commit, which ends it.
