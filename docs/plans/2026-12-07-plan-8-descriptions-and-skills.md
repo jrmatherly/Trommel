@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Written 2026-12-07; revised the same evening after a second research round and two reviews (code references, design), then a second review round (findings register, plan consistency, Assay fit). Execution: subagent-driven (owner, 2026-12-07). Status: Phases J, 0 (Spec 10015), B (Spec 10016) and F (Spec 10017) done and reviewed on 2026-12-07; Phase A (Spec 10018) done and reviewed on 2026-12-07; Phase C (Spec 10019) done and reviewed on 2026-12-07; Phase D (Spec 10020) done and reviewed on 2026-12-07; Phase E (Spec 10021) done on 2026-12-07, not yet reviewed; Assay `v0.3.12` (the guard) is deployed since 2026-12-08 01:33 UTC; Phase I waits for the F28 before-snapshots.
+Written 2026-12-07; revised the same evening after a second research round and two reviews (code references, design), then a second review round (findings register, plan consistency, Assay fit). Execution: subagent-driven (owner, 2026-12-07). Status: Phases J, 0, A, B, C, D, E and F (Specs 10015 to 10021) done and reviewed on 2026-12-07. Assay `v0.3.12` (the guard) is deployed since 2026-12-08 01:33 UTC. Phase I waits for its two open pre-release steps (SimplifyJobs' skills; Q-157 snapshot 2, due about 2026-12-09 01:43 UTC) and the owner's go.
 
 **Goal.** Give Assay a full, stable description for the boards that send none or a snippet (Dice, BuiltIn, Wellfound, SimplifyJobs, JobsByLevel), a skills list only where the board's list holds real skills, and correct salary periods for Himalayas.
 
