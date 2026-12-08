@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 24 — 0.9.0; plan 10 Phase R
+
+The version is 0.9.0 in its eight places (`docs/CI.md`): `package.json`, `apps/mcp/package.json`, the root, `""` and `apps/mcp` entries of `package-lock.json`, `openapi.ts`, `SERVER_VERSION` and the health fallback. `API_CHANGELOG.md`'s 2026-12-08 entry becomes `[0.9.0]`; `UPGRADE_GUIDE.md`'s 0.9.0 section is dated. 0.9.0 carries Specs 10029 to 10036 (plan 10, and Specs 10029 and 10030 from earlier the same day). Breaking: naukri, joinrise and echojobs are deleted. Not pushed or tagged: that waits for the owner. Phases O and L stay open, so plan 10 stays in `docs/plans/`.
+
 ## 2026-12-08 run 23 — Final review of plan 10 and its fix pass
 
 Two fresh reviewers over `800d3deae..cca321b8b`. Core: no critical or important; a differential run of the 0.8.0 and 0.9.0 parsers on 508,988 calls found `location`, `remoteMentioned` and `workFromHomeType` byte-identical; `test:core` 7,461, `test:scripts` 494, 1,863 package and plugin suites green. Plugins and docs: no code issue; every market tag checked matches its plugin; two important doc gaps. Fixed in one pass: `decodeHtmlEntities` turned `&nbsp;` into U+00A0 where 0.8.0 gave a space, changing the descriptions of the boards that call it (re-graded from minor, as Spec 10034 promised them unchanged): each pass now maps `&nbsp;` (any case) to a space first, and `&#160;` and a literal U+00A0 stay as in 0.8.0 (test shown failing first; the 790 plugin suites rerun). The upgrade guide now says `US` removes 33 boards (nine non-US, 24 regional) and lists `EVER_JOBS_MARKETS` and the `LOG_LEVEL` change in its tables; the API changelog notes that decoded titles can carry literal markup. Eight minors are deferred in the plan's ledger.

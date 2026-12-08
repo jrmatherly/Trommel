@@ -1,6 +1,6 @@
 # Upgrade Guide
 
-## 0.9.0 (unreleased)
+## 0.9.0 (2026-12-08) — markets, every country, decoded fields, closed and deleted boards (Specs 10029 to 10036)
 
 **Breaking: naukri, joinrise and echojobs are deleted (Spec 10036).**
 
