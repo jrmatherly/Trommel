@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-07 run 9 — Assay's description guard is deployed
+
+Assay `v0.3.12` runs in production since 2026-12-08 01:33 UTC (home-cluster `aa0476ad`; its images checked at `0.3.12`), with `jobs.description_complete` on all 49,433 rows null. Plan 8's Phase H item 1 is ticked as deployed, so 0.7.0 is no longer gated on Assay; it waits for Phases D and E and the F28 before-snapshots, which the home-cluster session was asked to take for all five sites now and 24 h later.
+
 ## 2026-12-07 run 8 — Code review of Spec 10019 (Wellfound)
 
 A fresh reviewer read Phase C; each finding was checked against the code first. A list page refused with `blocked` or `rate_limited` no longer leads to job-page fetches to the same host. `parseWellfoundDetail` lets the JSON-LD decide: the challenge-phrase check that ran first would have dropped a real posting containing "just a moment" and refetched it every run, and a challenge page has no JSON-LD anyway. In browser mode the Playwright page closes before the detail phase. Tests added for the refusal, the phrase and the emails re-read; the first two fail on the previous code. Spec 10019 records all three and the multi-location cost; new Q-158 (default: one detail time budget per search, a small spec after plan 8) covers Dice and Wellfound searches with several locations, which Assay does not send.
