@@ -3,7 +3,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { Logger } from '@nestjs/common';
 import { EVER_JOBS_DEFAULT_USER_AGENT, RobotsTxtCache, extractLdJsonBlocks } from '@ever-jobs/common';
-import { diceDetailBudget, parseDiceDetail } from '../src/dice.detail';
+import { diceDetailBudget, looksLikeDiceChallenge, parseDiceDetail } from '../src/dice.detail';
 import type { DiceApiResponse } from '../src/dice.types';
 
 const fixture = (name: string): string => readFileSync(join(__dirname, 'fixtures', name), 'utf8');
@@ -84,5 +84,13 @@ describe('diceDetailBudget', () => {
     expect(diceDetailBudget('detail-25', { DICE_MAX_DETAIL_FETCHES: cap })).toBe(25);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('DICE_MAX_DETAIL_FETCHES'));
     warn.mockRestore();
+  });
+});
+
+describe('looksLikeDiceChallenge', () => {
+  it('flags the challenge page, not a job page or a page loading Cloudflare\'s detection script', () => {
+    expect(looksLikeDiceChallenge(CHALLENGE)).toBe(true);
+    expect(looksLikeDiceChallenge(DETAIL)).toBe(false);
+    expect(looksLikeDiceChallenge('<html><head><script defer src=\"/cdn-cgi/challenge-platform/scripts/jsd/main.js\"></script></head><body></body></html>')).toBe(false);
   });
 });

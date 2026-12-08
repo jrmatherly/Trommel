@@ -1063,6 +1063,19 @@ describe('JobsByLevelService — Spec 1693', () => {
       expect(jobs[3]).toMatchObject({ title: 'Commercial Account Executive 2', companyName: 'Zscaler' });
     });
 
+    it('a 404 listing page keeps the list data and is not a failure', async () => {
+      let pages = 0;
+      mockGet.mockImplementation(async (url: string) => {
+        if (url.endsWith('/feed.xml')) return { data: FEED_XML };
+        if (pages++ === 0) throw Object.assign(new Error('Request failed with status code 404'), { response: { status: 404 } });
+        return { data: DETAIL_HTML };
+      });
+      const { jobs, diagnostics } = await scrape({ descriptionDepth: 'detail-25' });
+      expect(jobs).toHaveLength(4);
+      expect(jobs.filter((j) => j.descriptionComplete === true)).toHaveLength(3);
+      expect(diagnostics).toBeUndefined();
+    });
+
     it('reads listing pages for the default budget and maps their JSON-LD', async () => {
       const { jobs, diagnostics } = await scrape({
         descriptionDepth: 'detail-25',

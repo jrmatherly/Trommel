@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-07 run 14 — Code review of the last plan 8 fixes
+
+A fresh reviewer read `578989222..9e9f84974` (the JobsByLevel `/mcp` 404 fix, plan status, the SimplifyJobs skills threshold and challenge regex): nothing critical, and F29's numbers match the measurement report. Fixed: the JobsByLevel deviations row still said a 404 was no failure; it now says so only for an HTML listing page. Tests added: a 404 listing page on the feed transport keeps its list data with no diagnostic (that branch had no test), and the Dice and SimplifyJobs challenge checks do not flag a page loading Cloudflare's detection script (the dated captures had it trimmed). The API changelog's SimplifyJobs sentence reads in order. JobsByLevel's own listing-page check uses the shared `looksLikeChallenge`, which matches the same script path; jobsbylevel.com is behind Cloudflare, but one live listing page loaded no such script (one request, recorded in F29), so it stays as is.
+
 ## 2026-12-07 run 13 — SimplifyJobs skills measured; a Cloudflare script is no challenge (findings F29)
 
 Plan 8's Phase I asked whether SimplifyJobs' skills, sent since Spec 10020, help Assay. Measured on 20 job pages (18 live, 21 requests in all): lists of 1 or 2 entries are half vague and gave wrong-role profiles 100% in Assay's own scoring; lists of 5 or more are 89% hard skills. SimplifyJobs now sends `skills` only when the page lists at least 5 (`SIMPLIFYJOBS_MIN_SKILLS`). The same run showed every live page loads Cloudflare's `/cdn-cgi/challenge-platform/scripts/jsd/` script, which the Dice and SimplifyJobs challenge checks matched, so a real page with an empty description would have read as `blocked` and stopped the phase; that marker is dropped from both (Wellfound's check already ignored it). Tests use a page carrying the script; four fail on the previous code. Findings F29, Specs 10018 and 10020, the API changelog, the deviations row and plan 8's Phase I record it.

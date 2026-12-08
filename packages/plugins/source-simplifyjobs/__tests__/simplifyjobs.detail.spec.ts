@@ -103,6 +103,8 @@ describe('looksLikeSimplifyChallenge', () => {
     expect(looksLikeSimplifyChallenge(APPLE)).toBe(false);
     expect(looksLikeSimplifyChallenge(ASCENSION)).toBe(false);
     expect(looksLikeSimplifyChallenge('<html><body><h1>We are updating this posting</h1></body></html>')).toBe(false);
+    // Every live job page loads this Cloudflare script; the dated captures had it trimmed out (findings F29).
+    expect(looksLikeSimplifyChallenge(`<html><head><script defer src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script></head><body></body></html>`)).toBe(false);
   });
 });
 
