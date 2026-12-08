@@ -42,6 +42,9 @@ export function feedDay(pubDate: string | null): string | null {
   const match = /(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/.exec(pubDate ?? '');
   const month = match ? MONTHS.indexOf(match[2].toLowerCase()) : -1;
   if (!match || month < 0) return null;
+  // A day the month does not have ("31 Feb") is no date.
+  const day = Number(match[1]);
+  if (day < 1 || day > new Date(Date.UTC(Number(match[3]), month + 1, 0)).getUTCDate()) return null;
   return `${match[3]}-${String(month + 1).padStart(2, '0')}-${match[1].padStart(2, '0')}`;
 }
 

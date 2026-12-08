@@ -5,6 +5,13 @@
 
 ---
 
+## 2026-12-08 run 42 — Final review before the 0.10.0 tag
+
+A third fresh reviewer read `88821418b..5d4100e2a` and found no critical or important issue ("ready to release: yes").
+- **Fixed:** nodesk's `feedDay` now gives no date for a day the month does not have. Its test failed first.
+- **Documented:** the guide says a probe launch that failed for a passing reason also needs a restart.
+- **Deferred (minor), in the ledger:** Dice re-folds every item on each page. It is harmless at Dice's page cap.
+
 ## 2026-12-08 run 41 — 0.10.0 release commit (plan 11 Phase R1)
 
 Version 0.10.0 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `UPGRADE_GUIDE.md` 0.10.0 is dated; `API_CHANGELOG.md` `[Unreleased]` becomes `[0.10.0]`. Phases 1 to 7 are on `develop`, not pushed. The push and the tag wait for the owner's yes, each separately, and the tag waits for green CI on the pushed commit.

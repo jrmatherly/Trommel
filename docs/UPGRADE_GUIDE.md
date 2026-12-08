@@ -18,7 +18,7 @@
 
 **The browser is probed once (Spec 10040).**
 
-- A server without Chromium logs `No browser in this process (…); browser steps are skipped` once at the first browser use, instead of an error per search. Dice and SimplyHired skip their browser fallback; Tesla, tesla-playwright and kula_ai report `browser_unavailable`. `WELLFOUND_FETCH_MODE=browser` without a browser now fails fast with `browser_unavailable`. Install Chromium (`npx playwright install chromium`, or only the headless shell) to keep the fallbacks. The check runs once per process: restart after installing a browser.
+- A server without Chromium logs `No browser in this process (…); browser steps are skipped` once at the first browser use, instead of an error per search. Dice and SimplyHired skip their browser fallback; Tesla, tesla-playwright and kula_ai report `browser_unavailable`. `WELLFOUND_FETCH_MODE=browser` without a browser now fails fast with `browser_unavailable`. Install Chromium (`npx playwright install chromium`, or only the headless shell) to keep the fallbacks. The check runs once per process: restart after installing a browser, or after a probe launch that failed for a passing reason (memory pressure, a launch timeout).
 
 **Keyed sources without credentials are skipped (Spec 10040).**
 
