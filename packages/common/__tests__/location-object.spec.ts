@@ -521,3 +521,15 @@ describe('toLocationDtos — parseTextFallback', () => {
     expect(out[0].city).toBeNull();
   });
 });
+
+describe('toLocationDtos — a multi-country text (Spec 10031)', () => {
+  it('stamps no country from a text that parses to two countries', () => {
+    const out = toLocationDtos({ text: 'US or Canada' }, { parseTextFallback: true });
+    expect(out[0].text).toBe('US or Canada');
+    expect(out[0].country).toBeNull();
+  });
+
+  it('pushes every country of a multi-country string', () => {
+    expect(toLocationDtos('US or Canada').map((l) => l.country)).toEqual(['United States', 'Canada']);
+  });
+});

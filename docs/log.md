@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 17 — Spec 10031 done: every country a job is open to
+
+[Spec 10031](../.specify/specs/10031-every-country/spec.md) implemented, for 0.9.0 (plan 10 Phase 1). `addEntry` keys a country-only entry by its country and marks one after the first (`extraCountry`); the merge builds `location` from the unmarked entries, and where they are one, `locations` holds the merged instance. Himalayas maps each `locationRestrictions` entry to a `LocationDto`. Tests shown failing first (15 of 19 new cases; the 4 that passed guard behaviour that must not change). Checks: type check; `test:scripts` 486; the four touched suites 657; every plugin calling `parseLocationList` (901 plugins, 7 slices of 150) 11,447 passed, none failed, none changed; `test:core` in the ledger. Records: `API_CHANGELOG.md` [Unreleased] Changed, `UPGRADE_GUIDE.md` 0.9.0 (now first under the heading), a deviations row. Production set `EVER_JOBS_MARKETS=US` on 0.8.0 at 15:20 UTC (home-cluster `d01bad9f`); nothing reads it until Phase 2, and plan 10 Phase O records it.
+
 ## 2026-12-08 Spec 10031 — keep every country a job is open to (spec)
 
 [Spec 10031](../.specify/specs/10031-every-country/spec.md) written for plan 10 Phase 1 (L1 to L3), executed inline (the owner chose the executing-plans skill). `parseLocationList` keys a country-only entry by its country, marks the entries the old dedup would have dropped, and builds `location` from the unmarked ones, so `location` is byte-identical to today's (the prototype's variant B is not used: it changed `location` for a site plus two countries). Himalayas sends one `LocationDto` per `locationRestrictions` entry. Accepted changes: more `locations` entries, keys of non-remote multi-country jobs change once, and comeet, gem and cornerstone stop stamping a country from a multi-country text.

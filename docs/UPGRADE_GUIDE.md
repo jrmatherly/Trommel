@@ -2,6 +2,11 @@
 
 ## 0.9.0 (unreleased)
 
+**Every country a job is open to (Spec 10031).**
+
+- **`locations` keeps every country.** A job open to several countries (`["Canada","United States"]`, "US or Canada", Himalayas' `locationRestrictions`) used to carry only the first; it now carries each, and `location` is unchanged. A client that filters jobs by country should read `locations`, not only `location`.
+- **Job keys change once** for a non-remote posting listed in several countries: `canonicalJobId` and `dedupKey` now name each country. Remote postings keep the `remote` key. A client that stores these keys sees such a posting once under a new key. Flush a shared search cache at the upgrade, or results cached by 0.8.0 keep the old keys until `CACHE_EXPIRY`.
+
 **`LOG_LEVEL` works, and the `DEFAULT_*` settings are removed (Spec 10030).**
 
 - **`LOG_LEVEL` now filters the API's log** (Spec 10030). Before, Nest printed every level whatever it said. It takes `error`, `warn`, `info`, `debug` or `verbose` (any case), each printing that level and every more severe one. Unset or blank still prints every level. A deployment that sets `LOG_LEVEL=info` (the upstream Kubernetes example does; `docker-compose.yml` did before this release and is now blank) stops seeing debug lines, including the robots.txt fetch timings and per-source notes; unset it or set `debug` to keep them. Any other value stops the boot: `LOG_LEVEL="<value>" is not error, warn, info, debug or verbose`.

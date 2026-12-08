@@ -71,6 +71,28 @@ describe('HimalayasService', () => {
     expect(job.expiresAt).toBe('2027-02-05T23:10:14.000Z');
   });
 
+  it('sends every country in locationRestrictions, the first as the location (Spec 10031)', async () => {
+    const job = await scrapeOne({ ...ANNUAL, locationRestrictions: ['Brazil', 'United States'] });
+
+    expect(job.locations?.map((l) => l.country)).toEqual(['Brazil', 'United States']);
+    expect(job.location?.country).toBe('Brazil');
+    expect(job.location).toBe(job.locations?.[0]);
+  });
+
+  it('sends one country as both location and locations (Spec 10031)', async () => {
+    const job = await scrapeOne({ ...ANNUAL, locationRestrictions: ['United States'] });
+
+    expect(job.locations?.map((l) => l.country)).toEqual(['United States']);
+    expect(job.location?.country).toBe('United States');
+  });
+
+  it('keeps a job open to every country without a country or locations (Spec 10031)', async () => {
+    const job = await scrapeOne({ ...ANNUAL, locationRestrictions: [] });
+
+    expect(job.location?.country ?? null).toBeNull();
+    expect(job.locations ?? []).toEqual([]);
+  });
+
   it('sends no expiresAt key without an expiryDate (Spec 10025)', async () => {
     const { expiryDate: _omitted, ...withoutExpiry } = ANNUAL;
     const job = await scrapeOne(withoutExpiry as HimalayasJob);

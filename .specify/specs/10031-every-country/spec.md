@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10031 |
-| Status       | draft |
+| Status       | done |
 | Area         | `packages/common` (`utils/location-parser.ts`), `packages/plugins/source-himalayas`, docs |
 | Last updated | 2026-12-08 |
 

@@ -357,3 +357,19 @@ describe('canonicalKey — fork-sync hardening (Spec 1689)', () => {
     });
   });
 });
+
+describe('canonicalKey — multi-country postings from the parser (Spec 10031)', () => {
+  it('keys a non-remote posting open to two countries on both', () => {
+    const { locations } = parseLocationList(['Canada', 'United States']);
+    expect(canonicalKey({ company: 'Acme', title: 'Engineer', location: '', locations })).toBe(
+      'acme|engineer|canada;united states',
+    );
+  });
+
+  it('keeps a remote posting open to two countries in the remote bucket', () => {
+    const { locations } = parseLocationList(['Canada', 'United States']);
+    expect(canonicalKey({ company: 'Acme', title: 'Engineer', location: '', locations, isRemote: true })).toBe(
+      'acme|engineer|remote',
+    );
+  });
+});

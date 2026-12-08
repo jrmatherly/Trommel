@@ -123,10 +123,10 @@ export class HimalayasService implements IScraper {
       });
     }
 
-    // Build location from first location restriction
-    const location = new LocationDto({
-      country: raw.locationRestrictions?.[0] ?? null,
-    });
+    // Every country the job is open to (Spec 10031); an empty list means open
+    // to every country, so it stays a location without one.
+    const locations = (raw.locationRestrictions ?? []).map((country) => new LocationDto({ country }));
+    const location = locations[0] ?? new LocationDto({ country: null });
 
     // Parse date from Unix timestamp (seconds)
     let datePosted: string | null = null;
@@ -147,6 +147,7 @@ export class HimalayasService implements IScraper {
       jobUrl: raw.applicationLink,
       applyUrl: raw.applicationLink,
       location,
+      ...(locations.length > 0 ? { locations } : {}),
       description,
       ...(description?.trim() ? { descriptionComplete: true } : {}),
       compensation,

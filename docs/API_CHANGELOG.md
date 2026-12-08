@@ -2,6 +2,10 @@
 
 ### [Unreleased] - 2026-12-08
 
+#### Changed
+
+- **Every country a job is open to** (Spec 10031). A job open to several countries now carries each in `locations` (and in its parsed labels) instead of only the first: an array of country names (`["Canada","United States"]`, Lever's `allLocations`, reliefweb) and texts such as "US or Canada", "USA / Canada" or "Remote (US & Canada)". `location` is unchanged. Himalayas sends one `locations` entry per `locationRestrictions` country, the first as `location`; a job open to every country still has no country. `canonicalJobId` and `dedupKey` change once for a non-remote posting listed in several countries (its key now names each one); remote postings keep the `remote` key. comeet, gem and cornerstone no longer stamp a country on a job whose location text names several countries.
+
 #### Added
 
 - **`expiresAt` on Dice jobs, behind `DICE_SEND_EXPIRES_AT`** (Spec 10029, Q-160). With `DICE_SEND_EXPIRES_AT=true` on the server, a Dice job whose job page was fetched or read from the 7-day detail cache carries `expiresAt`, the page's JSON-LD `validThrough` (in the captures the posting's last modification plus 31 days), as an ISO-8601 UTC instant ending in `Z`. Other Dice jobs, and every Dice job with the setting unset or `false` (the default), carry no `expiresAt` key, as in 0.8.0. A value other than `true` or `false` is read as `false` and logged as a warning. REST JSON and NDJSON; GraphQL unchanged. A cached expiry can lag a posting refreshed on Dice by up to 7 days.

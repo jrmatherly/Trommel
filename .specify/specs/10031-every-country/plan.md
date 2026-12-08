@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10031 |
-| Status       | draft |
+| Status       | done |
 | Last updated | 2026-12-08 |
 
 The outline of [the spec](spec.md)'s work: plan 10 Phase 1. Commits in this order:

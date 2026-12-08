@@ -1602,3 +1602,73 @@ describe('live board labels (Spec 1699)', () => {
     ).toMatchObject({ country: 'Kazakhstan' });
   });
 });
+
+describe('parseLocationList — every country a job is open to (Spec 10031)', () => {
+  // `location` values below are what the code returned before Spec 10031 (read
+  // at 3b38bfdb9): §2.2 keeps them byte-identical; only `locations`/`labels` grow.
+  const countries = (labels: string[]) =>
+    parseLocationList(labels).locations.map((l) => l.country);
+
+  it.each([
+    [['Canada', 'United States'], ['Canada', 'United States'], { country: 'Canada' }],
+    [['United States', 'Canada', 'Mexico'], ['United States', 'Canada', 'Mexico'], { country: 'United States' }],
+  ])('keeps every country-only entry of %j', (input, expected, location) => {
+    const parsed = parseLocationList(input);
+    expect(parsed.locations.map((l) => l.country)).toEqual(expected);
+    expect(parsed.labels).toEqual(expected);
+    expect(JSON.parse(JSON.stringify(parsed.location))).toEqual(location);
+  });
+
+  it.each([
+    ['US or Canada', 'US'],
+    ['USA / Canada', 'USA'],
+    ['USA & Canada', 'USA'],
+    ['Remote (US & Canada)', 'US'],
+    ['Remote - US or Canada', 'US'],
+  ])('keeps both countries of the text %j, and the same location', (text, firstText) => {
+    const parsed = parseLocationList([text]);
+    expect(parsed.locations.map((l) => l.country)).toEqual(['United States', 'Canada']);
+    expect(parsed.labels).toEqual(['United States', 'Canada']);
+    expect(JSON.parse(JSON.stringify(parsed.location))).toEqual({
+      country: 'United States',
+      text: firstText,
+    });
+  });
+
+  it('keeps a site and its countries, with the location unchanged', () => {
+    const parsed = parseLocationList(['New York, NY', 'Canada', 'United States']);
+    expect(parsed.labels).toEqual(['New York, NY', 'Canada', 'United States']);
+    expect(JSON.parse(JSON.stringify(parsed.location))).toEqual({ city: 'New York, NY' });
+  });
+
+  it('keeps United States on the location of a site plus two countries', () => {
+    const parsed = parseLocationList(['Austin, TX', 'United States', 'Canada']);
+    expect(parsed.labels).toEqual(['Austin, TX', 'United States', 'Canada']);
+    expect(JSON.parse(JSON.stringify(parsed.location))).toEqual({
+      city: 'Austin, TX',
+      country: 'United States',
+    });
+  });
+
+  it('keeps the remote-city location of a two-country remote text', () => {
+    const parsed = parseLocationList(['Remote (US & Canada)'], { emitRemoteCity: true });
+    expect(countriesOf(parsed.locations)).toEqual(['United States', 'Canada']);
+    expect(JSON.parse(JSON.stringify(parsed.location))).toEqual({
+      city: 'Remote',
+      country: 'United States',
+    });
+  });
+
+  it('keeps the location the same instance as its entry, so a later text edit reaches both', () => {
+    const parsed = parseLocationList(['Canada', 'United States']);
+    expect(parsed.location).toBe(parsed.locations[0]);
+  });
+
+  it('still collapses a repeated country', () => {
+    expect(countries(['US', 'United States'])).toEqual(['United States']);
+  });
+});
+
+function countriesOf(locations: { country?: string | null }[]): (string | null | undefined)[] {
+  return locations.map((l) => l.country);
+}

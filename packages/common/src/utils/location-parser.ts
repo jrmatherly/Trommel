@@ -1999,10 +1999,13 @@ export function parseLocationList(
     blob?: string;
     /** over-cap label kept verbatim, heuristics skipped */
     verbatim?: boolean;
+    /** a country-only entry after the first: kept in `locations`, left out of `location` (Spec 10031) */
+    extraCountry?: boolean;
   }> = [];
   const seen = new Set<string>();
   /** city|state key -> index in `concrete` (was a findIndex per entry: O(k²)) */
   const csIndex = new Map<string, number>();
+  let countryOnlySeen = false;
   let remoteMentioned = false;
   let workFromHomeType: WorkFromHomeType | null = null;
 
@@ -2025,10 +2028,13 @@ export function parseLocationList(
     if (!label) return;
     // collapse on city|state: a later country-bearing variant replaces a
     // country-less duplicate ('Jersey City, NJ' vs 'Jersey City, NJ, US')
-    const csKey = [location.city, location.state]
+    const cityState = [location.city, location.state]
       .filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
       .join('|')
       .toLowerCase();
+    // a country-only entry keys by its country, so every country a job is open
+    // to stays in `locations` (Spec 10031); the empty key dropped all but the first
+    const csKey = cityState || `\u0000country|${label.toLowerCase()}`;
     const existingIdx = csIndex.get(csKey);
     if (existingIdx !== undefined) {
       const existing = concrete[existingIdx];
@@ -2050,7 +2056,9 @@ export function parseLocationList(
     const dto = new LocationDto({ ...location });
     if (normalized !== label) dto.text = normalized;
     csIndex.set(csKey, concrete.length);
-    concrete.push({ location: dto, label, key, blob });
+    const extraCountry = !cityState && countryOnlySeen;
+    if (!cityState) countryOnlySeen = true;
+    concrete.push({ location: dto, label, key, blob, ...(extraCountry ? { extraCountry } : {}) });
   };
 
   /** over-cap label: one verbatim entry, no heuristics run on it */
@@ -2127,6 +2135,10 @@ export function parseLocationList(
   );
   const locations = filteredConcrete.map(({ location }) => location);
   const labels = filteredConcrete.map(({ label }) => label);
+  // `location` is built from the entries the pre-Spec 10031 dedup kept, so it
+  // never changes; the later country-only entries only add to `locations`
+  const primary = filteredConcrete.filter((item) => !item.extraCountry);
+  const primaryLocations = primary.map(({ location }) => location);
 
   /** implied country per entry: explicit country, or US-state code -> US. */
   const impliedCountry = (loc: LocationDto): string | null => {
@@ -2146,21 +2158,21 @@ export function parseLocationList(
    *  - vetoed by an entry with an unrecognized subdivision (can't confirm)
    * bare-city entries (no state/country) are neutral.
    */
-  const implied = locations.map(impliedCountry);
+  const implied = primaryLocations.map(impliedCountry);
   const literalCountries = new Set(
-    locations.map((l) => l.country).filter((c): c is string => Boolean(c)),
+    primaryLocations.map((l) => l.country).filter((c): c is string => Boolean(c)),
   );
   const sole = literalCountries.size === 1 ? [...literalCountries][0] : null;
   const veto =
     sole !== null &&
-    locations.some(
+    primaryLocations.some(
       (l, i) =>
         (implied[i] !== null && implied[i] !== sole) ||
         (implied[i] === null && Boolean(l.state)),
     );
   const commonCountry = sole !== null && !veto ? sole : null;
   /** merged city blob excludes country-only entries */
-  const siteLabels = filteredConcrete
+  const siteLabels = primary
     .filter(({ location: l, verbatim }) => l.city || l.state || verbatim)
     .map((item) => item.blob ?? item.label);
 
@@ -2178,7 +2190,7 @@ export function parseLocationList(
     };
   }
 
-  if (locations.length === 0) {
+  if (primaryLocations.length === 0) {
     return {
       location: commonCountry ? new LocationDto({ country: commonCountry }) : null,
       locations,
@@ -2188,14 +2200,14 @@ export function parseLocationList(
     };
   }
 
-  if (locations.length === 1) {
+  if (primaryLocations.length === 1) {
     const location = new LocationDto({
-      ...locations[0],
-      country: locations[0].country ?? commonCountry ?? undefined,
+      ...primaryLocations[0],
+      country: primaryLocations[0].country ?? commonCountry ?? undefined,
     });
     return {
       location,
-      locations: [location],
+      locations: locations.map((l) => (l === primaryLocations[0] ? location : l)),
       labels,
       remoteMentioned,
       workFromHomeType,
