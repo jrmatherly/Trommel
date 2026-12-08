@@ -81,7 +81,7 @@
 
 **Default:** **A (default — proceeding)**, after plan 8.
 
-**Resolution (2026-12-08, researched; the owner asked for the research's recommendation to stand as the decision):** A. Move fourdayweek to `/api/v2/jobs`, which robots.txt allows and the site documents as a free API (60 requests a minute); confirm the salary unit with one capture first. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E7, Phase 6.
+**Resolution (2026-12-08, researched; the owner asked for the research's recommendation to stand as the decision):** A. Move fourdayweek to `/api/v2/jobs`, which robots.txt allows and the site documents as a free API (60 requests a minute); confirm the salary unit with one capture first. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E7, Phase 6. Specified in [Spec 10027](../.specify/specs/10027-fourdayweek-v2-api/spec.md).
 
 ---
 

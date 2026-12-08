@@ -5,9 +5,17 @@
 
 ---
 
+## 2026-12-08 Spec 10027 — fourdayweek reads the robots-allowed v2 API (spec)
+
+[Spec 10027](../.specify/specs/10027-fourdayweek-v2-api/spec.md) written for plan 9 Phase 6 (E7, Q-156 option A, F22). `source-4dayweek` moves from `/api/jobs` (robots.txt `Disallow: /api/`) to `/api/v2/jobs` (`Allow: /api/v2`), which the site's `llms.txt` offers free with no sign-in at 60 requests a minute. One live request (User-Agent `Ever Jobs research`, 2026-12-08 06:23 UTC, 200) to the Bloomreach job page settled the salary unit: v2's `130000000`/`163000000` EUR render as "€1.3M – €1.6M" and as JSON-LD `baseSalary` `1300000`/`1630000`, so the response is in cents as `openapi.yaml` says, and the plugin divides by 100. The v2 description is the job page's full text as Markdown. Mapping, paging, pacing (one request a second through `@SourcePlugin({ crawl })`), diagnostics and the id change to `4dayweek-<UUID>` are in spec §3. `docs/index.md` row; Q-156 points at the spec; plan 9 Phase 6 Step 1 is ticked by the fixtures commit that follows.
+
 ## 2026-12-08 run 8 — Spec 10026 done: EVER_JOBS_EMPTY_SEARCH=allow removed
 
 Plan 9 Phase 5 done (E6, Q-154 option A). `assertEnv` stops the boot on `EVER_JOBS_EMPTY_SEARCH=allow` (any case) with `EVER_JOBS_EMPTY_SEARCH=allow was removed in 0.8.0 (Spec 10026)…`, naming `DEFAULT_SEARCH_CATEGORIES`; unset, blank or `refuse` boots; any other value stops it with `… is not refuse`. `search.emptySelection` is gone from `configuration.ts`, and `JobsService.assertSelectsSources` no longer reads configuration; the `jobs.service.ts` JSDoc and the `jobs.controller.ts` comment say the setting was removed. Tests: `env-check.spec.ts` (boot cases, no config key) and `empty-search.spec.ts` (the old "allow keeps the old fan-out" case is now "a configuration that still says allow changes nothing"), shown failing first; the two service harnesses (`jobs.service.list-mode.spec.ts`, `jobs.service.spec.ts`) drop `allow` and send `siteCategories: DEFAULT_SEARCH_CATEGORIES` where they sent no selector; list mode's "empty `siteCategories` does not narrow" is now the 400. Records: `API_CHANGELOG.md` (breaking), `UPGRADE_GUIDE.md` 0.8.0 (breaking), `.env.example`, deviations row 79, Spec 10014 §3 amended, Q-154 done, `AGENTS.md` §7 and `CLAUDE.md` (`allow` exists only before 0.8.0; every server is still treated as the older kind), plan 9 Phase 5 ticked, index rows; spec done. The washplant workspace's `trommel.env.example:94` (`# EVER_JOBS_EMPTY_SEARCH=refuse`) is outside this repository and was not edited.
+
+### Review
+
+Review (2026-12-08): 0 blocker, 0 major, 4 minor; two stale harness comments and Spec 10014 B5's amendment fixed in 1b065ee75; the washplant trommel.env.example line goes to the owner.
 
 ## 2026-12-08 Spec 10026 — Remove EVER_JOBS_EMPTY_SEARCH=allow (spec)
 
