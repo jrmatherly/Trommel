@@ -7,10 +7,12 @@ export interface HimalayasJob {
   companyName: string;
   companyLogo: string;
   employmentType: string;
-  minSalary: number;
-  maxSalary: number;
+  minSalary: number | null;
+  maxSalary: number | null;
+  /** `annual`, `monthly`, `weekly` or `hourly`; sent even when both bounds are null. */
+  salaryPeriod?: string | null;
   seniority: string[];
-  currency: string;
+  currency: string | null;
   locationRestrictions: string[];
   timezoneRestrictions: string[];
   categories: string[];

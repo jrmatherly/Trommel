@@ -11,6 +11,7 @@ import {
   LocationDto,
   CompensationDto,
   CompensationInterval,
+  getCompensationInterval,
   Site,
   DescriptionFormat,
 } from '@ever-jobs/models';
@@ -114,7 +115,7 @@ export class HimalayasService implements IScraper {
     const hasMax = raw.maxSalary != null && raw.maxSalary !== 0;
     if (hasMin || hasMax) {
       compensation = new CompensationDto({
-        interval: CompensationInterval.YEARLY,
+        interval: raw.salaryPeriod ? getCompensationInterval(raw.salaryPeriod) : CompensationInterval.YEARLY,
         minAmount: raw.minSalary ?? null,
         maxAmount: raw.maxSalary ?? null,
         currency: raw.currency ?? 'USD',
@@ -145,6 +146,7 @@ export class HimalayasService implements IScraper {
       applyUrl: raw.applicationLink,
       location,
       description,
+      ...(description ? { descriptionComplete: true } : {}),
       compensation,
       datePosted,
       isRemote: true,

@@ -7,6 +7,10 @@
 
 ## 2026-12-07 — Spec 10017: Himalayas pay periods, jobstreet descriptions, Dribbble cards (plan 8 Phase F)
 
+### Himalayas
+
+`source-himalayas` reads the pay period from `salaryPeriod` through `getCompensationInterval` (`annual` gives yearly, `monthly`, `weekly`, `hourly` their own; absent stays yearly; an unknown word leaves `interval` null and keeps the amounts), declares `minSalary`, `maxSalary` and `currency` nullable, marks a non-empty description `descriptionComplete: true`, keeps `skills` unset, and drops its Chrome User-Agent. Tests: `packages/plugins/source-himalayas/__tests__/himalayas.service.spec.ts` (10) against the dated capture. `source-himalayas` leaves `noServiceSpec` in `plugin-rules-baseline.json`. Spec 10017 Task 3 and plan 8 Phase F Step 2 ticked.
+
 ### The captures
 
 `packages/plugins/source-dribbble/__tests__/fixtures/`: Dribbble robots.txt as served; `/jobs` trimmed to its list of 40 cards (svg, img and button elements and whitespace between tags removed, card markup as served); and job 256418 trimmed to its JSON-LD `JobPosting` and description block, evidence for a later detail spec. Spec 10017 Task 2 and plan 8 Phase F Step 1 ticked.
