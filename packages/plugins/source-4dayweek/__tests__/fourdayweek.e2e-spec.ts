@@ -1,7 +1,8 @@
 /**
  * E2E test for the 4DayWeek scraper.
  *
- * Hits the live 4DayWeek.io API -- no authentication required.
+ * Hits the live 4DayWeek.io v2 API (`/api/v2/jobs`, Spec 10027) -- no authentication required.
+ * Runs only with EVER_JOBS_E2E=1.
  */
 import { Test, TestingModule } from '@nestjs/testing';
 import { FourDayWeekModule, FourDayWeekService } from '@ever-jobs/source-4dayweek';
@@ -35,7 +36,8 @@ describe('FourDayWeekService (E2E)', () => {
       expect(job.site).toBe(Site.FOURDAYWEEK);
       expect(job.title).toBeDefined();
       expect(typeof job.title).toBe('string');
-      expect(job.id).toMatch(/^4dayweek-/);
+      expect(job.id).toMatch(/^4dayweek-[0-9a-f-]{36}$/);
+      if (job.description) expect(job.descriptionComplete).toBe(true);
     }
   });
 

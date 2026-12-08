@@ -1087,11 +1087,11 @@ deadline, which cuts the rest, so raise the deadline to cover it.
   into a second search. Two settings follow the deadline on their own: the shutdown drain
   (deadline + 30 s by default), so the orchestrator's grace period must rise too, and
   `EVER_JOBS_SEARCH_DEADLINE_MAX_MS`, so callers may ask for a `deadline_ms` up to it.
-- **16 sources report `robots_disallowed` on every search** (production log, 2026-12-07;
+- **15 sources report `robots_disallowed` on every search** (production log, 2026-12-07;
   `builtin` left the list in 0.7.0, Spec 10016, which reads only robots-allowed path search
-  pages): linkedin, zip_recruiter, google, snagajob, remotive, reliefweb, nofluffjobs,
-  jobsch, landingjobs, jobdataapi, fourdayweek, vuejobs, larajobs, jobspresso, icrunchdata
-  and undpjobs. Jobindex is refused only for queries of three or more words. All 218
+  pages; `fourdayweek` leaves it in 0.8.0, Spec 10027, which reads the allowed `/api/v2/jobs`):
+  linkedin, zip_recruiter, google, snagajob, remotive, reliefweb, nofluffjobs, jobsch,
+  landingjobs, jobdataapi, vuejobs, larajobs, jobspresso, icrunchdata and undpjobs. Jobindex is refused only for queries of three or more words. All 218
   SmartRecruiters sources are refused too, since `api.smartrecruiters.com` allows only
   `LinkedInBot`. Indeed and Glassdoor fail on Cloudflare challenges, not robots.txt. Three
   more never returned jobs for other reasons (home-cluster triage, 2026-12-08; Q-159): naukri's

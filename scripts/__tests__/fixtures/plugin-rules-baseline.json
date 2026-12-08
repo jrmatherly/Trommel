@@ -65,7 +65,6 @@
     "source-ziprecruiter"
   ],
   "noServiceSpec": [
-    "source-4dayweek",
     "source-academiccareers",
     "source-androidjobs",
     "source-arbeitnow",

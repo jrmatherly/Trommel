@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10027 |
-| Status       | draft |
+| Status       | done |
 | Area         | `packages/plugins/source-4dayweek/` |
 | Last updated | 2026-12-08 |
 

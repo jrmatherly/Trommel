@@ -9,163 +9,152 @@ import {
   JobPostDto,
   LocationDto,
   CompensationDto,
+  CompensationInterval,
+  getCompensationInterval,
+  ScrapeDiagnostics,
   Site,
   DescriptionFormat,
-  CompensationInterval,
 } from '@ever-jobs/models';
-import { createHttpClient, extractEmails, htmlToPlainText, markdownConverter, parseLocationList } from '@ever-jobs/common';
-import { FOURDAYWEEK_API_URL, FOURDAYWEEK_HEADERS } from './fourdayweek.constants';
-import { FourDayWeekJob } from './fourdayweek.types';
+import { createHttpClient, extractEmails, markdownToPlainText, toDateOnly } from '@ever-jobs/common';
+import {
+  FOURDAYWEEK_API_URL,
+  FOURDAYWEEK_CRAWL_POLICY,
+  FOURDAYWEEK_HEADERS,
+  FOURDAYWEEK_MAX_PAGE_SIZE,
+  FOURDAYWEEK_SALARY_DIVISOR,
+  FOURDAYWEEK_WORK_FROM_HOME_TYPES,
+} from './fourdayweek.constants';
+import { FourDayWeekJob, FourDayWeekPage, FourDayWeekTag } from './fourdayweek.types';
 
 @SourcePlugin({
   site: Site.FOURDAYWEEK,
   name: '4DayWeek',
   category: 'remote',
+  crawl: FOURDAYWEEK_CRAWL_POLICY,
 })
 @Injectable()
 export class FourDayWeekService implements IScraper {
   private readonly logger = new Logger(FourDayWeekService.name);
 
   async scrape(input: ScraperInputDto): Promise<JobResponseDto> {
-    const limit = input.resultsWanted ?? 25;
+    const resultsWanted = input.resultsWanted ?? 25;
+    const limit = Math.min(resultsWanted, FOURDAYWEEK_MAX_PAGE_SIZE);
+    const q = input.searchTerm?.trim();
 
-    this.logger.log(
-      `4DayWeek scrape: search="${input.searchTerm ?? ''}" limit=${limit}`,
-    );
+    this.logger.log(`4DayWeek scrape: search="${q ?? ''}" limit=${resultsWanted}`);
 
-    try {
-      const http = createHttpClient({
-        proxies: input.proxies,
-        caCert: input.caCert,
-        timeout: input.requestTimeout,
-      });
+    const http = createHttpClient({
+      proxies: input.proxies,
+      caCert: input.caCert,
+      timeout: input.requestTimeout,
+    });
 
-      const response = await http.get<FourDayWeekJob[] | { jobs: FourDayWeekJob[] }>(
-        FOURDAYWEEK_API_URL,
-        { headers: FOURDAYWEEK_HEADERS },
-      );
+    const jobs: JobPostDto[] = [];
+    const seenIds = new Set<string>();
+    let diagnostics: ScrapeDiagnostics | undefined;
 
-      const data = response.data;
-
-      // Handle both direct array and object with `jobs` array
-      let rawJobs: FourDayWeekJob[];
-      if (Array.isArray(data)) {
-        rawJobs = data;
-      } else if (data && Array.isArray((data as any).jobs)) {
-        rawJobs = (data as any).jobs;
-      } else {
-        this.logger.warn('4DayWeek returned empty or invalid response');
-        return new JobResponseDto([]);
-      }
-
-      this.logger.log(`4DayWeek returned ${rawJobs.length} raw jobs`);
-
-      // Filter by search term if provided
-      if (input.searchTerm) {
-        const term = input.searchTerm.toLowerCase();
-        rawJobs = rawJobs.filter((job) => {
-          const title = (job.title ?? '').toLowerCase();
-          return title.includes(term);
+    for (let page = 1; jobs.length < resultsWanted; page++) {
+      let body: FourDayWeekPage;
+      try {
+        const response = await http.get<FourDayWeekPage>(FOURDAYWEEK_API_URL, {
+          headers: FOURDAYWEEK_HEADERS,
+          params: { page, limit, ...(q ? { q } : {}) },
         });
+        body = response.data;
+      } catch (err: any) {
+        this.logger.error(`4DayWeek scrape error on page ${page}: ${err.message}`);
+        diagnostics = classifyScrapeError(err);
+        break;
       }
 
-      // Limit results
-      rawJobs = rawJobs.slice(0, limit);
+      if (!Array.isArray(body?.data)) {
+        this.logger.warn(`4DayWeek page ${page} has no data array`);
+        diagnostics = new ScrapeDiagnostics('unknown', 'unexpected response shape');
+        break;
+      }
 
-      const jobs: JobPostDto[] = [];
-
-      for (const entry of rawJobs) {
+      for (const raw of body.data) {
+        if (jobs.length >= resultsWanted) break;
+        if (!raw?.id || seenIds.has(String(raw.id))) continue;
+        seenIds.add(String(raw.id));
         try {
-          const job = this.mapJob(entry, input.descriptionFormat);
-          if (job) {
-            jobs.push(job);
-          }
+          const job = this.mapJob(raw, input.descriptionFormat);
+          if (job) jobs.push(job);
         } catch (err: any) {
-          this.logger.warn(
-            `Error mapping 4DayWeek job ${entry.id}: ${err.message}`,
-          );
+          this.logger.warn(`Error mapping 4DayWeek job ${raw.id}: ${err.message}`);
         }
       }
 
-      this.logger.log(`4DayWeek mapped ${jobs.length} jobs`);
-      return new JobResponseDto(jobs);
-    } catch (err: any) {
-      this.logger.error(`4DayWeek scrape error: ${err.message}`);
-      return new JobResponseDto([], classifyScrapeError(err));
+      if (body.data.length === 0 || body.has_more !== true) break;
     }
+
+    this.logger.log(`4DayWeek mapped ${jobs.length} jobs`);
+    return new JobResponseDto(jobs, diagnostics);
   }
 
-  /**
-   * Map a raw 4DayWeek API job object to a JobPostDto.
-   */
-  private mapJob(
-    entry: FourDayWeekJob,
-    descriptionFormat?: DescriptionFormat,
-  ): JobPostDto | null {
-    if (!entry.title || !entry.url) {
-      return null;
+  private mapJob(raw: FourDayWeekJob, descriptionFormat?: DescriptionFormat): JobPostDto | null {
+    if (!raw.title || !raw.url) return null;
+
+    let description = raw.description?.trim() ? raw.description : null;
+    if (description && descriptionFormat === DescriptionFormat.PLAIN) {
+      description = markdownToPlainText(description);
     }
 
-    // Process description
-    let description: string | null = entry.description ?? null;
-    if (description) {
-      if (descriptionFormat === DescriptionFormat.PLAIN) {
-        description = htmlToPlainText(description);
-      } else if (descriptionFormat === DescriptionFormat.MARKDOWN) {
-        description = markdownConverter(description) ?? description;
-      }
-    }
+    const locations = (raw.locations ?? [])
+      .filter((loc) => loc && (loc.city || loc.state || loc.country))
+      .sort((a, b) => Number(b.is_primary === true) - Number(a.is_primary === true))
+      .map((loc) => new LocationDto({ city: loc.city ?? null, state: loc.state ?? null, country: loc.country ?? null }));
 
-    // Build location
-    const locationParsed = parseLocationList([entry.location || null]);
-    const location = locationParsed.location;
-
-    // Parse compensation from salary_min/salary_max
-    const compensation = this.parseCompensation(entry);
-
-    // Parse date
-    const datePosted = entry.published_at
-      ? entry.published_at.split('T')[0]
-      : null;
+    const arrangement = raw.work_arrangement?.trim().toLowerCase() ?? '';
+    const workFromHomeType = FOURDAYWEEK_WORK_FROM_HOME_TYPES[arrangement];
+    const skills = this.skillNames(raw.skills, raw.stack, raw.tools);
 
     return new JobPostDto({
-      id: `4dayweek-${entry.id}`,
-      title: entry.title,
-      companyName: entry.company || null,
-      companyLogo: entry.company_logo || null,
-      jobUrl: entry.url,
-      location,
-      ...(locationParsed.locations.length > 0 ? { locations: locationParsed.locations } : {}),
+      id: `4dayweek-${raw.id}`,
+      title: raw.title,
+      companyName: raw.company?.name || null,
+      companyLogo: raw.company?.logo_url || null,
+      companyUrl: raw.company?.website || null,
+      jobUrl: raw.url,
+      location: locations[0] ?? null,
+      ...(locations.length > 0 ? { locations } : {}),
       description,
-      compensation,
-      datePosted,
-      isRemote: (entry.is_remote ?? null) || locationParsed.remoteMentioned,
+      ...(description ? { descriptionComplete: true } : {}),
+      compensation: this.compensation(raw),
+      datePosted: toDateOnly(raw.posted_at),
+      isRemote: arrangement === 'remote',
+      ...(workFromHomeType ? { workFromHomeType } : {}),
       emails: extractEmails(description),
       site: Site.FOURDAYWEEK,
-      skills: entry.tags && entry.tags.length > 0 ? entry.tags : null,
+      skills: skills.length > 0 ? skills : null,
     });
   }
 
-  /**
-   * Build a CompensationDto from salary_min / salary_max fields.
-   */
-  private parseCompensation(entry: FourDayWeekJob): CompensationDto | null {
-    if (entry.salary_min == null && entry.salary_max == null) {
-      return null;
+  /** The names of every list, trimmed and de-duplicated case-insensitively (first spelling kept). */
+  private skillNames(...lists: (FourDayWeekTag[] | null | undefined)[]): string[] {
+    const seen = new Set<string>();
+    const names: string[] = [];
+    for (const tag of lists.flatMap((list) => list ?? [])) {
+      const name = tag?.name?.trim();
+      if (!name || seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      names.push(name);
     }
+    return names;
+  }
 
-    const minAmount = entry.salary_min ?? null;
-    const maxAmount = entry.salary_max ?? null;
-
-    if (minAmount == null && maxAmount == null) {
-      return null;
-    }
+  private compensation(raw: FourDayWeekJob): CompensationDto | null {
+    const amount = (value: number | null | undefined): number | null =>
+      typeof value === 'number' && Number.isFinite(value) && value > 0 ? value / FOURDAYWEEK_SALARY_DIVISOR : null;
+    const minAmount = amount(raw.salary_min);
+    const maxAmount = amount(raw.salary_max);
+    if (minAmount == null && maxAmount == null) return null;
 
     return new CompensationDto({
-      interval: CompensationInterval.YEARLY,
+      interval: raw.salary_period ? getCompensationInterval(raw.salary_period) : CompensationInterval.YEARLY,
       minAmount,
       maxAmount,
-      currency: entry.salary_currency || 'USD',
+      currency: raw.salary_currency || 'USD',
     });
   }
 }
