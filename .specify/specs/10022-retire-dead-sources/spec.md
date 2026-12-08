@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10022 |
-| Status       | in progress |
+| Status       | done |
 | Area         | `@ever-jobs/plugin` (discovery), `apps/api` (search fan-out), `apps/mcp`, `apps/cli`, docs |
 | Last updated | 2026-12-08 |
 

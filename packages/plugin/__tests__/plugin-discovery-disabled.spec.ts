@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Site, IScraper, ScraperInputDto, JobResponseDto } from '@ever-jobs/models';
 import {
   DISABLED_SOURCES_ENV_VAR,
@@ -32,6 +32,15 @@ class FakeGlassdoorService implements IScraper {
   }
 }
 
+// Spec 10022 — a retired source (Q-159): its package is still imported, so discovery sees it.
+@SourcePlugin({ site: Site.NAUKRI, name: 'Naukri (test)', category: 'regional' })
+@Injectable()
+class FakeNaukriService implements IScraper {
+  async scrape(_input: ScraperInputDto): Promise<JobResponseDto> {
+    return { jobs: [], totalResults: 0, returnedResults: 0 } as unknown as JobResponseDto;
+  }
+}
+
 async function bootstrapWithEnv(envValue: string | undefined): Promise<PluginRegistry> {
   const original = process.env[DISABLED_SOURCES_ENV_VAR];
   if (envValue === undefined) {
@@ -43,7 +52,7 @@ async function bootstrapWithEnv(envValue: string | undefined): Promise<PluginReg
   try {
     const moduleRef = await Test.createTestingModule({
       imports: [PluginModule],
-      providers: [FakeLinkedinService, FakeIndeedService, FakeGlassdoorService],
+      providers: [FakeLinkedinService, FakeIndeedService, FakeGlassdoorService, FakeNaukriService],
     }).compile();
 
     await moduleRef.init();
@@ -105,5 +114,37 @@ describe('PluginDiscoveryService — EVER_JOBS_DISABLED_SOURCES', () => {
     expect(registry.has(Site.LINKEDIN)).toBe(true);
     expect(registry.has(Site.INDEED)).toBe(true);
     expect(registry.has(Site.GLASSDOOR)).toBe(true);
+  });
+});
+
+describe('PluginDiscoveryService — retired sources (Spec 10022)', () => {
+  let log: jest.SpyInstance;
+  let warn: jest.SpyInstance;
+
+  beforeEach(() => {
+    log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  const logged = (spy: jest.SpyInstance): string[] => spy.mock.calls.map((c) => String(c[0]));
+
+  it('never registers a retired source and says why', async () => {
+    const registry = await bootstrapWithEnv(undefined);
+    expect(registry.has(Site.NAUKRI)).toBe(false);
+    expect(registry.listSources().map((m) => m.site)).not.toContain(Site.NAUKRI);
+    expect(registry.has(Site.LINKEDIN)).toBe(true);
+    expect(logged(log)).toEqual(
+      expect.arrayContaining([expect.stringMatching(/Skipping retired plugin: Naukri \(test\) \(naukri\).*retired \(Q-159\).*0\.9\.0/)]),
+    );
+    expect(logged(log)).toEqual(expect.arrayContaining([expect.stringMatching(/\(0 disabled via env, 1 retired\)/)]));
+  });
+
+  it('does not call a retired id in EVER_JOBS_DISABLED_SOURCES a typo', async () => {
+    const registry = await bootstrapWithEnv('naukri,joinrise');
+    expect(registry.has(Site.NAUKRI)).toBe(false);
+    // joinrise has no provider in this module, but it is retired, not a typo.
+    expect(logged(warn).filter((m) => /typo/.test(m))).toEqual([]);
   });
 });

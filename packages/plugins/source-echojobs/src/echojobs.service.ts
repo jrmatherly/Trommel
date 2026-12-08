@@ -18,6 +18,11 @@ import { createHttpClient, extractEmails, htmlToPlainText, markdownConverter, pa
 import { ECHOJOBS_API_URL, ECHOJOBS_HEADERS } from './echojobs.constants';
 import { EchoJobsResponse, EchoJob } from './echojobs.types';
 
+/**
+ * @deprecated Retired in 0.8.0 (Spec 10022, Q-159): EchoJobs answers Vercel's bot challenge on every path, and the source
+ * has returned no job since 2026-12-05. Discovery never registers it
+ * (`RETIRED_SOURCES` in `@ever-jobs/plugin`); removal target 0.9.0.
+ */
 @SourcePlugin({
   site: Site.ECHOJOBS,
   name: 'EchoJobs',

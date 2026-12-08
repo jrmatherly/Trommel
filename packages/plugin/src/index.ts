@@ -19,6 +19,12 @@ export {
   parseDisabledSources,
   readDisabledSources,
 } from './config/disabled-sources';
+export {
+  RETIRED_SOURCES,
+  RETIRED_SOURCE_DETAIL,
+  isRetiredSource,
+  notRegisteredDetail,
+} from './config/retired-sources';
 
 // Circuit breaker (Spec 005)
 export { CircuitBreakerService } from './circuit-breaker/circuit-breaker.service';

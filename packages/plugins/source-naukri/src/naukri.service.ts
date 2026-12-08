@@ -44,6 +44,11 @@ import {
 } from './naukri.parsers';
 import { NaukriJobDetail, NaukriSearchResponse } from './naukri.types';
 
+/**
+ * @deprecated Retired in 0.8.0 (Spec 10022, Q-159): Naukri's Akamai filter drops the honest User-Agent, and the source
+ * has returned no job since 2026-12-05. Discovery never registers it
+ * (`RETIRED_SOURCES` in `@ever-jobs/plugin`); removal target 0.9.0.
+ */
 @SourcePlugin({
   site: Site.NAUKRI,
   name: 'Naukri',

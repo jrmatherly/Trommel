@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 3 — Spec 10022 done: naukri, joinrise and echojobs retired; a named source that is not registered gets a row
+
+Plan 9 Phase 1 done. `RETIRED_SOURCES` (`@ever-jobs/plugin`) keeps naukri, joinrise and echojobs out of the registry and discovery logs each as retired; the three services are `@deprecated` (removal target 0.9.0). The MCP curated list and guide, the generated MCP id list (its generator and drift test leave retired ids out), `DEFAULT_SITE_NAMES` (config and `.env.example`), the CLI's `--site` help, `tool_manifest.json`, the README, `docs/CLI.md` and `docs/PERFORMANCE_TUNING.md` stop offering them. A request that names a site with no registered scraper gets a `not_registered` row (`retired (Q-159)`, `disabled by EVER_JOBS_DISABLED_SOURCES` or `not registered`) on both of the fan-out's returns, outside `sourcesFailed` and `problemSources`. Records: `API_CHANGELOG.md` (2026-12-08), `UPGRADE_GUIDE.md` (0.8.0), `docs/CRAWL_POLICY.md`, Q-159, a deviations row; the `not_registered` JSDoc names both meanings.
+
 ## 2026-12-08 Spec 10022 — Retire naukri, joinrise and echojobs (spec)
 
 [Spec 10022](../.specify/specs/10022-retire-dead-sources/spec.md) written for plan 9 Phase 1 (Q-159, E1, E2): a built-in `RETIRED_SOURCES` list in `@ever-jobs/plugin` that discovery skips, the three services `@deprecated` with removal target 0.9.0, and every list that offers them (MCP, CLI, `DEFAULT_SITE_NAMES`, `tool_manifest.json`, README, docs) cleaned; a request that names a site with no registered scraper gets a `not_registered` row (`retired (Q-159)`, `disabled by EVER_JOBS_DISABLED_SOURCES` or `not registered`) on both of the fan-out's returns, outside `problemSources` and `sourcesFailed`. The plan's line references were re-checked at `c800d33d0` and hold.

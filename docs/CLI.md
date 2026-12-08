@@ -260,7 +260,7 @@ With salary data: 28
 
 ### General Job Boards (34)
 
-linkedin, indeed, glassdoor, zip_recruiter, google, bayt, naukri, bdjobs, internshala, exa, upwork, and more.
+linkedin, indeed, glassdoor, zip_recruiter, google, bayt, bdjobs, internshala, exa, upwork, and more.
 
 ### ATS Boards (13)
 

@@ -93,7 +93,7 @@ export default () => {
     defaults: {
       siteNames: parseList(
         process.env.DEFAULT_SITE_NAMES ||
-          'linkedin,indeed,zip_recruiter,glassdoor,google,bayt,naukri,bdjobs,internshala,exa,upwork',
+          'linkedin,indeed,zip_recruiter,glassdoor,google,bayt,bdjobs,internshala,exa,upwork',
       ),
       resultsWanted: parseInt(process.env.DEFAULT_RESULTS_WANTED, 20),
       distance: parseInt(process.env.DEFAULT_DISTANCE, 50),

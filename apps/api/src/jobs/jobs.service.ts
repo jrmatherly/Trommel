@@ -20,7 +20,13 @@ import {
 } from '@ever-jobs/common';
 import type { RawCaptureSink, RawHttpEntry } from '@ever-jobs/models';
 import { ConfigService } from '@nestjs/config';
-import { PluginRegistry, CircuitBreakerInterceptor, CircuitBreakerService, IPluginMetadata } from '@ever-jobs/plugin';
+import {
+  PluginRegistry,
+  CircuitBreakerInterceptor,
+  CircuitBreakerService,
+  IPluginMetadata,
+  notRegisteredDetail,
+} from '@ever-jobs/plugin';
 import { MetricsService } from '../metrics/metrics.service';
 import { buildCallerCrawlOverride, callerRequestTimeout, searchStopOn503 } from './crawl-policy.mapping';
 import {
@@ -808,11 +814,18 @@ export class JobsService implements OnModuleInit {
 
     const selectedScrapers: { site: Site; scraper: IScraper }[] = [];
     const keywordSkipped: Site[] = [];
+    // Spec 10022 — a named site with no registered scraper (retired, disabled
+    // by env, or not registered) is reported, not dropped. Only an explicit
+    // selection can name one: the default and companySlug selections come
+    // from the registry. The row stays out of `ranRows` and `problems`.
+    const notRegisteredRows: SourceDiagnosticDto[] = [];
 
     for (const site of sites) {
       const scraper = this.registry.getScraper(site);
       if (!scraper) {
-        this.logger.warn(`Unknown site: ${site}`);
+        const detail = notRegisteredDetail(site);
+        this.logger.warn(`${site} not registered: ${detail}`);
+        notRegisteredRows.push(new SourceDiagnosticDto(site, 0, 'not_registered', detail));
         continue;
       }
       if (listMode && metadataBySite.get(site)?.requiresSearchTerm) {
@@ -854,7 +867,7 @@ export class JobsService implements OnModuleInit {
       this.logger.warn('No valid scrapers selected');
       return {
         jobs: [],
-        perSource: keywordSkippedRows,
+        perSource: [...keywordSkippedRows, ...notRegisteredRows],
         completeness: buildSearchCompleteness(null, 0, [], keywordProblems),
         rawBySource: {},
       };
@@ -1374,6 +1387,8 @@ export class JobsService implements OnModuleInit {
     }
     // Spec 1720 — keyword-only sources that list mode did not dispatch.
     perSource.push(...keywordSkippedRows);
+    // Spec 10022 — named sites with no registered scraper.
+    perSource.push(...notRegisteredRows);
 
     this.logger.log(`Total aggregated jobs: ${allJobs.length}`);
     // `cancelled` marks a PARTIAL result (sources were not started): callers

@@ -34,6 +34,8 @@
 
 **Resolution (owner, 2026-12-08):** retire the three, as A with [plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E1's variant: a built-in retired list now, deletion in 0.9.0; plan 9 also carries the robots.txt fetch cap (E3).
 
+**Done (2026-12-08, [Spec 10022](../.specify/specs/10022-retire-dead-sources/spec.md)):** `RETIRED_SOURCES` in `@ever-jobs/plugin` keeps the three out of the registry, the three services are `@deprecated` (removal target 0.9.0), and no list offers them; a request that still names one gets a `not_registered` row with the detail `retired (Q-159)` (E2).
+
 ---
 
 ## Q-158 — A multi-location search and the detail phases' time budget

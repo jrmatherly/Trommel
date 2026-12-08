@@ -47,7 +47,7 @@ A search with `locations` runs every selected source once per location, so the w
 - A source's locations run one after another (sources still run in parallel under
   `EVER_JOBS_SEARCH_CONCURRENCY`), `EVER_JOBS_SEARCH_LOCATION_INTERVAL_MS` apart (default 500,
   `0` disables). A plugin that declares its own request gap (`minRequestIntervalMs` on
-  `@SourcePlugin`: LinkedIn, Wellfound and Naukri 3 s, Glassdoor and ZipRecruiter 5 s) is never
+  `@SourcePlugin`: LinkedIn and Wellfound 3 s, Glassdoor and ZipRecruiter 5 s) is never
   asked sooner than that, whatever the interval says.
 - Each source's location loop runs inside a scoped response memo
   (`EVER_JOBS_SEARCH_LOCATION_MEMO`, default GET and POST; `get` for GET only; `off` to disable).

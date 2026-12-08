@@ -1,5 +1,10 @@
 # Upgrade Guide
 
+## 0.8.0 (unreleased)
+
+- **naukri, joinrise and echojobs are retired** (Spec 10022, Q-159). The server logs `Skipping retired plugin: …` for each at startup and never registers them; no setting re-enables them, and 0.9.0 deletes them. Drop them from `DEFAULT_SITE_NAMES` and `EVER_JOBS_DISABLED_SOURCES` if you set either (a retired id in `EVER_JOBS_DISABLED_SOURCES` is harmless and not reported as a typo). The default `DEFAULT_SITE_NAMES` no longer lists `naukri`.
+- **A named site that is not registered gets a row.** A request naming a retired site, one listed in `EVER_JOBS_DISABLED_SOURCES`, or one with no plugin gets a `not_registered` `per_source` row instead of nothing, and the log line `Unknown site: <site>` becomes `<site> not registered: <detail>`. Details: [`API_CHANGELOG.md`](./API_CHANGELOG.md), 2026-12-08. Assay sends no `siteType` and sees no new row.
+
 ## 0.7.0 (2026-12-08) — full descriptions from job pages (Specs 10015 to 10021)
 
 Dice, Wellfound and SimplifyJobs now fetch up to 25 job pages a scrape (one at a time; 1 s, 3 s and 2 s apart; at most 45 s) and keep each description 7 days in process; JobsByLevel reads up to 25 `get_job` details a scrape and keeps them 7 days. BuiltIn reads only robots-allowed search pages and returns jobs again under `respect`. What clients see change: [`API_CHANGELOG.md`](./API_CHANGELOG.md), 2026-12-07.

@@ -6,10 +6,11 @@ import { listSources } from '../src/tools';
  */
 describe('listSources — query (Spec 10005)', () => {
   it('returns the curated rows, uncut, when there is no query', () => {
+    // Spec 10022: naukri, joinrise and echojobs left the curated list (158 before).
     const result = listSources('all');
-    expect(result.sources).toHaveLength(158);
-    expect(result.total).toBe(158);
-    expect(result.returned).toBe(158);
+    expect(result.sources).toHaveLength(155);
+    expect(result.total).toBe(155);
+    expect(result.returned).toBe(155);
     expect(result.truncated).toBe(false);
     expect(result.note).toMatch(/curated/i);
   });

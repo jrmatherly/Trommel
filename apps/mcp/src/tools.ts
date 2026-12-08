@@ -406,7 +406,6 @@ const SOURCES: SourceInfo[] = [
   { name: 'StepStone', id: 'stepstone', type: 'job_board', requires_company_slug: false, description: 'European job board' },
   { name: 'Wellfound', id: 'wellfound', type: 'job_board', requires_company_slug: false, description: 'Startup and tech company jobs (formerly AngelList Talent)' },
   { name: 'Bayt', id: 'bayt', type: 'job_board', requires_company_slug: false, description: 'Middle East and North Africa job board' },
-  { name: 'Naukri', id: 'naukri', type: 'job_board', requires_company_slug: false, description: 'India\'s largest job board' },
   { name: 'BDJobs', id: 'bdjobs', type: 'job_board', requires_company_slug: false, description: 'Bangladesh job board' },
   { name: 'Internshala', id: 'internshala', type: 'job_board', requires_company_slug: false, description: 'Internships and entry-level jobs (India)' },
   { name: 'Upwork', id: 'upwork', type: 'job_board', requires_company_slug: false, description: 'Freelancing and contract work platform' },
@@ -493,7 +492,6 @@ const SOURCES: SourceInfo[] = [
   { name: 'Startup.jobs', id: 'startupjobs', type: 'job_board', requires_company_slug: false, description: 'Startup jobs worldwide' },
   { name: 'NoDesk', id: 'nodesk', type: 'remote', requires_company_slug: false, description: 'Remote and flexible jobs' },
   { name: 'Web3 Career', id: 'web3career', type: 'job_board', requires_company_slug: false, description: 'Web3/crypto/blockchain jobs' },
-  { name: 'Echojobs', id: 'echojobs', type: 'job_board', requires_company_slug: false, description: 'Curated tech jobs from top companies' },
   { name: 'Jobstreet', id: 'jobstreet', type: 'job_board', requires_company_slug: false, description: 'Major Southeast Asian job board (SEEK)' },
 
   // Phase 10: Government Boards & ATS Expansion
@@ -536,7 +534,6 @@ const SOURCES: SourceInfo[] = [
   // Phase 16: Global expansion (LatAm, gig, startup, Canada)
   { name: 'Get on Board', id: 'getonboard', type: 'job_board', requires_company_slug: false, description: 'Latin American tech job board (6K+ jobs)' },
   { name: 'Freelancer.com', id: 'freelancercom', type: 'job_board', requires_company_slug: false, description: 'Freelance/gig marketplace (8K+ projects)' },
-  { name: 'JoinRise', id: 'joinrise', type: 'job_board', requires_company_slug: false, description: 'Tech startup job aggregator (10K+ jobs)' },
   { name: 'Canada Job Bank', id: 'canadajobbank', type: 'job_board', requires_company_slug: false, description: 'Canadian government job bank (51K+ jobs)' },
   // Phase 17: Niche & international expansion (NGO, UN, IT)
   { name: 'ReliefWeb', id: 'reliefweb', type: 'job_board', requires_company_slug: false, description: 'NGO/humanitarian jobs across 195+ countries' },

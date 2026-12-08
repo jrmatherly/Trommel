@@ -5,13 +5,15 @@ import { SOURCE_PLUGIN_METADATA } from '../decorators/source-plugin.decorator';
 import { IPluginMetadata } from '../interfaces/plugin-metadata.interface';
 import { PluginRegistry } from '../registry/plugin-registry.service';
 import { readDisabledSources } from '../config/disabled-sources';
+import { isRetiredSource, RETIRED_SOURCE_DETAIL } from '../config/retired-sources';
 
 /**
  * Automatically discovers all NestJS providers decorated with @SourcePlugin()
  * and registers them into the PluginRegistry.
  *
  * Sites listed in EVER_JOBS_DISABLED_SOURCES are skipped at registration time
- * (see Spec 001 §FR-6).
+ * (see Spec 001 §FR-6), and so is every retired source, whatever the
+ * environment says (Spec 10022, `RETIRED_SOURCES`).
  *
  * Runs at bootstrap (OnModuleInit) after all modules are loaded, ensuring every
  * source plugin is available before the first request.
@@ -37,6 +39,7 @@ export class PluginDiscoveryService implements OnModuleInit {
 
     let discovered = 0;
     let skipped = 0;
+    let retired = 0;
 
     for (const wrapper of providers) {
       const { instance } = wrapper;
@@ -58,6 +61,14 @@ export class PluginDiscoveryService implements OnModuleInit {
         continue;
       }
 
+      if (isRetiredSource(metadata.site)) {
+        retired++;
+        this.logger.log(
+          `Skipping retired plugin: ${metadata.name} (${metadata.site}) — ${RETIRED_SOURCE_DETAIL}, removal target 0.9.0`,
+        );
+        continue;
+      }
+
       if (disabled.has(metadata.site)) {
         seenDisabledHits.add(metadata.site);
         skipped++;
@@ -72,17 +83,18 @@ export class PluginDiscoveryService implements OnModuleInit {
     }
 
     // Warn about typo'd ids — entries in the env var that didn't match any plugin.
+    // A retired id is no typo: it is skipped before the env var is read.
     for (const id of disabled) {
-      if (!seenDisabledHits.has(id)) {
+      if (!seenDisabledHits.has(id) && !isRetiredSource(id)) {
         this.logger.warn(
           `EVER_JOBS_DISABLED_SOURCES references unknown site '${id}' — typo? (no plugin matched)`,
         );
       }
     }
 
-    if (skipped > 0) {
+    if (skipped > 0 || retired > 0) {
       this.logger.log(
-        `Discovered and registered ${discovered} source plugins (${skipped} disabled via env)`,
+        `Discovered and registered ${discovered} source plugins (${skipped} disabled via env, ${retired} retired)`,
       );
     } else {
       this.logger.log(`Discovered and registered ${discovered} source plugins`);

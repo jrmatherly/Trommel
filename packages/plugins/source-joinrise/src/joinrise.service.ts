@@ -17,6 +17,11 @@ import { createHttpClient, extractEmails, parseLocationList, toDateOnly } from '
 import { JOINRISE_API_URL, JOINRISE_HEADERS, JOINRISE_DEFAULT_RESULTS, JOINRISE_MAX_RESULTS } from './joinrise.constants';
 import { JoinRiseResponse, JoinRiseJob } from './joinrise.types';
 
+/**
+ * @deprecated Retired in 0.8.0 (Spec 10022, Q-159): JoinRise's API answers Cloudflare 504 from everywhere, and the source
+ * has returned no job since 2026-12-05. Discovery never registers it
+ * (`RETIRED_SOURCES` in `@ever-jobs/plugin`); removal target 0.9.0.
+ */
 @SourcePlugin({
   site: Site.JOINRISE,
   name: 'JoinRise',

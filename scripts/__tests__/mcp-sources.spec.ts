@@ -14,6 +14,7 @@ import { ALL_SOURCE_IDS } from '../../apps/mcp/src/source-ids.generated';
 import { listSources, MCP_DEFAULT_SEARCH_CATEGORIES } from '../../apps/mcp/src/tools';
 import { DEFAULT_SEARCH_CATEGORIES } from '../../packages/models/src/enums/site-category.enum';
 import { Site } from '../../packages/models/src/enums/site.enum';
+import { RETIRED_SOURCES } from '../../packages/plugin/src/config/retired-sources';
 import { sourceRows } from '../generate-mcp-source-ids';
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -35,13 +36,23 @@ function tsFiles(dir: string): string[] {
 
 describe('MCP source ids (Spec 10005 §4.3)', () => {
   const enumIds = new Set<string>(Object.values(Site));
+  // Spec 10022 — retired sources keep their Site value until 0.9.0 but are not offered.
+  const retiredIds = new Set<string>(RETIRED_SOURCES);
+  const offeredIds = new Set([...enumIds].filter((id) => !retiredIds.has(id)));
   const generatedIds = new Set(ALL_SOURCE_IDS.map((s) => s.id));
 
-  it('the generated list holds exactly the Site values', () => {
-    const missing = difference(enumIds, generatedIds);
-    const extra = difference(generatedIds, enumIds);
+  it('the generated list holds exactly the Site values that are not retired', () => {
+    const missing = difference(offeredIds, generatedIds);
+    const extra = difference(generatedIds, offeredIds);
     expect({ missing: missing.slice(0, 20), extra: extra.slice(0, 20) }).toEqual({ missing: [], extra: [] });
-    expect(ALL_SOURCE_IDS).toHaveLength(enumIds.size);
+    expect(ALL_SOURCE_IDS).toHaveLength(offeredIds.size);
+  });
+
+  it('no curated row and no guide line names a retired source', () => {
+    const curated = listSources('all').sources.map((s) => s.id);
+    expect(curated.filter((id) => retiredIds.has(id))).toEqual([]);
+    const guide = fs.readFileSync(path.join(MCP, 'src', 'index.ts'), 'utf8');
+    expect([...retiredIds].filter((id) => new RegExp(`\\b${id}\\b`).test(guide))).toEqual([]);
   });
 
   it('every generated category is the one its plugin declares', () => {
