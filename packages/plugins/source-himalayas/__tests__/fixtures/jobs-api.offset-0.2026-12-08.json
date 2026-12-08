@@ -1,0 +1,165 @@
+{
+  "comments": "21/08/2026: Cursor pagination is now available and is the preferred way to page through the feed. Pass the nextCursor value from each response back as ?cursor=. It is faster than offset and will never return the same job twice. The offset parameter is deprecated and will be removed in a future release. 13/03/2026: The API has been updated to include the companySlug field in the response.",
+  "updatedAt": 1796685015,
+  "offset": 0,
+  "limit": 20,
+  "totalCount": 124607,
+  "nextCursor": "MjAyNi0xMi0wN1QyMjo0ODoyOS43NzY1OTdafDI2MjYxNDI",
+  "jobs": [
+    {
+      "title": "Sales Engineer (f/m/x) - Infrastructure",
+      "excerpt": "Build the Market Leader in Satellite Analytics with us at LiveEO LiveEO is looking for a Sales Engineer focused on our infrastructure products, Treeline and SurfaceScout.",
+      "companyName": "LiveEO",
+      "companySlug": "liveeo",
+      "companyLogo": "https://cdn-images.himalayas.app/v9ryqizwbmpso3c4avwegifhcgya",
+      "employmentType": "Full Time",
+      "minSalary": null,
+      "maxSalary": null,
+      "salaryPeriod": "annual",
+      "seniority": [
+        "Senior"
+      ],
+      "currency": null,
+      "locationRestrictions": [
+        "United States"
+      ],
+      "timezoneRestrictions": [
+        -10,
+        -9,
+        -8,
+        -7,
+        -6,
+        -5,
+        14
+      ],
+      "categories": [
+        "Sales-Engineer",
+        "Pre-Sales-Engineer",
+        "Solutions-Engineer",
+        "Geospatial-Consultant"
+      ],
+      "parentCategories": [
+        "Sales",
+        "Developer"
+      ],
+      "description": "<h3>Build the Market Leader in Satellite Analytics with us at <a href=\"https://himalayas.app/companies/liveeo\">LiveEO</a>\n</h3><p></p><p><a href=\"https://himalayas.app/companies/liveeo\">LiveEO</a> is looking for a Sales Engineer focused on our infrastructure products, Treeline and SurfaceScout. You will be one of our AMER customers’ primary technical points of contact during the sales process. Taking a consultative approach with linear asset operators (pipelines, rail lines, and electric utilities), you will identify their pain points in monitoring assets and drive technical alignment between customer needs and <a href=\"https://himalayas.app/companies/liveeo\">LiveEO</a>’s infrastructure solutions.</p><p>You will serve as a product and industry expert, effectively describing and demonstrating our solutions as well as promoting our vision and approach virtually, at customer onsite meetings, and tradeshows/conferences. You will be a trusted point of contact for our customers, but you will also keep a focus on advancing the sales process. The best candidates for this position will have a track record of success in being technically proficient as well as customer savvy and with an entrepreneurial mindset. You’ll build deep knowledge of the requirements and challenges enterprises face with critical infrastructure and integration with 3rd parties. </p><p></p><br><h3>Your challenge</h3><p></p><ul>\n<li><p>Partner with sales teams to understand customer needs and provide support before and during calls</p></li>\n<li><p>Conduct online and in-person demonstrations of the Treeline and SurfaceScout platforms to energy infrastructure operators</p></li>\n<li><p>Assess customer requirements and identify technical alignment between customer needs and the <a href=\"https://himalayas.app/companies/liveeo\">LiveEO</a> solutions</p></li>\n<li><p>Work with delivery and supply management teams to properly scope SurfaceScout and Treeline projects to fit customer requirements and confirm delivery feasibility and timelines.</p></li>\n<li><p>Document out-of-scope customer feedback and requirements to Product Management, Engineering, Operations and other groups within <a href=\"https://himalayas.app/companies/liveeo\">LiveEO</a></p></li>\n<li><p>Work hands-on with customers to onboard and demonstrate proof of value</p></li>\n<li><p>Participate in and/or lead in-field validations to demonstrate value to customer and provide feedback to product teams</p></li>\n<li><p>Draft and edit RFP response materials, ensuring thorough and competitive proposals</p></li>\n<li><p>Train sales team members on the technical aspects of <a href=\"https://himalayas.app/companies/liveeo\">LiveEO</a>’s products and services</p></li>\n<li><p>Manage technical aspects of multiple sales opportunities simultaneously, including drafting executive overviews, leading discovery sessions, running demos, and following up.</p></li>\n</ul><p></p><br><h3>Your profile</h3><p></p><ul>\n<li><p>5+ years experience working as a presales engineer, geospatial consultant, or other relevant role in energy infrastructure, utilities, geospatial software or remote sensing-based solutions. </p></li>\n<li><p>Domain expertise in GIS, Remote Sensing, and/or geospatial tools and software</p></li>\n<li><p>Experience and proficiency conducting live demonstrations of geospatial and/or data-driven platforms and software </p></li>\n<li><p>Experience working directly with customers to ensure that their goals are being met</p></li>\n<li><p>Strong written and verbal communication skills in English, as well as business and technical acumen</p></li>\n<li><p>Willingness and ability to travel throughout the year (up to 50%), with an increase during the summer and fall season</p></li>\n<li><h3>Experience in start-ups</h3></li>\n<li><p>3+ years work experience as a Pre-Sales Engineer for complex software or tech-enabled services is a plus.</p></li>\n<li><p>Experience working with satellite/remote sensing solutions is a plus.</p></li>\n<li><p>Experience in partner or customer domains like utility vegetation management, pipeline integrity or damage prevention, or other infrastructure management tooling (such as drone, LiDAR, or asset/work management software solutions)  is a plus.</p></li>\n<li><p>Experience organizing and conducting site visits and field validations is a plus.</p></li>\n<li><p>Experience in technical architecture and system integrations, including APIs is a plus.</p></li>\n<li><p>Experience in speaking at events, tradeshows, and webinars is a plus.</p></li>\n<li><p>Experience building and/or responding to RFP/RFIs for energy infrastructure is a plus.</p></li>\n<li><p>Spanish or Portuguese language proficiency is a plus.</p></li>\n</ul><p></p><br><h3>Your Benefits</h3><p></p><ul>\n<li><p>The opportunity to drive the company’s sales strategy that can shape the development of <a href=\"https://himalayas.app/companies/liveeo\">LiveEO</a> at large.</p></li>\n<li><p>Front row seat in the development of a multinational market leader in a new industry.</p></li>\n<li><p>Flat hierarchies as well as short and open communication.</p></li>\n<li>Access medical, dental, and vision plans, 401(k), paid vacation, 30 sick days, and more to support your well-being.</li>\n<li><p>A very positive company culture with a strong focus on team spirit and passion.</p></li>\n<li><p>A high degree of freedom and responsibility.</p></li>\n<li><p>Flexible home office arrangement and working hours.</p></li>\n<li><p>International team and frequent team events.</p></li>\n</ul><p></p><p>Originally posted on <a href=\"https://himalayas.app\">Himalayas</a></p>",
+      "pubDate": 1796685015,
+      "expiryDate": 1801869014,
+      "applicationLink": "https://himalayas.app/companies/liveeo/jobs/sales-engineer-f-m-x-infrastructure?utm_source=api",
+      "guid": "https://himalayas.app/companies/liveeo/jobs/sales-engineer-f-m-x-infrastructure"
+    },
+    {
+      "title": "Sr. ServiceNow Solution BA",
+      "excerpt": "Senior ServiceNow Solution Business Analyst Location: Remote (U.",
+      "companyName": "CRI Advantage, Inc.",
+      "companySlug": "cri-advantage-inc",
+      "companyLogo": "",
+      "employmentType": "Temporary",
+      "minSalary": 105000,
+      "maxSalary": 125000,
+      "salaryPeriod": "annual",
+      "seniority": [
+        "Senior"
+      ],
+      "currency": "USD",
+      "locationRestrictions": [
+        "United States"
+      ],
+      "timezoneRestrictions": [
+        -10,
+        -9,
+        -8,
+        -7,
+        -6,
+        -5,
+        14
+      ],
+      "categories": [
+        "ServiceNow-Business-Analyst",
+        "Business-Analyst",
+        "Systems-Analyst",
+        "Solutions-Architect",
+        "ServiceNow-Consultant"
+      ],
+      "parentCategories": [
+        "Data Science",
+        "Developer"
+      ],
+      "description": "<div><div>\n<p><strong>Senior ServiceNow Solution Business Analyst</strong><br><strong>Location: Remote (U.S.-Based)</strong><br><strong>Employment Type: Full-Time (9-month contract with possibility of extension)</strong><br><strong>Citizenship: U.S. Citizenship Required</strong><br><strong>Salary: $105,000–$125,000</strong></p>\n<p>CRI Advantage is seeking a Senior ServiceNow Solution Business Analyst to support implementation and enhancement efforts across the ServiceNow platform. As a three-time ServiceNow Partner, CRI continues to expand its ServiceNow practice and deliver high-quality solutions across multiple modules and client environments.</p>\n<p>This role is responsible for guiding teams in identifying business needs, defining requirements, and ensuring solutions align with business objectives.</p>\n<p><strong>Responsibilities</strong><br>Lead by example and promote a culture of continuous improvement<br>Provide training and support to enhance client team capabilities<br>Identify opportunities for process improvements and drive implementation<br>Stay current with industry trends and business analysis best practices<br>Implement and maintain standards, tools, and best practices for business analysis<br>Capture customer and service provider requirements in the form of user stories and support solution development with technical teams<br>Understand customer pain points and recommend appropriate solutions<br>Participate in design, testing, and transition of ServiceNow solutions<br>Perform data analysis to support configuration and customization decisions<br>Analyze and document business processes, workflows, and system interactions<br>Translate requirements into design models and support the overall build process<br>Design and execute training and user acceptance testing (UAT)<br>Coordinate with developers and client teams to ensure thorough testing<br>Track, report, and ensure timely resolution of defects<br>Support development teams in troubleshooting and improving ServiceNow solutions<br>Analyze system performance issues and recommend enhancements<br>Work with clients to identify automation opportunities and define functional requirements<br>Evaluate platform performance and recommend improvements</p>\n<p><strong>Required Qualifications</strong><br>3–7 years of hands-on ServiceNow experience including business analysis, solutioning, design, configuration, testing, and troubleshooting<br>4+ years of experience in business analysis</p>\n<h3>2+ years in a senior or lead role</h3>\n<p>Hands-on experience across multiple ServiceNow modules, including ITSM and at least one of the following: FSM, HRSD, ITOM, or WSD<br>Experience leading or supporting full lifecycle ServiceNow implementations from requirements through deployment<br>Strong experience writing Agile user stories and working within Scrum teams<br>Strong analytical skills with the ability to break down complex requirements<br>Experience leading requirements workshops and facilitating stakeholder discussions<br>Excellent communication skills with the ability to work across technical teams and business stakeholders, including senior leadership<br>Strong organizational and time management skills with the ability to manage multiple priorities independently</p>\n<p><strong>Required Education</strong><br>Bachelor's degree in Business Administration or a related field, or 4+ years of relevant work experience in lieu of a degree</p>\n<p><strong>Certifications Required</strong><br>ServiceNow Certified System Administrator (CSA)<br>Certified Scrum Master (CSM) or equivalent Scrum certification</p>\n<p><strong>Certifications Desired</strong><br>Certified Implementation Specialist (CIS) in ServiceNow<br>ITIL Foundation or similar frameworks such as COBIT, VeriSM, IT4IT, or Lean IT</p>\n<h3>Benefits</h3>\n<h3>Medical (PPO/HDHP), Dental, Vision</h3>\n<h3>STD, LTD, Life &amp; AD&amp;D</h3>\n<p>FSA and HSA<br>PTO, Holidays, Sick Leave<br>401(k) with Employer Match</p>\n<h3>EAP and Discount Programs</h3>\n<p><strong>About CRI Advantage</strong><br>CRI Advantage has delivered innovative IT and business solutions for more than 30 years, serving public and private sector clients with a strong commitment to technical excellence and customer success. We are also proud to be a three-time ServiceNow Partner, reflecting our continued growth and expertise within the ServiceNow ecosystem.</p>\n</div></div><p>Originally posted on <a href=\"https://himalayas.app\">Himalayas</a></p>",
+      "pubDate": 1796685014,
+      "expiryDate": 1801869013,
+      "applicationLink": "https://himalayas.app/companies/cri-advantage-inc/jobs/sr-servicenow-solution-ba?utm_source=api",
+      "guid": "https://himalayas.app/companies/cri-advantage-inc/jobs/sr-servicenow-solution-ba"
+    },
+    {
+      "title": "QA Tester: Test Real Apps, Flexible Hours",
+      "excerpt": "About Global App Testing Global App Testing provides on-demand crowdtesting by combining automation and intelligent crowdsourcing with over 60,000 professional testers across 150+ countries.",
+      "companyName": "Global App Testing",
+      "companySlug": "global-app-testing",
+      "companyLogo": "https://cdn-images.himalayas.app/7qi1vpq91e6amn45u53akirgx85m",
+      "employmentType": "Contractor",
+      "minSalary": 8,
+      "maxSalary": 20,
+      "salaryPeriod": "hourly",
+      "seniority": [
+        "Mid-level"
+      ],
+      "currency": "USD",
+      "locationRestrictions": [
+        "Czechia"
+      ],
+      "timezoneRestrictions": [
+        1
+      ],
+      "categories": [
+        "QA-Tester",
+        "Software-Tester",
+        "Mobile-App-Tester"
+      ],
+      "parentCategories": [
+        "Developer"
+      ],
+      "description": "<h3>About <a href=\"https://himalayas.app/companies/global-app-testing\">Global App Testing</a>\n</h3><p><a href=\"https://himalayas.app/companies/global-app-testing\">Global App Testing</a> provides on-demand crowdtesting by combining automation and intelligent crowdsourcing with over 60,000 professional testers across 150+ countries. Leading brands rely on this approach for fast and accurate test results with an impact-first quality focus.</p><h3>What you will do</h3><ul>\n<li><p>Execute test cases on various applications and platforms</p></li>\n<li><p>Identify, log, and track bugs and software defects efficiently</p></li>\n<li><p>Verify fixes and report test results accurately</p></li>\n</ul><h3>What the role requires</h3><p>This freelance role operates on a remote basis, allowing you to test real apps with flexible hours as an independent contractor.</p><h3>Benefits</h3><h3>Remote work</h3><h3>Your first months at <a href=\"https://himalayas.app/companies/global-app-testing\">Global App Testing</a>\n</h3><p>You will have taken on testing real applications across different platforms, logged initial software defects, and delivered accurate test reports. These first months establish your routine with flexible hours and remote execution.</p><p>Originally posted on <a href=\"https://himalayas.app\">Himalayas</a></p>",
+      "pubDate": 1796684248,
+      "expiryDate": 1801868247,
+      "applicationLink": "https://himalayas.app/companies/global-app-testing/jobs/qa-tester-test-real-apps-flexible-hours-321790272?utm_source=api",
+      "guid": "https://himalayas.app/companies/global-app-testing/jobs/qa-tester-test-real-apps-flexible-hours-321790272"
+    },
+    {
+      "title": "Coordenador de Projetos de Telecomunicações",
+      "excerpt": "Buscamos um profissional com experiência em coordenação e gestão de projetos de telecomunicações, com atuação em planejamento, implantação de redes, acompanhamento de cronogramas e gestão de equipes de campo.",
+      "companyName": "REMOPT",
+      "companySlug": "remopt",
+      "companyLogo": "https://cdn-images.himalayas.app/glv42krce6w030prq7dgr51q0ij1",
+      "employmentType": "Contractor",
+      "minSalary": 12000,
+      "maxSalary": 12000,
+      "salaryPeriod": "monthly",
+      "seniority": [
+        "Mid-level"
+      ],
+      "currency": "BRL",
+      "locationRestrictions": [
+        "Brazil"
+      ],
+      "timezoneRestrictions": [
+        -5,
+        -4,
+        -3,
+        -2
+      ],
+      "categories": [
+        "Telecommunications-Project-Manager",
+        "Telecommunications-Coordinator",
+        "Network-Deployment-Manager",
+        "Field-Operations-Manager"
+      ],
+      "parentCategories": [],
+      "description": "<p>Buscamos um profissional com experiência em coordenação e gestão de projetos de telecomunicações, com atuação em planejamento, implantação de redes, acompanhamento de cronogramas e gestão de equipes de campo.</p><p>O profissional será responsável por garantir o andamento das atividades de implantação, promovendo a integração entre clientes, fornecedores e equipes técnicas, visando ao cumprimento dos prazos e à eficiência operacional dos projetos.</p><p><strong>Principais responsabilidades:</strong><br>Planejar e elaborar cronogramas para viabilização das instalações e implantações de telecomunicações.<br>Coordenar, distribuir e acompanhar as atividades das equipes de campo.<br>Acompanhar a implantação, integração e aceitação de sites e equipamentos.<br>Realizar interface entre clientes, fornecedores e equipes técnicas.<br>Acompanhar o andamento dos projetos, identificando possíveis desvios e apoiando a resolução de problemas.<br>Gerenciar documentação técnica e operacional, incluindo SSDs e CRQs.<br>Acompanhar atividades de implantação de redes móveis e sistemas de transmissão.<br>Prestar suporte técnico às equipes envolvidas na execução dos projetos.</p><h3>Requisitos</h3><p><strong>Requisitos:</strong><br>Formação técnica em Eletrônica, Telecomunicações ou áreas correlatas.<br>Experiência em coordenação, supervisão ou gestão de projetos de telecomunicações.<br>Experiência com planejamento e acompanhamento de cronogramas de implantação.<br>Vivência na gestão e distribuição de atividades para equipes de campo.<br>Conhecimento em implantação, integração e aceitação de sites e equipamentos.<br>Experiência com redes móveis 2G/3G e sistemas de transmissão.<br>Conhecimento em documentação técnica e operacional.<br>Experiência em interface com clientes, fornecedores e equipes técnicas.</p><p><strong>Diferenciais:</strong><br>Experiência em projetos com grandes operadoras de telecomunicações.</p><h3>Vivência com equipamentos Huawei.</h3><p>Conhecimento em tecnologias de transmissão e redes móveis.<br>Experiência em projetos de implantação de infraestrutura de telecomunicações.</p><h3>Benefícios</h3><h3>A combinar</h3><p>Originally posted on <a href=\"https://himalayas.app\">Himalayas</a></p>",
+      "pubDate": 1796683724,
+      "expiryDate": 1801867724,
+      "applicationLink": "https://himalayas.app/companies/remopt/jobs/coordenador-de-projetos-de-telecomunicacoes?utm_source=api",
+      "guid": "https://himalayas.app/companies/remopt/jobs/coordenador-de-projetos-de-telecomunicacoes"
+    }
+  ]
+}
