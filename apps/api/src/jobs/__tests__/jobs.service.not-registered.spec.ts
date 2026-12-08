@@ -152,6 +152,20 @@ describe('JobsService — a named source that is not registered (Spec 10022)', (
     ]);
   });
 
+  it('a board closed and retired by Spec 10035 gets its own detail', async () => {
+    delete process.env[DISABLED_ENV];
+    const service = createService([live(Site.LINKEDIN)]);
+
+    const out = await service.searchJobsWithDiagnostics(
+      new ScraperInputDto({ siteType: [Site.DRUPALJOBS], searchTerm: 'engineer' }),
+    );
+
+    expect(out.perSource).toEqual([
+      expect.objectContaining({ site: Site.DRUPALJOBS, reason: 'not_registered', detail: 'retired (Q-162)' }),
+    ]);
+    expectOutsideCompleteness(out.completeness, Site.DRUPALJOBS);
+  });
+
   it('a site neither retired nor disabled reads "not registered"', async () => {
     delete process.env[DISABLED_ENV];
     const service = createService([live(Site.LINKEDIN)]);

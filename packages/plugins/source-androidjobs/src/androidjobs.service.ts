@@ -22,6 +22,10 @@ import {
 import { ANDROIDJOBS_RSS_URL, ANDROIDJOBS_HEADERS } from './androidjobs.constants';
 import { AndroidjobsRssItem } from './androidjobs.types';
 
+/**
+ * @deprecated Retired in 0.9.0: the board has closed (Spec 10035, Q-162); never
+ * registered (`RETIREMENTS` in `@ever-jobs/plugin`); removal target 0.10.0.
+ */
 @SourcePlugin({
   site: Site.ANDROIDJOBS,
   name: 'AndroidJobs',

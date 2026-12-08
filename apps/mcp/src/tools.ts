@@ -526,7 +526,6 @@ const SOURCES: SourceInfo[] = [
   { name: 'FOSS Jobs', id: 'fossjobs', type: 'job_board', requires_company_slug: false, description: 'Free & open source software jobs' },
   { name: 'LaraJobs', id: 'larajobs', type: 'job_board', requires_company_slug: false, description: 'Laravel/PHP jobs' },
   { name: 'Python.org Jobs', id: 'pythonjobs', type: 'job_board', requires_company_slug: false, description: 'Official Python job board' },
-  { name: 'Drupal Jobs', id: 'drupaljobs', type: 'job_board', requires_company_slug: false, description: 'Drupal community jobs' },
   { name: 'Real Work From Anywhere', id: 'realworkfromanywhere', type: 'remote', requires_company_slug: false, description: 'Remote jobs with category feeds' },
   { name: 'Golang Projects', id: 'golangjobs', type: 'job_board', requires_company_slug: false, description: 'Go/Golang jobs' },
   { name: 'WordPress Jobs', id: 'wordpressjobs', type: 'job_board', requires_company_slug: false, description: 'Official WordPress job board' },
@@ -559,7 +558,6 @@ const SOURCES: SourceInfo[] = [
   // Phase 19: Tech niche, crypto, regional expansion
   { name: 'Rails Job Board', id: 'railsjobs', type: 'job_board', requires_company_slug: false, description: 'Ruby on Rails developer jobs' },
   { name: 'Elixir Jobs', id: 'elixirjobs', type: 'job_board', requires_company_slug: false, description: 'Elixir/Phoenix developer jobs' },
-  { name: 'Crunchboard', id: 'crunchboard', type: 'job_board', requires_company_slug: false, description: 'TechCrunch job board' },
   { name: 'Cryptocurrency Jobs', id: 'cryptocurrencyjobs', type: 'job_board', requires_company_slug: false, description: 'Blockchain/Web3/crypto jobs' },
   { name: 'HasJob', id: 'hasjob', type: 'job_board', requires_company_slug: false, description: 'India/South Asia tech job board' },
   // Phase 20: European regional & niche expansion
@@ -585,11 +583,9 @@ const SOURCES: SourceInfo[] = [
   { name: 'Jobs.ch', id: 'jobsch', type: 'job_board', requires_company_slug: false, description: 'Swiss job board' },
   // Phase 24: UK & mobile dev expansion
   { name: 'Guardian Jobs', id: 'guardianjobs', type: 'job_board', requires_company_slug: false, description: 'UK job board (The Guardian newspaper)' },
-  { name: 'AndroidJobs', id: 'androidjobs', type: 'job_board', requires_company_slug: false, description: 'Android developer job board' },
   { name: 'iOS Dev Jobs', id: 'iosdevjobs', type: 'job_board', requires_company_slug: false, description: 'iOS/Swift developer job board' },
   // Phase 25: DevOps, FP, diversity & niche expansion
   { name: 'DevOpsJobs', id: 'devopsjobs', type: 'job_board', requires_company_slug: false, description: 'DevOps & infrastructure job board (875+ jobs)' },
-  { name: 'Functional Works', id: 'functionalworks', type: 'job_board', requires_company_slug: false, description: 'Functional programming job board (Haskell, Scala, Clojure, Erlang)' },
   { name: 'PowerToFly', id: 'powertofly', type: 'job_board', requires_company_slug: false, description: 'Diversity-focused remote job board' },
   { name: 'Clojure Jobs', id: 'clojurejobs', type: 'job_board', requires_company_slug: false, description: 'Clojure programming language job board' },
   // Phase 26: Sustainability & niche expansion

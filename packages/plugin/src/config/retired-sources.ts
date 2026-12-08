@@ -3,28 +3,43 @@ import { DISABLED_SOURCES_ENV_VAR, readDisabledSources } from './disabled-source
 import { isOutsideMarkets, OUTSIDE_MARKETS_DETAIL, readMarkets } from './source-markets';
 
 /**
- * Sources this release never registers, whatever the environment says
- * (Spec 10022, Q-159). Discovery skips them as it skips
+ * Sources this release never registers, whatever the environment says, each
+ * with the question that retired it and the release that deletes it
+ * (Spec 10022, Q-159; Spec 10035, Q-162). Discovery skips them as it skips
  * {@link DISABLED_SOURCES_ENV_VAR}, and nothing re-enables them. Their packages
- * and `Site` values stay until 0.9.0 deletes them, so a request that still
- * names one passes validation and gets a `not_registered` row.
+ * and `Site` values stay until `removeIn`, so a request that still names one
+ * passes validation and gets a `not_registered` row.
  */
-export const RETIRED_SOURCES: readonly Site[] = Object.freeze([
+export const RETIREMENTS: Readonly<Partial<Record<Site, { question: string; removeIn: string }>>> = Object.freeze({
   // Akamai drops the honest User-Agent; each keyword run waited 60 s on robots.txt.
-  Site.NAUKRI,
+  [Site.NAUKRI]: { question: 'Q-159', removeIn: '0.9.0' },
   // The API answers Cloudflare 504 from everywhere; the apex has no address.
-  Site.JOINRISE,
+  [Site.JOINRISE]: { question: 'Q-159', removeIn: '0.9.0' },
   // Vercel's bot challenge on every path.
-  Site.ECHOJOBS,
-]);
+  [Site.ECHOJOBS]: { question: 'Q-159', removeIn: '0.9.0' },
+  // "As of September 2026, jobs.drupal.org is no longer available."
+  [Site.DRUPALJOBS]: { question: 'Q-162', removeIn: '0.10.0' },
+  // The GraphQL endpoint redirects to a works-hub.com 404.
+  [Site.FUNCTIONALWORKS]: { question: 'Q-162', removeIn: '0.10.0' },
+  // Cloudflare error 1014 (CNAME cross-user banned) on every request.
+  [Site.CRUNCHBOARD]: { question: 'Q-162', removeIn: '0.10.0' },
+  // The feed and the home page are 404.
+  [Site.ANDROIDJOBS]: { question: 'Q-162', removeIn: '0.10.0' },
+});
 
-/** The `detail` of a retired source's `not_registered` row. */
+export const RETIRED_SOURCES: readonly Site[] = Object.freeze(Object.keys(RETIREMENTS) as Site[]);
+
+/** The `detail` of a source retired by Q-159 (Spec 10022). */
 export const RETIRED_SOURCE_DETAIL = 'retired (Q-159)';
 
-const RETIRED = new Set<string>(RETIRED_SOURCES);
-
 export function isRetiredSource(site: string): boolean {
-  return RETIRED.has(site);
+  return site in RETIREMENTS;
+}
+
+/** The `detail` of a retired source's `not_registered` row: `retired (<question>)`. */
+export function retiredDetail(site: string): string | undefined {
+  const retirement = RETIREMENTS[site as Site];
+  return retirement ? `retired (${retirement.question})` : undefined;
 }
 
 const DISABLED_SOURCE_DETAIL = `disabled by ${DISABLED_SOURCES_ENV_VAR}`;
@@ -32,7 +47,7 @@ const UNREGISTERED_SOURCE_DETAIL = 'not registered';
 
 /** Every `detail` {@link notRegisteredDetail} can return. */
 const NAMED_UNREGISTERED_DETAILS: ReadonlySet<string> = new Set([
-  RETIRED_SOURCE_DETAIL,
+  ...RETIRED_SOURCES.map((site) => retiredDetail(site) as string),
   DISABLED_SOURCE_DETAIL,
   OUTSIDE_MARKETS_DETAIL,
   UNREGISTERED_SOURCE_DETAIL,
@@ -44,7 +59,8 @@ const NAMED_UNREGISTERED_DETAILS: ReadonlySet<string> = new Set([
  * (Spec 10032), or none of those, in that order.
  */
 export function notRegisteredDetail(site: string, env: NodeJS.ProcessEnv = process.env): string {
-  if (isRetiredSource(site)) return RETIRED_SOURCE_DETAIL;
+  const retired = retiredDetail(site);
+  if (retired) return retired;
   if (readDisabledSources(env).has(site as Site)) return DISABLED_SOURCE_DETAIL;
   if (isOutsideMarkets(site, readMarkets(env))) return OUTSIDE_MARKETS_DETAIL;
   return UNREGISTERED_SOURCE_DETAIL;

@@ -13,7 +13,8 @@ import { applyTypedTransformer, TYPED_TRANSFORMER } from '../jest-typed';
 const REPO_ROOT = path.join(__dirname, '..', '..');
 const CONFIG_PATH = path.join(REPO_ROOT, 'jest.config.js');
 const TS_KEY = '^.+\\.tsx?$';
-const UUID_KEY = '[/\\\\]node_modules[/\\\\]uuid[/\\\\].+\\.js$';
+// The ESM-only packages transformed in both modes: uuid, and entities since Spec 10034.
+const UUID_KEY = '[/\\\\]node_modules[/\\\\](uuid|entities)[/\\\\].+\\.js$';
 
 type TransformEntry = [string, Record<string, unknown>];
 

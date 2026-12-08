@@ -21,6 +21,10 @@ import {
 import { CRUNCHBOARD_RSS_URL, CRUNCHBOARD_DEFAULT_RESULTS, CRUNCHBOARD_HEADERS } from './crunchboard.constants';
 import { CrunchboardRssItem } from './crunchboard.types';
 
+/**
+ * @deprecated Retired in 0.9.0: the board has closed (Spec 10035, Q-162); never
+ * registered (`RETIREMENTS` in `@ever-jobs/plugin`); removal target 0.10.0.
+ */
 @SourcePlugin({
   site: Site.CRUNCHBOARD,
   name: 'Crunchboard',

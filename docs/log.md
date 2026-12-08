@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 21 — Spec 10035 done: four closed boards retired
+
+[Spec 10035](../.specify/specs/10035-retire-closed-boards/spec.md) implemented, for 0.9.0 (plan 10 Phase 5). `RETIREMENTS` holds each retired source's question and removal release, and `RETIRED_SOURCES` is derived from it; `retiredDetail` gives `retired (<question>)`; discovery logs each source's own detail and removal target. drupaljobs, functionalworks, crunchboard and androidjobs retired (Q-162, 0.10.0), their services `@deprecated`; they leave `apps/mcp/src/tools.ts`, `index.ts` and the generated ids (1,954 ids), and the README's tables and `siteType` list. The MCP curated-list count test goes from 155 to 151, as Spec 10022 lowered it. nodesk, iosdevjobs, jobsacuk and web3career go to plan 10 Phase L. Tests shown failing first (8 of 16). Checks: type check; `test:scripts` 494; `test:core` in the ledger. Also fixed here: Spec 10034's commit changed `jest.config.js`'s transform key to `(uuid|entities)`, and `scripts/__tests__/jest-transformer.spec.ts` still pinned the uuid-only key; run 20 ran `test:core` but not `test:scripts`, so it was missed there. The test now names both packages.
+
 ## 2026-12-08 Spec 10035 — retire boards that have closed (spec)
 
 [Spec 10035](../.specify/specs/10035-retire-closed-boards/spec.md) written for plan 10 Phase 5, with Q-162. Nine live requests (one GET each to the plugin's endpoint, 2026-12-08 16:07 UTC, User-Agent "Ever Jobs research"): drupaljobs, functionalworks, crunchboard and androidjobs are gone; elixirjobs answers again; nodesk, iosdevjobs, jobsacuk and web3career are live boards whose plugins broke.

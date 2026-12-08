@@ -20,8 +20,10 @@ export {
   readDisabledSources,
 } from './config/disabled-sources';
 export {
+  RETIREMENTS,
   RETIRED_SOURCES,
   RETIRED_SOURCE_DETAIL,
+  retiredDetail,
   isNamedUnregisteredRow,
   isRetiredSource,
   notRegisteredDetail,

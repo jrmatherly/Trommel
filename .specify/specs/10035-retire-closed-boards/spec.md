@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10035 |
-| Status       | draft |
+| Status       | done |
 | Area         | `packages/plugin` (`config/retired-sources.ts`, discovery), the four plugins' `@deprecated` notes, `apps/mcp`, README, docs |
 | Last updated | 2026-12-08 |
 

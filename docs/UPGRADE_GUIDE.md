@@ -2,6 +2,10 @@
 
 ## 0.9.0 (unreleased)
 
+**Four closed boards retired (Spec 10035).**
+
+- `drupaljobs`, `functionalworks`, `crunchboard` and `androidjobs` are retired: each board has closed (checked 2026-12-08). The server logs `Skipping retired plugin: … — retired (Q-162), removal target 0.10.0`; drop them from `EVER_JOBS_DISABLED_SOURCES` if listed there.
+
 **HTML entities decoded in short fields (Spec 10034).**
 
 - Titles, company names, location text, industry, department and team arrive with HTML entities decoded once. A client that decoded them itself keeps working: decoding text with no entities changes nothing. Job keys change once for a job whose title, company or location held an entity; flush a shared search cache at the upgrade.

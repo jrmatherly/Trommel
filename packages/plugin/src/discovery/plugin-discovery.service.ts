@@ -5,7 +5,7 @@ import { SOURCE_PLUGIN_METADATA } from '../decorators/source-plugin.decorator';
 import { IPluginMetadata } from '../interfaces/plugin-metadata.interface';
 import { PluginRegistry } from '../registry/plugin-registry.service';
 import { readDisabledSources } from '../config/disabled-sources';
-import { isRetiredSource, RETIRED_SOURCE_DETAIL } from '../config/retired-sources';
+import { isRetiredSource, RETIREMENTS, retiredDetail } from '../config/retired-sources';
 import { isOutsideMarkets, MARKETS_ENV_VAR, readMarkets } from '../config/source-markets';
 
 /**
@@ -67,7 +67,7 @@ export class PluginDiscoveryService implements OnModuleInit {
       if (isRetiredSource(metadata.site)) {
         retired++;
         this.logger.log(
-          `Skipping retired plugin: ${metadata.name} (${metadata.site}) — ${RETIRED_SOURCE_DETAIL}, removal target 0.9.0`,
+          `Skipping retired plugin: ${metadata.name} (${metadata.site}) — ${retiredDetail(metadata.site)}, removal target ${RETIREMENTS[metadata.site]?.removeIn}`,
         );
         continue;
       }

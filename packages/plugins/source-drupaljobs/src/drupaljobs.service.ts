@@ -21,6 +21,10 @@ import {
 import { DRUPALJOBS_RSS_URL, DRUPALJOBS_HEADERS } from './drupaljobs.constants';
 import { DrupalJobsRssItem } from './drupaljobs.types';
 
+/**
+ * @deprecated Retired in 0.9.0: the board has closed (Spec 10035, Q-162); never
+ * registered (`RETIREMENTS` in `@ever-jobs/plugin`); removal target 0.10.0.
+ */
 @SourcePlugin({
   site: Site.DRUPALJOBS,
   name: 'DrupalJobs',

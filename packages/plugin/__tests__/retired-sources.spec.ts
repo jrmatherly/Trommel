@@ -1,6 +1,8 @@
 import { Site } from '@ever-jobs/models';
 import {
   DISABLED_SOURCES_ENV_VAR,
+  RETIREMENTS,
+  retiredDetail,
   RETIRED_SOURCE_DETAIL,
   RETIRED_SOURCES,
   isNamedUnregisteredRow,
@@ -10,8 +12,13 @@ import {
 
 // Spec 10022 — Q-159 retired three sources; 0.9.0 deletes them.
 describe('RETIRED_SOURCES (Spec 10022)', () => {
-  it('holds exactly naukri, joinrise and echojobs', () => {
-    expect([...RETIRED_SOURCES].sort()).toEqual([Site.ECHOJOBS, Site.JOINRISE, Site.NAUKRI].sort());
+  it('holds naukri, joinrise and echojobs, and since Spec 10035 four closed boards', () => {
+    expect([...RETIRED_SOURCES].sort()).toEqual(
+      [
+        Site.ECHOJOBS, Site.JOINRISE, Site.NAUKRI,
+        Site.DRUPALJOBS, Site.FUNCTIONALWORKS, Site.CRUNCHBOARD, Site.ANDROIDJOBS,
+      ].sort(),
+    );
     expect(isRetiredSource('naukri')).toBe(true);
     expect(isRetiredSource('linkedin')).toBe(false);
   });
@@ -36,5 +43,28 @@ describe('RETIRED_SOURCES (Spec 10022)', () => {
     );
     expect(isNamedUnregisteredRow({ reason: 'not_registered' })).toBe(false);
     expect(isNamedUnregisteredRow({ reason: 'blocked', detail: 'retired (Q-159)' })).toBe(false);
+  });
+});
+
+// Spec 10035 — each retired source carries its own question and removal target.
+describe('RETIREMENTS (Spec 10035)', () => {
+  it('keeps Q-159 and 0.9.0 for the first three', () => {
+    expect(RETIREMENTS[Site.NAUKRI]).toEqual({ question: 'Q-159', removeIn: '0.9.0' });
+    expect(retiredDetail(Site.ECHOJOBS)).toBe('retired (Q-159)');
+  });
+
+  it.each([Site.DRUPALJOBS, Site.FUNCTIONALWORKS, Site.CRUNCHBOARD, Site.ANDROIDJOBS])(
+    'retires %s under Q-162 until 0.10.0',
+    (site) => {
+      expect(RETIREMENTS[site]).toEqual({ question: 'Q-162', removeIn: '0.10.0' });
+      expect(notRegisteredDetail(site, {})).toBe('retired (Q-162)');
+      expect(isNamedUnregisteredRow({ reason: 'not_registered', detail: notRegisteredDetail(site, {}) })).toBe(true);
+    },
+  );
+
+  it('leaves the live boards with broken plugins registered', () => {
+    for (const site of [Site.NODESK, Site.IOSDEVJOBS, Site.JOBSACUK, Site.WEB3CAREER, Site.ELIXIRJOBS]) {
+      expect(isRetiredSource(site)).toBe(false);
+    }
   });
 });
