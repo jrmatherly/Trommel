@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 28 — Plan 11: Jooble's interval measured; Adzuna unused
+
+Home-cluster set the Jooble key (19:10 UTC, interim `EVER_JOBS_CRAWL_POLICIES` with a 15-minute interval). On the first run, Trommel's own robots.txt fetch to `jooble.org` took the slot, and the API request was refused (`http-client.ts:2130-2141`: robots fetches acquire the same per-host bucket). robots.txt is cached 24 h, so that costs one request after each restart and one a day. Plan 11's K1 and K2 now use 870,000 ms (14.5 minutes, about 99 requests a day) for 30 s of slack against Assay's 15-minute cadence, and Phase 5 decides whether to exempt robots fetches. The owner decided not to use Adzuna, whose API needs a paid plan after 25 test calls, so its pacing and fixes move to Phase L; K4 is moot. Assay v0.3.18 labels Adzuna jobs anyway. Assay asked whether 0.9.0 changed Dice's ids. It did not: the id is Dice's own posting id (`dice.service.ts:93`, unchanged since `6717b7677`), so a relisted Dice job arrives under a new id. Same-board postings are not merged (Q-151).
+
 ## 2026-12-08 run 27 — Plan 11 written; plans 9 and 10 closed
 
 The owner closed plans 9 and 10 on 2026-12-08. Their operations items are tracked in the session handoff and hold no plan open: the 0.9.0 deploy checks, Dice's `DICE_SEND_EXPIRES_AT` in production, Assay's US country filter, the 24 h checks, the full sync and Q-157. Their later items moved to [plan 11](./plans/2026-12-08-plan-11-after-0-9-0.md), and both plans moved to `docs/plans/completed/`, with every link repointed. Plan 11 (0.10.0, Specs 10037 onward) rests on seven read-only research passes, kept in its [findings register](./plans/2026-12-08-plan-11-findings.md), and adopts their recommendations as decisions:
