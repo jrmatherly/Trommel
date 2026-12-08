@@ -9,6 +9,8 @@
 
 ### The captures
 
+`packages/plugins/source-dribbble/__tests__/fixtures/`: Dribbble robots.txt as served; `/jobs` trimmed to its list of 40 cards (svg, img and button elements and whitespace between tags removed, card markup as served); and job 256418 trimmed to its JSON-LD `JobPosting` and description block, evidence for a later detail spec. Spec 10017 Task 2 and plan 8 Phase F Step 1 ticked.
+
 `packages/plugins/source-jobstreet/__tests__/fixtures/search-challenge`: the Cloudflare challenge page the search API served, as served. No search response or job page could be captured.
 
 `packages/plugins/source-himalayas/__tests__/fixtures/`: Himalayas robots.txt as served, and `jobs-api.offset-0` (`/jobs/api?limit=20&offset=0`) trimmed to 4 of its 20 jobs, as served: annual with a salary, annual without one, hourly, monthly.
