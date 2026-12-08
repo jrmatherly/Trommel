@@ -1,0 +1,1 @@
+{"result":{"content":[{"type":"text","text":"Rate limit reached (HTTP 429 equivalent): daily fair-use limit for full listing detail from this client, resets at 00:00 UTC. Every result of search_jobs includes a \"url\" to the complete listing on https://jobsbylevel.com; use it to read or apply. Assistants on AI platforms are not a"}],"isError":true},"jsonrpc":"2.0","id":1}

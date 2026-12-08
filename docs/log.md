@@ -7,6 +7,10 @@
 
 ## 2026-12-07 — Spec 10021: JobsByLevel keeps details a week and respects the daily limit (plan 8 Phase E)
 
+### The captures
+
+`packages/plugins/source-jobsbylevel/__tests__/fixtures/` gains `jobsbylevel-get-job-not-found.2026-12-07.json`, the live `get_job` answer for an unknown slug, verbatim (Spec 10021 §2.2), and `jobsbylevel-get-job-daily-limit.synthetic.json`, the daily refusal's text as production logged it, in that answer's envelope, named `synthetic` because the envelope was not logged (§2.1). Plan 8 Phase E Step 1 ticked; Spec 10021 Task 2 ticked.
+
 ### The spec
 
 [Spec 10021](../.specify/specs/10021-jobsbylevel-detail-cache/spec.md) amends Spec 1693's detail phase (FR-8, FR-11, NFR-2, NFR-3, §7.3, §7.4, D-14) from F6, F20 and D5. The daily refusal is copied from production's log (2026-12-07 from 15:15 UTC, read-only `kubectl logs`): `Rate limit reached (HTTP 429 equivalent): daily fair-use limit for full listing detail from this client, resets at 00:00 UTC. …`, as plan 8 expected, cut at 300 characters by the plugin's own diagnostic slice; the envelope was not logged, so its fixture is named `synthetic`. One live `get_job` for an unknown slug (2026-12-08 02:14 UTC) showed the MCP server's not-found answer, a tool error `No listing found for "<slug>".`, which today counts as a failure. The detail phase takes the rules of Specs 10018 to 10020: cached details first in every depth, also after a refused listing or the day's refusal; 25 network reads a scrape unset (`detail-all` 40), newest first, within 45 s, each read carrying the budget signal and the scrape's abort; the "Refusal and truncation rules" copied word for word with a "Here:" line for the MCP endpoint; details kept 7 days (`JOBSBYLEVEL_DETAIL_CACHE_TTL_MS`, 0 to 30 days), 2,500 entries; the daily mark in memory until 00:00 UTC, by design. Plan 8 Phase E names Spec 10021.
