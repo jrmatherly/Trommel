@@ -7,6 +7,10 @@
 
 ## 2026-12-07 — Spec 10016: BuiltIn on path search pages (plan 8 Phase B)
 
+### The captures
+
+`packages/plugins/source-builtin/__tests__/fixtures/`: Built In's robots.txt as served on 2026-12-07; five job pages trimmed to their 25 cards each (`dev-engineering/search/software-engineer`, `dev-engineering?page=2`, `data-engineer` under `dev-engineering` and under `data-analytics`, `remote/dev-engineering/search/software-engineer`), with the page's `criteria` state in a leading comment; and Assay's 54 search terms (`map-job.ts` at Assay `d70a3a2`). Scripts, styles, images, buttons, Alpine and tracking attributes and whitespace between tags are removed; the card markup is as served. Plan 8 Phase B Task B1 ticked.
+
 ### The spec
 
 `.specify/specs/10016-builtin-path-search/` (spec, plan, tasks) and its `docs/index.md` row. Seven requests to `builtin.com` (User-Agent `Ever Jobs research`) show the category segment of a path search filters results: `data engineer` under `dev-engineering` and under `data-analytics` share no job of 25, which round 2's single sample had not shown. So each term goes to a category (`BUILTIN_TERM_CATEGORIES`), `remote/` filters to remote work, and the spec maps today's card fields: the summary marked `descriptionComplete: false`, Top Skills, the five work-mode labels, salary and "N Locations". The owner accepted Built In's terms-of-use risk (Q-155, D2). Plan 8 now numbers Phase B 10016, since Phase A is deferred; Phases A, C, D, E and F take their numbers when written. No code changed.

@@ -115,7 +115,7 @@ Written 2026-12-07; revised the same evening after a second research round and t
 
 ### Task B1: Spec and fixtures
 
-- [ ] Write `.specify/specs/10016-builtin-path-search/` from F2, F2b, F2c, F15, F16 and D2 (cite Q-155). Capture, trimmed and dated: robots.txt, a path-search page, `/jobs/dev-engineering?page=2`, a card with "N Locations", and one data term searched under both `dev-engineering` and `data-analytics` (record whether the category filters results; it sets `BUILTIN_TERM_CATEGORIES`). Non-goals: detail-page fetches (later opt-in spec). List mode stops at `ceil(resultsWanted / 25)` pages, at most 40, or at `BUILTIN_LIST_TIME_BUDGET_MS = 45_000`, whichever comes first. Index row; tick; commit `docs(spec-10016): BuiltIn path search`, then `test(plugin/source-builtin): dated captures for Spec 10016`.
+- [x] Write `.specify/specs/10016-builtin-path-search/` from F2, F2b, F2c, F15, F16 and D2 (cite Q-155). Capture, trimmed and dated: robots.txt, a path-search page, `/jobs/dev-engineering?page=2`, a card with "N Locations", and one data term searched under both `dev-engineering` and `data-analytics` (record whether the category filters results; it sets `BUILTIN_TERM_CATEGORIES`). Non-goals: detail-page fetches (later opt-in spec). List mode stops at `ceil(resultsWanted / 25)` pages, at most 40, or at `BUILTIN_LIST_TIME_BUDGET_MS = 45_000`, whichever comes first. Index row; tick; commit `docs(spec-10016): BuiltIn path search`, then `test(plugin/source-builtin): dated captures for Spec 10016`.
 
 ### Task B2: Card parser and URL builder
 
