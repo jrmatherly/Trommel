@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 Spec 10023 — Cap a robots.txt fetch at 10 s (spec)
+
+[Spec 10023](../.specify/specs/10023-robots-fetch-timeout/spec.md) written for plan 9 Phase 2 (E3): `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS` (default 10,000; 0 under `legacy`, an explicit value wins; 0 = no cap; an invalid value falls back with a warning) is applied as the robots.txt fetch's axios timeout, the smaller of it and the request timeout, never as a race. A cap timeout stays `robots_unreachable`, cached 5 minutes, and cools the bucket like any timeout of ours (the caller's short-timeout exemption does not cover it); every fetch logs its duration at debug, a cap hit one `log` line. Beyond the plan, `BrowserPool`'s robots fetch takes the same cap, since it fills the same cache. The plan's line references were re-checked at `5a10dd950` and hold.
+
 ## 2026-12-08 run 3 — Spec 10022 done: naukri, joinrise and echojobs retired; a named source that is not registered gets a row
 
 Plan 9 Phase 1 done. `RETIRED_SOURCES` (`@ever-jobs/plugin`) keeps naukri, joinrise and echojobs out of the registry and discovery logs each as retired; the three services are `@deprecated` (removal target 0.9.0). The MCP curated list and guide, the generated MCP id list (its generator and drift test leave retired ids out), `DEFAULT_SITE_NAMES` (config and `.env.example`), the CLI's `--site` help, `tool_manifest.json`, the README, `docs/CLI.md` and `docs/PERFORMANCE_TUNING.md` stop offering them. A request that names a site with no registered scraper gets a `not_registered` row (`retired (Q-159)`, `disabled by EVER_JOBS_DISABLED_SOURCES` or `not registered`) on both of the fan-out's returns, outside `sourcesFailed` and `problemSources`. Records: `API_CHANGELOG.md` (2026-12-08), `UPGRADE_GUIDE.md` (0.8.0), `docs/CRAWL_POLICY.md`, Q-159, a deviations row; the `not_registered` JSDoc names both meanings.
