@@ -133,3 +133,20 @@ describe("bayt's international fallback (Spec 10037)", () => {
     },
   );
 });
+
+describe("Jooble's market (Spec 10041)", () => {
+  it('is a US board: the key comes from jooble.org, which serves only US jobs', () => {
+    expect(isOutsideMarkets(Site.JOOBLE, new Set(['US']))).toBe(false);
+    expect(isOutsideMarkets(Site.JOOBLE, new Set(['DE']))).toBe(true);
+  });
+});
+
+describe('the SOURCE_MARKETS table (Spec 10041)', () => {
+  it('tags no site twice: the later key would silently win, and computed keys escape the type check', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const text: string = require('fs').readFileSync(require('path').join(__dirname, '../src/config/source-markets.ts'), 'utf8');
+    const table = text.slice(text.indexOf('export const SOURCE_MARKETS'), text.indexOf('\n});', text.indexOf('export const SOURCE_MARKETS')));
+    const keys = [...table.matchAll(/^\s*\[Site\.([A-Z0-9_]+)\]\s*:/gm)].map((m) => m[1]);
+    expect(keys.filter((key, i) => keys.indexOf(key) !== i)).toEqual([]);
+  });
+});

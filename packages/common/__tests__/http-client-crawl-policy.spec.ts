@@ -1634,6 +1634,29 @@ describe('robots.txt (Spec 1690 §4.7)', () => {
     expect(pages[0].startedAt - robotsFetches[0].startedAt).toBeGreaterThanOrEqual(POLITE_CRAWL_POLICY.minIntervalMs);
   });
 
+  it('the robots.txt fetch spends no interval when the page could not wait it out (Spec 10041)', async () => {
+    setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect' });
+    // Jooble's shape: one request per 14.5 minutes, and a request refused after 2 s without a slot.
+    const client = new HttpClient({ crawl: { minIntervalMs: 870_000, maxQueueWaitMs: 2_000 } });
+    const h = attach(client, robots('User-agent: *\nAllow: /'));
+
+    const result = await settle(client.get(URL_A));
+
+    expect(result).not.toBeInstanceOf(Error);
+    expect(h.sent.map((s) => s.url)).toEqual(['https://acme.example.com/robots.txt', URL_A]);
+  });
+
+  it('the robots.txt fetch still spends the interval when the page can wait (Spec 10041)', async () => {
+    setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect' });
+    const client = new HttpClient({ crawl: { minIntervalMs: 5_000 } });
+    const h = attach(client, robots('User-agent: *\nAllow: /'));
+
+    await settle(client.get(URL_A));
+
+    const [robotsFetch, page] = h.sent;
+    expect(page.startedAt - robotsFetch.startedAt).toBeGreaterThanOrEqual(5_000);
+  });
+
   it('respect: a disallowed URL fails with RobotsDisallowedError (credentials redacted); allowed ones go out', async () => {
     setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect' });
     const client = new HttpClient();

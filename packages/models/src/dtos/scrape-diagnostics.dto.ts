@@ -250,16 +250,28 @@ export const CRAWL_ERROR_SCRAPE_REASONS: Readonly<Record<string, ScrapeReason>> 
  * HTTP library may wrap it, e.g. a DNS-level egress refusal inside an
  * `AxiosError`), if any.
  */
-function crawlPolicyReason(err: unknown): ScrapeReason | undefined {
+function crawlPolicyCode(err: unknown): string | undefined {
   let current: unknown = err;
   for (let depth = 0; depth < 6 && current && typeof current === 'object'; depth++) {
     const code = (current as { code?: unknown }).code;
     if (typeof code === 'string' && Object.prototype.hasOwnProperty.call(CRAWL_ERROR_SCRAPE_REASONS, code)) {
-      return CRAWL_ERROR_SCRAPE_REASONS[code];
+      return code;
     }
     current = (current as { cause?: unknown }).cause;
   }
   return undefined;
+}
+
+/**
+ * Starts the `detail` of a `rate_limited` diagnostic that our own crawl-policy queue
+ * refused (`ERR_CRAWL_QUEUE_TIMEOUT`): no request was sent. A host cool-down, also
+ * `rate_limited`, never carries it (Spec 10041).
+ */
+export const CRAWL_QUEUE_TIMEOUT_DETAIL_PREFIX = 'crawl queue timeout: ';
+
+/** Is this the diagnostic of a crawl-policy queue timeout? See {@link CRAWL_QUEUE_TIMEOUT_DETAIL_PREFIX}. */
+export function isCrawlQueueTimeoutDiagnostic(d: { reason?: unknown; detail?: unknown } | null | undefined): boolean {
+  return d?.reason === 'rate_limited' && typeof d.detail === 'string' && d.detail.startsWith(CRAWL_QUEUE_TIMEOUT_DETAIL_PREFIX);
 }
 
 export function classifyScrapeError(err: unknown): ScrapeDiagnostics {
@@ -267,9 +279,12 @@ export function classifyScrapeError(err: unknown): ScrapeDiagnostics {
   const detail = message.trim().slice(0, MAX_DETAIL) || undefined;
   const m = message.toLowerCase();
 
-  const crawlReason = crawlPolicyReason(err);
-  if (crawlReason) {
-    return new ScrapeDiagnostics(crawlReason, detail);
+  const crawlCode = crawlPolicyCode(err);
+  if (crawlCode) {
+    if (crawlCode === 'ERR_CRAWL_QUEUE_TIMEOUT') {
+      return new ScrapeDiagnostics('rate_limited', `${CRAWL_QUEUE_TIMEOUT_DETAIL_PREFIX}${message.trim()}`.slice(0, MAX_DETAIL));
+    }
+    return new ScrapeDiagnostics(CRAWL_ERROR_SCRAPE_REASONS[crawlCode], detail);
   }
 
   if (

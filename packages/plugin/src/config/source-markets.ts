@@ -106,6 +106,8 @@ export const SOURCE_MARKETS: Readonly<Partial<Record<Site, SourceMarket>>> = Obj
   [Site.ECOJOBS]: US,
   [Site.CONSERVATIONJOBS]: US,
   [Site.TECHCAREERS]: US,
+  // The API key fixes the country, and production's key is from jooble.org, the US site (Spec 10041).
+  [Site.JOOBLE]: US,
   [Site.ZIP_RECRUITER]: countries('US', 'CA'),
 
   // The country the request names, after each board's own fallback.
@@ -156,7 +158,6 @@ export const SOURCE_MARKETS: Readonly<Partial<Record<Site, SourceMarket>>> = Obj
   [Site.WEB3CAREER]: GLOBAL,
   [Site.STARTUPJOBS]: GLOBAL,
   // Undetermined (2026-12-08 research): global until shown otherwise.
-  [Site.JOOBLE]: GLOBAL,
   [Site.UNDPJOBS]: GLOBAL,
   [Site.DEVITJOBS]: GLOBAL,
   [Site.GREENJOBSBOARD]: GLOBAL,

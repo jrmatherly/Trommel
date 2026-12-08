@@ -25,9 +25,10 @@ import {
 } from '@ever-jobs/common';
 import {
   JOOBLE_API_BASE_URL,
-  JOOBLE_HEADERS,
+  JOOBLE_CRAWL_POLICY,
   JOOBLE_DEFAULT_PAGE_SIZE,
   JOOBLE_DEFAULT_RESULTS,
+  JOOBLE_HEADERS,
 } from './jooble.constants';
 import { JoobleResponse, JoobleJob } from './jooble.types';
 
@@ -59,6 +60,8 @@ const INTERVAL_KEYWORDS: Array<[RegExp, CompensationInterval]> = [
   requiresSearchTerm: true,
   // Spec 10040: skipped at selection when none is supplied.
   credentials: [{ env: 'JOOBLE_API_KEY', auth: 'apiKey' }],
+  // Spec 10041: one request per 14.5 minutes, no 429 retry (a daily quota never recovers).
+  crawl: JOOBLE_CRAWL_POLICY,
 })
 @Injectable()
 export class JoobleService implements IScraper {

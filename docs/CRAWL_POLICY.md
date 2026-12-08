@@ -98,6 +98,7 @@ With no configuration at all (preset `polite`):
 | Pacing | per exact hostname: at most **4** requests in flight, at least **100 ms** between request starts; adaptive slow-down after `429`/`503`; no idle gap after an answer (`minGapMs` 0) and no cool-down after a `5xx` (`serverErrorCooldownMs` 0) — both on for Softy |
 | Bulk ATS APIs | `api.greenhouse.io` / `boards-api.greenhouse.io` 16 in flight, `api.lever.co` / `api.ashbyhq.com` / `api.smartrecruiters.com` 12, no gap |
 | Softy (`*.softy.pro` builtin host policy + plugin manifest) | for **every** request to `softy.pro` and its tenants, whichever plugin makes it: one bucket for all of `softy.pro`, **1** in flight, **1 s** between starts, **0.5 s** idle after each answer, one stable proxy, 1 retry on `429`/`503` only (≥ 10 s back-off), a **30 s** whole-bucket cool-down after a `500`/`502`/`504` or a timeout — and **locked**: a search caller may only make it more polite (§6.4, §7.2, §21) |
+| Jooble (plugin manifest, Spec 10041) | `jooble.org`: one request per **14.5 minutes** (`minIntervalMs` 870,000), refused as `rate_limited` after **2 s** without a slot (`maxQueueWaitMs`), retries only on `502`/`503`/`504`: the free plan allows 100 requests a day per key, and a daily-quota `429` never recovers by retry. The interval is multiplied by `EVER_JOBS_CRAWL_FLEET_SIZE` |
 | Proxies | none, unless configured; when a list is configured, one stable proxy per host bucket (`per-host`). Under the `stricter` default every source is on the locked path, so a source whose own scope is `domain` keeps one proxy per registrable domain whatever scope a caller sends (§10) |
 | Retries | 2 (**at most 10** at any layer), on `429, 502, 503, 504`, exponential back-off from 1 s (cap 30 s) with full jitter; a `429`/`503` waits **at least 5 s**, then 10 s (`throttleRetryDelayMs`); no retry follows its failure in under 100 ms |
 | `Retry-After` | honoured; never retried earlier than asked; over **60 s** → give up and cool the whole bucket for the full period |
@@ -1026,6 +1027,12 @@ sent, and the failure is not cached as the site's robots.txt); a `5xx`, timeout 
 applies `serverErrorCooldownMs`. `EVER_JOBS_CRAWL_ROBOTS_BACKOFF=false` restores the
 pre-1714 behaviour, where the robots.txt answer never touched the limiter.
 
+**It spends the bucket's interval, unless the page could not wait it out** (Spec 10041).
+The fetch waits its turn like any request, and normally the page then waits one more
+interval. When a queue-wait limit is set and is shorter than the interval (Jooble: 14.5
+minutes against 2 s), that wait would refuse the page instead of delaying it, so there the
+fetch spends no interval and the page goes next.
+
 **A fetch is capped at 10 s** (Spec 10023, `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS`,
 default `10000`, `0` = no cap and the default under `legacy`): its axios timeout is the
 smaller of the cap and the request timeout (60 s by default), in `HttpClient` and in browser
@@ -1048,6 +1055,13 @@ hop re-issued under its own policy (§9) is checked against **its** origin's rob
 like any request; a hop followed in the slot is not (as before). Downloads are capped at 2 MiB and parsing at
 512 KiB, and rule count, pattern length and matcher work are bounded, so a hostile
 robots.txt cannot stall the process.
+
+**A crawl-policy queue timeout is neutral to the circuit breaker too** (Spec 10041): no
+request was sent, so there is nothing for the breaker to protect the host from. Its
+diagnostic is `rate_limited` with a detail starting `crawl queue timeout: `; a host
+cool-down (`ERR_CRAWL_HOST_COOLING_DOWN`, after a real `429`/`503`), also `rate_limited`,
+never carries that prefix and still counts. A queue timeout happens only where a
+queue-wait limit is set (`maxQueueWaitMs` > 0; Jooble's manifest sets 2 s).
 
 **A robots refusal is neutral to the circuit breaker** (Specs 10007, 10009; Q-146, Q-149): its
 reason is `robots_disallowed` for a rule or `robots_unreachable` for an unreachable file, not

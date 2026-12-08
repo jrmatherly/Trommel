@@ -1,5 +1,12 @@
-import { DEFAULT_CIRCUIT_POLICY, ERR_SOURCE_CIRCUIT_OPEN, Site } from '@ever-jobs/models';
-import { CRAWL_ENV, RobotsDisallowedError, RobotsUnreachableError, resetCrawlPolicyEnvCache } from '@ever-jobs/common';
+import { DEFAULT_CIRCUIT_POLICY, ERR_SOURCE_CIRCUIT_OPEN, Site, classifyScrapeError } from '@ever-jobs/models';
+import {
+  CRAWL_ENV,
+  CrawlQueueTimeoutError,
+  HostCoolingDownError,
+  RobotsDisallowedError,
+  RobotsUnreachableError,
+  resetCrawlPolicyEnvCache,
+} from '@ever-jobs/common';
 import {
   BREAKER_COUNT_REFUSALS_ENV,
   BREAKER_REFUSAL_REASONS,
@@ -409,5 +416,36 @@ describe('CircuitBreakerService — robots_unreachable is neutral (Spec 10009)',
     }
     expect(fn).toHaveBeenCalledTimes(DEFAULT_CIRCUIT_POLICY.halfOpenProbes + 2);
     expect(service.state(SITE)).toBe('half-open');
+  });
+
+  describe('a crawl-policy queue timeout (Spec 10041)', () => {
+    const asResult = (err: Error) => {
+      const d = classifyScrapeError(err);
+      return response([], d.reason, d.detail);
+    };
+
+    it('is neutral: our own pacing sent no request, so the breaker stays closed', async () => {
+      const service = breaker();
+      for (let i = 0; i < DEFAULT_CIRCUIT_POLICY.failureThreshold + 1; i++) {
+        await service.exec(SITE, async () => asResult(new CrawlQueueTimeoutError('host:jooble.org', 2000)));
+      }
+      expect(service.state(SITE)).toBe('closed');
+    });
+
+    it('a thrown queue timeout is neutral too', async () => {
+      const service = breaker();
+      for (let i = 0; i < DEFAULT_CIRCUIT_POLICY.failureThreshold + 1; i++) {
+        await service.exec(SITE, async () => { throw new CrawlQueueTimeoutError('host:jooble.org', 2000); }).catch(() => undefined);
+      }
+      expect(service.state(SITE)).toBe('closed');
+    });
+
+    it('a host cool-down, also rate_limited, still counts', async () => {
+      const service = breaker();
+      for (let i = 0; i < DEFAULT_CIRCUIT_POLICY.failureThreshold; i++) {
+        await service.exec(SITE, async () => asResult(new HostCoolingDownError('host:jooble.org', 120_000, 429)));
+      }
+      expect(service.state(SITE)).toBe('open');
+    });
   });
 });

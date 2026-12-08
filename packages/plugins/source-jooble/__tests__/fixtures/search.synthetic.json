@@ -1,0 +1,29 @@
+{
+  "totalCount": 2,
+  "jobs": [
+    {
+      "id": 3456789012345678000,
+      "title": "Senior Software Engineer",
+      "location": "Austin, TX",
+      "snippet": "Build &amp; ship services. Contact jobs@example.com.",
+      "salary": "$120,000 - $150,000",
+      "source": "example.com",
+      "type": "Full-time",
+      "link": "https://jooble.org/desc/3456789012345678000",
+      "company": "Example Co",
+      "updated": "2026-12-07T10:00:00.0000000"
+    },
+    {
+      "id": 1234,
+      "title": "Product Designer",
+      "location": "Remote",
+      "snippet": "Design things.",
+      "salary": "",
+      "source": "example.org",
+      "type": "",
+      "link": "https://jooble.org/desc/1234",
+      "company": "Other Co",
+      "updated": "2026-12-06T09:00:00.0000000"
+    }
+  ]
+}

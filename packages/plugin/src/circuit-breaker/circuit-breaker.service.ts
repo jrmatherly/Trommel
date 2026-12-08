@@ -10,6 +10,7 @@ import {
   SourceHealth,
   SourceHealthError,
   classifyScrapeError,
+  isCrawlQueueTimeoutDiagnostic,
 } from '@ever-jobs/models';
 import { readCrawlPolicyEnv } from '@ever-jobs/common';
 
@@ -101,7 +102,9 @@ export function isCircuitNeutralError(err: unknown): boolean {
   if (!!err && typeof err === 'object' && (err as Record<string, unknown>)[CIRCUIT_NEUTRAL_ERROR_KEY] === true) {
     return true;
   }
-  return isRobotsRefusalReason(classifyScrapeError(err).reason);
+  const diagnostic = classifyScrapeError(err);
+  // Spec 10041 — a crawl-policy queue timeout sent no request: neutral, like a robots refusal.
+  return isRobotsRefusalReason(diagnostic.reason) || isCrawlQueueTimeoutDiagnostic(diagnostic);
 }
 
 /**
@@ -165,8 +168,10 @@ function isRobotsRefusalReason(reason: unknown): boolean {
 /** An empty result whose diagnostic is a robots.txt refusal: neutral to the breaker. */
 function isRobotsRefusedResult(result: unknown): boolean {
   if (!result || typeof result !== 'object') return false;
-  const { jobs, diagnostics } = result as { jobs?: unknown; diagnostics?: { reason?: unknown } };
-  return Array.isArray(jobs) && jobs.length === 0 && isRobotsRefusalReason(diagnostics?.reason);
+  const { jobs, diagnostics } = result as { jobs?: unknown; diagnostics?: { reason?: unknown; detail?: unknown } };
+  if (!Array.isArray(jobs) || jobs.length !== 0) return false;
+  // Spec 10041 — a crawl-policy queue timeout is neutral the same way: no request was sent.
+  return isRobotsRefusalReason(diagnostics?.reason) || isCrawlQueueTimeoutDiagnostic(diagnostics);
 }
 
 /** `code` of the synthetic error recorded as `lastError` for a refused empty result. */

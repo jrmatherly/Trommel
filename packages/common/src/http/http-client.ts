@@ -2138,7 +2138,16 @@ export class HttpClient {
     const fetchTimeoutMs = robotsFetchTimeoutMs(requestTimeoutMs, capMs);
     const capped = fetchTimeoutMs !== requestTimeoutMs;
     const fetchTiming: TimeoutPlan = capped ? { seconds: fetchTimeoutMs / 1000, fromCaller: false, overrideMs: fetchTimeoutMs } : timing;
-    const release = await limiter.acquire(bucket, this.acquireOptions(policy, signal));
+    const acquire = this.acquireOptions(policy, signal);
+    // Spec 10041 — when the page behind this fetch could not wait out the interval
+    // (a queue-wait limit shorter than it, as Jooble's 14.5 min against 2 s), a
+    // robots.txt fetch that spent the interval would turn the page into a refusal.
+    // It still waits its turn, but leaves the next start where it was.
+    const pageCannotWait = acquire.maxWaitMs > 0 && acquire.minIntervalMs > acquire.maxWaitMs;
+    const release = await limiter.acquire(
+      bucket,
+      pageCannotWait ? { ...acquire, minIntervalMs: 0, jitterMs: 0, minGapMs: 0 } : acquire,
+    );
     const startedAt = Date.now();
     try {
       const identity: WireIdentity = { userAgent: policy.userAgent, stripClientHints: policy.stripClientHints };

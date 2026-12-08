@@ -2,6 +2,11 @@
 
 ## 0.10.0 (unreleased)
 
+**Jooble paces itself (Spec 10041).**
+
+- Jooble's plugin now declares one request per 14.5 minutes, a 2 s queue wait and no `429` retry. **Remove the interim `EVER_JOBS_CRAWL_POLICIES` entry for `jooble`** set on 2026-12-08: the manifest replaces it. A keyword search gets at most one Jooble page (20 jobs) per slot, and Jooble shows as `rate_limited` or `partial` on most runs; its queue-timeout refusals no longer open its circuit breaker. Jooble is tagged US (the key is from jooble.org). A key from another country's Jooble site needs a different tag.
+- After a restart, the robots.txt fetch to `jooble.org` no longer takes the first slot (it spends no interval where a queue-wait limit is shorter than the interval).
+
 **The browser is probed once (Spec 10040).**
 
 - A server without Chromium logs `No browser in this process (…); browser steps are skipped` once at the first browser use, instead of an error per search. Dice and SimplyHired skip their browser fallback; Tesla, tesla-playwright and kula_ai report `browser_unavailable`. `WELLFOUND_FETCH_MODE=browser` without a browser now fails fast with `browser_unavailable`. Install Chromium (`npx playwright install chromium`) to keep the fallbacks.

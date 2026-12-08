@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-08 run 37 — Spec 10041: Jooble's interval (plan 11 Phase 5)
+
+[Spec 10041](../.specify/specs/10041-jooble-interval/spec.md):
+- **Manifest:** Jooble declares `crawl: JOOBLE_CRAWL_POLICY`: 870 s interval, 2 s queue wait, retries on 502/503/504 only. It replaces home-cluster's interim operator entry at the 0.10.0 deploy.
+- **US tag:** the owner confirmed the key is from jooble.org. Jooble's old `GLOBAL` entry further down the table silently won over the new tag: computed `[Site.X]` keys escape TypeScript's duplicate check. A structural test now fails on any site tagged twice (red control: recreating the duplicate fails naming JOOBLE).
+- **robots.txt:** the fetch spends no interval only where the page could not wait it out (a queue-wait limit shorter than the interval). Upstream's test that a page waits a full interval after the fetch still passes. This fixes the slot lost after every restart (home-cluster measured 19:15, 19:30 and 19:45).
+- **Breaker:** `classifyScrapeError` prefixes a crawl-policy queue timeout's detail `crawl queue timeout: `, and the breaker treats it as neutral, like a robots refusal. A host cool-down, also `rate_limited`, still counts.
+- **Page size:** `ResultOnPage` stays 20. The docs page answered 403, web search was unavailable, and the plan forbids a live API request, so it is a Phase L item.
+- **Tests:** Jooble's first suite (6 tests, synthetic fixture). The 429 test isolates `retryStatuses`; with 429 among them the client sends three times.
+
+Checks: type check clean; `test:core` 7,491 passed; `packages/common` 4,217 passed (before the tag change; the tag is in `packages/plugin`); `packages/plugin` and Jooble 299 passed; `test:scripts` 495 passed. Plan 11 Phase 5 is done.
+
 ## 2026-12-08 run 36 — Spec 10040 done: the browser probe (plan 11 Phase 4)
 
 Second commit of [Spec 10040](../.specify/specs/10040-credentials-and-browser/spec.md), P1:
