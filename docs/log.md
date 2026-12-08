@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-08 run 39 — Spec 10043: Dice copies and `postingFingerprint` (plan 11 Phase 7)
+
+[Spec 10043](../.specify/specs/10043-dice-copies-fingerprint/spec.md) and Q-164.
+- **Live sample:** two Dice searches at 21:09 UTC, 100 jobs each (robots.txt answered 403, read as allow-all; Trommel User-Agent). Every job carried `clientBrandId`. The fingerprint groups only Genesis10's six exact copies, so there is no false match; company + title + location would have merged nine groups of 22 rows. The copies, one sibling pair and two others are a dated fixture.
+- **Folding:** copies fold in the paging loop, before the detail phase. The kept id is the earliest posted, then the smallest. My first test expected the smallest id overall; the copies were posted 35 s apart, so the rule correctly keeps an earlier one, and the test now computes the rule.
+- **Fingerprint:** every Dice job carries `postingFingerprint` (`v1:` SHA-256 of six normalised search fields), documented on `JobPostDto` and in `tool_manifest.json`. `DICE_FOLD_COPIES=false` turns both off; it is in `.env.example` and the washplant `trommel.env.example`.
+- **Existing tests:** the suite's built jobs were identical in every fingerprint field, so 22 tests folded them. Each built job now gets its own `clientBrandId`.
+- **Proof:** with the fold disabled by hand, four of the six new tests fail.
+- **Assay:** Assay's schema keeps unknown fields. The field definition went to Assay's newest session (`ses_da8c683f3ffe…`).
+
+Checks: Dice 88 passed; type check clean; `test:core` 7,497 passed; `test:scripts` 495 passed. Plan 11 Phase 7 is done; Phase R1 (0.10.0) is next.
+
 ## 2026-12-08 run 38 — Spec 10042: the four Q-162 boards deleted (plan 11 Phase 6)
 
 [Spec 10042](../.specify/specs/10042-delete-q162-boards/spec.md) deletes drupaljobs, functionalworks, crunchboard and androidjobs.

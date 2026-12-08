@@ -2,6 +2,10 @@
 
 ## 0.10.0 (unreleased)
 
+**Dice folds exact copies and sends `postingFingerprint` (Spec 10043).**
+
+- A staffing account that posts the same job several times within one search now gives one job, with `vacancyCount` set to the copies. Each Dice job carries `postingFingerprint` (`v1:<sha256 hex>`) so a client can recognise a repost under a new id. `DICE_FOLD_COPIES=false` turns both off. Dice's search request also asks for `clientBrandId`.
+
 **Breaking: four closed boards are deleted (Spec 10042).**
 
 - `drupaljobs`, `functionalworks`, `crunchboard` and `androidjobs`, retired in 0.9.0, are gone with their `Site` values. A request that names one is a 400 (REST) or a `Site` enum error (GraphQL). Remove them from every `siteType` list and from `EVER_JOBS_DISABLED_SOURCES`.

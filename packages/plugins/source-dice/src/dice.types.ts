@@ -24,6 +24,8 @@ export interface DiceApiJob {
   /** Any of `Remote`, `Hybrid`, `On-Site` (Spec 10018 §3.2). */
   workplaceTypes?: string[];
   jobId?: string;
+  /** The posting account (Spec 10043): part of `postingFingerprint`. */
+  clientBrandId?: string;
 }
 
 /** The Dice search API response envelope */

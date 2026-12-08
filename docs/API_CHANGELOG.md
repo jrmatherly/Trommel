@@ -2,6 +2,10 @@
 
 ### [Unreleased]
 
+#### Added
+
+- **`postingFingerprint` on Dice jobs, and Dice copies folded** (Spec 10043). Exact copies within one Dice search (same account, title, location, employment type, salary text and summary) become one job with `vacancyCount` = the copies; the kept id is the earliest posted, then the smallest. Every Dice job carries `postingFingerprint`, `v1:<sha256 hex>` of those six search-API fields: equal values from the same site are the same posting, across ids and searches. Absent when not computed (Dice's HTML fallback, other sources, `DICE_FOLD_COPIES=false`). The fields and normalisation are documented on `JobPostDto.postingFingerprint` and in `tool_manifest.json`.
+
 #### Breaking
 
 - **`drupaljobs`, `functionalworks`, `crunchboard` and `androidjobs` are deleted** (Spec 10042; retired in 0.9.0 by Spec 10035, Q-162). They are no longer `Site` values: a REST request naming one is a 400 from validation, and a GraphQL query naming one fails on the `Site` enum, where 0.9.0 answered a `not_registered` row. Remove them from every `siteType` list and from `EVER_JOBS_DISABLED_SOURCES`.

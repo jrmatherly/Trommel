@@ -955,7 +955,7 @@ JobPost
 ├── experienceRange              (WTTJ, Wellfound, Work at a Startup, Internshala, bdjobs)
 ├── companyRating                (Glassdoor)
 ├── companyReviewsCount          (no current source)
-├── vacancyCount                 (bdjobs)
+├── vacancyCount                 (bdjobs; Dice: folded copies)
 ├── workFromHomeType             (Dice, BuiltIn, 4dayweek and others)
 │
 └── careerLevel                  (every job; server-computed, Spec 1730)

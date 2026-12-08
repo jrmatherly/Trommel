@@ -539,6 +539,15 @@
               "format": "date-time",
               "description": "When the posting stops taking applications, ISO-8601 UTC. A date-only expiry or closing date ends at 23:59:59.999Z of its day. Absent when the source gives none (Spec 10025)."
             },
+            "vacancyCount": {
+              "type": "integer",
+              "description": "Openings behind the posting. Dice sets it to the number of exact copies it folded into one job (Spec 10043); bdjobs sends the board's count."
+            },
+            "postingFingerprint": {
+              "type": "string",
+              "pattern": "^v1:[0-9a-f]{64}$",
+              "description": "Identifies one posting across a source's ids: equal values from the same site are the same posting. Never compare different versions. Absent when not computed; only Dice sends it (Spec 10043)."
+            },
             "isRemote": { "type": "boolean" },
             "jobType": { "type": "array", "items": { "type": "string" } },
             "compensation": {

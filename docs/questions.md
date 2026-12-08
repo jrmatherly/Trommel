@@ -10,6 +10,21 @@
 
 ---
 
+## Q-164 — Dice lists one posting under several ids
+
+**Context:** Assay saw 10.6% of its Dice rows in groups with the same company, title and location (280 groups, 2026-12-08). Dice's ids do not change: the groups are new Dice pages. Some are exact copies or reposts; most are different roles that share a title. Dice's API has nothing that links a repost to its original. Evidence: plan 11 findings §8.
+
+**Options:**
+
+- **A. Fold exact copies within one Dice scrape** into one job (`vacancyCount`) and send a versioned `postingFingerprint` of the search fields, so Assay can let a repost take over its older row.
+- **B. Switch the id** to `jobId` (equals `id`) or `guid` (no gain, and every stored row's id would change once).
+- **C. Merge on company + title + location** (it merges real sibling roles; Q-151).
+- **D. Do nothing.**
+
+**Resolution (owner, 2026-12-08, plan 11 decision F1, agreed by Assay):** **A**, as [Spec 10043](../.specify/specs/10043-dice-copies-fingerprint/spec.md): `v1:<sha256 hex>`, the earliest posted copy then the smallest id kept, Dice only, `DICE_FOLD_COPIES` to turn it off.
+
+---
+
 ## Q-163 — Retire boards that cannot return jobs
 
 **Context:** Seven boards fail on every production search, and none can be fixed within the crawl policy: iosdevjobs closed (its home page says "no longer active" since March 2026); jobs.ac.uk's feed returns 500 and was last RSS in 2022; web3career's public token is gone and a new one needs a captcha form; Monster and CareerBuilder answer our User-Agent with a DataDome captcha, and Monster's robots.txt disallows the page its browser fallback opens; Authentic Jobs' API address is a 404 while the site is up; CareerOneStop takes no new API registrations and its plugin is broken. Evidence: plan 11 findings §1, §2 and §6, re-checked on 2026-12-08 ([Spec 10038](../.specify/specs/10038-retire-failing-boards/spec.md)).

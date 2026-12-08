@@ -105,6 +105,18 @@ export class JobPostDto {
   companyRating?: number | null;
   companyReviewsCount?: number | null;
   vacancyCount?: number | null;
+
+  /**
+   * Identifies one posting across a source's ids (Spec 10043): equal values from the
+   * same site are the same posting, so a client may let a new id take over an older
+   * row. Format `v1:<sha256 hex>`; never compare values of different versions. Absent,
+   * never empty, when not computed. Only Dice sends it today: the SHA-256 of its
+   * search API's `clientBrandId` (else `company:<companyName>`), `title`,
+   * `jobLocation.displayName`, `employmentType`, `salary` and `summary`, each trimmed,
+   * with whitespace runs collapsed to one space and lower-cased, a missing one empty,
+   * joined by U+001F. Never the job page's description, so fetching it changes nothing.
+   */
+  postingFingerprint?: string;
   workFromHomeType?: string | null;  // e.g. for Hybrid
 
   // Salary enrichment metadata (set during post-processing)

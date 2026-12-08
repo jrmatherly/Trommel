@@ -25,6 +25,7 @@ import { DescriptionFormat, JobPostDto, ScraperInputDto } from '@ever-jobs/model
 import { DiceService } from '../src/dice.service';
 import { DICE_API_URL, DICE_DETAIL_TIME_BUDGET_MS } from '../src/dice.constants';
 import { diceDetailRuntime, resetDiceDetailCache } from '../src/dice.detail';
+import { dicePostingFingerprint } from '../src/dice.fingerprint';
 import type { DiceApiJob, DiceApiResponse } from '../src/dice.types';
 
 const fixture = (name: string): string => readFileSync(join(__dirname, 'fixtures', name), 'utf8');
@@ -39,6 +40,8 @@ const DETAIL_PREFIX = 'https://www.dice.com/job-detail/';
 const apiJobs = (n: number, posted: (i: number) => string | undefined = (i) => `2026-12-0${1 + (i % 7)}T00:00:00Z`) =>
   Array.from({ length: n }, (_, i): DiceApiJob => ({
     ...TEMPLATE,
+    // Distinct accounts: otherwise every built job is an exact copy and folds (Spec 10043).
+    clientBrandId: `brand${i}`,
     id: `id${i}`,
     jobId: `id${i}`,
     guid: `g${i}`,
@@ -447,5 +450,75 @@ describe('DiceService expiresAt (Spec 10029)', () => {
     const result = await scrape({ resultsWanted: 1 });
     expect(complete(result.jobs)).toEqual(['dice-id0']);
     expect(withExpiry(result.jobs)).toEqual([]);
+  });
+});
+
+// Spec 10043 — exact copies within one scrape fold into one job, and each job
+// carries a versioned fingerprint of its search-API fields for Assay.
+describe('DiceService copies and postingFingerprint (Spec 10043)', () => {
+  const COPIES = (JSON.parse(fixture('search-copies.2026-12-08.json')) as DiceApiResponse).data;
+  const GENESIS = COPIES.filter((j) => j.companyName === 'Genesis10');
+  const savedFold = process.env.DICE_FOLD_COPIES;
+  afterEach(() => {
+    if (savedFold === undefined) delete process.env.DICE_FOLD_COPIES;
+    else process.env.DICE_FOLD_COPIES = savedFold;
+  });
+
+  it('folds the six Genesis10 copies into one job with vacancyCount 6, and keeps sibling roles apart', async () => {
+    serve(COPIES);
+    const { jobs } = await scrape({ descriptionDepth: 'board' });
+    expect(jobs).toHaveLength(COPIES.length - 5);
+    const folded = jobs.filter((j) => j.companyName === 'Genesis10');
+    expect(folded).toHaveLength(1);
+    expect(folded[0].vacancyCount).toBe(6);
+    expect(jobs.filter((j) => j.companyName !== 'Genesis10').every((j) => j.vacancyCount == null)).toBe(true);
+  });
+
+  it('keeps the same id whatever order the API returns the copies in', async () => {
+    // The rule: earliest postedDate, then the smallest id among those.
+    const earliest = [...GENESIS].map((j) => j.postedDate ?? '').sort()[0];
+    const smallest = GENESIS.filter((j) => j.postedDate === earliest).map((j) => j.id).sort()[0];
+    serve(COPIES);
+    const first = (await scrape({ descriptionDepth: 'board' })).jobs.find((j) => j.companyName === 'Genesis10');
+    serve([...COPIES].reverse());
+    const second = (await scrape({ descriptionDepth: 'board' })).jobs.find((j) => j.companyName === 'Genesis10');
+    expect(first?.id).toBe(`dice-${smallest}`);
+    expect(second?.id).toBe(first?.id);
+  });
+
+  it('sends a v1 fingerprint that ignores case and spacing and survives the detail phase', async () => {
+    serve(COPIES);
+    const { jobs } = await scrape({ descriptionDepth: 'detail-25' });
+    for (const job of jobs) expect(job.postingFingerprint).toMatch(/^v1:[0-9a-f]{64}$/);
+    const loud = { ...GENESIS[0], title: `  ${GENESIS[0].title.toUpperCase()}  ` };
+    expect(dicePostingFingerprint(loud)).toBe(dicePostingFingerprint(GENESIS[0]));
+    const folded = jobs.find((j) => j.companyName === 'Genesis10');
+    expect(folded?.postingFingerprint).toBe(dicePostingFingerprint(GENESIS[0]));
+    expect(folded?.descriptionComplete).toBe(true);
+  });
+
+  it('fetches one job page per folded job', async () => {
+    serve(COPIES);
+    await scrape({ descriptionDepth: 'detail-25' });
+    expect(detailFetched).toHaveLength(COPIES.length - 5);
+  });
+
+  it('still returns resultsWanted jobs when copies fold on the first page', async () => {
+    const page1 = [...GENESIS, ...apiJobs(14).map((j, i) => ({ ...j, id: `p1-${i}`, guid: `p1g${i}`, title: `Role ${i}` }))];
+    const page2 = apiJobs(20).map((j, i) => ({ ...j, id: `p2-${i}`, guid: `p2g${i}`, title: `Other ${i}` }));
+    mockRequest.mockImplementation(async (url: string) => {
+      const page = new URL(url).searchParams.get('page');
+      return { data: { data: page === '1' ? page1 : page === '2' ? page2 : [] } };
+    });
+    const { jobs } = await scrape({ descriptionDepth: 'board', resultsWanted: 20 });
+    expect(jobs).toHaveLength(20);
+  });
+
+  it('DICE_FOLD_COPIES=false keeps every copy and sends no fingerprint', async () => {
+    process.env.DICE_FOLD_COPIES = 'false';
+    serve(COPIES);
+    const { jobs } = await scrape({ descriptionDepth: 'board' });
+    expect(jobs).toHaveLength(COPIES.length);
+    expect(jobs.every((j) => j.postingFingerprint === undefined && j.vacancyCount == null)).toBe(true);
   });
 });

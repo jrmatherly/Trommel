@@ -28,6 +28,8 @@ export const DICE_SEARCH_FIELDS = [
   'employmentType',
   'isRemote',
   'workplaceTypes',
+  // Spec 10043: the posting account, part of `postingFingerprint`.
+  'clientBrandId',
 ].join('|');
 
 /** One request at a time per host, a second apart: job pages are fetched one by one. */

@@ -36,6 +36,7 @@ import {
   DICE_SEARCH_FIELDS,
 } from './dice.constants';
 import { enrichDiceJobs, type DiceDetailTarget } from './dice.detail';
+import { diceFoldCopies, foldDiceCopies, type DiceSearchItem } from './dice.fingerprint';
 import type { DiceApiJob, DiceApiResponse } from './dice.types';
 
 /** `workplaceTypes` lists with a single meaning (Spec 10018 §4.1); any other list leaves the work mode unset. */
@@ -182,11 +183,14 @@ export class DiceService implements IScraper, OnModuleDestroy {
     });
     client.setHeaders(DICE_API_HEADERS);
 
-    const allJobs: DiceDetailTarget[] = [];
+    // Spec 10043 — exact copies fold as pages arrive, so `resultsWanted` counts postings.
+    const fold = diceFoldCopies();
+    const items: DiceSearchItem[] = [];
+    let kept: DiceSearchItem[] = [];
     let page = 1;
     const maxPages = Math.ceil(resultsWanted / DICE_PAGE_SIZE) + 1;
 
-    while (allJobs.length < resultsWanted && page <= maxPages) {
+    while (kept.length < resultsWanted && page <= maxPages) {
       try {
         const url = new URL(DICE_API_URL);
         if (input.searchTerm) url.searchParams.set('q', input.searchTerm);
@@ -205,8 +209,9 @@ export class DiceService implements IScraper, OnModuleDestroy {
 
         for (const raw of data.data) {
           const job = mapDiceSearchJob(raw);
-          if (job) allJobs.push({ job, key: raw.guid ?? job.jobUrl });
+          if (job) items.push({ raw, job });
         }
+        kept = fold ? foldDiceCopies(items) : items;
 
         // If we got fewer results than page size, there are no more pages
         if (data.data.length < DICE_PAGE_SIZE) break;
@@ -214,12 +219,12 @@ export class DiceService implements IScraper, OnModuleDestroy {
         page++;
       } catch (err: any) {
         this.logger.error(`Dice API error page ${page}: ${err.message}`);
-        if (allJobs.length === 0) throw err;
+        if (items.length === 0) throw err;
         break;
       }
     }
 
-    return allJobs.slice(0, resultsWanted);
+    return kept.slice(0, resultsWanted).map(({ raw, job }) => ({ job, key: raw.guid ?? job.jobUrl }));
   }
 
   // ── Fallback 1: Cheerio HTML ─────────────────────────────────────────
