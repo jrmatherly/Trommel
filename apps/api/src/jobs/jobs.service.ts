@@ -55,6 +55,7 @@ import {
   problemOfRanSource,
 } from './search-completeness';
 import { runWithSearchSlot } from './search-gate';
+import { formatSearchOutcome, formatSourceOutcome, SourceOutcomeLog, sourceLogLevel } from './source-log-level';
 
 /**
  * Detail carried by the per-source row of a plugin that was not dispatched
@@ -448,6 +449,13 @@ interface LocationOutcome {
   readonly callerGone?: boolean;
 }
 
+/** Did a search bound or a gone caller stop this location's call (Spec 10044)? */
+function isBoundStoppedOutcome(outcome: LocationOutcome | undefined): boolean {
+  if (!outcome) return false;
+  if (outcome.deadlineSkipped || outcome.deadlineAborted || outcome.callerGone) return true;
+  return outcome.settled?.status === 'rejected' && outcome.settled.reason instanceof FanoutDeadlineError;
+}
+
 /** A 503 in an error message or a `fetch_error` diagnostic's detail (Spec 1714 FR-14). */
 const SERVICE_UNAVAILABLE_TEXT = /\b503\b|service unavailable/i;
 
@@ -547,6 +555,8 @@ export class JobsService implements OnModuleInit {
   private readonly logger = new Logger(JobsService.name);
   /** Spec 10008 — the parking settings warn once, not on every search. */
   private fanoutSettingsWarned = false;
+  /** Spec 10044 — made on first use: the test harnesses build the service without its constructor. */
+  private sourceOutcomeLog?: SourceOutcomeLog;
 
   constructor(
     private readonly registry: PluginRegistry,
@@ -834,13 +844,13 @@ export class JobsService implements OnModuleInit {
       const scraper = this.registry.getScraper(site);
       if (!scraper) {
         const detail = notRegisteredDetail(site);
-        this.logger.warn(`${site} not registered: ${detail}`);
+        this.logger.debug(`${site} not registered: ${detail}`);
         notRegisteredRows.push(new SourceDiagnosticDto(site, 0, 'not_registered', detail));
         continue;
       }
       if (searchesOutsideMarkets(site, searchCountry, markets)) {
         if (effectiveSites.length) {
-          this.logger.warn(`${site} not registered: ${OUTSIDE_MARKETS_DETAIL} for ${searchCountry}`);
+          this.logger.debug(`${site} not registered: ${OUTSIDE_MARKETS_DETAIL} for ${searchCountry}`);
           notRegisteredRows.push(new SourceDiagnosticDto(site, 0, 'not_registered', OUTSIDE_MARKETS_DETAIL));
         }
         continue;
@@ -848,7 +858,7 @@ export class JobsService implements OnModuleInit {
       // Spec 10040 — a keyed source with no credential at all cannot search.
       if (!hasAnyCredential(metadataBySite.get(site), input.auth)) {
         if (effectiveSites.length) {
-          this.logger.warn(`${site} not registered: ${MISSING_CREDENTIALS_DETAIL}`);
+          this.logger.debug(`${site} not registered: ${MISSING_CREDENTIALS_DETAIL}`);
           notRegisteredRows.push(new SourceDiagnosticDto(site, 0, 'not_registered', MISSING_CREDENTIALS_DETAIL));
         }
         continue;
@@ -1281,8 +1291,23 @@ export class JobsService implements OnModuleInit {
     // Spec 1721 / FR-20 — every selected source whose result must not be used
     // to expire its postings, once per source, in fan-out order.
     const problems: ProblemSource[] = [];
-    const noteSource = (index: number, rows: ReadonlyArray<SourceDiagnosticDto>): void => {
+    // Spec 10044 — sites this search logged at warn or error, for the summary line.
+    const actOn = new Map<string, SourceDiagnosticDto>();
+    const outcomeLog = this.outcomeLog();
+    // `outcomes` (multi-location) holds one entry per row, so a location that ran and
+    // failed keeps its level when a later location of the same source was cut.
+    const noteSource = (
+      index: number,
+      rows: ReadonlyArray<SourceDiagnosticDto>,
+      outcomes?: ReadonlyArray<LocationOutcome>,
+    ): void => {
       const site = selectedScrapers[index]?.site ?? 'unknown';
+      rows.forEach((row, i) => {
+        if (sourceLogLevel(row) === 'debug') return;
+        const boundStopped = outcomes ? isBoundStoppedOutcome(outcomes[i]) : stopped.has(index);
+        this.logger[outcomeLog.levelFor(row, boundStopped)](formatSourceOutcome(row));
+        if (!boundStopped && !actOn.has(row.site)) actOn.set(row.site, row);
+      });
       if (stopped.has(index)) {
         problems.push({ site, reason: 'skipped' });
         return;
@@ -1304,7 +1329,7 @@ export class JobsService implements OnModuleInit {
         allJobs,
         perSource,
       );
-      rowsBySource.forEach((rows, index) => noteSource(index, rows));
+      rowsBySource.forEach((rows, index) => noteSource(index, rows, locationOutcomes[index]));
     } else {
       results.forEach((result, index) => {
         const site = selectedScrapers[index]?.site ?? 'unknown';
@@ -1416,6 +1441,7 @@ export class JobsService implements OnModuleInit {
     // Spec 10022 — named sites with no registered scraper.
     perSource.push(...notRegisteredRows);
 
+    this.logger.log(formatSearchOutcome(perSource, [...actOn.values()]));
     this.logger.log(`Total aggregated jobs: ${allJobs.length}`);
     // `cancelled` marks a PARTIAL result (sources were not started): callers
     // must not cache or persist it as if it were the answer to the request.
@@ -1802,7 +1828,7 @@ export class JobsService implements OnModuleInit {
       }
     };
 
-    this.logger.log(`Starting search for ${site} (${this.describeEffectivePolicy(scrapeContext, scraperInput)})`);
+    this.logger.debug(`Starting search for ${site} (${this.describeEffectivePolicy(scrapeContext, scraperInput)})`);
     const scraperStop = this.metrics.scraperDuration.startTimer({ site });
     try {
       // Spec 005 / T04 — wrap the per-source dispatch in the circuit
@@ -1828,7 +1854,7 @@ export class JobsService implements OnModuleInit {
       for (const job of response.jobs) {
         job.site = site;
       }
-      this.logger.log(`${site}: found ${response.jobs.length} jobs`);
+      this.logger.debug(`${site}: found ${response.jobs.length} jobs`);
       return response;
     } catch (err: any) {
       scraperStop();
@@ -1844,24 +1870,26 @@ export class JobsService implements OnModuleInit {
         this.logger.debug(`${site}: aborted while parked (caller disconnected)`);
       } else if (isCircuitOpen) {
         status = 'circuit_open';
-        // Breaker short-circuits are an *expected* fan-out outcome
-        // for a degraded source — log at warn, not error, and keep
-        // the message terse so logs stay readable.
-        this.logger.warn(`${site}: skipped (circuit open)`);
+        this.logger.debug(`${site}: skipped (circuit open)`);
       } else if (isDeadlineAbort) {
         status = 'deadline_aborted';
-        this.logger.warn(`${site}: aborted at the search deadline (${err?.message ?? err})`);
+        this.logger.debug(`${site}: aborted at the search deadline (${err?.message ?? err})`);
       } else if (reason === 'robots_disallowed' || reason === 'robots_unreachable') {
         // Specs 10007, 10009 — the site's robots.txt refused us, by a rule or because
         // it is unreachable: not a fault of the source.
         status = reason;
-        this.logger.warn(`${site}: refused by robots.txt (${err?.message ?? err})`);
+        this.logger.debug(`${site}: refused by robots.txt (${err?.message ?? err})`);
       } else {
-        this.logger.error(`${site} search failed: ${err.message}`);
+        // Spec 10044 — the row line `noteSource` logs carries this outcome's level.
+        this.logger.debug(`${site} search failed: ${err.message}`);
       }
       this.metrics.scraperRequestsTotal.inc({ site, status });
       throw err;
     }
+  }
+
+  private outcomeLog(): SourceOutcomeLog {
+    return (this.sourceOutcomeLog ??= new SourceOutcomeLog(this.configService.get<number>('logRepeatMinutes', 60)));
   }
 
   /**

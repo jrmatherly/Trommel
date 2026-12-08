@@ -5,6 +5,23 @@
 
 ---
 
+## 2026-12-08 run 46 — 0.10.0: Jooble's first search after the deploy
+
+Home-cluster read the API log at 22:38 UTC. The 22:30:01 keyword sync ("sales engineer") was Jooble's first search after the 22:20 restart: page 1 answered 20 jobs (172,144 available), and the robots.txt fetch to `jooble.org` (200 in 421 ms) did not take its slot. No `rate_limited` lines, and no "No browser in this process" line yet.
+
+Page 2 was refused by our own queue (`Rate-limit slot for host:jooble.org not granted within 2000ms`), as Spec 10041 designed: no request is sent, so it costs no quota, and the search keeps page 1's 20 jobs (`partial`). It logs at ERROR through Jooble's own `logger.error` (`jooble.service.ts:152`) on every Jooble search until 0.11.0: Phase 8 logs it once an hour at warn as `jooble: partial - …`, and Phase 9 demotes the plugin's line to debug. Home-cluster was told to discount it in the 24 h report.
+
+## 2026-12-08 run 45 — Spec 10044: one log level per failure reason
+
+Plan 11 Phase 8 (G2), for 0.11.0. Added Spec 10044 (spec, plan, tasks; done) and its `docs/index.md` row, a `deviations.md` row, `EVER_JOBS_LOG_REPEAT_MINUTES` in `.env.example` and washplant's `trommel.env.example`, and a `0.11.0 (unreleased)` section in `docs/UPGRADE_GUIDE.md`. Ticked Phase 8 in the plan.
+
+- A reason-to-level table (`apps/api/src/jobs/source-log-level.ts`) logs one line per source that needs action, at warn or error, from `noteSource`; a repeat of the same (site, reason) within the window goes to debug.
+- One `Search outcome:` info line per search.
+- Moved to debug: the per-source start, found and catch lines, the named not-registered selection lines, and `HttpClient`'s per-attempt retry line.
+- Measured on six mocked sources: error 3 → 2, warn 0 → 1, info 11 → 3 (spec §6).
+- A fresh review (0 critical, 2 important) was checked against the code and applied: a multi-location row is stopped per location, not per source; the run 45 heading, lost to a concurrent edit, is restored. Its minors: the location in the line, a give-up warn test, the deadline test's `stopReason` guard, a shared `isRateLimitText` in `@ever-jobs/models`, and spec notes on worker crashes and rows counted but not named.
+- Checks: type check clean; `test:core` 7,531 passed; `test:scripts` 495 passed. `@ever-jobs/common` changed one log level, so the plugin suites are left to CI.
+
 ## 2026-12-08 run 44 — 0.10.0 deployed
 
 Home-cluster deployed 0.10.0 at 22:20 UTC (home-cluster `6c2c4524`, Helm v13), after Assay's 22:15 sync finished. Both images resolve to the release digests (revision `73c82ef22`). `EVER_JOBS_CRAWL_POLICIES` is removed (the Jooble entry was its only one), `DICE_FOLD_COPIES` is unset, and Redis was not flushed.

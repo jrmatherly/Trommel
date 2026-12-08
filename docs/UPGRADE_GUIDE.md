@@ -1,5 +1,15 @@
 # Upgrade Guide
 
+## 0.11.0 (unreleased)
+
+**One log level per failure reason (Spec 10044).**
+
+- Each source that needs action logs one line, `<site>: <reason> - <detail>` (with ` @ <location>` after the reason in a multi-location search), at its reason's level: warn for a site refusing or pacing us (robots.txt, 401/403/captcha, 429, `rate_limited`), timeouts, partial results and a missing browser; error for 5xx and network failures, a dead board's 404 (`bad_input`), `unknown` (a parser bug) and a wiring bug. `ok`, `empty`, `circuit_open`, retired, outside-markets and missing-credentials sources log nothing above debug. A 403 used to log at error.
+- The same site failing the same way again within `EVER_JOBS_LOG_REPEAT_MINUTES` (default 60; 0 logs every one) is logged at debug. A value outside 0 to 10080 stops the boot.
+- One info line per search: `Search outcome: <n> rows - <reason> <count>, ...; act on: <site> (<reason>), ...` (at most 10 sites).
+- Moved to debug: `Starting search for <site>`, `<site>: found N jobs`, the fan-out's `search failed`, circuit, deadline and robots lines, and `HttpClient`'s per-attempt `failed <status>, retry i/n` line. **A check that reads `found N jobs` needs `LOG_LEVEL=debug`**, or the summary's counts.
+- The response's scrape diagnostics, `problemSources` and `completeness` are unchanged.
+
 ## 0.10.0 (2026-12-08) — keys and browser checked first, Jooble paced, Dice copies folded, boards retired and deleted (Specs 10037 to 10043)
 
 **Dice folds exact copies and sends `postingFingerprint` (Spec 10043).**

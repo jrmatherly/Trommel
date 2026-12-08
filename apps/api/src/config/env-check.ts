@@ -13,6 +13,7 @@ import { DEFAULT_SEARCH_CATEGORIES } from '@ever-jobs/models';
 
 import { MARKETS_ENV_VAR, parseMarkets } from '@ever-jobs/plugin';
 import { isLogLevelName, LOG_LEVEL_NAMES } from './log-level-config';
+import { MAX_LOG_REPEAT_MINUTES } from '../jobs/source-log-level';
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -105,6 +106,8 @@ export function assertEnv(env: Env): void {
   checkInt('CACHE_EXPIRY', Number.MAX_SAFE_INTEGER);
   checkInt('CACHE_MAX_ITEMS', Number.MAX_SAFE_INTEGER);
   checkInt('EVER_JOBS_SEARCH_CONCURRENCY', Number.MAX_SAFE_INTEGER);
+  // Spec 10044 — 0 logs every failure line at its level.
+  checkInt('EVER_JOBS_LOG_REPEAT_MINUTES', MAX_LOG_REPEAT_MINUTES, 0);
 
   // Spec 10026 — `allow` (Spec 10014's escape hatch) was removed; a search that names no source is always a 400.
   const emptySearch = env.EVER_JOBS_EMPTY_SEARCH?.trim().toLowerCase();

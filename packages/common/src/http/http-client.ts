@@ -1615,7 +1615,8 @@ export class HttpClient {
     if (!willRetry) throw error;
 
     const what = status ?? (error as { code?: unknown })?.code ?? 'network error';
-    this.logger.warn(
+    // Spec 10044 — per attempt is tracing; the outcome is logged once per source by the fan-out.
+    this.logger.debug(
       `${this.describeRequest(axiosConfig)} failed ${what}, retry ${attempt + 1}/${retries} in ${delay}ms` +
         (bucket ? ` (${bucket})` : ''),
     );

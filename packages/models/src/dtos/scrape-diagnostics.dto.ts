@@ -337,6 +337,11 @@ export function looksLikeChallenge(html: string): boolean {
 /** A rate-limit refusal in an error message or a diagnostic detail. */
 const RATE_LIMIT_TEXT = /\b429\b|too many requests|rate[ -]?limit/i;
 
+/** Does this error message or diagnostic detail read as a rate limit (a 429 arrives as `fetch_error`)? */
+export function isRateLimitText(text: string | null | undefined): boolean {
+  return RATE_LIMIT_TEXT.test(text ?? '');
+}
+
 /**
  * Did this error show the host refusing us: an HTTP 429, 401, 403 or 407, a
  * rate-limit message, anything {@link classifyScrapeError} calls `blocked`

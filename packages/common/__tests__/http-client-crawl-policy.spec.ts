@@ -517,14 +517,14 @@ describe('EVER_JOBS_CRAWL_PRESET=legacy reproduces the pre-1690 wire behaviour',
 
   it('retries 3 times, linearly, on 500 too — and caps a long Retry-After at 30 s instead of giving up', async () => {
     const client = new HttpClient();
-    const warn = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const retryLog = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
     const h = attach(client, (_c, i) => (i === 0 ? { status: 429, headers: { 'retry-after': '120' } } : i < 3 ? { status: 500 } : { status: 200 }));
 
     const result = await settle(client.get(URL_A), 120_000);
 
     expect(result).not.toBeInstanceOf(Error);
     expect(h.sent).toHaveLength(4);
-    expect(warn.mock.calls.map((c) => /in (\d+)ms/.exec(c[0] as string)?.[1])).toEqual(['30000', '2000', '3000']);
+    expect(retryLog.mock.calls.map((c) => /in (\d+)ms/.exec(c[0] as string)?.[1])).toEqual(['30000', '2000', '3000']);
   });
 
   it('neither paces nor guards egress: 10 parallel requests to 127.0.0.1 all start at once, with the old agents', async () => {
@@ -991,13 +991,13 @@ describe('retries and back-off (Spec 1690 §4.5)', () => {
   it('retryAfterOverMax=cap waits maxRetryAfterMs (not retryMaxDelayMs) and retries', async () => {
     setEnv({ [CRAWL_ENV.RETRY_AFTER_OVER_MAX]: 'cap' });
     const client = new HttpClient();
-    const warn = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const retryLog = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
     const h = attach(client, (_c, i) => (i === 0 ? { status: 429, headers: { 'retry-after': '120' } } : { status: 200 }));
 
     await settle(client.get(URL_A), 120_000);
 
     expect(h.sent).toHaveLength(2);
-    expect(warn.mock.calls[0][0]).toContain('in 60000ms (host:acme.example.com)');
+    expect(retryLog.mock.calls[0][0]).toContain('in 60000ms (host:acme.example.com)');
   });
 
   it('retryAfterOverMax=cap: a Retry-After within maxRetryAfterMs is honoured in full, even past retryMaxDelayMs', async () => {
@@ -1073,7 +1073,7 @@ describe('retries and back-off (Spec 1690 §4.5)', () => {
 describe('back-off floor for 429/503 without Retry-After (throttleRetryDelayMs, Spec 1690 §4.5)', () => {
   it.each([429, 503])('a %d without Retry-After is not retried before 5 s, then 10 s (polite, jitter on)', async (status) => {
     const client = new HttpClient();
-    const warn = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const retryLog = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
     const h = attach(client, (_c, i) => (i < 2 ? { status } : { status: 200 }));
 
     const result = client.get(URL_A);
@@ -1092,7 +1092,7 @@ describe('back-off floor for 429/503 without Retry-After (throttleRetryDelayMs, 
     expect(h.sent).toHaveLength(3);
     expect(response.status).toBe(200);
     expect(gaps(h.sent)).toEqual([5000, 10_000]);
-    expect(warn.mock.calls.map((c) => /in (\d+)ms/.exec(c[0] as string)?.[1])).toEqual(['5000', '10000']);
+    expect(retryLog.mock.calls.map((c) => /in (\d+)ms/.exec(c[0] as string)?.[1])).toEqual(['5000', '10000']);
   });
 
   it('a second request to the same host waits out the bucket cool-down; other hosts do not', async () => {

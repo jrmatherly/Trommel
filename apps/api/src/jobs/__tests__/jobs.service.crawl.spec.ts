@@ -359,7 +359,7 @@ describe('JobsService — scrape context (Spec 1690 §4.1/§4.6)', () => {
 
     await service.searchJobs(new ScraperInputDto({ siteType: [Site.LINKEDIN] }));
 
-    const line = service.spies.logger.log.mock.calls.map(([m]: [string]) => String(m)).find((m) => m.startsWith('Starting search for'))!;
+    const line = service.spies.logger.debug.mock.calls.map(([m]: [string]) => String(m)).find((m) => m.startsWith('Starting search for'))!;
     expect(line).toContain(`retries=${POLITE_CRAWL_POLICY.retries}, backoff=${POLITE_CRAWL_POLICY.retryBackoff}`);
     expect(line).not.toContain('retries=3, backoff=linear');
   });

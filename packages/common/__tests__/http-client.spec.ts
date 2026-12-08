@@ -90,13 +90,16 @@ describe('HttpClient retry attribution and Retry-After — Spec 5085 (legacy pre
 
   it('names the method and URL of the request that failed', async () => {
     const client = new HttpClient({ retries: 1 });
-    const logger = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const logger = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
+    // Spec 10044 — one line per attempt is tracing, not a warning.
+    const warn = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
     mockAxiosRequest
       .mockRejectedValueOnce(httpError(429))
       .mockResolvedValueOnce({ data: 'ok' });
 
     await run(client.get('https://acme.example.com/wday/cxs/acme/Careers/job/R-1'));
 
+    expect(warn).not.toHaveBeenCalled();
     expect(logger).toHaveBeenCalledTimes(1);
     expect(logger.mock.calls[0][0]).toContain(
       'GET https://acme.example.com/wday/cxs/acme/Careers/job/R-1 failed 429, retry 1/1',
@@ -105,7 +108,7 @@ describe('HttpClient retry attribution and Retry-After — Spec 5085 (legacy pre
 
   it('carries the request-context correlation id when one is in scope', async () => {
     const client = new HttpClient({ retries: 1 });
-    const logger = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const logger = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
     mockAxiosRequest
       .mockRejectedValueOnce(httpError(503))
       .mockResolvedValueOnce({ data: 'ok' });
@@ -119,7 +122,7 @@ describe('HttpClient retry attribution and Retry-After — Spec 5085 (legacy pre
 
   it('waits the Retry-After delta instead of the computed backoff', async () => {
     const client = new HttpClient({ retries: 1, retryDelay: 1000 });
-    const logger = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const logger = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
     mockAxiosRequest
       .mockRejectedValueOnce(httpError(429, { 'retry-after': '5' }))
       .mockResolvedValueOnce({ data: 'ok' });
@@ -131,7 +134,7 @@ describe('HttpClient retry attribution and Retry-After — Spec 5085 (legacy pre
 
   it('clamps an over-large Retry-After to retryMaxDelay', async () => {
     const client = new HttpClient({ retries: 1, retryMaxDelay: 3000 });
-    const logger = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const logger = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
     mockAxiosRequest
       .mockRejectedValueOnce(httpError(429, { 'retry-after': '600' }))
       .mockResolvedValueOnce({ data: 'ok' });
@@ -143,7 +146,7 @@ describe('HttpClient retry attribution and Retry-After — Spec 5085 (legacy pre
 
   it('falls back to the computed backoff when Retry-After is absent', async () => {
     const client = new HttpClient({ retries: 1, retryDelay: 1500 });
-    const logger = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const logger = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
     mockAxiosRequest
       .mockRejectedValueOnce(httpError(500))
       .mockResolvedValueOnce({ data: 'ok' });
@@ -165,7 +168,7 @@ describe('HttpClient retry attribution and Retry-After — Spec 5085 (legacy pre
     ['an empty value', '   '],
   ])('keeps the computed backoff for %s', async (_label, header) => {
     const client = new HttpClient({ retries: 1, retryDelay: 2000 });
-    const logger = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const logger = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
     mockAxiosRequest
       .mockRejectedValueOnce(httpError(429, { 'retry-after': header }))
       .mockResolvedValueOnce({ data: 'ok' });
@@ -177,7 +180,7 @@ describe('HttpClient retry attribution and Retry-After — Spec 5085 (legacy pre
 
   it('never retries sooner than the backoff even when the server asks for less', async () => {
     const client = new HttpClient({ retries: 1, retryDelay: 5000 });
-    const logger = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const logger = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
     mockAxiosRequest
       .mockRejectedValueOnce(httpError(429, { 'retry-after': '1' }))
       .mockResolvedValueOnce({ data: 'ok' });
@@ -189,7 +192,7 @@ describe('HttpClient retry attribution and Retry-After — Spec 5085 (legacy pre
 
   it('appends the rate-limit bucket to the retry line (Spec 1690)', async () => {
     const client = new HttpClient({ retries: 1 });
-    const logger = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const logger = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
     mockAxiosRequest.mockRejectedValueOnce(httpError(502)).mockResolvedValueOnce({ data: 'ok' });
 
     await run(client.get('https://acme.example.com/api'));
@@ -211,7 +214,7 @@ describe('HttpClient retry attribution and Retry-After — Spec 5085 (legacy pre
 
   it('retries 3 times by default, linearly, including on 500', async () => {
     const client = new HttpClient();
-    const logger = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const logger = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
     mockAxiosRequest
       .mockRejectedValueOnce(httpError(500))
       .mockRejectedValueOnce(httpError(500))
@@ -247,9 +250,19 @@ describe('HttpClient retry attribution — Spec 5085 under the polite default', 
     return settled;
   }
 
+  it('keeps the give-up line at warn when Retry-After exceeds maxRetryAfterMs (Spec 10044)', async () => {
+    const client = new HttpClient({ retries: 1 });
+    const warn = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    mockAxiosRequest.mockRejectedValueOnce(httpError(429, { 'retry-after': '3600' }));
+
+    await run(client.get('https://acme.example.com/api'));
+
+    expect(warn.mock.calls.map((c) => String(c[0])).filter((m) => m.includes('exceeds maxRetryAfterMs'))).toHaveLength(1);
+  });
+
   it('names the request and bucket, and sends the honest Ever Jobs User-Agent', async () => {
     const client = new HttpClient({ retries: 1 });
-    const logger = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const logger = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
     mockAxiosRequest.mockRejectedValueOnce(httpError(429)).mockResolvedValueOnce({ data: 'ok' });
 
     await runWithRequestId('req-xyz', () => run(client.get('https://acme.example.com/api?token=SECRET')));
@@ -261,7 +274,7 @@ describe('HttpClient retry attribution — Spec 5085 under the polite default', 
 
   it('honours Retry-After (never earlier than asked)', async () => {
     const client = new HttpClient({ retries: 1 });
-    const logger = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const logger = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
     mockAxiosRequest
       .mockRejectedValueOnce(httpError(429, { 'retry-after': '5' }))
       .mockResolvedValueOnce({ data: 'ok' });
@@ -303,7 +316,7 @@ describe('HttpClient retry log URL redaction', () => {
   /** Retry once against `url` and return the warn line it logged. */
   async function warnLineFor(url: string): Promise<string> {
     const client = new HttpClient({ retries: 1 });
-    const logger = jest.spyOn((client as any).logger, 'warn').mockImplementation(() => undefined);
+    const logger = jest.spyOn((client as any).logger, 'debug').mockImplementation(() => undefined);
     mockAxiosRequest
       .mockRejectedValueOnce(httpError(429))
       .mockResolvedValueOnce({ data: 'ok' });

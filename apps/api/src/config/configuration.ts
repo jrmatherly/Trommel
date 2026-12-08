@@ -82,6 +82,9 @@ export default () => {
     // is the real client. `undefined` (unset) = not applied, as before.
     trustProxy: resolveTrustProxy(process.env),
 
+    // Spec 10044 — a (site, reason) logged at warn or error goes to debug again for this long; 0 = never.
+    logRepeatMinutes: readNumber(process.env.EVER_JOBS_LOG_REPEAT_MINUTES, 60),
+
     // Spec 10032 — the ISO codes of EVER_JOBS_MARKETS; null = every board.
     markets: (() => {
       const markets = readMarkets(process.env);
