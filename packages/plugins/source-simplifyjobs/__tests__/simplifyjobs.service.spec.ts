@@ -1173,5 +1173,9 @@ describe('SimplifyJobsService job pages (Spec 10020)', () => {
 
     expect(result.jobs[0].description).toHaveLength(50_000);
     expect(result.jobs[0].descriptionComplete).toBe(false);
+
+    serveFeed(1);
+    const cached = await scrape({ descriptionDepth: 'board', descriptionFormat: DescriptionFormat.HTML });
+    expect(cached.jobs[0].descriptionComplete).toBe(false);
   });
 });

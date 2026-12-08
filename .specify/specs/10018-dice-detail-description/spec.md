@@ -134,7 +134,7 @@ export interface DiceApiJob {
 }
 
 // dice.detail.ts
-export interface DiceDetail { descriptionHtml: string }
+export interface DiceDetail { descriptionHtml: string; truncated?: true }
 export const diceDetailRuntime: { now: () => number };
 export function parseDiceDetail(html: string): DiceDetail | null;
 export function diceDetailBudget(depth: string | undefined, env?: NodeJS.ProcessEnv): number;

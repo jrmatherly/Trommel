@@ -851,6 +851,10 @@ describe('WellfoundService job pages (Spec 10019)', () => {
 
     expect(result.jobs[0].description).toHaveLength(50_000);
     expect(result.jobs[0].descriptionComplete).toBe(false);
+
+    serve(feedOf(1));
+    const cached = await scrape({ descriptionDepth: 'board', descriptionFormat: DescriptionFormat.HTML });
+    expect(cached.jobs[0].descriptionComplete).toBe(false);
   });
 
   it.each([
@@ -867,6 +871,23 @@ describe('WellfoundService job pages (Spec 10019)', () => {
     expect(detailFetched).toEqual([]);
     expect(result.diagnostics?.reason).toBe('partial');
     expect(result.diagnostics?.detail).toContain(named);
+  });
+
+  it('applies a cached detail after a list page was refused, without a job-page request', async () => {
+    serve({ [`${BASE}/role/software-engineer`]: page({ pageCount: 1, startups: [{ id: '1', listings: ['a'] }] }) });
+    await scrape({ searchTerm: 'software engineer' });
+    expect(detailFetched).toEqual(['a']);
+
+    detailFetched = [];
+    serve({
+      [`${BASE}/role/software-engineer`]: page({ pageCount: 2, startups: [{ id: '1', listings: ['a'] }] }),
+      [`${BASE}/role/software-engineer?page=2`]: new Error('Request failed with status code 429'),
+    });
+    const result = await scrape({ searchTerm: 'software engineer' });
+
+    expect(detailFetched).toEqual([]);
+    expect(complete(result.jobs)).toEqual(['a']);
+    expect(result.diagnostics?.reason).toBe('partial');
   });
 
   it('reads emails from the fetched description', async () => {

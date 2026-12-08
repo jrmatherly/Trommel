@@ -120,7 +120,7 @@ export const WELLFOUND_DETAIL_CACHE_TTL_MS = 7 * 24 * 3_600_000;
 export const WELLFOUND_DETAIL_HTML_MAX = 50_000;
 
 // wellfound.detail.ts
-export interface WellfoundDetail { descriptionHtml: string }
+export interface WellfoundDetail { descriptionHtml: string; truncated?: true }
 export interface WellfoundDetailTarget { job: JobPostDto; key: string; url: string }
 export const wellfoundDetailRuntime: { now: () => number; budgetSignal: (ms: number) => AbortSignal };
 export function parseWellfoundDetail(html: string): WellfoundDetail | null;

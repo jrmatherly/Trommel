@@ -340,5 +340,9 @@ describe('DiceService detail phase', () => {
 
     expect(result.jobs[0].description).toHaveLength(50_000);
     expect(result.jobs[0].descriptionComplete).toBe(false);
+
+    serve(apiJobs(1));
+    const cached = await scrape({ resultsWanted: 1, descriptionDepth: 'board', descriptionFormat: DescriptionFormat.HTML });
+    expect(cached.jobs[0].descriptionComplete).toBe(false);
   });
 });

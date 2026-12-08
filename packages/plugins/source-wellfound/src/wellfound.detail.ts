@@ -129,6 +129,7 @@ export async function enrichWellfoundJobs(
   client: Pick<HttpClient, 'get'>,
   targets: WellfoundDetailTarget[],
   input: ScraperInputDto,
+  fetchAllowed = true,
 ): Promise<ScrapeDiagnostics | undefined> {
   const format = input.descriptionFormat;
   const uncached: WellfoundDetailTarget[] = [];
@@ -143,7 +144,7 @@ export async function enrichWellfoundJobs(
     }
   }
 
-  const budget = wellfoundDetailBudget(input.descriptionDepth);
+  const budget = fetchAllowed ? wellfoundDetailBudget(input.descriptionDepth) : 0;
   const deadline = wellfoundDetailRuntime.now() + WELLFOUND_DETAIL_TIME_BUDGET_MS;
   const signal = getScrapeContext()?.signal;
   // Cancels a fetch still running when the time budget ends, so a slow page cannot carry the scrape past the fan-out deadline.
