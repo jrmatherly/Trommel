@@ -1396,13 +1396,21 @@ describe('JobsByLevel detail phase — Spec 10021', () => {
       expect(detailCalls()).toEqual([slugOf(0)]);
     });
 
-    it("the server's not-found answer and a 404 keep the list data and are not failures", async () => {
-      serve(3, (slug) => (slug === slugOf(0) ? { data: clone(NOT_FOUND) } : slug === slugOf(1) ? httpError(404) : undefined));
+    it("the server's not-found answer keeps the list data and is not a failure", async () => {
+      serve(3, (slug) => (slug === slugOf(0) ? { data: clone(NOT_FOUND) } : undefined));
       const { jobs, diagnostics } = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 3 });
       expect(detailCalls()).toHaveLength(3);
       expect(jobs).toHaveLength(3);
-      expect(described(jobs)).toHaveLength(1);
+      expect(described(jobs)).toHaveLength(2);
       expect(diagnostics).toBeUndefined();
+    });
+
+    it('a 404 from the MCP endpoint is a failure, not a missing listing', async () => {
+      serve(3, (slug) => (slug === slugOf(1) ? httpError(404) : undefined));
+      const { jobs, diagnostics } = await scrape({ descriptionDepth: 'detail-25', resultsWanted: 3 });
+      expect(jobs).toHaveLength(3);
+      expect(described(jobs)).toHaveLength(2);
+      expect(diagnostics?.detail).toContain('1 of 3 detail fetches failed');
     });
   });
 

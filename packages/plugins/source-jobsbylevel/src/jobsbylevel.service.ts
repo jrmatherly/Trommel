@@ -571,7 +571,7 @@ export class JobsByLevelService implements IScraper {
       let detail = this.cachedDetail('html', candidate.slug, plan);
       if (!detail && window) {
         if (window.reads >= plan.detailBudget || window.closed()) break;
-        const read = await this.readDetail(candidate.slug, fetchPage, window);
+        const read = await this.readDetail(candidate.slug, fetchPage, window, 'html');
         if (read === 'stop') break;
         if (read === 'skip') continue;
         detail = read;
@@ -688,6 +688,7 @@ export class JobsByLevelService implements IScraper {
     slug: string,
     fetchDetail: DetailFetch,
     window: DetailWindow,
+    transport: 'mcp' | 'html',
   ): Promise<JobsByLevelDetail | 'skip' | 'stop'> {
     window.reads++;
     try {
@@ -701,7 +702,7 @@ export class JobsByLevelService implements IScraper {
         this.logger.warn(`Level refused detail ${slug} (${refusal.reason}); stopping detail reads`);
         return 'stop';
       }
-      if (this.isNotFound(err)) return 'skip';
+      if (this.isNotFound(err, transport)) return 'skip';
       window.failed++;
       const failure = this.diagnose(err);
       window.firstFailure ??= failure;
@@ -753,7 +754,7 @@ export class JobsByLevelService implements IScraper {
     const window = this.openDetailWindow();
     for (const candidate of newestFirst(uncached)) {
       if (window.reads >= budget || window.closed()) break;
-      const read = await this.readDetail(candidate.slug, fetchDetail, window);
+      const read = await this.readDetail(candidate.slug, fetchDetail, window, transport);
       if (read === 'stop') break;
       if (read !== 'skip') this.applyDetail(candidate, read, plan);
     }
@@ -761,8 +762,13 @@ export class JobsByLevelService implements IScraper {
     return this.detailDiagnostics(window);
   }
 
-  private isNotFound(err: unknown): boolean {
+  /**
+   * A listing that is gone. Over MCP only the server's own not-found answer counts: it
+   * answers a missing listing with 200 and a tool error, so a 404 means `/mcp` itself is gone.
+   */
+  private isNotFound(err: unknown, transport: 'mcp' | 'html'): boolean {
     if (err instanceof JobsByLevelResponseError) return err.kind === 'not_found';
+    if (transport === 'mcp') return false;
     const status = (err as { response?: { status?: unknown } })?.response?.status;
     return status === 404 || status === 410;
   }
