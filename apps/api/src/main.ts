@@ -12,12 +12,16 @@ import { createGlobalValidationPipe } from './pipes/global-validation.pipe';
 import { installGracefulShutdown } from './shutdown/graceful-shutdown';
 import { TrustProxySetting } from './config/trust-proxy-config';
 import { resolveLogLevels } from './config/log-level-config';
+import { ScrapeAwareLogger } from './logging/scrape-aware-logger';
 import { warnRemovedSettings } from './config/env-check';
 
 async function bootstrap() {
   // Spec 10030 — LOG_LEVEL; unset keeps every level. `.env` is already in process.env (ConfigModule.forRoot ran at import).
   // Only loggers first used from here on are filtered: a Logger that logs at import time keeps every level.
-  const app = await NestFactory.create(AppModule, { logger: resolveLogLevels(process.env) });
+  // Spec 10045 — a plugin's error during a scrape prints at debug; the fan-out logs the outcome.
+  const app = await NestFactory.create(AppModule, {
+    logger: new ScrapeAwareLogger({ logLevels: resolveLogLevels(process.env) }),
+  });
   const config = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
   warnRemovedSettings(process.env, logger);

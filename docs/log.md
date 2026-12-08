@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-08 run 48 — Spec 10045: plugins' errors during a scrape log at debug
+
+Plan 11 Phase 9 (G3), for 0.11.0. Added Spec 10045 (spec, plan, tasks; done) and its `docs/index.md` row, a `deviations.md` row and a `0.11.0 (unreleased)` entry in `docs/UPGRADE_GUIDE.md`. Ticked Phase 9 in the plan.
+
+- `ScrapeAwareLogger` (`apps/api/src/logging/`), installed in `main.ts`, prints an `error` logged inside a scrape context at debug; outside a scrape it stays at error. Proven with plugin-style `Logger`s, concurrent scrapes, `error(msg)` and `error(msg, stack)`, and debug off.
+- francetravail and navjobs return `fetch_error` `no access token` instead of an empty response, so the fan-out still reports their failure (found by the second review of Spec 10044).
+- `plugin-registration.spec.ts` checks that every `getScraper(Site.*)` target (784 delegating files) is declared by a registered, unretired plugin; shown failing by treating Ashby as retired.
+- Measured: ERROR lines for one search with five mocked sources, 5 → 2 (spec §5).
+- A fresh review (0 critical, 0 important) was checked against the code and applied: a demoted call keeps its stack in JSON mode (test red then green); the spec names the liveness probe's context, the Dice and SimplyHired Playwright fallback case and the guard's three constant-site plugins; the guard's rationale is reworded and an orphaned comment moved.
+- Checks: type check clean; `test:core` 7,546 passed; `test:scripts` 497 passed; the two plugins' suites.
+
 ## 2026-12-08 run 47 — Spec 10044: second review
 
 A second fresh review of `2c32a2b10` (0 critical, 1 important) was checked against the code and applied:

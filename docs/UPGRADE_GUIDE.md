@@ -10,6 +10,12 @@
 - Moved to debug: `Starting search for <site>`, `<site>: found N jobs`, the fan-out's `search failed`, circuit, deadline and robots lines, and `HttpClient`'s per-attempt `failed <status>, retry i/n` line. **A check that reads `found N jobs` needs `LOG_LEVEL=debug`**, or the summary's counts.
 - The response's scrape diagnostics, `problemSources` and `completeness` are unchanged.
 
+**Plugins' own errors during a search print at debug (Spec 10045).**
+
+- A plugin that catches its failure logs it with `logger.error` and reports it in its diagnostic. The API now prints that line at debug, stack included, because the search already logs the source's outcome once at its level (above). Example: Jooble's `Jooble scrape error: Rate-limit slot … not granted within 2000ms`, which printed at ERROR on every Jooble search in 0.10.0. Errors outside a search print as before.
+- To see the demoted lines, set `LOG_LEVEL=debug` (or leave it unset). The CLI is unchanged.
+- France Travail and NAV Jobs report a failed token fetch as `fetch_error` (`no access token`) instead of an empty result.
+
 ## 0.10.0 (2026-12-08) — keys and browser checked first, Jooble paced, Dice copies folded, boards retired and deleted (Specs 10037 to 10043)
 
 **Dice folds exact copies and sends `postingFingerprint` (Spec 10043).**

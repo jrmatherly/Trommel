@@ -4,6 +4,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   classifyScrapeError,
   IScraper,
+  ScrapeDiagnostics,
   ScraperInputDto,
   JobResponseDto,
   JobPostDto,
@@ -43,7 +44,7 @@ export class NavJobsService implements IScraper {
     const token = this.configuredToken ?? await this.fetchPublicToken();
     if (!token) {
       this.logger.error('Failed to obtain NAV Jobs token');
-      return new JobResponseDto([]);
+      return new JobResponseDto([], new ScrapeDiagnostics('fetch_error', 'no access token'));
     }
 
     const client = createHttpClient({

@@ -4,6 +4,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   classifyScrapeError,
   IScraper,
+  ScrapeDiagnostics,
   ScraperInputDto,
   JobResponseDto,
   JobPostDto,
@@ -71,7 +72,7 @@ export class FranceTravailService implements IScraper {
     const token = await this.getAccessToken();
     if (!token) {
       this.logger.error('Failed to obtain France Travail access token');
-      return new JobResponseDto([]);
+      return new JobResponseDto([], new ScrapeDiagnostics('fetch_error', 'no access token'));
     }
 
     const client = createHttpClient({

@@ -10,6 +10,7 @@ import * as path from 'path';
 
 import { normalizeCompanyHost } from '../../packages/common/src/utils/site-from-domain';
 import { SOURCE_MARKETS } from '../../packages/plugin/src/config/source-markets';
+import { RETIRED_SOURCES } from '../../packages/plugin/src/config/retired-sources';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const PLUGINS = path.join(ROOT, 'packages', 'plugins');
@@ -100,6 +101,39 @@ describe('source plugin registration', () => {
       expect(pluginIds.length).toBeGreaterThanOrEqual(floor);
       expect(pluginIds.length - floor).toBeLessThan(500);
     }
+  });
+});
+
+/**
+ * Spec 10045 — a delegating plugin hands its search to `registry.getScraper(Site.X)`.
+ * No manifest field names that backend, so no startup check can read it; at runtime
+ * the miss is only a `not_registered` row. This catches the wiring bug in CI instead.
+ */
+describe('delegating plugins', () => {
+  const siteValues = new Map(
+    [...read('packages', 'models', 'src', 'enums', 'site.enum.ts').matchAll(/^\s*([A-Z0-9_]+)\s*=\s*'([^']+)'/gm)].map((m) => [m[1], m[2]]),
+  );
+  const retired = new Set<string>(RETIRED_SOURCES);
+  /** Site key -> the plugin in ALL_SOURCE_MODULES whose `@SourcePlugin` declares it. */
+  const declaredBy = new Map<string, string>();
+  for (const { id, text } of sources) {
+    const module = importedModules.get(id);
+    if (!module || !registeredModules.has(module)) continue;
+    for (const m of text.matchAll(/@SourcePlugin\(\{\s*site:\s*Site\.([A-Z0-9_]+)/g)) declaredBy.set(m[1], id);
+  }
+  const targets = sources.flatMap(({ id, file, text }) =>
+    [...text.matchAll(/getScraper\(\s*Site\.([A-Z0-9_]+)\s*\)/g)].map((m) => ({ where: `${id}/src/${file}`, key: m[1] })),
+  );
+
+  it('finds the delegations', () => {
+    expect(targets.length).toBeGreaterThan(700);
+  });
+
+  it('hand their search only to a registered, unretired plugin', () => {
+    const broken = targets
+      .filter(({ key }) => !declaredBy.has(key) || retired.has(siteValues.get(key) ?? ''))
+      .map(({ where, key }) => `${where}: Site.${key}`);
+    expect(broken).toEqual([]);
   });
 });
 
