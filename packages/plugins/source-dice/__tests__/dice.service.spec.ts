@@ -39,13 +39,17 @@ const apiJobs = (n: number, posted: (i: number) => string | undefined = (i) => `
   }));
 
 let clock = 0;
+let budget = new AbortController();
 let inFlight = 0;
 let maxInFlight = 0;
 let detailFetched: string[] = [];
 
 /** Serve `jobs` from the search API and `page(url)` for each job page. */
-const serve = (jobs: DiceApiJob[], page: (url: string) => Promise<unknown> = async () => ({ data: DETAIL })) => {
-  mockRequest.mockImplementation(async (url: string) => {
+const serve = (
+  jobs: DiceApiJob[],
+  page: (url: string, config?: { signal?: AbortSignal }) => Promise<unknown> = async () => ({ data: DETAIL }),
+) => {
+  mockRequest.mockImplementation(async (url: string, config?: { signal?: AbortSignal }) => {
     if (url.startsWith(DICE_API_URL)) {
       return { data: { data: new URL(url).searchParams.get('page') === '1' ? jobs : [] } };
     }
@@ -54,7 +58,7 @@ const serve = (jobs: DiceApiJob[], page: (url: string) => Promise<unknown> = asy
     maxInFlight = Math.max(maxInFlight, inFlight);
     try {
       await Promise.resolve();
-      return await page(url);
+      return await page(url, config);
     } finally {
       inFlight--;
     }
@@ -72,6 +76,8 @@ beforeEach(() => {
   resetDiceDetailCache();
   clock = 0;
   diceDetailRuntime.now = () => clock;
+  budget = new AbortController();
+  diceDetailRuntime.budgetSignal = () => budget.signal;
   inFlight = 0;
   maxInFlight = 0;
   detailFetched = [];
@@ -80,6 +86,7 @@ beforeEach(() => {
 
 afterAll(() => {
   diceDetailRuntime.now = () => Date.now();
+  diceDetailRuntime.budgetSignal = (ms) => AbortSignal.timeout(ms);
 });
 
 // SEC-19: a failed request must stay distinguishable from an empty board.
@@ -183,6 +190,40 @@ describe('DiceService detail phase', () => {
     expect(detailFetched).toHaveLength(Math.ceil(DICE_DETAIL_TIME_BUDGET_MS / 10_000));
     expect(result.jobs).toHaveLength(30);
     expect(complete(result.jobs)).toHaveLength(5);
+    expect(result.diagnostics).toBeUndefined();
+  });
+
+  it('cancels a job page still loading when the time budget ends, and returns every list job', async () => {
+    serve(apiJobs(30), (_url, config) => {
+      if (detailFetched.length < 3) return Promise.resolve({ data: DETAIL });
+      // A page that never answers: only the budget signal ends it.
+      const hung = new Promise((_, reject) => config?.signal?.addEventListener('abort', () => reject(new Error('canceled'))));
+      budget.abort();
+      return hung;
+    });
+    const result = await scrape();
+
+    expect(detailFetched).toHaveLength(3);
+    expect(result.jobs).toHaveLength(30);
+    expect(complete(result.jobs)).toHaveLength(2);
+    expect(result.diagnostics).toBeUndefined();
+  });
+
+  it('keeps board order among jobs posted at the same time', async () => {
+    serve(apiJobs(4, (i) => (i < 2 ? '2026-12-01T00:00:00Z' : '2026-12-05T00:00:00Z')));
+    await scrape({ resultsWanted: 4 });
+    expect(detailFetched).toEqual(['g2', 'g3', 'g0', 'g1']);
+  });
+
+  it('a job page that is gone (404) keeps the summary and is not a failure', async () => {
+    serve(apiJobs(2), async (url) => {
+      if (url.endsWith('/g0')) throw Object.assign(new Error('Request failed with status code 404'), { response: { status: 404 } });
+      return { data: DETAIL };
+    });
+    const result = await scrape({ resultsWanted: 2 });
+
+    expect(complete(result.jobs)).toEqual(['dice-id1']);
+    expect(result.jobs.find((j) => j.id === 'dice-id0')?.descriptionComplete).toBe(false);
     expect(result.diagnostics).toBeUndefined();
   });
 

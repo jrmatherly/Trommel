@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-07 run 6 — Code review of Spec 10018 (Dice)
+
+A fresh reviewer read `965068b67..69f1dd5f9`. Its important finding held against `HttpClient`: the 45 s time budget was checked only before each detail fetch, so a page started near 45 s, with its 60 s request timeout and retries, could carry Dice past the fan-out deadline, which drops the whole response and every list job. Each detail request now carries a budget signal (`diceDetailRuntime.budgetSignal`, `AbortSignal.timeout(45_000)`), which `HttpClient` combines with the scrape's own; a fetch cut off by it or by the scrape's abort ends the phase without a diagnostic. A 404 or 410 job page (taken down after the search) keeps its summary and is not a failure. Three tests added (a page that never answers, a 404, ties keeping board order); the first two fail on the previous code. Spec 10018 §4.2 and plan 8's Global constraints say the same, so Phases C, D and E inherit it. Left: tests for cache expiry and the 2,000-entry eviction (the cache is the shared `BoundedTtlCache`, tested in `@ever-jobs/common`); the summary stays plain text in every `descriptionFormat`, as before.
+
 ## 2026-12-07 run 5 — BuiltIn Top Skills measured (findings F27)
 
 Finding F27 asked whether BuiltIn's Top Skills, sent as `skills` since Spec 10016, are real skills, as F17 measured for Dice. Measured offline with the plugin's own parser on the five dated captures: 95.9% hard skills against Dice's 41%, 0.3% noise, no soft skills or role words. Assay's own scoring gives a typical profile a median 25% on matching cards, against 3 to 20% on Dice's long lists. They stay unfiltered. The findings register records the numbers, and plan 8's Phase I splits its pre-release step: F27 is ticked, F28 (Q-157's before-snapshots) is open. Two Assay-side aliases surfaced: `PostgreSQL` does not match `Postgres`, and `React` matches `React Native`.

@@ -33,8 +33,11 @@ export interface DiceDetailTarget {
   key: string;
 }
 
-/** The detail phase's clock; tests replace `now`. */
-export const diceDetailRuntime: { now: () => number } = { now: () => Date.now() };
+/** The detail phase's clock and its time-budget signal; tests replace both. */
+export const diceDetailRuntime: { now: () => number; budgetSignal: (ms: number) => AbortSignal } = {
+  now: () => Date.now(),
+  budgetSignal: (ms) => AbortSignal.timeout(ms),
+};
 
 const logger = new Logger('DiceDetail');
 
@@ -95,6 +98,14 @@ function newestFirst(targets: DiceDetailTarget[]): DiceDetailTarget[] {
     .map(({ target }) => target);
 }
 
+/** The HTTP status of a failed request, from axios' response or its message. */
+function statusOf(err: unknown): number | undefined {
+  const status = (err as { response?: { status?: unknown } })?.response?.status;
+  if (typeof status === 'number') return status;
+  const match = /status code (\d{3})/.exec((err as Error)?.message ?? '');
+  return match ? Number(match[1]) : undefined;
+}
+
 /**
  * Replace each job's search summary with its page's full description (Spec 10018 §4.2):
  * cached details first, at no cost, then sequential fetches of uncached pages, newest
@@ -123,15 +134,18 @@ export async function enrichDiceJobs(
   const budget = diceDetailBudget(input.descriptionDepth);
   const deadline = diceDetailRuntime.now() + DICE_DETAIL_TIME_BUDGET_MS;
   const signal = getScrapeContext()?.signal;
+  // Cancels a fetch still running when the time budget ends, so a slow page cannot carry the scrape past the fan-out deadline.
+  const budgetSignal = diceDetailRuntime.budgetSignal(DICE_DETAIL_TIME_BUDGET_MS);
+  const stopped = (): boolean => budgetSignal.aborted || Boolean(signal?.aborted);
   let fetched = 0;
   let failed = 0;
   let firstFailure: ScrapeDiagnostics | undefined;
 
   for (const { job, key } of newestFirst(uncached)) {
-    if (fetched >= budget || diceDetailRuntime.now() >= deadline || signal?.aborted) break;
+    if (fetched >= budget || diceDetailRuntime.now() >= deadline || stopped()) break;
     fetched++;
     try {
-      const response = await client.get<string>(job.jobUrl);
+      const response = await client.get<string>(job.jobUrl, { signal: budgetSignal });
       const detail = parseDiceDetail(typeof response.data === 'string' ? response.data : '');
       if (!detail) {
         failed++;
@@ -141,6 +155,9 @@ export async function enrichDiceJobs(
       detailCache.set(key, detail);
       applyDetail(job, detail, format);
     } catch (err) {
+      if (stopped()) break;
+      const status = statusOf(err);
+      if (status === 404 || status === 410) continue; // the job was taken down after the search; keep its summary
       failed++;
       firstFailure ??= classifyScrapeError(err);
     }
