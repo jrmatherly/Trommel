@@ -4,10 +4,14 @@ import { join } from 'path';
 
 const mockRequest = jest.fn();
 const mockScrapeContext = jest.fn();
+const mockCreateHttpClient = jest.fn();
 
 jest.mock('@ever-jobs/common', () => ({
   ...(jest.requireActual('@ever-jobs/common') as object),
-  createHttpClient: () => ({ get: mockRequest, post: mockRequest, setHeaders: jest.fn() }),
+  createHttpClient: (...args: unknown[]) => {
+    mockCreateHttpClient(...args);
+    return { get: mockRequest, post: mockRequest, setHeaders: jest.fn() };
+  },
   getScrapeContext: () => mockScrapeContext(),
   BrowserPool: { getPage: jest.fn().mockRejectedValue(new Error('no browser in unit tests')), navigate: jest.fn() },
 }));
@@ -37,6 +41,13 @@ const apiJobs = (n: number, posted: (i: number) => string | undefined = (i) => `
     postedDate: posted(i),
     modifiedDate: undefined,
   }));
+
+/** `n` search jobs posted the same day, so their pages are fetched in board order. */
+const sameDay = (n: number) => apiJobs(n, () => '2026-12-01T00:00:00Z');
+
+/** A job page whose only content is a JSON-LD JobPosting with `description`. */
+const ldPage = (description: string): string =>
+  `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'JobPosting', title: 'Engineer', description })}</script>`;
 
 let clock = 0;
 let budget = new AbortController();
@@ -72,6 +83,7 @@ const complete = (jobs: JobPostDto[]) => jobs.filter((j) => j.descriptionComplet
 
 beforeEach(() => {
   mockRequest.mockReset();
+  mockCreateHttpClient.mockReset();
   mockScrapeContext.mockReset();
   resetDiceDetailCache();
   clock = 0;
@@ -256,18 +268,77 @@ describe('DiceService detail phase', () => {
     expect(result.diagnostics?.detail).toBe('1 of 3 detail fetches failed: Request failed with status code 503');
   });
 
-  it('a challenge page reports blocked and is not cached', async () => {
-    serve(apiJobs(2), async (url) => ({ data: url.endsWith('/g0') ? CHALLENGE : DETAIL }));
-    const result = await scrape({ resultsWanted: 2 });
+  it('a challenge page reports blocked, stops the job pages and is not cached', async () => {
+    serve(sameDay(3), async (url) => ({ data: url.endsWith('/g1') ? CHALLENGE : DETAIL }));
+    const result = await scrape({ resultsWanted: 3 });
 
+    expect(detailFetched).toEqual(['g0', 'g1']);
     expect(result.diagnostics?.reason).toBe('blocked');
-    expect(result.diagnostics?.detail).toContain('1 of 2 detail fetches failed');
-    expect(complete(result.jobs)).toEqual(['dice-id1']);
+    expect(result.diagnostics?.detail).toBe(`1 of 2 detail fetches failed: ${DETAIL_PREFIX}g1 answered a challenge page`);
+    expect(complete(result.jobs)).toEqual(['dice-id0']);
 
     detailFetched = [];
-    serve(apiJobs(2));
-    const again = await scrape({ resultsWanted: 2 });
+    serve(sameDay(3));
+    const again = await scrape({ resultsWanted: 3 });
+    expect(detailFetched).toEqual(['g1', 'g2']);
+    expect(complete(again.jobs)).toEqual(['dice-id0', 'dice-id1', 'dice-id2']);
+  });
+
+  it('a page without a JSON-LD description that is no challenge reports unknown, goes on, and is not cached', async () => {
+    serve(sameDay(3), async (url) => ({
+      data: url.endsWith('/g0') ? '<html><body><h1>We are updating this posting</h1></body></html>' : DETAIL,
+    }));
+    const result = await scrape({ resultsWanted: 3 });
+
+    expect(detailFetched).toEqual(['g0', 'g1', 'g2']);
+    expect(result.diagnostics?.reason).toBe('unknown');
+    expect(result.diagnostics?.detail).toBe(`1 of 3 detail fetches failed: ${DETAIL_PREFIX}g0 has no JobPosting description`);
+    expect(complete(result.jobs)).toEqual(['dice-id1', 'dice-id2']);
+
+    detailFetched = [];
+    serve(sameDay(3));
+    await scrape({ resultsWanted: 3 });
     expect(detailFetched).toEqual(['g0']);
-    expect(complete(again.jobs)).toEqual(['dice-id0', 'dice-id1']);
+  });
+
+  it.each([
+    ['403', 403, 'blocked'],
+    ['429', 429, 'fetch_error'],
+  ])('a job page refused with %s stops the job pages after one request', async (_label, status, reason) => {
+    serve(sameDay(5), async () => {
+      throw Object.assign(new Error(`Request failed with status code ${status}`), { response: { status } });
+    });
+    const result = await scrape({ resultsWanted: 5 });
+
+    expect(detailFetched).toEqual(['g0']);
+    expect(result.jobs).toHaveLength(5);
+    expect(complete(result.jobs)).toEqual([]);
+    expect(result.diagnostics?.reason).toBe(reason);
+    expect(result.diagnostics?.detail).toBe(`1 of 1 detail fetches failed: Request failed with status code ${status}`);
+  });
+
+  it('asks the job page for text and pins its redirects to dice.com', async () => {
+    serve(apiJobs(1));
+    await scrape({ resultsWanted: 1 });
+
+    const pageCall = mockRequest.mock.calls.find(([url]) => String(url).startsWith(DETAIL_PREFIX));
+    expect(pageCall?.[1]).toMatchObject({ responseType: 'text' });
+    expect(mockCreateHttpClient.mock.calls.map(([options]) => options.allowedRedirectHosts)).toContainEqual(['dice.com']);
+  });
+
+  it('reads emails from the fetched description', async () => {
+    serve(apiJobs(1), async () => ({ data: ldPage('<p>Questions: jobs@acme.test</p>') }));
+    const result = await scrape({ resultsWanted: 1 });
+
+    expect(result.jobs[0].descriptionComplete).toBe(true);
+    expect(result.jobs[0].emails).toEqual(['jobs@acme.test']);
+  });
+
+  it('a description cut at the 50,000-character cap is not complete', async () => {
+    serve(apiJobs(1), async () => ({ data: ldPage(`<p>${'x'.repeat(60_000)}</p>`) }));
+    const result = await scrape({ resultsWanted: 1, descriptionFormat: DescriptionFormat.HTML });
+
+    expect(result.jobs[0].description).toHaveLength(50_000);
+    expect(result.jobs[0].descriptionComplete).toBe(false);
   });
 });

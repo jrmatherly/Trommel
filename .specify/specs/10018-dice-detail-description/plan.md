@@ -21,5 +21,5 @@ Packages touched: `@ever-jobs/source-dice` (`dice.service.ts`, `dice.constants.t
 
 - Phase A sends a full text that a later scrape may replace with the summary (F18). It must not reach a deployed Trommel before Assay's guard (plan 8, Order); 0.7.0 is the gate.
 - The detail page is a Next.js page, not an API. The JSON-LD block is the stable part; a page without it parses to `null`, reported as `blocked`, and the job keeps its summary.
-- Up to 2,400 extra requests a day to `www.dice.com` (spec §4.3), paced one a second.
+- Up to 2,400 extra requests a day to `www.dice.com` (spec §4.4), paced one a second.
 - The HTML fallbacks request robots-refused URLs for a keyword (spec §3.5); unchanged here.

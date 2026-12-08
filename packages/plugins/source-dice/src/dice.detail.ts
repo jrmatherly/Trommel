@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import {
   BoundedTtlCache,
+  extractEmails,
   getScrapeContext,
   htmlToPlainText,
   markdownConverter,
@@ -13,6 +14,7 @@ import {
   ScrapeDiagnostics,
   ScraperInputDto,
   classifyScrapeError,
+  refusalFromScrapeError,
 } from '@ever-jobs/models';
 import {
   DICE_DETAIL_BUDGET,
@@ -25,6 +27,8 @@ import {
 
 export interface DiceDetail {
   descriptionHtml: string;
+  /** Set when the description was cut at `DICE_DETAIL_HTML_MAX`: the kept text is not the whole posting. */
+  truncated?: true;
 }
 
 /** A search job and the key its detail is cached under (`guid`, else the page URL). */
@@ -53,9 +57,21 @@ export function resetDiceDetailCache(): void {
 export function parseDiceDetail(html: string): DiceDetail | null {
   for (const posting of parseJobPostingLd(html)) {
     const description = posting.description?.trim();
-    if (description) return { descriptionHtml: description.slice(0, DICE_DETAIL_HTML_MAX) };
+    if (!description) continue;
+    if (description.length <= DICE_DETAIL_HTML_MAX) return { descriptionHtml: description };
+    return { descriptionHtml: description.slice(0, DICE_DETAIL_HTML_MAX), truncated: true };
   }
   return null;
+}
+
+const CHALLENGE_RE = /_cf_chl_opt|\/cdn-cgi\/challenge-platform\/|<title>\s*(?:just a moment|attention required)/i;
+
+/**
+ * Whether a page that did not parse is a bot challenge (Cloudflare's markers). It only labels a
+ * page `parseDiceDetail` already refused; the JSON-LD decides whether there is a detail.
+ */
+export function looksLikeDiceChallenge(html: string): boolean {
+  return CHALLENGE_RE.test(html);
 }
 
 /** Job pages one scrape may fetch: the depth's budget, capped by `DICE_MAX_DETAIL_FETCHES`. */
@@ -83,7 +99,8 @@ function applyDetail(job: JobPostDto, detail: DiceDetail, format: DescriptionFor
   const description = formatDescription(detail.descriptionHtml, format);
   if (!description) return;
   job.description = description;
-  job.descriptionComplete = true;
+  job.descriptionComplete = !detail.truncated;
+  job.emails = extractEmails(description);
 }
 
 /** Newest `datePosted` first; ties keep board order; undated jobs last, in board order. */
@@ -109,8 +126,9 @@ function statusOf(err: unknown): number | undefined {
 /**
  * Replace each job's search summary with its page's full description (Spec 10018 §4.2):
  * cached details first, at no cost, then sequential fetches of uncached pages, newest
- * first, until the budget, the time budget or the scrape's abort signal runs out. Jobs
- * not reached keep their list data. Returns a diagnostic only when a fetch failed.
+ * first, until the budget, the time budget, the scrape's abort signal or the host's
+ * first refusal ends it. Jobs not reached keep their list data. Returns a diagnostic
+ * only when a fetch failed.
  */
 export async function enrichDiceJobs(
   client: Pick<HttpClient, 'get'>,
@@ -145,17 +163,30 @@ export async function enrichDiceJobs(
     if (fetched >= budget || diceDetailRuntime.now() >= deadline || stopped()) break;
     fetched++;
     try {
-      const response = await client.get<string>(job.jobUrl, { signal: budgetSignal });
-      const detail = parseDiceDetail(typeof response.data === 'string' ? response.data : '');
+      const response = await client.get<string>(job.jobUrl, { responseType: 'text', signal: budgetSignal });
+      const html = typeof response.data === 'string' ? response.data : '';
+      const detail = parseDiceDetail(html);
       if (!detail) {
         failed++;
-        firstFailure ??= new ScrapeDiagnostics('blocked', `${job.jobUrl} has no JobPosting description`);
+        if (looksLikeDiceChallenge(html)) {
+          firstFailure ??= new ScrapeDiagnostics('blocked', `${job.jobUrl} answered a challenge page`);
+          break;
+        }
+        // Not `blocked`: the fan-out reads that as a refusal and stops a search's remaining locations.
+        firstFailure ??= new ScrapeDiagnostics('unknown', `${job.jobUrl} has no JobPosting description`);
         continue;
       }
       detailCache.set(key, detail);
       applyDetail(job, detail, format);
     } catch (err) {
       if (stopped()) break;
+      const refusal = refusalFromScrapeError(err);
+      if (refusal) {
+        // The host said stop: the rest of the budget is not spent on it.
+        failed++;
+        firstFailure ??= refusal;
+        break;
+      }
       const status = statusOf(err);
       if (status === 404 || status === 410) continue; // the job was taken down after the search; keep its summary
       failed++;

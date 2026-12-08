@@ -133,6 +133,8 @@ export class DiceService implements IScraper, OnModuleDestroy {
           proxies: input.proxies,
           caCert: input.caCert,
           timeout: input.requestTimeout,
+          // Job pages live on www.dice.com; a redirect may not leave dice.com.
+          allowedRedirectHosts: ['dice.com'],
         });
         detailClient.setHeaders(DICE_HEADERS);
         const diagnostics = await enrichDiceJobs(detailClient, targets, input);
