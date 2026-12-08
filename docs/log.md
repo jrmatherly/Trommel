@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-07 — Spec 10019: Wellfound detail descriptions (plan 8 Phase C)
+
+### The spec
+
+[Spec 10019](../.specify/specs/10019-wellfound-detail-description/spec.md) records seven live requests to `wellfound.com` (all 200, no challenge) and what they settle: the feed and both landing pages carry no `description` or `descriptionSnippet` (0 of 129 listings); each job page `/jobs/{id}-{slug}` has one JSON-LD `JobPosting` whose `description` is HTML (3,558 to 10,847 characters); robots.txt allows the job pages and the paged list routes. The detail phase copies Spec 10018's: a budget of 25 (`detail-all` also 25), a 45 s time budget with a budget signal on each request, a 7-day cache, newest first; at Wellfound's 3 s pacing that reaches about 15 job pages a scrape, at most 2,400 and about 1,440 reachable a day from Assay's 96 keyword runs. The three 2026-09-25 list fixtures were invented payloads, not captures; dated captures replace them. Plan 8 Phase C's heading names Spec 10019; its Step 1 is ticked by the fixtures commit, which ends it.
+
 ## 2026-12-07 run 6 — Code review of Spec 10018 (Dice)
 
 A fresh reviewer read `965068b67..69f1dd5f9`. Its important finding held against `HttpClient`: the 45 s time budget was checked only before each detail fetch, so a page started near 45 s, with its 60 s request timeout and retries, could carry Dice past the fan-out deadline, which drops the whole response and every list job. Each detail request now carries a budget signal (`diceDetailRuntime.budgetSignal`, `AbortSignal.timeout(45_000)`), which `HttpClient` combines with the scrape's own; a fetch cut off by it or by the scrape's abort ends the phase without a diagnostic. A 404 or 410 job page (taken down after the search) keeps its summary and is not a failure. Three tests added (a page that never answers, a 404, ties keeping board order); the first two fail on the previous code. Spec 10018 §4.2 and plan 8's Global constraints say the same, so Phases C, D and E inherit it. Left: tests for cache expiry and the 2,000-entry eviction (the cache is the shared `BoundedTtlCache`, tested in `@ever-jobs/common`); the summary stays plain text in every `descriptionFormat`, as before.
