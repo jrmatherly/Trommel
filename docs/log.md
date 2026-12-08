@@ -9,6 +9,8 @@
 
 ### The captures
 
+`packages/plugins/source-jobstreet/__tests__/fixtures/search-challenge`: the Cloudflare challenge page the search API served, as served. No search response or job page could be captured.
+
 `packages/plugins/source-himalayas/__tests__/fixtures/`: Himalayas robots.txt as served, and `jobs-api.offset-0` (`/jobs/api?limit=20&offset=0`) trimmed to 4 of its 20 jobs, as served: annual with a salary, annual without one, hourly, monthly.
 
 ### The spec
