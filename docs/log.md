@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-07 — Spec 10020: SimplifyJobs description and skills (plan 8 Phase D)
+
+### The spec
+
+[Spec 10020](../.specify/specs/10020-simplifyjobs-detail/spec.md) records six live requests (the `simplify.jobs` robots.txt, the new-grad feed for job ids, two job pages, each a 308 to its slugged address and a 200; no challenge) and what they settle: each job page `/p/{id}` holds the posting's full description as HTML in its JSON-LD `JobPosting` and, the same string, in `__NEXT_DATA__`'s `jobPosting`, and a curated skills list only in `__NEXT_DATA__` (9 and 1 skills, no role titles); robots.txt allows `/p/` and refuses `/jobs/click/`, the page's own `jobPosting.url`. The detail phase copies Spec 10019's with its review fixes, plus the skills rules (trimmed, deduplicated case-insensitively, 1 to 60 characters, not the title) and no job page after a refused feed. `SIMPLIFYJOBS_CRAWL_POLICY` already paces the new host: the manifest applies to every request of the site, in its own `host:simplify.jobs` bucket, and the 308 is followed inside the same limiter slot. One page every 2 s reaches about 22 a scrape; at most 2,400 pages a day from Assay's 96 keyword runs. Plan 8 Phase D's heading names Spec 10020; its Step 1 is ticked by the fixtures commit, which ends it.
+
 ## 2026-12-07 run 9 — Assay's description guard is deployed
 
 Assay `v0.3.12` runs in production since 2026-12-08 01:33 UTC (home-cluster `aa0476ad`; its images checked at `0.3.12`), with `jobs.description_complete` on all 49,433 rows null. Plan 8's Phase H item 1 is ticked as deployed, so 0.7.0 is no longer gated on Assay; it waits for Phases D and E and the F28 before-snapshots, which the home-cluster session was asked to take for all five sites now and 24 h later.
