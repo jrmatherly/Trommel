@@ -54,11 +54,19 @@ const WORK_MODES: Readonly<Record<string, string | undefined>> = {
 /** A search term as Built In's path slug: `c++` to `cpp`, `ux/ui` to `ux-ui`. */
 export function builtInSlug(term: string): string {
   return term
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/\+\+/g, 'pp')
     .replace(/#/g, '-sharp')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+/** The category a slug searches in; any `sales-engineer` term goes to `sales`, which robots.txt allows. */
+function builtInCategory(slug: string): string {
+  if (BUILTIN_TERM_CATEGORIES[slug]) return BUILTIN_TERM_CATEGORIES[slug];
+  return slug.includes('sales-engineer') ? 'sales' : BUILTIN_DEFAULT_CATEGORY;
 }
 
 /**
@@ -73,7 +81,7 @@ export function builtInSearchUrl(
   const slug = searchTerm ? builtInSlug(searchTerm) : '';
   const prefix = remote ? '/jobs/remote' : '/jobs';
   const path = slug
-    ? `${prefix}/${BUILTIN_TERM_CATEGORIES[slug] ?? BUILTIN_DEFAULT_CATEGORY}/search/${slug}`
+    ? `${prefix}/${builtInCategory(slug)}/search/${slug}`
     : `${prefix}/${BUILTIN_DEFAULT_CATEGORY}`;
   if (BUILTIN_REFUSED_PATH_PATTERNS.some((pattern) => pattern.test(path))) return null;
   return `${BUILTIN_BASE_URL}${path}${page >= 2 ? `?page=${page}` : ''}`;
@@ -152,10 +160,15 @@ function parseSalary(text: string): CompensationDto | null {
   if (!match) return null;
   const amount = (digits: string, k: string): number =>
     Number(digits.replace(/,/g, '')) * (k ? 1000 : 1);
+  const hourly = match[5].toLowerCase() === 'hourly';
+  const minAmount = amount(match[1], match[2]);
+  const maxAmount = amount(match[3], match[4]);
+  // Some cards pair an amount with the wrong unit ("36K-37K Hourly", "50-55 Annually"): drop that pay rather than guess.
+  if (hourly ? maxAmount >= 1000 : minAmount < 1000) return null;
   return new CompensationDto({
-    interval: match[5].toLowerCase() === 'hourly' ? CompensationInterval.HOURLY : CompensationInterval.YEARLY,
-    minAmount: amount(match[1], match[2]),
-    maxAmount: amount(match[3], match[4]),
+    interval: hourly ? CompensationInterval.HOURLY : CompensationInterval.YEARLY,
+    minAmount,
+    maxAmount,
     currency: 'USD',
   });
 }

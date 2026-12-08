@@ -159,7 +159,7 @@ export class JobstreetService implements IScraper {
       location,
       ...(locationParsed.locations.length > 0 ? { locations: locationParsed.locations } : {}),
       description,
-      ...(description ? { descriptionComplete: false } : {}),
+      ...(description?.trim() ? { descriptionComplete: false } : {}),
       compensation,
       datePosted,
       isRemote: (raw.isRemote ?? false) || locationParsed.remoteMentioned,

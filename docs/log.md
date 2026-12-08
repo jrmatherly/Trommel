@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-07 run 3 — Code review of plan 8 Phases J, 0, B and F
+
+Two reviewers read `a86a01b06..36fae93e4`; each finding was checked against the code before a change. BuiltIn (Spec 10016): a card whose pay does not fit its unit (`36K-37K Hourly`, `50-55 Annually`, 2 of 125 captured cards) now gives no compensation; any term containing `sales engineer` searches the `sales` category, since robots.txt refuses it under `dev-engineering`; accents are stripped from slugs; a test covers the abort signal. Himalayas, jobstreet and Dribbble set no `descriptionComplete` on a whitespace-only description. The `descriptionDepth` description no longer says Dice, Wellfound and SimplifyJobs honour it today, and `API_CHANGELOG.md` names the sources that set `descriptionComplete` and the values Assay will see change. Plan 8 gains a status line, the SmartRecruiters 217/218 count is explained, and Phase I's list names Dribbble and jobstreet. Left as is: BuiltIn's keyword filter can return a few fewer than `resultsWanted` (Spec 10016 §4.3), and its summary is plain text in every `descriptionFormat` (§4.4).
+
 ## 2026-12-07 — Spec 10017: Himalayas pay periods, jobstreet descriptions, Dribbble cards (plan 8 Phase F)
 
 ### Dribbble

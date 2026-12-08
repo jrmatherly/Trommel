@@ -81,7 +81,7 @@ The pages carry no `JobPosting` JSON-LD (an `ItemList` of 25 `ListItem`s only, m
 | no term (list mode) | `https://builtin.com/jobs[/remote]/dev-engineering[?page=N]` |
 
 - `?page=N` only for `N >= 2`. No URL ever carries a `search` query parameter, in any position (`?page=2&search=x` slips past the matcher and is against the rule's intent, F15).
-- `slug`: the term lower-cased, `++` to `pp`, `#` to `-sharp`, every run of other characters outside `[a-z0-9]` to `-`, trimmed of `-` (`c++` to `cpp`, `c#` to `c-sharp`, `node.js` to `node-js`, `ux/ui` to `ux-ui`). An empty slug is list mode.
+- `slug`: the term with accents stripped (NFKD), lower-cased, `++` to `pp`, `#` to `-sharp`, every run of other characters outside `[a-z0-9]` to `-`, trimmed of `-` (`c++` to `cpp`, `c#` to `c-sharp`, `node.js` to `node-js`, `ux/ui` to `ux-ui`). An empty slug is list mode.
 - `remote` is `true` when the request sets `isRemote` or its `location` contains `remote`. Every other location is ignored (BuiltIn is national by default); the city slugs are dropped.
 - Returns `null` when the path matches any of `BUILTIN_REFUSED_PATH_PATTERNS`: the `Disallow` rules for `/jobs` in the `User-agent: *` group of the dated robots fixture, as regular expressions. Those rules are substrings (`/jobs/*other`, `/jobs/*travel`, `/jobs/*retail` …), so a term such as `other` is refused before any request; the scrape returns no jobs with `ScrapeDiagnostics('robots_disallowed', …)`. `HttpClient`'s own robots check stays the authority; the list keeps the plugin from sending a request it knows is refused.
 
@@ -95,7 +95,7 @@ A slug-keyed record, default `dev-engineering`. Measured: data engineer (section
 | `design-ux` | `product-designer`, `ux-designer`, `ui-designer`, `ux-researcher`, `graphic-designer` |
 | `product` | `product-manager`, `director-of-product` |
 | `marketing` | `marketing-manager` |
-| `sales` | `sales-engineer` (also required: `/jobs/*dev-engineering/*sales-engineer` is disallowed) |
+| `sales` | `sales-engineer`, and any other slug containing `sales-engineer` (`senior-sales-engineer`), since `/jobs/*dev-engineering/*sales-engineer` is disallowed |
 | `project-management` | `project-manager`, `scrum-master` |
 | `content` | `technical-writer` |
 | `finance` | `quantitative-researcher`, `quantitative-trader`, `quantitative-trader-intern`, `quantitative-analyst` |
@@ -122,7 +122,7 @@ Every other term, the user's own included, goes to `dev-engineering`, whose sear
 | `companyName`, `companyUrl` | the company link, absolute |
 | `description` | the summary; `descriptionComplete: false`; converted per `descriptionFormat` (plain text either way: the summary has no markup) |
 | `location`, `locations` | the location text, or each tooltip entry of "N Locations", through `parseLocationList`: `locations` one per entry, `location` their merged view |
-| `compensation` | `<min>[K]-<max>[K] Annually\|Hourly`: `K` multiplies by 1,000; `Annually` is `YEARLY`, `Hourly` `HOURLY`; currency USD; amounts as stated (`50-55 Annually` stays 50 to 55). Any other text: none. |
+| `compensation` | `<min>[K]-<max>[K] Annually\|Hourly`: `K` multiplies by 1,000; `Annually` is `YEARLY`, `Hourly` `HOURLY`; currency USD; amounts as stated, except that pay whose amount does not fit its unit (an hourly maximum of 1,000 or more, a yearly minimum under 1,000: `36K-37K Hourly`, `50-55 Annually`) gives no compensation rather than a guess (code review, 2026-12-07). Any other text: none. |
 | `skills` | Top Skills, trimmed, 1 to 60 chars, deduplicated case-insensitively keeping the first casing, without an entry equal to the title. `[]` is never sent: no Top Skills leaves `skills` unset. |
 | `workFromHomeType`, `isRemote` | `Remote` to `Remote`; `Hybrid` to `Hybrid`; `In-Office` to `On Site`; `Remote or Hybrid` to `Hybrid or Remote`; `In-Office or Remote` leaves it unset. `isRemote: true` for every label containing `Remote`, else `false`. |
 | `site` | `Site.BUILTIN` |

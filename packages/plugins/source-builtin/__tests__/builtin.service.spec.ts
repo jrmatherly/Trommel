@@ -3,10 +3,12 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 
 const mockGet = jest.fn();
+const mockScrapeContext = jest.fn();
 
 jest.mock('@ever-jobs/common', () => ({
   ...(jest.requireActual('@ever-jobs/common') as object),
   createHttpClient: () => ({ get: mockGet, setHeaders: jest.fn() }),
+  getScrapeContext: () => mockScrapeContext(),
 }));
 
 import { EVER_JOBS_DEFAULT_USER_AGENT, RobotsTxtCache } from '@ever-jobs/common';
@@ -29,6 +31,7 @@ const fixture = (name: string): string => readFileSync(join(__dirname, 'fixtures
 const SEARCH = fixture('search-software-engineer.2026-12-07.html');
 const PAGE_2 = fixture('dev-engineering-p2.2026-12-07.html');
 const REMOTE = fixture('remote-search-software-engineer.2026-12-07.html');
+const DATA = fixture('search-data-engineer.data-analytics.2026-12-07.html');
 const ROBOTS = fixture('robots.2026-12-07.txt');
 const ASSAY_TERMS: string[] = JSON.parse(fixture('assay-search-terms.2026-12-07.json')).terms;
 
@@ -48,7 +51,10 @@ const robotsAllows = async (url: string): Promise<boolean> => {
 
 const scrape = (input: Partial<ScraperInputDto>) => new BuiltInService().scrape(new ScraperInputDto(input as never));
 
-beforeEach(() => mockGet.mockReset());
+beforeEach(() => {
+  mockGet.mockReset();
+  mockScrapeContext.mockReset();
+});
 
 describe('parseBuiltInCards', () => {
   it('maps every card of a path search page', () => {
@@ -84,6 +90,13 @@ describe('parseBuiltInCards', () => {
     expect(job.location).toMatchObject({ city: 'Cambridge', state: 'MA' });
   });
 
+  it.each([
+    ['12278534', '36K-37K Hourly', DATA],
+    ['12523062', '50-55 Annually', REMOTE],
+  ])('drops pay whose amount does not fit its unit: card %s, %s', (id, _pay, html) => {
+    expect(byId(parseBuiltInCards(html), id).compensation).toBeNull();
+  });
+
   it('lists each place of an "N Locations" card', () => {
     const job = byId(parseBuiltInCards(PAGE_2), '12891851');
 
@@ -114,6 +127,7 @@ describe('builtInSearchUrl', () => {
     expect(builtInSlug('node.js')).toBe('node-js');
     expect(builtInSlug('ux/ui')).toBe('ux-ui');
     expect(builtInSlug('AR/VR developer')).toBe('ar-vr-developer');
+    expect(builtInSlug('développeur')).toBe('developpeur');
   });
 
   it('sends a term to the category whose jobs it names', () => {
@@ -126,6 +140,9 @@ describe('builtInSearchUrl', () => {
       'https://builtin.com/jobs/remote/dev-engineering/search/software-engineer',
     );
     expect(builtInSearchUrl(undefined, 3)).toBe('https://builtin.com/jobs/dev-engineering?page=3');
+    expect(builtInSearchUrl('senior sales engineer', 1)).toBe(
+      'https://builtin.com/jobs/sales/search/senior-sales-engineer',
+    );
   });
 
   it('emits only robots-allowed URLs without a search query, for every Assay term and list mode', async () => {
@@ -224,6 +241,20 @@ describe('BuiltInService.scrape', () => {
     await scrape({ searchTerm: 'software engineer', location: 'Remote', resultsWanted: 10 });
 
     expect(mockGet.mock.calls[0][0]).toBe('https://builtin.com/jobs/remote/dev-engineering/search/software-engineer');
+  });
+
+  it('stops paging once the scrape is aborted', async () => {
+    const controller = new AbortController();
+    mockScrapeContext.mockReturnValue({ signal: controller.signal });
+    mockGet.mockImplementation(async () => {
+      controller.abort();
+      return { data: PAGE_2 };
+    });
+
+    const result = await scrape({ resultsWanted: 100 });
+
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    expect(result.jobs).toHaveLength(25);
   });
 
   it('stops list mode at the time budget', async () => {

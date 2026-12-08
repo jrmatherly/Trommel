@@ -136,7 +136,7 @@ export class DribbbleService implements IScraper {
         ...(locationParsed.locations.length > 0
           ? { locations: locationParsed.locations }
           : {}),
-        ...(description ? { description, descriptionComplete: true } : { description: null }),
+        ...(description?.trim() ? { description, descriptionComplete: true } : { description: null }),
         compensation: compensation as any,
         datePosted: raw.published_at ?? raw.created_at ?? null,
         isRemote,

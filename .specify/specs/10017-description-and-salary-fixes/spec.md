@@ -82,7 +82,7 @@ So "keep the whole description" has no live effect on its own: the list never ca
 ### 4.3 Dribbble
 
 - Card parsing (the HTML path): `li.job-list-item`; title from `.job-board-job-title`; company from `.job-board-job-company`; location from the first `.location-container` in `.job-additional-details-container`; `jobUrl` from `a.job-link` (or the card's first link with an `href`) made absolute, without its query string; `id` `dribbble-<n>` from `/jobs/<n>-`, else the previous hash of the URL. `description` null and `descriptionComplete` unset. The old selectors stay as fallbacks.
-- `processApiJob` (the `__NEXT_DATA__` path): `description` is the whole stripped text, no 500 cut, with `descriptionComplete: true` when non-empty. `extractFromNextData` and `processApiJob` are `@deprecated`, removal target 0.8.0, as BuiltIn's (Spec 10016).
+- `processApiJob` (the `__NEXT_DATA__` path): `description` is the whole stripped text, no 500 cut, with `descriptionComplete: true` when non-empty. That `true` is the plan's choice for a path no live page reaches; it cannot be checked against a capture, unlike jobstreet's `false`. `extractFromNextData` and `processApiJob` are `@deprecated`, removal target 0.8.0, as BuiltIn's (Spec 10016).
 - The Chrome `User-Agent` in `HEADERS` goes.
 
 ### 4.4 All three
@@ -105,6 +105,9 @@ One `__tests__/<plugin>.service.spec.ts` per plugin, with a stub `HttpClient` (`
 1. Himalayas, against `jobs-api.offset-0.2026-12-08.json` (4 of the 20 jobs: annual with and without a salary, hourly, monthly): `annual`, `monthly`, `hourly` give `YEARLY`, `MONTHLY`, `HOURLY`; the same job with `weekly` gives `WEEKLY`; without `salaryPeriod` gives `YEARLY`; with `fortnightly` leaves `interval` null and keeps the amounts; null bounds give no compensation and a one-sided bound keeps the other `null`; every job has `descriptionComplete: true` and no `skills`; the request carries no browser User-Agent; each request URL passes `RobotsTxtCache` against `robots.2026-12-08.txt`; a 503 reports `fetch_error`.
 2. jobstreet, with jobs built from `JobstreetJob` (section 3.2): `description` and `teaser` give the description with `descriptionComplete: false`; `teaser` alone gives it with `false`; neither gives `null` with the flag unset; a 403 whose body is `search-challenge.2026-12-08.html` reports `blocked`; a 503 reports `fetch_error`.
 3. Dribbble, against `jobs.2026-12-08.html`: 40 jobs with title, company, location, `id` `dribbble-<n>`, `jobUrl` without a query, `description` null and no `descriptionComplete`; a `Remote` card sets `isRemote`; each job URL passes `RobotsTxtCache` against `robots.2026-12-08.txt`; `resultsWanted` bounds the result; a `__NEXT_DATA__` job (an inline object in the plugin's own reader's shape, as no live page serves one) with a 2,000-character description comes back whole with `descriptionComplete: true`; a 503 reports `fetch_error`.
+`job-256418.2026-12-08.html` is evidence for a later detail-fetch spec, not test input.
+
+A description of whitespace only sets no `descriptionComplete` in any of the three plugins (code review, 2026-12-07), since `normalizeJobPost` turns it into `null`.
 
 ## 7. Records
 

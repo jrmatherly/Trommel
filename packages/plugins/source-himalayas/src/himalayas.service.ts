@@ -146,7 +146,7 @@ export class HimalayasService implements IScraper {
       applyUrl: raw.applicationLink,
       location,
       description,
-      ...(description ? { descriptionComplete: true } : {}),
+      ...(description?.trim() ? { descriptionComplete: true } : {}),
       compensation,
       datePosted,
       isRemote: true,
