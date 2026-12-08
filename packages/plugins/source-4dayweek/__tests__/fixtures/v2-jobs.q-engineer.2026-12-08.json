@@ -1,0 +1,189 @@
+{
+  "data": [
+    {
+      "id": "01a24999-cf94-7b76-98ed-844823c60e44",
+      "slug": "machine-learning-engineer-at-opendoor-c5b4dd4f",
+      "title": "Machine Learning Engineer",
+      "description": "**About Opendoor**\n\nAt Opendoor our mission is to tilt the world in favor of homeowners and those who aim to become one. Homeownership matters. It's how people build wealth, stability, and community. It's how families put down roots, how neighborhoods strengthen, how the future gets built. We're building the modern system of homeownership giving people the freedom to buy and sell on their own terms. We’ve built an end-to-end online experience that has already helped thousands of people and we’re just getting started.\n\n### **About the Role — Senior and Above**\n\nYou're interviewing for Opendoor’s ML team which seeks to automate and refine every decision made in our product. We don't slot into silos; you'll build where you have the most impact and the most fun.\n\nThese are **builder** roles across the ML stack. Wherever you land, you'll be doing one of three things:\n\n- Building **models in business-critical** contexts like pricing, risk, repairs, and decision optimization. Leverage frontier techniques to extend our capabilities into the unstructured world of real estate.\n- Building the **intelligent services** that bring structured, precise decision-making into the highly unstructured world of real estate.\n- Building **platforms that accelerate** how fast our models learn. How fast we learn dictates how fast this company can grow.\n\nYou'll work directly with researchers, product, and operations to build the automation that scales in the real world. Our systems must be agile, accurate, and resilient in a heterogeneous space. We are growing fast and this work is at the core.\n\nThis isn't a role for everyone. We choose hard mode. We're process-light, high-trust, and we don't put artificial boundaries between you and the work. You'll be expected to understand how your piece connects to the product and communicate at that level. We don't have project managers, we don't have scrum. We do reviews, proposals, demos, and trust.\n\n### **What We're Looking For**\n\n**You ship.** You pick the boring solution when boring is right and the novel one when it isn't. You know when “good enough and shipped today” beats “perfect next quarter.”\n\n**You have high agency.** You don't wait for permission or a perfectly scoped ticket. You see the problem, take ownership end-to-end, and pull in whoever you need. Lean teams, significant latitude, real accountability.\n\n**You run at unclear problems.** The most valuable problems here don't come with a playbook — messy data, imperfect ground truth, markets that shift under you. Ambiguity is the job, not an obstacle to it.\n\n**You hold a high standard.** You measure twice and cut once. You review code, raise the bar on everything around you, and treat the quality of our end-to-end judgment as your problem.\n\n**You think in first principles.** You have opinions on architecture, distributed systems, ML lifecycle tradeoffs, and the constraints and tripwires of operating models in a high-stakes environment.\n\n**You default to AI.** You've already integrated modern AI tools into your daily workflow. You use them to move faster, not as a crutch.\n\n**You communicate well.** You write clear design docs, give useful code reviews, push back on bad ideas without making it personal, and can land a technical tradeoff with a non-technical stakeholder.\n\n**You believe in what we're building.** Not hype, conviction. You see the opportunity in what we're doing and you want to be part of finishing it.\n\n**You have fun.** We stay human when times are hard. The task is daunting, but we're all in it together.\n\n### **What You'll Do**\n\n- Build and train models that real customers and real money depend on — pricing, automation, and decision systems in production\n- Work side-by-side with researchers and analysts to turn prototypes into clean, testable, production-ready code and systems\n- Own model pipelines end-to-end: data ingestion, training, validation, versioning, deployment, and monitoring\n- Design, build, and evolve mission-critical services and APIs that connect to real-world, messy operations\n- Build the platform that accelerates the full ML lifecycle: agentic research, automated retraining, experimentation, deployment, monitoring\n- Proactively tackle real-world challenges like sparsity, data drift, and model decay in a volatile market\n- Use AI tools daily and help push them further than anyone else in the industry\n- Lead technical design reviews, mentor teammates, and raise the bar on everything around you\n\n### **Qualifications**\n\n- Senior-level or above: deep experience shipping and operating production ML systems, ML-adjacent services, or data/ML platforms\n- Strong fundamentals in Python; comfortable picking up new ones\n- Proficiency with statistics and ability to reason distributionally; has put it to work with real-world monitoring of ML systems\n- Expertise with the end-to-end ML lifecycle (training, evaluation, deployment, monitoring, and iteration) and associated tooling (e.g. MLflow, Airflow, Spark, Delta Lake)\n- Demonstrated ability to make and communicate design decisions and tradeoffs across stakeholders\n- Based in or willing to relocate to Miami, Toronto, or Seattle\n\n### **Nice to Have**\n\n- ML systems experience in business-critical domains: pricing, forecasting, logistics, marketplaces, risk\n- Streaming and event-driven systems (e.g. Kafka), gRPC, Redis, or workflow engines\n- Interest in real estate or other messy, high-stakes domains with imperfect data",
+      "url": "https://4dayweek.io/job/machine-learning-engineer-at-opendoor-c5b4dd4f",
+      "category": "engineering",
+      "role": "Machine Learning Engineer",
+      "level": "senior",
+      "schedule_type": "unlimited_pto",
+      "hours_per_week_min": 40,
+      "hours_per_week_max": 40,
+      "work_arrangement": "hybrid",
+      "locations": [
+        {
+          "city": "Toronto",
+          "state": "Ontario",
+          "country": "Canada",
+          "continent": "North America",
+          "latitude": 43.6548253,
+          "longitude": -79.388447,
+          "work_arrangement": "hybrid",
+          "is_primary": true
+        }
+      ],
+      "skills": [
+        {
+          "name": "Design Reviews",
+          "slug": "design-reviews"
+        },
+        {
+          "name": "Distributed Systems",
+          "slug": "distributed-systems"
+        },
+        {
+          "name": "Machine Learning",
+          "slug": "machine-learning"
+        },
+        {
+          "name": "Model Monitoring",
+          "slug": "model-monitoring"
+        },
+        {
+          "name": "Statistics",
+          "slug": "statistics"
+        },
+        {
+          "name": "System Design",
+          "slug": "system-design"
+        }
+      ],
+      "stack": [
+        {
+          "name": "Python",
+          "slug": "python"
+        }
+      ],
+      "tools": [
+        {
+          "name": "Airflow",
+          "slug": "airflow"
+        },
+        {
+          "name": "Delta Lake",
+          "slug": "delta-lake"
+        },
+        {
+          "name": "Kafka",
+          "slug": "kafka"
+        },
+        {
+          "name": "MLflow",
+          "slug": "mlflow"
+        },
+        {
+          "name": "Redis",
+          "slug": "redis"
+        },
+        {
+          "name": "Spark",
+          "slug": "spark"
+        },
+        {
+          "name": "gRPC",
+          "slug": "grpc"
+        }
+      ],
+      "posted_at": "2026-12-06T04:25:47Z",
+      "company": {
+        "id": "019d9502-a66e-7740-8f78-c8ca6ec46bef",
+        "slug": "opendoor",
+        "name": "Opendoor",
+        "url": "https://4dayweek.io/company/opendoor",
+        "website": "https://www.opendoor.com",
+        "logo_url": "https://media.4dayweek.io/files/1776321069915_b3082ddb198f332d.jpg",
+        "short_description": "Online real estate platform that lets homeowners sell directly to Opendoor in a few clicks — reinventing the residential real-estate transaction end to end.",
+        "country": "United States",
+        "employees": 1500,
+        "schedule_type": "unlimited_pto",
+        "hours_full_time": 40,
+        "remote_level": "hybrid",
+        "hires_worldwide": false
+      }
+    },
+    {
+      "id": "01a24994-e161-7734-9943-682cf6237b0f",
+      "slug": "quality-supervisor-mechanical-inspection-at-general-atomics-30552e24",
+      "title": "Quality Supervisor Mechanical Inspection",
+      "description": "Share\n\n59490BR\n\n## Quality Supervisor Mechanical Inspection\n\nGeneral Atomics\n\nTupelo\n\nMississippi\n\nJob Summary\n\nGeneral Atomics Electromagnetic Systems (GA-EMS) designs and manufactures first-of-a-kind electromagnetic and electric power generation systems. GA-EMS’ expanding portfolio of specialized products and integrated system solutions support critical fleet, space systems and satellites, missile defense, power and energy, and process and monitoring applications for defense, industrial, and commercial customers worldwide.\n\nThis position is responsible for the planning, managing, and technical performance of a Quality Assurance (QA) program or project.\n\nSupervise and participate in phases of assigned QA programs, projects or partial programs and/or projects including developing, evaluating, implementing, and monitoring quality management policies, principles and standards, such as ISO-9000 or similar quality systems, to ensure compliance with customer/product standards and governmental regulatory requirements.\n\nMay accomplish objectives through support staff. May be responsible for decisions that impact the department where erroneous recommendations could cause schedule delays.\n\n**DUTIES AND RESPONSIBILITIES:**\n\n- Directly supervise a team of Quality Inspectors ensuring proper coverage for all WIP related activities.  Support QA activities at other GA sites as necessary.\n- Participate in interviews, staffing activities, timekeeping, and annual assessment reviews.\n- Work with calibration technician to ensure only calibrated equipment is utilized and perform assessments when gauges are found to be out of specification.\n- Lead and participate in QA activities including planning, implementing, and monitoring technical performance to ensure quality and financial objectives are attained.\n- Coordinate and implement standards, methods, capital equipment and procedures for inspecting, testing, and evaluating the precision, accuracy, and reliability of company products.\n- Participate in the design and analysis of inspection and testing processes, mechanisms and equipment; conduct quality assurance tests; and perform statistical analysis to assess the cost of and determine the responsibility for, products or materials that do not meet required standards and specifications.\n- Coordinate safety and environmental compliance reviews.\n- Align QA program/project for the unit(s) with the corporate QA internal and external audit program, corrective action system, Quality Assurance Records Center, maintenance of QA manuals and procedures, QA policies and procedures, measuring and test equipment calibration program, and inspection laboratories.\n- Audit quality systems for deficiency identification and correction.\n- Investigate issues and develop solutions to technical and quality problems ensuring that corrective measures meet acceptable reliability standards.\n- May participate in reviewing engineering designs to contribute quality requirements and considerations.\n- May participate with management to develop and implement current and annual technical, schedule, quality, and financial objectives for the QA program to ensure strategic business objectives are met.\n- Ensuring technical leadership and excellence is maintained by participating in the planning, attraction, selection, retention, and development of the required professional and technical talent.\n- May act as primary QA contact with line management, program managers and technical staff.\n- Manage the development of and ensure the security of proprietary technology while maintaining the strict confidentiality of sensitive information.\n- Other duties as assigned or required.\n\nWe recognize and appreciate the value and contributions of individuals with diverse backgrounds and experiences and welcome all qualified individuals to apply.\n\nJob Qualifications\n\n- Typically requires a bachelor's degree in engineering or a related technical field and at least six years QA experience. May substitute equivalent experience in lieu of education.\n- Must demonstrate a good working knowledge and understanding of QA principles, concepts, theories, regulations and practices; sound knowledge of ISO 9000 or similar quality system; and leadership skills including organizing, planning, scheduling and coordinating workloads to meet established deadlines and milestones.\n- Must possess:\n  - the ability to apply a sound understanding of inspection methods and have good knowledge of computer operations and applications;\n  - the ability to resolve technical and managerial issues;\n  - strong verbal and written communication skills to accurately document, report and present findings; and,\n  - strong interpersonal skills to effectively interface with all levels of employees, management and outside representatives.\n- Experience related to Manufacturing, Fabrication, Complex Machined components, Geometric Dimensioning and Tolerancing (GD&T) highly preferred.\n- Must be able to work on a self-initiated basis and in a team environment and be able to work extended hours and travel as required.\n- Ability to obtain and maintain DoD Secret Level clearance is desired.\n\nJob Category\n\nQuality\n\nExperience Level\n\nManagement\n\nWorkstyle\n\nOnsite\n\nFull-Time/Part-Time\n\nFull-Time Salary\n\nPay Range Low\n\n69,100\n\nPay Range High\n\n116,125\n\nTravel Percentage Required\n\n0% - 25%\n\nRelocation Assistance Provided?\n\nYes\n\nUS Citizenship Required?\n\nYes\n\nClearance Required?\n\nDesired\n\nClearance Level\n\nSecret\n\n## Quality Supervisor Mechanical Inspection | General Atomics and Affiliated Companies\n\nApply to jobSave",
+      "url": "https://4dayweek.io/job/quality-supervisor-mechanical-inspection-at-general-atomics-30552e24",
+      "category": "operations",
+      "role": "Quality Supervisor",
+      "level": "lead",
+      "contract_type": "permanent",
+      "schedule_type": "9_day_fortnight",
+      "hours_per_week_min": 40,
+      "hours_per_week_max": 40,
+      "work_arrangement": "onsite",
+      "locations": [
+        {
+          "city": "Tupelo",
+          "state": "Mississippi",
+          "country": "United States",
+          "continent": "North America",
+          "latitude": 34.2576066,
+          "longitude": -88.7033859,
+          "work_arrangement": "onsite",
+          "is_primary": true
+        }
+      ],
+      "skills": [
+        {
+          "name": "Calibration Management",
+          "slug": "calibration-management"
+        },
+        {
+          "name": "Corrective Action",
+          "slug": "corrective-action"
+        },
+        {
+          "name": "GD&T",
+          "slug": "gdandt"
+        },
+        {
+          "name": "ISO 9000",
+          "slug": "iso-9000"
+        },
+        {
+          "name": "Quality Assurance",
+          "slug": "quality-assurance"
+        },
+        {
+          "name": "Quality Auditing",
+          "slug": "quality-auditing"
+        },
+        {
+          "name": "Statistical Analysis",
+          "slug": "statistical-analysis"
+        },
+        {
+          "name": "Team Supervision",
+          "slug": "team-supervision"
+        }
+      ],
+      "posted_at": "2026-12-06T04:20:24Z",
+      "company": {
+        "id": "019e4288-a141-7948-8401-6e6fa307557f",
+        "slug": "general-atomics",
+        "name": "General Atomics",
+        "url": "https://4dayweek.io/company/general-atomics",
+        "website": "https://www.ga.com",
+        "logo_url": "https://media.4dayweek.io/files/1779134264342_6774b7df103f3756.jpg",
+        "short_description": "US defense + nuclear + aerospace technology company (San Diego). Offers a 9/80 schedule with every other Friday off, confirmed on their own military careers page.",
+        "country": "United States",
+        "employees": 14000,
+        "schedule_type": "9_day_fortnight",
+        "hours_full_time": 40,
+        "remote_level": "onsite",
+        "hires_worldwide": false
+      }
+    }
+  ],
+  "page": 1,
+  "limit": 5,
+  "total": 19125,
+  "has_more": true
+}

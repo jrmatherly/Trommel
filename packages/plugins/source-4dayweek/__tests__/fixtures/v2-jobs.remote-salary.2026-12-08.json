@@ -1,0 +1,336 @@
+{
+  "data": [
+    {
+      "id": "01a180f4-f9b0-78cd-8921-a2cc2b653611",
+      "slug": "staff-principal-software-engineer-l6-l7-ai-platform-model-serving-at-netflix-d928805b",
+      "title": "Staff/Principal Software Engineer (L6/L7): AI Platform Model Serving",
+      "description": "Netflix is one of the world’s leading entertainment services offering TV series, films, games and live programming across a wide variety of genres and languages. Members can play, pause and resume watching as much as they want, anytime, anywhere, and can change their plans at any time.\n\nNetflix is on the journey to rebuild the AI/ML model serving platform and infrastructure that turns trained models into served predictions across real-time, async, and agentic workloads, at a scale few companies operate at. Supporting many production clusters, from classical to foundation models, spanning latencies from milliseconds rankers to LLM calls, and powering everything members see from homepage ranking to search, messaging, and internal AI productivity tools.\n\nWe are re-building a new model serving platform from the ground up, designed from first principles to meet industry standards. It unifies our in-house inference infrastructure, third-party model hosting, and external LLM providers under a single serving, routing, and experimentation layer. Teams get one consistent way to deploy, route, and A/B test any model, regardless of where it runs.\n\nRe-engineering how GPU capacity is provisioned and used. During off-peak periods, the same fleet that serves latency-critical production traffic is repurposed to run open-weight models for internal coding and developer productivity use cases.\n\nThis role sits at the center of Netflix’s GenAI and Foundation Model serving strategy, with real R&D scope on frontier AI infrastructure. You will tackle the efficiency problems that most directly drive cost per inference and capacity: disaggregated serving, intelligent routing across models and providers, speculative decoding, prompt caching, and multi-GPU inference. These are the levers that turn GPU spend into measurable business value.\n\nYou will lead the technology behind some of Netflix’s largest bets, embedding AI capabilities into member-facing products at global scale. You will also build durable, resumable execution for long-running agentic workloads. Online and asynchronous/ Near-Real-Time inference is projected to grow fast in 2028, so getting this foundation right now is what keeps costs sustainable and reliability high as demand scales.\n\nLooking for deep expertise in distributed systems and high-performance RPC, GPU/CPU inference optimization, control planes, and experimentation infrastructure, plus fluency with modern LLM serving stacks and a track record of architecting systems that hold together under both extreme scale and rapid technology change.\n\n**Qualifications and Expectations**\n\n**To succeed in this role, you will need:**\n\n- Have a BS/MS/PhD in Computer Science, Applied Math, Engineering, or a related field. With relevant experience in the AI/ ML Infrastructure and distributed systems for 12+ years.\n- Influence without authority to guide architectural decisions and alignment across multi-teams through trust, data, and demonstrated expertise.\n- Shape long-term technical roadmaps (typically looking 2 to 3 years ahead) and ensure scalability, maintainability, and business alignment.\n- Cross-Functional Partnership: Work closely with product managers, operations, and executive stakeholders to balance technical trade-offs with business priorities.\n- Clear Communication skill to translate dense technical concepts for non-technical stakeholders and produce clear documentation, architecture decision records (ADRs), and proposals.\n- Have experience with high-traffic distributed services and infrastructure for AI/ ML model inference, with a focus on high availability, security, and performance.\n- Have experience building scalable model-serving solutions for Foundation Models that powers generative and predictive AI applications with practical skills in reducing latency and costs.\n- Familiar with deploying AI/ ML models using platform and solutions such as NVIDIA Triton Inference Server, vLLM, or SGLang, and scaling them via Kubernetes.\n- Have experience working with public cloud infrastructure providers such as AWS, Azure, or GCP.\n\n**Preferred Qualifications:**\n\n- Have open-source contributions to projects in the AI/ML, distributed systems, or infrastructure space.\n- Hands-on experience with building AI models, and have explored optimization techniques for AI models, such as quantization, model compression, or model pruning.\n- Proficient in leveraging AI coding tools in software development.\n- Have experience working with model gateway and intelligent routing for choosing the right AI models based on context of the requests.\n- Exposure to deploying multi-adapters model serving, disaggregated prefill/decode, or large-scale KV cache management.\n- Working with evaluation and benchmarking tools for LLMs and AI Agents.\n- Knowledge of GPU topology, NVIDIA CUDA programming, and machine learning compilers.\n\n**Key technologies & ecosystem**\n\n- Deep Learning frameworks: Pytorch, TensorFlow, JAX, Hugging Face Transformers\n- Inference Engines and Runtimes: vLLM, SGLang, TensorRT-LLM, TGI (Text Generation Inference), DeepSpeed-Inference, NVIDIA Dynamo\n- Hardware and Low-Level: CUDA, NCCL, and profiling tools like NVIDIA Nsight.\n\nTo learn more about our AI Platform, you can review the relevant talks/blog posts on the [Netflix AI Platform Research website](https://research.netflix.com/research-area/machine-learning-platform).\n\nGenerally, our compensation structure consists solely of an annual salary; we do not have bonuses. You choose each year how much of your compensation you want in salary versus stock options. To determine your personal top of market compensation, we rely on market indicators and consider your specific job family, background, skills, and experience to determine your compensation in the market range. The range for this role is $900,000.00 - $1,800,000.00. This compensation range will vary based on location.\n\nAt Netflix, we believe inclusion unlocks our ability to innovate and be creative. We strive to provide an inclusive, meaningful interview experience for all candidates. To request an accommodation or adjustment for a disability or any other reason during the hiring process, please contact your recruiting partner.\n\nWe are an equal opportunity employer and celebrate diversity, recognizing that it builds stronger teams. We approach diversity and inclusion seriously and thoughtfully. We do not discriminate on the basis of race, religion, color, ancestry, national origin, caste, sex, sexual orientation, gender, gender identity or expression, age, disability, medical condition, pregnancy, genetic makeup, marital status, or military service.\n\nJob is open for no less than 7 days and will be removed when the position is filled.",
+      "url": "https://4dayweek.io/job/staff-principal-software-engineer-l6-l7-ai-platform-model-serving-at-netflix-d928805b",
+      "category": "engineering",
+      "role": "Software Engineer",
+      "level": "senior",
+      "schedule_type": "unlimited_pto",
+      "hours_per_week_min": 40,
+      "hours_per_week_max": 40,
+      "work_arrangement": "remote",
+      "locations": [
+        {
+          "country": "United States",
+          "continent": "North America",
+          "latitude": 39.83,
+          "longitude": -98.58,
+          "work_arrangement": "remote",
+          "is_primary": true
+        }
+      ],
+      "salary_min": 90000000,
+      "salary_max": 180000000,
+      "salary_currency": "USD",
+      "salary_period": "year",
+      "skills": [
+        {
+          "name": "Cloud Infrastructure",
+          "slug": "cloud-infrastructure"
+        },
+        {
+          "name": "Control Planes",
+          "slug": "control-planes"
+        },
+        {
+          "name": "Cross-functional Work",
+          "slug": "cross-functional-work"
+        },
+        {
+          "name": "Distributed Systems",
+          "slug": "distributed-systems"
+        },
+        {
+          "name": "Experimentation Infra",
+          "slug": "experimentation-infra"
+        },
+        {
+          "name": "GPU inference tuning",
+          "slug": "gpu-inference-tuning"
+        },
+        {
+          "name": "High-Performance RPC",
+          "slug": "high-performance-rpc"
+        },
+        {
+          "name": "Model Serving",
+          "slug": "model-serving"
+        },
+        {
+          "name": "Technical Roadmaps",
+          "slug": "technical-roadmaps"
+        },
+        {
+          "name": "Technical Writing",
+          "slug": "technical-writing"
+        }
+      ],
+      "stack": [
+        {
+          "name": "AWS",
+          "slug": "aws"
+        },
+        {
+          "name": "Azure",
+          "slug": "azure"
+        },
+        {
+          "name": "CUDA",
+          "slug": "cuda"
+        },
+        {
+          "name": "DeepSpeed-Inference",
+          "slug": "deepspeed-inference"
+        },
+        {
+          "name": "Google Cloud",
+          "slug": "gcp"
+        },
+        {
+          "name": "Hugging Face",
+          "slug": "hugging-face"
+        },
+        {
+          "name": "JAX",
+          "slug": "jax"
+        },
+        {
+          "name": "Kubernetes",
+          "slug": "kubernetes"
+        },
+        {
+          "name": "NCCL",
+          "slug": "nccl"
+        },
+        {
+          "name": "NVIDIA Dynamo",
+          "slug": "nvidia-dynamo"
+        },
+        {
+          "name": "NVIDIA Triton",
+          "slug": "nvidia-triton"
+        },
+        {
+          "name": "PyTorch",
+          "slug": "pytorch"
+        },
+        {
+          "name": "SGLang",
+          "slug": "sglang"
+        },
+        {
+          "name": "TGI",
+          "slug": "tgi"
+        },
+        {
+          "name": "TensorFlow",
+          "slug": "tensorflow"
+        },
+        {
+          "name": "TensorRT-LLM",
+          "slug": "tensorrt-llm"
+        },
+        {
+          "name": "vLLM",
+          "slug": "vllm"
+        }
+      ],
+      "tools": [
+        {
+          "name": "NVIDIA Nsight",
+          "slug": "nvidia-nsight"
+        }
+      ],
+      "posted_at": "2026-10-28T05:21:41Z",
+      "company": {
+        "id": "019dd9f1-a26b-7fc2-a09f-0378bc3bb355",
+        "slug": "netflix",
+        "name": "Netflix",
+        "url": "https://4dayweek.io/company/netflix",
+        "website": "https://www.netflix.com",
+        "logo_url": "https://media.4dayweek.io/files/1777474676701_9bd9cb4d710490dd.jpg",
+        "short_description": "Global streaming entertainment service — US \"take vacation\" unlimited-PTO culture, ~14,000 employees worldwide. Listings filtered to US roles where the documented policy applies.",
+        "country": "United States",
+        "employees": 14000,
+        "schedule_type": "unlimited_pto",
+        "hours_full_time": 40,
+        "remote_level": "hybrid",
+        "hires_worldwide": false
+      }
+    },
+    {
+      "id": "01a1b2dc-e45f-71f9-8410-f52ea5e60852",
+      "slug": "senior-devops-engineer-at-bloomreach-96a2d361",
+      "title": "Senior DevOps Engineer",
+      "description": "Bloomreach is building the world’s premier **agentic platform for personalization**.We’re revolutionizing how businesses connect with their customers, building and deploying AI agents to personalize the **_entire_** customer journey.\n\n- We're taking **autonomous search** mainstream, making product discovery more intuitive and conversational for customers, and more profitable for businesses.\n- We’re making **conversational shopping** a reality, connecting every shopper with tailored guidance and product expertise — available on demand, at every touchpoint in their journey.\n- We're designing the future of **autonomous marketing**, taking the work out of workflows, and reclaiming the creative, strategic, and customer-first work marketers were always meant to do.\n\nAnd we're building all of that on the intelligence of a single AI engine — **Loomi**— so that personalization isn't only autonomous…it's also consistent.From retail to financial services, hospitality to gaming, businesses use Bloomreach to drive higher growth and lasting loyalty. We power personalization for more than 1,400 global brands, including American Eagle, Sonepar, and Pandora.\n\nAre you looking for a cutting-edge tech stack to work with on a daily basis? We are currently expanding our **Infrastructure team** and are looking for a new colleague to join as a **DevOps / Infrastructure Engineer**. You can work from home or one of our Central Europe offices (Bratislava, Brno or Prague) on a full-time basis. The base salary range for this position is 1 300 000 - 1 630 000 EUR. The pay range actually offered will take into account a variety of potential factors considered in compensation, including but not limited to skills, qualifications, geographic location, accomplishments, experience, credentials, internal equity and business needs, and may vary from the range listed above. Are you ready to grow with us?\n\n### **What tech stack do we have for you?**\n\n- Kubernetes (GKE)\n- Google Cloud, including a wide range of managed products such as Cloud SQL, BigQuery, Bigtable, Dataflow and Pub/Sub\n- Self-hosted stack: MongoDB, Kafka, Elasticsearch, Etcd, Victoria Metrics, InfluxDB, Sentry\n- Terraform, Python, Golang\n\n### **Minimum requirements:**\n\nAt least 3 years of production experience with:\n\n- Kubernetes - we are looking for an engineer who not only deploys applications to a cluster, but also understands what is happening behind the scenes and can operate 24x7 production\n- GCP (preferred)/AWS/Azure - our solution is built on top of the GCP platform. Candidate should be comfortable working with public cloud, understand the risks and benefits associated with running applications in the public cloud, be familiar with infrastructure as a code principle, and have the ability to make design choices between using cloud-managed solutions versus self-hosted alternatives\n- Python/Go - you should be able to read and understand code with confidence, and to review and evaluate AI-generated Python code for correctness, security, and fit. Hands-on coding skills matter less than before, but you should still be able to develop custom tooling when needed, with or without AI assistance\n\n### **How to know if you are a good fit:**\n\nThe qualifications outlined below serve as a guide to determine if your skills and experience align with the requirements of this position:\n\n- **Independent Delivery**: You take a specified maintenance or project task and drive it to completion on your own. AI assistants are a given part of your toolkit, but you always understand and can explain how and why every change was made.\n- **AI as a Tool, Not a Replacement**: You use AI assistants to work faster, not to hand your work over. You understand what the AI produced, question and verify it, and steer it toward the outcome you want rather than accepting whatever it gives you. You stay in control and remain accountable for everything you ship.\n- **Continuous Learning**: You have a keen interest in Kubernetes and related technologies, as demonstrated by your active engagement in reading and staying up to date on them.\n- **Conference Participation**: You have participated in DevOps-related conferences, showcasing your commitment to continuous learning and networking in the field.\n- **Configuration Proficiency**: You have hands-on experience configuring pod/container security context, network policies, roles and role bindings, pod affinity, host path, pod disruption budgets, priority classes, node taints, to name a few.\n- **Resource Optimization**: You have analyzed resource usage of applications hosted on a cluster and implemented or suggested changes to resource requests/limits, Horizontal Pod Autoscalers (HPAs), or Vertical Pod Autoscalers (VPAs).\n- **Cluster Management**: You have a deep understanding of the clusters you manage, including the types of machines used in node pools, the reasons for their selection, which cluster features are enabled or disabled, the cluster version, and the node autoscaling configuration. You have successfully upgraded the Kubernetes cluster versions without interrupting live applications hosted on the cluster.\n- **Terraform Proficiency**: You have written a Terraform module with multiple interconnected resources.\n- **Monitoring and Alerting**: You have experience setting up monitoring systems and configuring alerts. On-duty experience is preferred, along with experience with Grafana and Prometheus.\n- **DevOps and CI/CD Experience**: You have experience with DevOps, Orchestration/Configuration Management, and Continuous Integration technologies, including Terraform, GitLab, Ansible, and Docker.\n- **Team Onboarding and Training**: You have experience with onboarding and training new team members, demonstrating your leadership skills and commitment to team growth.\n\n### **About your team:**\n\nThe Infrastructure team operates and maintains Bloomreach Engagement core infrastructure built on Google Cloud with security, high availability, costs, and scalability in mind.Our vision is to identify and implement opportunities to achieve a robust, reliable, and efficient infrastructure and development platform. We strongly support DevOps culture: each team is responsible for releasing, operating, and monitoring their own applications.\n\nThe role of the Infrastructure Team is to provide a strong foundation upon which all teams can build, for example, manage big infrastructure components like Kubernetes, databases, and cloud components in Google Cloud. An important role of the team is also to provide support to developers, review design proposals, validate the performance and availability of applications, and sometimes even develop new core application components such as logging or authorization.\n\n### **Tasks and responsibilities:**\n\nIn the position of DevOps Engineer, you’d be expected to work with other Engineering teams to design sustainable infrastructure, microservice solutions, and an efficient and robust production environment. Additionally, you’ll be working on a variety of tasks and projects, including automating tools and infrastructure to reduce manual work, monitoring applications and participating in an on-call rotation as required.\n\nYou’ll independently own maintenance and project tasks from a specification through to production, using AI assistants to move faster while retaining full understanding of, and responsibility for, what gets shipped.\n\nThe ideal candidate will be passionate about learning new things, creative, willing to take the initiative, and able to think outside the box to solve problems strategically.\n\n#LI-KP1\n\n### More things you'll like about Bloomreach:\n\n#### **Culture:**\n\n- A great deal of freedom and trust. At Bloomreach we don’t clock in and out, and we have neither corporate rules nor long approval processes. This freedom goes hand in hand with responsibility. We are interested in results from day one.\n\n- We have defined our [5 values](https://www.bloomreach.com/en/careers?utm_source=Job-Description-Footer&utm_medium=Job-Description&utm_content=Hyperlink-1) and the 10 underlying key behaviors that we strongly believe in. We can only succeed if everyone lives these behaviors day to day. We've embedded them in our processes like recruitment, onboarding, feedback, personal development, performance review and internal communication.\n\n- We believe in flexible working hours to accommodate your working style.\n\n- We work virtual-first with several Bloomreach Hubs available across three continents.\n\n- We organize company events to experience the global spirit of the company and get excited about what's ahead.\n\n- We encourage and support our employees to engage in volunteering activities - every Bloomreacher can take 5 paid days off to volunteer*.\n\n- The [Bloomreach Glassdoor page](https://www.glassdoor.com/Overview/Working-at-Bloomreach-EI_IE442167.11,21.htm) elaborates on our stellar 4.7/5 rating. The [Bloomreach Comparably page](https://www.comparably.com/companies/bloomreach) Culture score is even higher at 4.9/5\n\n\n#### **Personal Development:**\n\n- We have a People Development Program - participating in personal development workshops on various topics run by experts from inside the company. We are continuously developing & updating competency maps for select functions.\n\n- Our resident communication coach [Ivo Večeřa](https://www.linkedin.com/in/ivo-ve%C4%8De%C5%99a-2a94291/) is available to help navigate work-related communications & decision-making challenges.*\n\n- Our managers are strongly encouraged to participate in the Leader Development Program to develop in the areas we consider essential for any leader. The program includes regular comprehensive feedback, consultations with a coach and follow-up check-ins.\n\n- Bloomreachers utilize the $1,500 professional education budget on an annual basis to purchase education products (books, courses, certifications, etc.)*\n\n\n#### **Well-being:**\n\n- The Employee Assistance Program -- with counselors -- is available for non-work-related challenges.*\n\n- Subscription to Calm - sleep and meditation app.*\n\n- We organize ‘DisConnect’ days where Bloomreachers globally enjoy one additional day off each quarter, allowing us to unwind together and focus on activities away from the screen with our loved ones.\n\n- We facilitate sports, yoga, and meditation opportunities for each other.\n\n- Extended parental leave up to 26 calendar weeks for Primary Caregivers.*\n\n\n#### **Compensation:**\n\n- Restricted Stock Units or Stock Options are granted depending on a team member’s role, seniority, and location.*\n\n- Everyone gets to participate in the company's success through the company performance bonus.*\n\n- We offer an employee referral bonus of up to $3,000!\n\n- We reward & celebrate work anniversaries -- Bloomversaries!*\n\n\n_(*Subject to employment type. Interns are exempt from marked benefits, usually for the first 6 months.)_\n\n**Excited? Join us and transform the future of commerce experiences!**\n\n_If this position doesn't suit you, but you know someone who might be a great fit, share it - we will be very grateful!_\n\n* * *\n\n_Any unsolicited resumes/candidate profiles submitted through our website or to personal email accounts of employees of Bloomreach are considered property of Bloomreach and are not subject to payment of agency fees._\n\n#LI-Remote",
+      "url": "https://4dayweek.io/job/senior-devops-engineer-at-bloomreach-96a2d361",
+      "category": "devops",
+      "role": "DevOps Engineer",
+      "level": "senior",
+      "schedule_type": "flexible_hours",
+      "hours_per_week_min": 40,
+      "hours_per_week_max": 40,
+      "work_arrangement": "remote",
+      "locations": [
+        {
+          "country": "Czech Republic",
+          "continent": "Europe",
+          "latitude": 49.82,
+          "longitude": 15.47,
+          "work_arrangement": "remote",
+          "is_primary": true
+        }
+      ],
+      "salary_min": 130000000,
+      "salary_max": 163000000,
+      "salary_currency": "EUR",
+      "salary_period": "year",
+      "skills": [
+        {
+          "name": "CI/CD",
+          "slug": "ci-cd"
+        },
+        {
+          "name": "Cluster Management",
+          "slug": "cluster-management"
+        },
+        {
+          "name": "Infrastructure as Code",
+          "slug": "infrastructure-as-code"
+        },
+        {
+          "name": "Monitoring & alerting",
+          "slug": "monitoring-and-alerting"
+        },
+        {
+          "name": "On-Call Rotation",
+          "slug": "on-call-rotation"
+        },
+        {
+          "name": "Production Operations",
+          "slug": "production-operations"
+        },
+        {
+          "name": "Resource Optimization",
+          "slug": "resource-optimization"
+        }
+      ],
+      "stack": [
+        {
+          "name": "BigQuery",
+          "slug": "bigquery"
+        },
+        {
+          "name": "BigTable",
+          "slug": "bigtable"
+        },
+        {
+          "name": "Cloud SQL",
+          "slug": "cloud-sql"
+        },
+        {
+          "name": "Dataflow",
+          "slug": "dataflow"
+        },
+        {
+          "name": "Elasticsearch",
+          "slug": "elasticsearch"
+        },
+        {
+          "name": "Golang",
+          "slug": "golang"
+        },
+        {
+          "name": "InfluxDB",
+          "slug": "influxdb"
+        },
+        {
+          "name": "Kafka",
+          "slug": "kafka"
+        },
+        {
+          "name": "Kubernetes",
+          "slug": "kubernetes"
+        },
+        {
+          "name": "MongoDB",
+          "slug": "mongodb"
+        },
+        {
+          "name": "Pub-Sub",
+          "slug": "pub-sub"
+        },
+        {
+          "name": "Python",
+          "slug": "python"
+        }
+      ],
+      "tools": [
+        {
+          "name": "Ansible",
+          "slug": "ansible"
+        },
+        {
+          "name": "Docker",
+          "slug": "docker"
+        },
+        {
+          "name": "GitLab",
+          "slug": "gitlab"
+        },
+        {
+          "name": "Google Cloud",
+          "slug": "google-cloud"
+        },
+        {
+          "name": "Grafana",
+          "slug": "grafana"
+        },
+        {
+          "name": "Prometheus",
+          "slug": "prometheus"
+        },
+        {
+          "name": "Sentry",
+          "slug": "sentry"
+        },
+        {
+          "name": "Terraform",
+          "slug": "terraform"
+        },
+        {
+          "name": "VictoriaMetrics",
+          "slug": "victoriametrics"
+        },
+        {
+          "name": "etcd",
+          "slug": "etcd"
+        }
+      ],
+      "posted_at": "2026-11-06T21:56:23Z",
+      "company": {
+        "id": "01a1b1d1-fbfc-72e2-9f40-e557e46469dd",
+        "slug": "bloomreach",
+        "name": "Bloomreach",
+        "url": "https://4dayweek.io/company/bloomreach",
+        "website": "https://www.bloomreach.com/",
+        "logo_url": "https://media.4dayweek.io/files/1793986085589_63049f4215b44000.jpg",
+        "short_description": "Commerce experience software company (marketing automation, search, personalization) with 900+ employees, working virtual-first, with many roles in Slovakia and Czechia.",
+        "country": "United States",
+        "employees": 900,
+        "schedule_type": "flexible_hours",
+        "hours_full_time": 40,
+        "remote_level": "fully-remote",
+        "hires_worldwide": false
+      }
+    }
+  ],
+  "page": 1,
+  "limit": 3,
+  "total": 10819,
+  "has_more": true
+}

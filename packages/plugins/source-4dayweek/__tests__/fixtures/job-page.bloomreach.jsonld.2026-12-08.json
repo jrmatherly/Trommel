@@ -1,0 +1,59 @@
+{
+  "@context": "https://schema.org",
+  "@type": "JobPosting",
+  "title": "Senior DevOps Engineer",
+  "datePosted": "2026-11-06T21:56:23.000Z",
+  "hiringOrganization": {
+    "@type": "Organization",
+    "name": "Bloomreach",
+    "sameAs": "https://www.bloomreach.com/",
+    "logo": "https://media.4dayweek.io/files/1793986085589_63049f4215b44000.jpg"
+  },
+  "url": "https://4dayweek.io/job/senior-devops-engineer-at-bloomreach-96a2d361",
+  "directApply": false,
+  "employmentType": "FULL_TIME",
+  "jobLocationType": "TELECOMMUTE",
+  "applicantLocationRequirements": [
+    {
+      "@type": "Country",
+      "name": "Czech Republic"
+    }
+  ],
+  "baseSalary": {
+    "@type": "MonetaryAmount",
+    "currency": "EUR",
+    "value": {
+      "@type": "QuantitativeValue",
+      "minValue": 1300000,
+      "maxValue": 1630000,
+      "unitText": "YEAR"
+    }
+  },
+  "industry": "Software & SaaS",
+  "skills": [
+    "CI/CD",
+    "Cluster Management",
+    "Infrastructure as Code",
+    "Monitoring & alerting",
+    "On-Call Rotation",
+    "Production Operations",
+    "Resource Optimization",
+    "BigQuery",
+    "BigTable",
+    "Cloud SQL",
+    "Dataflow",
+    "Elasticsearch",
+    "Golang",
+    "InfluxDB",
+    "Kafka",
+    "Kubernetes",
+    "MongoDB",
+    "Pub-Sub",
+    "Python"
+  ],
+  "identifier": {
+    "@type": "PropertyValue",
+    "name": "4dayweek.io",
+    "value": "senior-devops-engineer-at-bloomreach-96a2d361"
+  }
+}
