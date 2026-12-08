@@ -449,10 +449,14 @@ interface LocationOutcome {
   readonly callerGone?: boolean;
 }
 
-/** Did a search bound or a gone caller stop this location's call (Spec 10044)? */
-function isBoundStoppedOutcome(outcome: LocationOutcome | undefined): boolean {
+/**
+ * Was this location's call stopped by a search bound or a gone caller, or not
+ * attempted after the source refused an earlier location (Spec 10044)? Either
+ * way its row is a consequence, not a failure of its own.
+ */
+function isStoppedOutcome(outcome: LocationOutcome | undefined): boolean {
   if (!outcome) return false;
-  if (outcome.deadlineSkipped || outcome.deadlineAborted || outcome.callerGone) return true;
+  if (outcome.deadlineSkipped || outcome.deadlineAborted || outcome.callerGone || outcome.notAttempted) return true;
   return outcome.settled?.status === 'rejected' && outcome.settled.reason instanceof FanoutDeadlineError;
 }
 
@@ -1304,7 +1308,7 @@ export class JobsService implements OnModuleInit {
       const site = selectedScrapers[index]?.site ?? 'unknown';
       rows.forEach((row, i) => {
         if (sourceLogLevel(row) === 'debug') return;
-        const boundStopped = outcomes ? isBoundStoppedOutcome(outcomes[i]) : stopped.has(index);
+        const boundStopped = outcomes ? isStoppedOutcome(outcomes[i]) : stopped.has(index);
         this.logger[outcomeLog.levelFor(row, boundStopped)](formatSourceOutcome(row));
         if (!boundStopped && !actOn.has(row.site)) actOn.set(row.site, row);
       });

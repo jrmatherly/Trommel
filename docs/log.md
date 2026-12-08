@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-08 run 47 — Spec 10044: second review
+
+A second fresh review of `2c32a2b10` (0 critical, 1 important) was checked against the code and applied:
+- The repeat window's key adds the level, so a 429 (warn) no longer hides a later 5xx (error) from the same site; both are `fetch_error`.
+- A location not attempted after the source refused an earlier one logs at debug (Spec 1700 already warns once).
+- Spec 10044 §3.1 now says a multi-location source the worker never settled has no row, as before.
+- New test cases: a thrown `circuit_open` (debug), `partial` with a 429 and a 503 detail (warn).
+
+Kept: the measurement test pins all info lines, so a new fan-out info line updates spec §6. For Phase 9: `source-francetravail` and `source-navjobs` log a token failure with `logger.error` and return no diagnostic, so demoting their line would leave only `empty`; Phase 9 gives them one.
+
 ## 2026-12-08 run 46 — 0.10.0: Jooble's first search after the deploy
 
 Home-cluster read the API log at 22:38 UTC. The 22:30:01 keyword sync ("sales engineer") was Jooble's first search after the 22:20 restart: page 1 answered 20 jobs (172,144 available), and the robots.txt fetch to `jooble.org` (200 in 421 ms) did not take its slot. No `rate_limited` lines, and no "No browser in this process" line yet.

@@ -47,19 +47,19 @@ Non-goals: the response's scrape diagnostics, `problemSources` and `completeness
 
 The table is a `Record<ScrapeReason, …>`, so a new reason does not compile until it has a level.
 
-A row the fan-out stopped (deadline skip or abandon, job ceiling, caller gone) logs at debug whatever its reason: the search already logs one aggregate warn per bound (`jobs.service.ts:1239-1273`), and the row is not a failure of the source. In a multi-location search this is decided per location row, from its outcome (`deadlineSkipped`, `deadlineAborted`, `callerGone`, or a `FanoutDeadlineError`): a location that ran and failed keeps its level even when a later location of the same source was cut (review finding, 2026-12-08).
+A row the fan-out stopped (deadline skip or abandon, job ceiling, caller gone) logs at debug whatever its reason: the search already logs one aggregate warn per bound (`jobs.service.ts:1239-1273`), and the row is not a failure of the source. In a multi-location search this is decided per location row, from its outcome (`deadlineSkipped`, `deadlineAborted`, `callerGone`, a `FanoutDeadlineError`, or `notAttempted` after the source refused an earlier location, which Spec 1700 already warns about once): a location that ran and failed keeps its level even when a later location of the same source was cut (review findings, 2026-12-08).
 
 The 429 test is `isRateLimitText`, exported from `@ever-jobs/models` beside `refusalFromScrapeError`, which uses the same pattern.
 
-If the fan-out worker itself fails (`fan-out worker failed`, still at error), a source it never settled has no result and logs `<site>: unknown` at error too: it needs action.
+If the fan-out worker itself fails (`fan-out worker failed`, still at error), a source it never settled in a single-location search has no result and logs `<site>: unknown` at error too: it needs action. A multi-location source it never settled has no row, as before this spec, so only the worker line reports it.
 
 ### 3.2 The per-source line
 
-`<site>: <reason>`, then ` @ <location>` for a multi-location row, then ` - <detail>` when the row has a detail. Logged by `JobsService`'s logger. A source with several locations logs one line per location row; the repeat key is (site, reason), so the second location failing the same way in the same search is already a repeat at debug.
+`<site>: <reason>`, then ` @ <location>` for a multi-location row, then ` - <detail>` when the row has a detail. Logged by `JobsService`'s logger. A source with several locations logs one line per location row; the repeat key is (site, reason, level), so the second location failing the same way in the same search is already a repeat at debug.
 
 ### 3.3 Repeats
 
-`EVER_JOBS_LOG_REPEAT_MINUTES` (whole number, default 60). The first warn or error line for a (site, reason) is logged at its level; the same (site, reason) again within the window is logged at debug, and the window restarts only when a line is logged at its level again. `0` logs every line at its level and keeps no state. The state is per process, at most one entry per (site, reason).
+`EVER_JOBS_LOG_REPEAT_MINUTES` (whole number, default 60). The first warn or error line for a (site, reason, level) is logged at its level; the same (site, reason, level) again within the window is logged at debug, and the window restarts only when a line is logged at its level again. `0` logs every line at its level and keeps no state. The level is in the key because a 429 (warn) and a 5xx (error) are both `fetch_error`: a 429 must not hide a later 5xx. The state is per process, at most one entry per (site, reason, level).
 
 A value that is not a whole number from 0 to 10080 (a week) stops the boot through `assertEnv`'s problems list (`apps/api/src/config/env-check.ts`), as `EVER_JOBS_MARKETS` does. `configuration.ts` reads it as `logRepeatMinutes`.
 
@@ -90,7 +90,8 @@ Unchanged: the aggregate bound warns, `Incomplete crawl`, `fan-out worker failed
 
 Shown failing at `5cb50e5b5` first, in `apps/api/src/jobs/__tests__/jobs.service.log-levels.spec.ts` (harness as `jobs.service.credentials.spec.ts`) and the config suites:
 - each reason in §3.1 logs `<site>: <reason>` at its level, and nothing above debug for the debug reasons; a named `not_registered` row is debug and a wiring one is error; a 429 `fetch_error` is warn and a 503 one is error;
-- the second identical (site, reason) within the window goes to debug; with `logRepeatMinutes` 0 both are at their level; after the window it is at its level again;
+- the second identical (site, reason) within the window goes to debug, but a 503 after a 429 from the same site stays at error;
+- a location not attempted after the source refused an earlier one logs no row line above debug; with `logRepeatMinutes` 0 both are at their level; after the window it is at its level again;
 - a stopped (deadline-aborted) source logs no warn or error row line, with `stopReason` `deadline` (a guard: the base logged no row lines, so it passes there too; on the base the deadline-abort warn made it fail);
 - in a multi-location search, a location that threw keeps its error line, `@ <location>` included, when a later location was cut at the deadline;
 - one summary line per search, in §3.4's format;

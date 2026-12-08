@@ -36,8 +36,8 @@ export function sourceLogLevel(row: Row): SourceLogLevel {
 export const MAX_LOG_REPEAT_MINUTES = 10_080;
 
 /**
- * Decides each row's level for one process: a (site, reason) logged at warn or
- * error is logged at debug again until `repeatMinutes` have passed (0: never).
+ * Decides each row's level for one process: a (site, reason, level) logged at
+ * warn or error is logged at debug again until `repeatMinutes` have passed (0: never).
  */
 export class SourceOutcomeLog {
   private readonly lastLoggedAt = new Map<string, number>();
@@ -50,11 +50,12 @@ export class SourceOutcomeLog {
     this.repeatMs = repeatMinutes * 60_000;
   }
 
-  /** The level to log `row` at; `stopped` rows (a bound stopped the source) are debug. */
+  /** The level to log `row` at; `stopped` rows (a bound stopped the call, or it was not attempted) are debug. */
   levelFor(row: Row, stopped: boolean): SourceLogLevel {
     const level = stopped ? 'debug' : sourceLogLevel(row);
     if (level === 'debug' || this.repeatMs <= 0) return level;
-    const key = `${row.site}\u0000${row.reason}`;
+    // The level is part of the key: a 429 warn must not hide a later 5xx error (both `fetch_error`).
+    const key = `${row.site}\u0000${row.reason}\u0000${level}`;
     const now = this.now();
     const last = this.lastLoggedAt.get(key);
     if (last !== undefined && now - last < this.repeatMs) return 'debug';

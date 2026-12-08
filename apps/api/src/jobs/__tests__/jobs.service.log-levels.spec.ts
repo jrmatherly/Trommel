@@ -1,5 +1,13 @@
 import 'reflect-metadata';
-import { IScraper, JobPostDto, JobResponseDto, ScrapeDiagnostics, ScraperInputDto, Site } from '@ever-jobs/models';
+import {
+  ERR_SOURCE_CIRCUIT_OPEN,
+  IScraper,
+  JobPostDto,
+  JobResponseDto,
+  ScrapeDiagnostics,
+  ScraperInputDto,
+  Site,
+} from '@ever-jobs/models';
 import type { IPluginMetadata } from '@ever-jobs/plugin';
 import { JobsService } from '../jobs.service';
 import { SourceOutcomeLog } from '../source-log-level';
@@ -74,6 +82,7 @@ const search = (service: TestService, sites: Site[]) =>
 const CASES: Array<[string, Outcome, 'debug' | 'warn' | 'error']> = [
   ['ok', { jobs: 2 }, 'debug'],
   ['empty', { jobs: 0 }, 'debug'],
+  ['circuit_open (thrown)', { throws: Object.assign(new Error('circuit open'), { code: ERR_SOURCE_CIRCUIT_OPEN }) }, 'debug'],
   ['not_registered (named)', { diag: new ScrapeDiagnostics('not_registered', 'retired (Q-163)') }, 'debug'],
   ['not_registered (wiring)', { diag: new ScrapeDiagnostics('not_registered', 'backend lever not registered') }, 'error'],
   ['robots_disallowed', { diag: new ScrapeDiagnostics('robots_disallowed', 'robots.txt disallows /jobs') }, 'warn'],
@@ -83,6 +92,8 @@ const CASES: Array<[string, Outcome, 'debug' | 'warn' | 'error']> = [
   ['fetch_error 429', { diag: new ScrapeDiagnostics('fetch_error', 'HTTP 429 Too Many Requests') }, 'warn'],
   ['timeout', { throws: new Error('timeout of 15000ms exceeded') }, 'warn'],
   ['partial', { jobs: 3, diag: new ScrapeDiagnostics('fetch_error', 'page 2 failed with 503') }, 'warn'],
+  ['partial with a 503 detail', { jobs: 3, diag: new ScrapeDiagnostics('fetch_error', 'HTTP 503 on page 2') }, 'warn'],
+  ['partial with a 429 detail', { jobs: 3, diag: new ScrapeDiagnostics('fetch_error', 'HTTP 429 on page 2') }, 'warn'],
   ['browser_unavailable', { diag: new ScrapeDiagnostics('browser_unavailable', 'Browser unavailable') }, 'warn'],
   ['fetch_error 503', { throws: new Error('Request failed with status code 503') }, 'error'],
   ['bad_input', { diag: new ScrapeDiagnostics('bad_input', 'HTTP 404 Not Found') }, 'error'],
@@ -235,5 +246,26 @@ describe('SourceOutcomeLog repeat window (Spec 10044 §3.3)', () => {
     expect(log.levelFor(row, false)).toBe('warn');
     expect(log.levelFor({ ...row, site: 'linkedin' }, false)).toBe('warn');
     expect(log.levelFor({ ...row, reason: 'timeout' }, false)).toBe('warn');
+  });
+
+  it('does not let a 429 warn hide a later 5xx error from the same site', () => {
+    const log = new SourceOutcomeLog(60, () => 0);
+    expect(log.levelFor({ site: 'dice', reason: 'fetch_error', detail: 'HTTP 429 Too Many Requests' }, false)).toBe('warn');
+    expect(log.levelFor({ site: 'dice', reason: 'fetch_error', detail: 'HTTP 503 Service Unavailable' }, false)).toBe('error');
+    expect(log.levelFor({ site: 'dice', reason: 'fetch_error', detail: 'HTTP 502 Bad Gateway' }, false)).toBe('debug');
+  });
+
+  it('logs a not-attempted location at debug after the source refused an earlier one', async () => {
+    const service = createService(
+      [[Site.DICE, { NYC: { throws: new Error('Request failed with status code 429') }, Austin: { jobs: 1 } }]],
+      { logRepeatMinutes: 0 },
+    );
+    await service.searchJobsWithDiagnostics(
+      new ScraperInputDto({ siteType: [Site.DICE], searchTerm: 'engineer', locations: ['NYC', 'Austin'] }),
+    );
+    expect(lines(service.logger, 'error')).toEqual([]);
+    expect(lines(service.logger, 'warn').filter((m) => m.startsWith(`${Site.DICE}: fetch_error`))).toEqual([
+      `${Site.DICE}: fetch_error @ NYC - Request failed with status code 429`,
+    ]);
   });
 });
