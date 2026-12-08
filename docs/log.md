@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-07 — Spec 10017: Himalayas pay periods, jobstreet descriptions, Dribbble cards (plan 8 Phase F)
+
+### The spec
+
+`.specify/specs/10017-description-and-salary-fixes/` (spec, plan, tasks) and its `docs/index.md` row. Eight requests (User-Agent `Ever Jobs research`, 2026-12-08 00:08 UTC), each URL checked first with `RobotsTxtCache` in `respect`. Himalayas sends `salaryPeriod` on every job (18 `annual`, 1 `hourly`, 1 `monthly` of 20), `annual` even without a salary. Every jobstreet request, robots.txt included, on `www.jobstreet.com` and `my.jobstreet.com`, met a Cloudflare challenge, so whether `description` is the page's full text stays unsettled and it is marked `false`. Dribbble's job list has no `__NEXT_DATA__`, so its 500-character cut never runs, and the HTML fallback finds no card on today's page (0 of 40); the Dribbble step therefore also parses today's cards, without a description, and the job page's JSON-LD description is left to a later detail spec. Plan 8 Phase F now numbers 10017, records what the captures changed, and splits its Steps 2 and 3 into one step per plugin so each commit ticks its own. The cited line numbers were re-checked: none moved. No code changed.
+
 ## 2026-12-07 — Spec 10016: BuiltIn on path search pages (plan 8 Phase B)
 
 ### The plugin
