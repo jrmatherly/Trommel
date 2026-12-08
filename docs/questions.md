@@ -10,6 +10,16 @@
 
 ---
 
+## Q-157 — Measure plan 8 a week after 0.7.0 deploys
+
+**Context:** plan 8 ([completed](plans/completed/2026-12-07-plan-8-descriptions-and-skills.md)) gives Assay full descriptions and cleaner skills for dice, builtin, wellfound, simplifyjobs and jobsbylevel. The [findings register](plans/2026-12-07-description-skills-findings.md) F28 holds the before-figures: snapshot 1 (2026-12-08 01:43 UTC) of `(site, external_id, md5(description), md5(skills::text), job_level, work_mode)` for those five sites. The owner chose on 2026-12-08 not to wait 24 h for snapshot 2: the home-cluster session takes it immediately before 0.7.0 is deployed, and the before-rate of rows rewritten is that interval's changed rows scaled to a day.
+
+**Measure, a week after deploy** (read-only, Assay's standby replica): per site, description p50, share with a description, share with `skills`; and rows rewritten per day, as two snapshots 24 h apart of the same tuple, counting rows whose tuple changed (not `updated_at`, which Assay's last-seen refresh moves without a content change, `assay/packages/triggers/src/ingest/job-store.ts:418-423`). Compare per-site rates, not rows: BuiltIn's ids changed to `builtin-<n>`. Also: JobsByLevel's daily refusal lines and `Level details: N cached` in trommel-api's log, to confirm the 7-day cache's coverage. Append the numbers to the findings register.
+
+**Default:** measure as above (default — proceeding).
+
+---
+
 ## Q-158 — A multi-location search and the detail phases' time budget
 
 **Context:** plan 8 gives Dice (Spec 10018) and Wellfound (Spec 10019) a detail phase of up to 45 s per scrape. The fan-out runs a request's `locations` one after another under one search deadline (`apps/api/src/jobs/jobs.service.ts`), so with the default 120 s deadline a third location can be cut and lose its list jobs too. Assay sends one `location` and is not affected; CLI, MCP and API callers that send `locations` are. Found by the Spec 10019 code review, 2026-12-07. The fixed 45 s budget also ignores `EVER_JOBS_FANOUT_DEADLINE_MS`: an operator deadline under about 50 s cuts a Dice or Wellfound scrape still in its detail phase, and with it every list job of that scrape (SimplifyJobs too, and Phase E's JobsByLevel would; cross-cutting review, 2026-12-07).
@@ -39,7 +49,7 @@
 
 ## Q-155 — Plan 8's decisions (descriptions and skills for Assay)
 
-**Context:** Assay `v0.3.9` reads skills from descriptions, and several boards send none. [`docs/plans/2026-12-07-plan-8-descriptions-and-skills.md`](plans/2026-12-07-plan-8-descriptions-and-skills.md) sets out decisions D1 to D6, D1a and D5a, each tested by a second research round ([findings](plans/2026-12-07-description-skills-findings.md) F13 to F23).
+**Context:** Assay `v0.3.9` reads skills from descriptions, and several boards send none. [`docs/plans/2026-12-07-plan-8-descriptions-and-skills.md`](plans/completed/2026-12-07-plan-8-descriptions-and-skills.md) sets out decisions D1 to D6, D1a and D5a, each tested by a second research round ([findings](plans/2026-12-07-description-skills-findings.md) F13 to F23).
 
 **Options:** as each decision's row in the plan, with the recommendation there. D2 had two options: keep `builtin` on robots-allowed path search pages (`/jobs/<category>/search/<slug>`), accepting that Built In's terms of use (§3(f)) forbid scrapers, or drop it.
 

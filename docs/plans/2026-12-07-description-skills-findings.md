@@ -1,6 +1,6 @@
 # Description and skills findings, 2026-12-07
 
-This is the evidence [plan 8](./2026-12-07-plan-8-descriptions-and-skills.md) argues from. Assay `v0.3.9` (tag on `88e27af`) reads skills from a posting's title and description as well as `JobPostDto.skills`, and asked which boards send neither. Eight read-only research passes answered it on 2026-12-07: one per board (Dice, BuiltIn, LinkedIn, Himalayas, and Wellfound with SimplifyJobs and JobsByLevel), a census of every plugin, the Assay side, and Assay's production data.
+This is the evidence [plan 8](./completed/2026-12-07-plan-8-descriptions-and-skills.md) argues from. Assay `v0.3.9` (tag on `88e27af`) reads skills from a posting's title and description as well as `JobPostDto.skills`, and asked which boards send neither. Eight read-only research passes answered it on 2026-12-07: one per board (Dice, BuiltIn, LinkedIn, Himalayas, and Wellfound with SimplifyJobs and JobsByLevel), a census of every plugin, the Assay side, and Assay's production data.
 
 | Field | Value |
 | --- | --- |

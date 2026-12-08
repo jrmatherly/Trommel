@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 — Plan 8 done; 0.7.0
+
+Plan 8 moves to `docs/plans/completed/` with every step ticked and its links repointed. The version is 0.7.0 in its eight places (`docs/CI.md`), and `v0.7.0` is tagged on this commit once its CI run is green and the owner says. It carries Specs 10015 (`descriptionComplete`), 10016 (BuiltIn path search), 10017 (Himalayas, jobstreet, Dribbble), 10018 (Dice), 10019 (Wellfound), 10020 (SimplifyJobs) and 10021 (JobsByLevel); `docs/API_CHANGELOG.md`'s 2026-12-07 entry lists what Assay will see change. Assay `v0.3.12`, the description guard, was deployed first (2026-12-08 01:33 UTC). The owner chose not to wait 24 h for the second before-snapshot: the home-cluster session takes it immediately before 0.7.0 is deployed, and Q-157 (new) scales that interval to a day and sets the week-after measurement.
+
 ## 2026-12-07 run 14 — Code review of the last plan 8 fixes
 
 A fresh reviewer read `578989222..9e9f84974` (the JobsByLevel `/mcp` 404 fix, plan status, the SimplifyJobs skills threshold and challenge regex): nothing critical, and F29's numbers match the measurement report. Fixed: the JobsByLevel deviations row still said a 404 was no failure; it now says so only for an HTML listing page. Tests added: a 404 listing page on the feed transport keeps its list data with no diagnostic (that branch had no test), and the Dice and SimplifyJobs challenge checks do not flag a page loading Cloudflare's detection script (the dated captures had it trimmed). The API changelog's SimplifyJobs sentence reads in order. JobsByLevel's own listing-page check uses the shared `looksLikeChallenge`, which matches the same script path; jobsbylevel.com is behind Cloudflare, but one live listing page loaded no such script (one request, recorded in F29), so it stays as is.

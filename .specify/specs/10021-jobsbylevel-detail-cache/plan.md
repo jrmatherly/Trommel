@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-07 |
 
-The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase E of [plan 8](../../../docs/plans/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order:
+The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase E of [plan 8](../../../docs/plans/completed/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order:
 
 1. The spec (`docs(spec-10021): JobsByLevel keeps details a week and respects the daily limit`).
 2. The captures alone (`test(plugin/source-jobsbylevel): dated captures for Spec 10021`): `jobsbylevel-get-job-not-found.2026-12-07.json`, the one live `get_job` answer, verbatim; `jobsbylevel-get-job-daily-limit.synthetic.json`, the refusal text from production's log in the same envelope (spec §2.1). Fixtures only, so every check stays green.

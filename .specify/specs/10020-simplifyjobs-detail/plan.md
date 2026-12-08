@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-07 |
 
-The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase D of [plan 8](../../../docs/plans/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order:
+The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase D of [plan 8](../../../docs/plans/completed/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order:
 
 1. The spec (`docs(spec-10020): SimplifyJobs description and skills from the job page`).
 2. The dated captures alone (`test(plugin/source-simplifyjobs): dated captures for Spec 10020`): `robots.2026-12-07.txt` as served; `job-09b85c76.2026-12-07.html` and `job-1fbefab0.2026-12-07.html`, each job page trimmed to its title, its JSON-LD and its `__NEXT_DATA__` (kept whole); `newgrad-rows.2026-12-07.json`, the two feed rows those pages belong to, as served; `challenge.synthetic.html`, since no challenge was served. Fixtures only, so every check stays green.

@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-07 |
 
-The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase B of [plan 8](../../../docs/plans/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order:
+The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase B of [plan 8](../../../docs/plans/completed/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order:
 
 1. The spec (`docs(spec-10016): BuiltIn path search`).
 2. The dated captures alone (`test(plugin/source-builtin): dated captures for Spec 10016`): the robots.txt, five trimmed job pages and Assay's 54 terms. Fixtures only, so every check stays green.

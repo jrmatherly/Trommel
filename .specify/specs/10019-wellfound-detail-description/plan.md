@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-07 |
 
-The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase C of [plan 8](../../../docs/plans/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order:
+The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase C of [plan 8](../../../docs/plans/completed/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order:
 
 1. The spec (`docs(spec-10019): Wellfound detail descriptions`).
 2. The dated captures alone (`test(plugin/source-wellfound): dated captures for Spec 10019`): robots.txt as served; the three list pages' `__NEXT_DATA__`, trimmed to their first companies (feed: 6 listings; role and location: 4 companies, 12 listings; remote page 2: 3 companies, 4 listings) with only the cache entries those reach; three job pages trimmed to their title and JSON-LD. No challenge was served, so `interstitial.synthetic.html` stays. Fixtures only, so every check stays green; the 2026-09-25 files stay until the code commit moves their tests.

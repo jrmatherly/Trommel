@@ -7,7 +7,7 @@
 | Area         | `@ever-jobs/source-simplifyjobs` |
 | Last updated | 2026-12-07 |
 
-Plan 8 Phase D ([`docs/plans/2026-12-07-plan-8-descriptions-and-skills.md`](../../../docs/plans/2026-12-07-plan-8-descriptions-and-skills.md)); findings F5, F18 and F19 and decision D4 in [`docs/plans/2026-12-07-description-skills-findings.md`](../../../docs/plans/2026-12-07-description-skills-findings.md); the `descriptionComplete` contract is [Spec 10015](../10015-description-complete/spec.md); the pattern copied is Wellfound's, [Spec 10019](../10019-wellfound-detail-description/spec.md), itself Dice's, [Spec 10018](../10018-dice-detail-description/spec.md), with every review fix of both. Figures are labelled **read** (from code, with the place), **measured** (a request or a script over the captures), **inferred** or **guess**.
+Plan 8 Phase D ([`docs/plans/2026-12-07-plan-8-descriptions-and-skills.md`](../../../docs/plans/completed/2026-12-07-plan-8-descriptions-and-skills.md)); findings F5, F18 and F19 and decision D4 in [`docs/plans/2026-12-07-description-skills-findings.md`](../../../docs/plans/2026-12-07-description-skills-findings.md); the `descriptionComplete` contract is [Spec 10015](../10015-description-complete/spec.md); the pattern copied is Wellfound's, [Spec 10019](../10019-wellfound-detail-description/spec.md), itself Dice's, [Spec 10018](../10018-dice-detail-description/spec.md), with every review fix of both. Figures are labelled **read** (from code, with the place), **measured** (a request or a script over the captures), **inferred** or **guess**.
 
 ## 1. Problem
 

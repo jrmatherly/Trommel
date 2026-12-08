@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-07 |
 
-The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase F of [plan 8](../../../docs/plans/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order:
+The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase F of [plan 8](../../../docs/plans/completed/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order:
 
 1. The spec (`docs(spec-10017): Himalayas pay periods, jobstreet descriptions, Dribbble cards`).
 2. The dated captures alone, one commit per plugin (`test(plugin/source-<id>): dated captures for Spec 10017`): Himalayas' robots.txt and one API page trimmed to 4 jobs; jobstreet's challenge page; Dribbble's robots.txt, its job list trimmed to the 40 cards and one job page trimmed to its JSON-LD and description. Fixtures only, so every check stays green.

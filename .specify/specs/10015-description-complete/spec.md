@@ -7,7 +7,7 @@
 | Area         | `@ever-jobs/models` (`JobPostDto`, `ScraperInputDto`), API response contract with Assay |
 | Last updated | 2026-12-07 |
 
-Plan 8 Phase 0 ([`docs/plans/2026-12-07-plan-8-descriptions-and-skills.md`](../../../docs/plans/2026-12-07-plan-8-descriptions-and-skills.md)); owner decision D4 in [Q-155](../../../docs/questions.md); findings F18 and F19 in [`docs/plans/2026-12-07-description-skills-findings.md`](../../../docs/plans/2026-12-07-description-skills-findings.md). Figures are labelled **read** (from code, with the place) or **measured**.
+Plan 8 Phase 0 ([`docs/plans/2026-12-07-plan-8-descriptions-and-skills.md`](../../../docs/plans/completed/2026-12-07-plan-8-descriptions-and-skills.md)); owner decision D4 in [Q-155](../../../docs/questions.md); findings F18 and F19 in [`docs/plans/2026-12-07-description-skills-findings.md`](../../../docs/plans/2026-12-07-description-skills-findings.md). Figures are labelled **read** (from code, with the place) or **measured**.
 
 ## 1. Problem
 

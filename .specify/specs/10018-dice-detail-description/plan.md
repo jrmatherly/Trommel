@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-07 |
 
-The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase A of [plan 8](../../../docs/plans/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order:
+The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase A of [plan 8](../../../docs/plans/completed/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order:
 
 1. The spec (`docs(spec-10018): Dice detail descriptions`).
 2. The dated captures alone (`test(plugin/source-dice): dated captures for Spec 10018`): robots.txt as served; the search API page without `fields=` trimmed to 3 jobs and with `fields=` trimmed to 6 (one per work-mode list seen, the three captured detail pages among them); three job pages trimmed to their title and JSON-LD; and `challenge.synthetic.html`. Fixtures only, so every check stays green.
