@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-08 run 49 — Assay v0.3.19 takes over Dice reposts
+
+Assay released v0.3.19 (tag on Assay `1b3eb37`) and asked home-cluster to deploy it. It reads `postingFingerprint` as Spec 10043 defines it: a new Dice id whose (site, fingerprint) matches a stored row takes that row over; the newest copy wins by `postedDate`, then id, and a row never moves back to an older copy. An edit that changes the fingerprint of the copy a row holds is matched by that copy's id.
+
+Assay relies on four things: equal fingerprints on one site mean the same posting; the `v1:` prefix; `datePosted = postedDate ?? modifiedDate`; the field absent, never empty, when not computed. `vacancyCount` is stored in `raw_data`, unused. Trommel tells Assay before sending the field from any other board. With the takeover live, `DICE_FOLD_COPIES` no longer waits for Assay.
+
 ## 2026-12-08 run 48 — Spec 10045: plugins' errors during a scrape log at debug
 
 Plan 11 Phase 9 (G3), for 0.11.0. Added Spec 10045 (spec, plan, tasks; done) and its `docs/index.md` row, a `deviations.md` row and a `0.11.0 (unreleased)` entry in `docs/UPGRADE_GUIDE.md`. Ticked Phase 9 in the plan.
