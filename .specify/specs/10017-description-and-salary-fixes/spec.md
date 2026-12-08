@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10017 |
-| Status       | in progress |
+| Status       | done |
 | Area         | `@ever-jobs/source-himalayas`, `@ever-jobs/source-jobstreet`, `@ever-jobs/source-dribbble` |
 | Last updated | 2026-12-07 |
 

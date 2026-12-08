@@ -25,11 +25,11 @@ import { createHttpClient, stripHtmlTags, extractSalary, parseLocationList } fro
 const DRIBBBLE_BASE_URL = 'https://dribbble.com';
 const DRIBBBLE_JOBS_URL = 'https://dribbble.com/jobs';
 
+const textOf = (el: cheerio.Cheerio<any>): string => el.text().replace(/\s+/g, ' ').trim();
+
 const HEADERS: Record<string, string> = {
   Accept: 'text/html,application/xhtml+xml',
   'Accept-Language': 'en-US,en;q=0.9',
-  'User-Agent':
-    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
 };
 
 @SourcePlugin({
@@ -79,6 +79,7 @@ export class DribbbleService implements IScraper {
     return new JobResponseDto(allJobs.slice(0, resultsWanted), diagnostics);
   }
 
+  /** @deprecated `/jobs` serves no `__NEXT_DATA__` (Spec 10017); removal target 0.8.0. */
   private extractFromNextData(html: string): JobPostDto[] {
     try {
       const $ = cheerio.load(html);
@@ -95,6 +96,7 @@ export class DribbbleService implements IScraper {
     }
   }
 
+  /** @deprecated See `extractFromNextData`; removal target 0.8.0. */
   private processApiJob(raw: any): JobPostDto | null {
     try {
       const title = raw.title ?? raw.name;
@@ -111,6 +113,8 @@ export class DribbbleService implements IScraper {
       const isRemote = raw.remote === true || raw.workplace_type === 'remote' ||
         locationStr?.toLowerCase().includes('remote') || locationParsed.remoteMentioned ||
         false;
+
+      const description = raw.description ? stripHtmlTags(raw.description) : null;
 
       let compensation = null;
       if (raw.salary_min || raw.salary_max) {
@@ -132,7 +136,7 @@ export class DribbbleService implements IScraper {
         ...(locationParsed.locations.length > 0
           ? { locations: locationParsed.locations }
           : {}),
-        description: raw.description ? stripHtmlTags(raw.description).slice(0, 500) : null,
+        ...(description ? { description, descriptionComplete: true } : { description: null }),
         compensation: compensation as any,
         datePosted: raw.published_at ?? raw.created_at ?? null,
         isRemote,
@@ -149,6 +153,7 @@ export class DribbbleService implements IScraper {
     const jobs: JobPostDto[] = [];
 
     const selectors = [
+      'li.job-list-item',
       '.job-listing',
       '[class*="JobCard"]',
       'li[class*="job"]',
@@ -171,15 +176,26 @@ export class DribbbleService implements IScraper {
       try {
         const card = $(el);
         const titleEl = card.find('h2 a, h3 a, a[class*="title"]').first();
-        const title = titleEl.text().trim() || card.find('a').first().text().trim();
+        const title =
+          textOf(card.find('.job-board-job-title').first()) ||
+          titleEl.text().trim() ||
+          card.find('a').first().text().trim();
         if (!title) return;
 
-        let href = titleEl.attr('href') ?? card.find('a').first().attr('href') ?? '';
+        let href =
+          card.find('a.job-link').attr('href') ?? titleEl.attr('href') ?? card.find('a[href]').first().attr('href') ?? '';
         if (!href) return;
         if (href.startsWith('/')) href = `${DRIBBBLE_BASE_URL}${href}`;
+        href = href.split('?')[0];
 
-        const company = card.find('[class*="company"], .job-company').text().trim() || null;
-        const location = card.find('[class*="location"], .job-location').text().trim() || null;
+        const company =
+          textOf(card.find('.job-board-job-company').first()) ||
+          card.find('[class*="company"], .job-company').text().trim() ||
+          null;
+        const location =
+          textOf(card.find('.job-additional-details-container .location-container').first()) ||
+          textOf(card.find('[class*="location"], .job-location').first()) ||
+          null;
         const salary = card.find('[class*="salary"]').text().trim() || null;
 
         let compensation = null;
@@ -199,7 +215,8 @@ export class DribbbleService implements IScraper {
         const isRemote =
           (location?.toLowerCase().includes('remote') ?? false) ||
           locationParsed.remoteMentioned;
-        const id = `dribbble-${Math.abs(this.hashCode(href))}`;
+        const jobNumber = /\/jobs\/(\d+)-/.exec(href)?.[1];
+        const id = `dribbble-${jobNumber ?? Math.abs(this.hashCode(href))}`;
 
         jobs.push(new JobPostDto({
           id,

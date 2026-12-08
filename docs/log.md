@@ -7,6 +7,10 @@
 
 ## 2026-12-07 — Spec 10017: Himalayas pay periods, jobstreet descriptions, Dribbble cards (plan 8 Phase F)
 
+### Dribbble
+
+`source-dribbble` parses today's job list (`li.job-list-item`: title, company, location, link without its query) into ids `dribbble-<n>` (were a URL hash), with no description, since the cards carry none; the old parser found none of the 40 cards. On the `__NEXT_DATA__` path, which no live page serves, the description is no longer cut at 500 and is marked `descriptionComplete: true`; `extractFromNextData` and `processApiJob` are `@deprecated`, removal target 0.8.0. The Chrome User-Agent goes. Tests: `packages/plugins/source-dribbble/__tests__/dribbble.service.spec.ts` (6) against the dated capture. `source-dribbble` leaves `noServiceSpec`; `deviations.md` gains a row for each of the three plugins (ADAPT). Spec 10017 Task 5 and plan 8 Phase F Step 4 ticked; Spec 10017 done.
+
 ### jobstreet
 
 `source-jobstreet` sends `description` over `teaser` (an empty string counts as absent), marks either `descriptionComplete: false` because no capture could show the description is the job page's full text (every request met a Cloudflare challenge), and drops its Chrome User-Agent. Tests: `packages/plugins/source-jobstreet/__tests__/jobstreet.service.spec.ts` (7), with jobs built from the plugin's `JobstreetJob` type and the captured challenge reported as `blocked`. `source-jobstreet` leaves `noServiceSpec`. Spec 10017 Task 4 and plan 8 Phase F Step 3 ticked.
