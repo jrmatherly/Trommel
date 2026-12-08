@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 26 — 0.9.0 released
+
+Pushed to `origin/develop` at `83de9a926` (CI run 48119448328 green) and released as `v0.9.0`, a signed tag on that commit (release run 48122330184). Images: `ghcr.io/jrmatherly/trommel-api:0.9.0@sha256:6f7093083582b737ecf86375b6ce4c24222dc486576f4593869b374802102fa8` and `ghcr.io/jrmatherly/trommel-mcp:0.9.0@sha256:3422c61e5850636c5fb5341f7cac0cdf044958e4daa546111f3d471c2eeda1bd`, each digest read from the registry and matching the run log. Told, each the newest non-archived root session in its workspace: home-cluster (deploy with both digests, flush the search cache, set `DICE_SEND_EXPIRES_AT=true`, check the env for `LOG_LEVEL` and `DEFAULT_*`, then run the G15 checks; the 24 h checks planned for 0.8.0 now run on 0.9.0) and Assay (what changed, the tag, drop `"naukri"` from its `SiteEnum`, and its G12 and G13 gates; its question on location separators answered: 0.9.0 changes none). Plan 10 Phase O: the washplant `trommel.env.example` item is done, and the other three wait on the deploy.
+
 ## 2026-12-08 run 25 — Pre-release review of 0.9.0
 
 Two fresh reviewers (core; plugins, scripts and docs) read `800d3deae..ade650a16` before the push: no critical or important finding. Fixed: `parseMarkets` sorts the codes, so `EVER_JOBS_MARKETS=US,GB` and `GB,US` give the same search cache key (Spec 10032; `markets-config.spec.ts` pins it); the MCP `search_jobs` description no longer names AndroidJobs and Functional Works, retired by Spec 10035; `UPGRADE_GUIDE.md` points at `API_CHANGELOG.md` `[0.9.0]` instead of "Unreleased". Left for the handoffs: Assay drops `"naukri"` from its site list; the washplant `trommel.env.example` notes on `DEFAULT_*` and `LOG_LEVEL`. The tag goes on this commit, not on `ade650a16`.
