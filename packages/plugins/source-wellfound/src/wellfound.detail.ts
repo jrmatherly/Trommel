@@ -23,7 +23,6 @@ import {
   WELLFOUND_DETAIL_TIME_BUDGET_MS,
   WELLFOUND_MAX_DETAIL_FETCHES_ENV,
 } from './wellfound.constants';
-import { looksLikeWellfoundChallenge } from './wellfound.parser';
 
 export interface WellfoundDetail {
   descriptionHtml: string;
@@ -52,9 +51,11 @@ export function resetWellfoundDetailCache(): void {
   detailCache.clear();
 }
 
-/** The job page's JSON-LD description; `null` for a challenge or a page without one (a login wall, a blank description). */
+/**
+ * The job page's JSON-LD description; `null` for a page without one (a challenge, a login wall, a
+ * blank description). The JSON-LD decides, not challenge phrases, which a real posting may contain.
+ */
 export function parseWellfoundDetail(html: string): WellfoundDetail | null {
-  if (looksLikeWellfoundChallenge(html)) return null;
   for (const posting of parseJobPostingLd(html)) {
     const description = posting.description?.trim();
     if (description) return { descriptionHtml: description.slice(0, WELLFOUND_DETAIL_HTML_MAX) };

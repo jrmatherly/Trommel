@@ -809,6 +809,28 @@ describe('WellfoundService job pages (Spec 10019)', () => {
     expect(complete(again.jobs)).toEqual(['l0', 'l1']);
   });
 
+  it('fetches no job page after a list page was refused', async () => {
+    serve({
+      [`${BASE}/role/software-engineer`]: page({ pageCount: 2, startups: [{ id: '1', listings: ['a'] }] }),
+      [`${BASE}/role/software-engineer?page=2`]: new Error('Request failed with status code 403'),
+    });
+    const result = await scrape({ searchTerm: 'software engineer' });
+
+    expect(ids(result.jobs)).toEqual(['a']);
+    expect(detailFetched).toEqual([]);
+    expect(result.diagnostics?.reason).toBe('partial');
+    expect(result.diagnostics?.detail).toContain('blocked');
+  });
+
+  it('reads emails from the fetched description', async () => {
+    const posting = { '@context': 'https://schema.org', '@type': 'JobPosting', title: 'Engineer', description: '<p>Questions: jobs@acme.test</p>' };
+    serve(feedOf(1), async () => ({ status: 200, data: `<script type="application/ld+json">${JSON.stringify(posting)}</script>` }));
+    const result = await scrape();
+
+    expect(result.jobs[0].descriptionComplete).toBe(true);
+    expect(result.jobs[0].emails).toEqual(['jobs@acme.test']);
+  });
+
   it('a list failure on page 2 is reported over a detail failure', async () => {
     serve(
       {

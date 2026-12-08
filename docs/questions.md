@@ -10,6 +10,20 @@
 
 ---
 
+## Q-158 — A multi-location search and the detail phases' time budget
+
+**Context:** plan 8 gives Dice (Spec 10018) and Wellfound (Spec 10019) a detail phase of up to 45 s per scrape. The fan-out runs a request's `locations` one after another under one search deadline (`apps/api/src/jobs/jobs.service.ts`), so with the default 120 s deadline a third location can be cut and lose its list jobs too. Assay sends one `location` and is not affected; CLI, MCP and API callers that send `locations` are. Found by the Spec 10019 code review, 2026-12-07.
+
+**Options:**
+
+- **A. One detail time budget per search,** shared across its locations (the scrape context carries the remaining budget). A small spec after plan 8, covering every plugin with a detail phase.
+- **B. Let each detail phase read the search's remaining deadline** and stop with a margin.
+- **C. Leave it;** callers with many locations raise the deadline or ask for `descriptionDepth: 'board'`.
+
+**Default:** **A (default — proceeding)**, as a small spec after plan 8.
+
+---
+
 ## Q-156 — `fourdayweek` calls a path robots.txt disallows
 
 **Context:** the plugin calls `/api/jobs`, which `4dayweek.io/robots.txt` disallows, so production refuses it on every search; `/api/v1` and `/api/v2` are allowed ([plan 8's findings](plans/2026-12-07-description-skills-findings.md) F22).

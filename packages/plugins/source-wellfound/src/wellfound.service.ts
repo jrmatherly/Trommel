@@ -252,7 +252,11 @@ export class WellfoundService implements IScraper, OnModuleDestroy {
     this.logger.log(
       `Wellfound: ${jobs.length} jobs from ${attempt.kind} route (${pageNum} page(s), ${fetched} listings read)`,
     );
-    const detailFailure = targets.length > 0 ? await enrichWellfoundJobs(this.httpClient(run), targets, input) : undefined;
+    // A host that just refused a list page gets no job-page requests; a browser page is not needed for them.
+    const refused = failure?.reason === 'blocked' || failure?.reason === 'rate_limited';
+    await this.closeBrowserPage(run);
+    const detailFailure =
+      targets.length > 0 && !refused ? await enrichWellfoundJobs(this.httpClient(run), targets, input) : undefined;
 
     if (failure) {
       if (jobs.length === 0) return new JobResponseDto([], failure);

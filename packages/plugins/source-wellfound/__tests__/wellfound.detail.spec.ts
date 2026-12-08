@@ -39,6 +39,12 @@ describe('parseWellfoundDetail', () => {
     expect(parseWellfoundDetail('')).toBeNull();
   });
 
+  it('reads a posting whose text contains a challenge phrase', () => {
+    expect(parseWellfoundDetail(withDescription('<p>Just a moment: attention required on day one.</p>'))?.descriptionHtml).toContain(
+      'Just a moment',
+    );
+  });
+
   it('caps the kept HTML at 50,000 characters', () => {
     expect(parseWellfoundDetail(withDescription(`<p>${'x'.repeat(60_000)}</p>`))?.descriptionHtml).toHaveLength(50_000);
   });
