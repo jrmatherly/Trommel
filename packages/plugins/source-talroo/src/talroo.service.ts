@@ -26,6 +26,8 @@ import { TalrooApiResponse, TalrooJob } from './talroo.types';
   site: Site.TALROO,
   name: 'Talroo',
   category: 'job-board',
+  // Spec 10040: skipped at selection when none is supplied.
+  credentials: [{ env: 'TALROO_PUBLISHER_ID' }, { env: 'TALROO_PUBLISHER_PASS' }],
 })
 @Injectable()
 export class TalrooService implements IScraper {
@@ -36,7 +38,8 @@ export class TalrooService implements IScraper {
   constructor() {
     this.publisherId = process.env.TALROO_PUBLISHER_ID ?? null;
     this.publisherPass = process.env.TALROO_PUBLISHER_PASS ?? null;
-    if (!this.publisherId || !this.publisherPass) {
+    // Spec 10040: only a partial set; none at all is logged once at startup by discovery.
+    if (!this.publisherId !== !this.publisherPass) {
       this.logger.warn(
         'TALROO_PUBLISHER_ID or TALROO_PUBLISHER_PASS is not set. Talroo searches will return empty results. ' +
           'Get your credentials at https://www.talroo.com/',

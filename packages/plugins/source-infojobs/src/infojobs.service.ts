@@ -26,6 +26,8 @@ import { InfoJobsApiResponse, InfoJobsOffer } from './infojobs.types';
   site: Site.INFOJOBS,
   name: 'InfoJobs',
   category: 'regional',
+  // Spec 10040: skipped at selection when none is supplied.
+  credentials: [{ env: 'INFOJOBS_CLIENT_ID' }, { env: 'INFOJOBS_CLIENT_SECRET' }],
 })
 @Injectable()
 export class InfoJobsService implements IScraper {
@@ -36,7 +38,8 @@ export class InfoJobsService implements IScraper {
   constructor() {
     this.clientId = process.env.INFOJOBS_CLIENT_ID ?? null;
     this.clientSecret = process.env.INFOJOBS_CLIENT_SECRET ?? null;
-    if (!this.clientId || !this.clientSecret) {
+    // Spec 10040: only a partial set; none at all is logged once at startup by discovery.
+    if (!this.clientId !== !this.clientSecret) {
       this.logger.warn(
         'INFOJOBS_CLIENT_ID or INFOJOBS_CLIENT_SECRET is not set. InfoJobs searches will return empty results. ' +
           'Get your credentials at https://developer.infojobs.net/',

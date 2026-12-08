@@ -25,6 +25,8 @@ import { JobTechDevResponse, JobTechDevHit } from './jobtechdev.types';
   site: Site.JOBTECHDEV,
   name: 'JobTechDev',
   category: 'government',
+  // Spec 10040: skipped at selection when none is supplied.
+  credentials: [{ env: 'JOBTECHDEV_API_KEY' }],
 })
 @Injectable()
 export class JobTechDevService implements IScraper {
@@ -33,17 +35,11 @@ export class JobTechDevService implements IScraper {
 
   constructor() {
     this.apiKey = process.env.JOBTECHDEV_API_KEY ?? null;
-    if (!this.apiKey) {
-      this.logger.warn(
-        'JOBTECHDEV_API_KEY is not set. JobTech Dev searches will return empty results. ' +
-          'Get a free API key at https://apirequest.jobtechdev.se/',
-      );
-    }
   }
 
   async scrape(input: ScraperInputDto): Promise<JobResponseDto> {
     if (!this.apiKey) {
-      this.logger.warn('Skipping JobTech Dev search — API key not configured');
+      this.logger.debug('Skipping JobTech Dev search — API key not configured');
       return new JobResponseDto([]);
     }
 

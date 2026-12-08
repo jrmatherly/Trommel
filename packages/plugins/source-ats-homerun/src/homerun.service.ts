@@ -20,6 +20,8 @@ import { HomerunJob, HomerunResponse } from './homerun.types';
   name: 'Homerun',
   category: 'ats',
   isAts: true,
+  // Spec 10040: skipped at selection when none is supplied.
+  credentials: [{ env: 'HOMERUN_API_KEY' }],
 })
 @Injectable()
 export class HomerunService implements IScraper {
@@ -34,7 +36,7 @@ export class HomerunService implements IScraper {
 
     const apiKey = process.env.HOMERUN_API_KEY;
     if (!apiKey) {
-      this.logger.warn('No HOMERUN_API_KEY found in environment');
+      this.logger.debug('No HOMERUN_API_KEY found in environment');
       return new JobResponseDto([]);
     }
 

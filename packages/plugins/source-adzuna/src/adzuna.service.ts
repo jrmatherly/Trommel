@@ -51,6 +51,8 @@ const CONTRACT_TIME_MAP: Record<string, JobType> = {
   site: Site.ADZUNA,
   name: 'Adzuna',
   category: 'job-board',
+  // Spec 10040: skipped at selection when none is supplied.
+  credentials: [{ env: 'ADZUNA_APP_ID', auth: 'appId' }, { env: 'ADZUNA_APP_KEY', auth: 'appKey' }],
 })
 @Injectable()
 export class AdzunaService implements IScraper {
@@ -62,7 +64,8 @@ export class AdzunaService implements IScraper {
   constructor() {
     this.defaultAppId = process.env.ADZUNA_APP_ID ?? null;
     this.defaultAppKey = process.env.ADZUNA_APP_KEY ?? null;
-    if (!this.defaultAppId || !this.defaultAppKey) {
+    // Spec 10040: only a partial set; none at all is logged once at startup by discovery.
+    if (!this.defaultAppId !== !this.defaultAppKey) {
       this.logger.warn(
         'ADZUNA_APP_ID or ADZUNA_APP_KEY not set. Adzuna searches will return empty results ' +
           'unless per-request auth is provided via input.auth.adzuna. ' +

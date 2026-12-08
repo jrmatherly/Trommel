@@ -20,6 +20,8 @@ import { FindWorkApiResponse, FindWorkJob } from './findwork.types';
   site: Site.FINDWORK,
   name: 'FindWork',
   category: 'niche',
+  // Spec 10040: skipped at selection when none is supplied.
+  credentials: [{ env: 'FINDWORK_API_KEY' }],
 })
 @Injectable()
 export class FindWorkService implements IScraper {
@@ -28,19 +30,13 @@ export class FindWorkService implements IScraper {
 
   constructor() {
     this.defaultApiKey = process.env.FINDWORK_API_KEY ?? null;
-    if (!this.defaultApiKey) {
-      this.logger.warn(
-        'FINDWORK_API_KEY is not set. FindWork searches will return empty results. ' +
-          'Get your key at https://findwork.dev/developers/',
-      );
-    }
   }
 
   async scrape(input: ScraperInputDto): Promise<JobResponseDto> {
     const apiKey = this.defaultApiKey;
 
     if (!apiKey) {
-      this.logger.warn('Skipping FindWork search — API key not configured');
+      this.logger.debug('Skipping FindWork search — API key not configured');
       return new JobResponseDto([]);
     }
 

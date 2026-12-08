@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-08 run 35 — Spec 10040 written; keyed sources skipped without credentials
+
+[Spec 10040](../.specify/specs/10040-credentials-and-browser/spec.md) (plan 11 Phase 4) covers G1 and P1. First commit, G1:
+- **Manifest:** `IPluginMetadata.credentials` names each credential by its environment variable and, where the request can carry it, its `auth.<site>` field.
+- **Skip:** `JobsService` skips a source only when none of its credentials is supplied by either (plan ruling: G1's "partial set still runs" outranks its "some credential" wording). A named source gets a `missing credentials` `not_registered` row, outside the problems and the cache.
+- **Startup:** discovery logs `Sources without credentials: …` once.
+- **Plugins:** the 14 plugins declare theirs. Single-key plugins drop their "not set" warning and demote their per-search guard to debug. Multi-key plugins warn at startup only for a partial set and keep their per-search warning, because a partial set still reaches them.
+
+Checks: the new suite (6 tests, 3 failing first) and the discovery test (failing first); the 14 plugins' 7 suites pass (31 tests); type check clean; `test:core` 7,482 passed; `test:scripts` 495 passed.
+
 ## 2026-12-08 run 34 — Spec 10039: nodesk reads its RSS feed (plan 11 Phase 3)
 
 [Spec 10039](../.specify/specs/10039-nodesk-rss/spec.md) rewrites `source-nodesk` to read `nodesk.co/remote-jobs/index.xml`, because its API address answers 404.

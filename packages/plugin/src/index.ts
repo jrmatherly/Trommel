@@ -11,7 +11,10 @@ export { PluginRegistry } from './registry/plugin-registry.service';
 export { PluginDiscoveryService } from './discovery/plugin-discovery.service';
 
 // Interfaces
-export { IPluginMetadata, PluginCategory } from './interfaces/plugin-metadata.interface';
+export { IPluginMetadata, PluginCategory, PluginCredential } from './interfaces/plugin-metadata.interface';
+
+// Spec 10040 — keyed sources without credentials
+export { hasAnyCredential, MISSING_CREDENTIALS_DETAIL } from './config/credentials';
 
 // Configuration
 export {

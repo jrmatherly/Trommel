@@ -2,6 +2,10 @@
 
 ## 0.10.0 (unreleased)
 
+**Keyed sources without credentials are skipped (Spec 10040).**
+
+- The 14 sources that need an API key no longer run, warn and fail on every search when their key is unset. The server logs one line at startup, `Sources without credentials: …`, and their own "not set" warnings are gone. A source with part of its keys (Adzuna's id without its key, say) still runs and warns as before. A request's `auth.<site>` still enables a source per request.
+
 **nodesk returns jobs again (Spec 10039).**
 
 - It reads NoDesk's RSS feed: the newest 10 jobs, plain-text descriptions, no location or tags. Job ids change to `nodesk-<slug>`; nodesk returned nothing before, so no stored job is affected.

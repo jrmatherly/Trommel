@@ -47,6 +47,8 @@ const RATE_INTERVAL_MAP: Record<string, CompensationInterval> = {
   category: 'government',
   // The API requires the registered e-mail as User-Agent (declared via setHeaders below).
   crawl: USAJOBS_CRAWL_POLICY,
+  // Spec 10040: skipped at selection when none is supplied.
+  credentials: [{ env: 'USAJOBS_API_KEY', auth: 'apiKey' }, { env: 'USAJOBS_EMAIL', auth: 'email' }],
 })
 @Injectable()
 export class UsajobsService implements IScraper {
@@ -57,7 +59,8 @@ export class UsajobsService implements IScraper {
   constructor() {
     this.defaultApiKey = process.env.USAJOBS_API_KEY ?? null;
     this.defaultEmail = process.env.USAJOBS_EMAIL ?? null;
-    if (!this.defaultApiKey || !this.defaultEmail) {
+    // Spec 10040: only a partial set; none at all is logged once at startup by discovery.
+    if (!this.defaultApiKey !== !this.defaultEmail) {
       this.logger.warn(
         'USAJOBS_API_KEY or USAJOBS_EMAIL not set. USAJobs searches will return empty results ' +
           'unless per-request auth is provided via input.auth.usajobs. ' +

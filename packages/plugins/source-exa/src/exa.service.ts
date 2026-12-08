@@ -29,6 +29,8 @@ import {
   site: Site.EXA,
   name: 'Exa',
   category: 'job-board',
+  // Spec 10040: skipped at selection when none is supplied.
+  credentials: [{ env: 'EXA_API_KEY', auth: 'apiKey' }],
 })
 @Injectable()
 export class ExaService implements IScraper {
@@ -38,11 +40,6 @@ export class ExaService implements IScraper {
   constructor() {
     const apiKey = process.env.EXA_API_KEY;
     if (!apiKey) {
-      this.logger.warn(
-        'EXA_API_KEY is not set. Exa searches will return empty results ' +
-          'unless per-request auth is provided via input.auth.exa. ' +
-          'Get your key at https://dashboard.exa.ai',
-      );
       this.defaultExa = null;
       return;
     }
@@ -68,7 +65,7 @@ export class ExaService implements IScraper {
     }
 
     if (!exa) {
-      this.logger.warn('Skipping Exa search — client not initialised');
+      this.logger.debug('Skipping Exa search — client not initialised');
       return new JobResponseDto(
         [],
         new ScrapeDiagnostics('bad_input', 'Exa client not initialised (no API key)'),

@@ -32,6 +32,8 @@ const SALARY_TYPE_MAP: Record<string, CompensationInterval> = {
   site: Site.CAREERJET,
   name: 'CareerJet',
   category: 'job-board',
+  // Spec 10040: skipped at selection when none is supplied.
+  credentials: [{ env: 'CAREERJET_AFFID', auth: 'affId' }],
 })
 @Injectable()
 export class CareerJetService implements IScraper {
@@ -40,13 +42,6 @@ export class CareerJetService implements IScraper {
 
   constructor() {
     this.defaultAffId = process.env.CAREERJET_AFFID ?? null;
-    if (!this.defaultAffId) {
-      this.logger.warn(
-        'CAREERJET_AFFID is not set. CareerJet searches will return empty results ' +
-          'unless per-request auth is provided via input.auth.careerjet. ' +
-          'Sign up at https://www.careerjet.com/partners/',
-      );
-    }
   }
 
   async scrape(input: ScraperInputDto): Promise<JobResponseDto> {

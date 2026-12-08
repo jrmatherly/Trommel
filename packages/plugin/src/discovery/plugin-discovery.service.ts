@@ -6,6 +6,7 @@ import { IPluginMetadata } from '../interfaces/plugin-metadata.interface';
 import { PluginRegistry } from '../registry/plugin-registry.service';
 import { readDisabledSources } from '../config/disabled-sources';
 import { isRetiredSource, RETIREMENTS, retiredDetail } from '../config/retired-sources';
+import { hasAnyCredential } from '../config/credentials';
 import { isOutsideMarkets, MARKETS_ENV_VAR, readMarkets, sourceMarket } from '../config/source-markets';
 
 /**
@@ -39,6 +40,7 @@ export class PluginDiscoveryService implements OnModuleInit {
     const markets = readMarkets();
     let outsideMarkets = 0;
     let perRequest = 0;
+    const withoutCredentials: string[] = [];
     const seenDisabledHits = new Set<Site>();
 
     let discovered = 0;
@@ -94,6 +96,7 @@ export class PluginDiscoveryService implements OnModuleInit {
       this.registry.register(metadata, scraper);
       discovered++;
       if (markets && sourceMarket(metadata.site).kind === 'request-country') perRequest++;
+      if (!hasAnyCredential(metadata, undefined)) withoutCredentials.push(metadata.site);
     }
 
     // Warn about typo'd ids — entries in the env var that didn't match any plugin.
@@ -104,6 +107,11 @@ export class PluginDiscoveryService implements OnModuleInit {
           `EVER_JOBS_DISABLED_SOURCES references unknown site '${id}' — typo? (no plugin matched)`,
         );
       }
+    }
+
+    // Spec 10040 — searches skip these unless a request brings its own credentials.
+    if (withoutCredentials.length > 0) {
+      this.logger.log(`Sources without credentials: ${withoutCredentials.sort().join(', ')}`);
     }
 
     if (markets) {

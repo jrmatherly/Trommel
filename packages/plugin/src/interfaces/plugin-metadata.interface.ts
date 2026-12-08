@@ -5,6 +5,14 @@ import { Site, SiteCategory } from '@ever-jobs/models';
  * Metadata describing a source plugin.
  * Attached via the @SourcePlugin() decorator.
  */
+/** One credential a source reads (Spec 10040). */
+export interface PluginCredential {
+  /** The environment variable, e.g. `JOOBLE_API_KEY`. */
+  env: string;
+  /** The field in the request's `auth.<site>`, e.g. `apiKey`, where the site has one. */
+  auth?: string;
+}
+
 export interface IPluginMetadata {
   /** The Site enum value this plugin handles */
   site: Site;
@@ -48,6 +56,14 @@ export interface IPluginMetadata {
    * @default false
    */
   requiresSearchTerm?: boolean;
+
+  /**
+   * The credentials the source cannot search without (Spec 10040): each by its
+   * environment name and, where `ScraperAuthDto` has the site, its field in
+   * `auth.<site>`. A search skips the source only when none is supplied by
+   * either; a partial set runs and the plugin reports it.
+   */
+  credentials?: ReadonlyArray<PluginCredential>;
 
   /**
    * Smallest gap, milliseconds, the plugin keeps between two requests to its

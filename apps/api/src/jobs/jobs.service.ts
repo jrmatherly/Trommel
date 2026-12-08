@@ -24,7 +24,9 @@ import {
   PluginRegistry,
   CircuitBreakerInterceptor,
   CircuitBreakerService,
+  hasAnyCredential,
   IPluginMetadata,
+  MISSING_CREDENTIALS_DETAIL,
   notRegisteredDetail,
   OUTSIDE_MARKETS_DETAIL,
   searchesOutsideMarkets,
@@ -840,6 +842,14 @@ export class JobsService implements OnModuleInit {
         if (effectiveSites.length) {
           this.logger.warn(`${site} not registered: ${OUTSIDE_MARKETS_DETAIL} for ${searchCountry}`);
           notRegisteredRows.push(new SourceDiagnosticDto(site, 0, 'not_registered', OUTSIDE_MARKETS_DETAIL));
+        }
+        continue;
+      }
+      // Spec 10040 — a keyed source with no credential at all cannot search.
+      if (!hasAnyCredential(metadataBySite.get(site), input.auth)) {
+        if (effectiveSites.length) {
+          this.logger.warn(`${site} not registered: ${MISSING_CREDENTIALS_DETAIL}`);
+          notRegisteredRows.push(new SourceDiagnosticDto(site, 0, 'not_registered', MISSING_CREDENTIALS_DETAIL));
         }
         continue;
       }

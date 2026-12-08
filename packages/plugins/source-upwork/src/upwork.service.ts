@@ -58,6 +58,8 @@ import {
   site: Site.UPWORK,
   name: 'Upwork',
   category: 'freelance',
+  // Spec 10040: skipped at selection when none is supplied.
+  credentials: [{ env: 'UPWORK_CLIENT_ID', auth: 'clientId' }, { env: 'UPWORK_CLIENT_SECRET', auth: 'clientSecret' }],
 })
 @Injectable()
 export class UpworkService implements IScraper {
@@ -81,7 +83,8 @@ export class UpworkService implements IScraper {
         // Upwork" exactly as an unconfigured deployment does.
         this.logger.warn(`Upwork credentials rejected at startup: ${err.message}`);
       }
-    } else {
+    } else if (!process.env.UPWORK_CLIENT_ID !== !process.env.UPWORK_CLIENT_SECRET) {
+      // Spec 10040: only a partial pair; none at all is logged once at startup by discovery.
       this.logger.warn(
         'Upwork credentials not configured via env vars. ' +
           'Set UPWORK_CLIENT_ID + UPWORK_CLIENT_SECRET (for client_credentials) ' +

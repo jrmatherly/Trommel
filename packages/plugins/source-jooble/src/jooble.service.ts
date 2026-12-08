@@ -57,6 +57,8 @@ const INTERVAL_KEYWORDS: Array<[RegExp, CompensationInterval]> = [
   category: 'job-board',
   // Jooble's API requires `keywords`: list mode skips it instead of spending the daily quota (Spec 10037).
   requiresSearchTerm: true,
+  // Spec 10040: skipped at selection when none is supplied.
+  credentials: [{ env: 'JOOBLE_API_KEY', auth: 'apiKey' }],
 })
 @Injectable()
 export class JoobleService implements IScraper {
@@ -65,20 +67,13 @@ export class JoobleService implements IScraper {
 
   constructor() {
     this.defaultApiKey = process.env.JOOBLE_API_KEY ?? null;
-    if (!this.defaultApiKey) {
-      this.logger.warn(
-        'JOOBLE_API_KEY is not set. Jooble searches will return empty results ' +
-          'unless per-request auth is provided via input.auth.jooble. ' +
-          'Get your key at https://jooble.org/api/about',
-      );
-    }
   }
 
   async scrape(input: ScraperInputDto): Promise<JobResponseDto> {
     const apiKey = input.auth?.jooble?.apiKey ?? this.defaultApiKey;
 
     if (!apiKey) {
-      this.logger.warn('Skipping Jooble search — API key not configured');
+      this.logger.debug('Skipping Jooble search — API key not configured');
       return new JobResponseDto([]);
     }
 

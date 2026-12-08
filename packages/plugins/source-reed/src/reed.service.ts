@@ -27,6 +27,8 @@ import { ReedSearchResponse, ReedJob } from './reed.types';
   site: Site.REED,
   name: 'Reed',
   category: 'job-board',
+  // Spec 10040: skipped at selection when none is supplied.
+  credentials: [{ env: 'REED_API_KEY', auth: 'apiKey' }],
 })
 @Injectable()
 export class ReedService implements IScraper {
@@ -35,20 +37,13 @@ export class ReedService implements IScraper {
 
   constructor() {
     this.defaultApiKey = process.env.REED_API_KEY ?? null;
-    if (!this.defaultApiKey) {
-      this.logger.warn(
-        'REED_API_KEY is not set. Reed searches will return empty results ' +
-          'unless per-request auth is provided via input.auth.reed. ' +
-          'Get your key at https://www.reed.co.uk/developers',
-      );
-    }
   }
 
   async scrape(input: ScraperInputDto): Promise<JobResponseDto> {
     const apiKey = input.auth?.reed?.apiKey ?? this.defaultApiKey;
 
     if (!apiKey) {
-      this.logger.warn('Skipping Reed search — API key not configured');
+      this.logger.debug('Skipping Reed search — API key not configured');
       return new JobResponseDto([]);
     }
 

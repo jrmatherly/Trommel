@@ -30,6 +30,8 @@ import { ArbeitsagenturResponse, ArbeitsagenturJob } from './arbeitsagentur.type
   site: Site.ARBEITSAGENTUR,
   name: 'Arbeitsagentur',
   category: 'government',
+  // Spec 10040: skipped at selection when none is supplied.
+  credentials: [{ env: 'ARBEITSAGENTUR_API_KEY' }],
 })
 @Injectable()
 export class ArbeitsagenturService implements IScraper {
@@ -38,17 +40,11 @@ export class ArbeitsagenturService implements IScraper {
 
   constructor() {
     this.apiKey = process.env.ARBEITSAGENTUR_API_KEY ?? null;
-    if (!this.apiKey) {
-      this.logger.warn(
-        'ARBEITSAGENTUR_API_KEY not set. Arbeitsagentur searches will return empty results. ' +
-          'Get your key at https://jobsuche.api.bund.dev/',
-      );
-    }
   }
 
   async scrape(input: ScraperInputDto): Promise<JobResponseDto> {
     if (!this.apiKey) {
-      this.logger.warn('Skipping Arbeitsagentur search — API key not configured');
+      this.logger.debug('Skipping Arbeitsagentur search — API key not configured');
       return new JobResponseDto([]);
     }
 

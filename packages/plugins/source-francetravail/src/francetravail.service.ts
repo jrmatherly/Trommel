@@ -33,6 +33,8 @@ import { FranceTravailTokenResponse, FranceTravailSearchResponse, FranceTravailO
   site: Site.FRANCETRAVAIL,
   name: 'FranceTravail',
   category: 'government',
+  // Spec 10040: skipped at selection when none is supplied.
+  credentials: [{ env: 'FRANCETRAVAIL_CLIENT_ID' }, { env: 'FRANCETRAVAIL_CLIENT_SECRET' }],
 })
 @Injectable()
 export class FranceTravailService implements IScraper {
@@ -45,7 +47,8 @@ export class FranceTravailService implements IScraper {
   constructor() {
     this.clientId = process.env.FRANCETRAVAIL_CLIENT_ID ?? null;
     this.clientSecret = process.env.FRANCETRAVAIL_CLIENT_SECRET ?? null;
-    if (!this.clientId || !this.clientSecret) {
+    // Spec 10040: only a partial set; none at all is logged once at startup by discovery.
+    if (!this.clientId !== !this.clientSecret) {
       this.logger.warn(
         'FRANCETRAVAIL_CLIENT_ID or FRANCETRAVAIL_CLIENT_SECRET is not set. ' +
           'France Travail searches will return empty results. ' +

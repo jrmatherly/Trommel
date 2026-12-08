@@ -1,5 +1,6 @@
 import { Site } from '@ever-jobs/models';
 import { DISABLED_SOURCES_ENV_VAR, readDisabledSources } from './disabled-sources';
+import { MISSING_CREDENTIALS_DETAIL } from './credentials';
 import { isOutsideMarkets, OUTSIDE_MARKETS_DETAIL, readMarkets } from './source-markets';
 
 /**
@@ -56,6 +57,7 @@ const NAMED_UNREGISTERED_DETAILS: ReadonlySet<string> = new Set([
   ...RETIRED_SOURCES.map((site) => retiredDetail(site) as string),
   DISABLED_SOURCE_DETAIL,
   OUTSIDE_MARKETS_DETAIL,
+  MISSING_CREDENTIALS_DETAIL,
   UNREGISTERED_SOURCE_DETAIL,
 ]);
 
