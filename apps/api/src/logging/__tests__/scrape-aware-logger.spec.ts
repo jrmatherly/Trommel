@@ -83,6 +83,8 @@ describe('ScrapeAwareLogger (Spec 10045)', () => {
     expect(linesWith(printed, 'plain message').map((p) => levelOf(p.text))).toEqual(['DEBUG']);
     expect(linesWith(printed, 'with a stack').map((p) => levelOf(p.text))).toEqual(['DEBUG']);
     expect(text).toContain('at scrape (plugin.ts:1:1)');
+    // The demoted line's stack stays on the line's stream, so a collector does not read it as an error.
+    expect(printed.filter((p) => p.text.includes('at scrape (plugin.ts:1:1)')).map((p) => p.stream)).toEqual(['stdout']);
   });
 
   it('prints nothing for a demoted call when debug is off', () => {

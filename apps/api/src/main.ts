@@ -17,7 +17,8 @@ import { warnRemovedSettings } from './config/env-check';
 
 async function bootstrap() {
   // Spec 10030 — LOG_LEVEL; unset keeps every level. `.env` is already in process.env (ConfigModule.forRoot ran at import).
-  // Only loggers first used from here on are filtered: a Logger that logs at import time keeps every level.
+  // Every Logger is filtered from here on, including one that logged at import time: since Spec 10045 the
+  // logger is an instance, and `Logger` resolves the installed instance on each call.
   // Spec 10045 — a plugin's error during a scrape prints at debug; the fan-out logs the outcome.
   const app = await NestFactory.create(AppModule, {
     logger: new ScrapeAwareLogger({ logLevels: resolveLogLevels(process.env) }),

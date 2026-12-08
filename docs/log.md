@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-08 run 50 — Spec 10045: review of the committed range
+
+On the owner's request, a fresh review of `b36511baf..c4730b355` (0 critical, 0 important) was checked against the code and its minors applied:
+- `main.ts`'s comment on `LOG_LEVEL` was wrong since the logger became an instance: every `Logger` is now filtered, including one that logged at import time. The upgrade guide says so.
+- A demoted call's stack now prints on stdout with its line, not on stderr (test red then green).
+- The 0.10.0 Dice note says Assay v0.3.19 reads `postingFingerprint`.
+- The registration guard allows other manifest keys before `site:` and names its limits.
+
 ## 2026-12-08 run 49 — Assay v0.3.19 takes over Dice reposts
 
 Assay released v0.3.19 (tag on Assay `1b3eb37`) and asked home-cluster to deploy it. It reads `postingFingerprint` as Spec 10043 defines it: a new Dice id whose (site, fingerprint) matches a stored row takes that row over; the newest copy wins by `postedDate`, then id, and a row never moves back to an older copy. An edit that changes the fingerprint of the copy a row holds is matched by that copy's id.

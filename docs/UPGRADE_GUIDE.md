@@ -14,6 +14,7 @@
 
 - A plugin that catches its failure logs it with `logger.error` and reports it in its diagnostic. The API now prints that line at debug, stack included, because the search already logs the source's outcome once at its level (above). Example: Jooble's `Jooble scrape error: Rate-limit slot … not granted within 2000ms`, which printed at ERROR on every Jooble search in 0.10.0. Errors outside a search print as before.
 - To see the demoted lines, set `LOG_LEVEL=debug` (or leave it unset). The CLI is unchanged.
+- `LOG_LEVEL` now filters every logger, including one that logged while the modules loaded; before, such a logger kept printing every level.
 - France Travail and NAV Jobs report a failed token fetch as `fetch_error` (`no access token`) instead of an empty result.
 
 ## 0.10.0 (2026-12-08) — keys and browser checked first, Jooble paced, Dice copies folded, boards retired and deleted (Specs 10037 to 10043)
@@ -21,7 +22,7 @@
 **Dice folds exact copies and sends `postingFingerprint` (Spec 10043).**
 
 - A staffing account that posts the same job several times within one search now gives one job, with `vacancyCount` set to the copies. Each Dice job carries `postingFingerprint` (`v1:<sha256 hex>`) so a client can recognise a repost under a new id. `DICE_FOLD_COPIES=false` turns both off. Dice's search request also asks for `clientBrandId`.
-- **Until Assay reads `postingFingerprint`**, the ids of dropped copies stop arriving, and the kept id can change between runs when a group spans different pages or searches. Set `DICE_FOLD_COPIES=false` to wait for Assay.
+- **Until Assay reads `postingFingerprint`**, the ids of dropped copies stop arriving, and the kept id can change between runs when a group spans different pages or searches. Set `DICE_FOLD_COPIES=false` to wait for Assay. (Assay v0.3.19, released 2026-12-08, reads `postingFingerprint`, so there is nothing to wait for with it.)
 
 **Breaking: four closed boards are deleted (Spec 10042).**
 

@@ -119,7 +119,9 @@ describe('delegating plugins', () => {
   for (const { id, text } of sources) {
     const module = importedModules.get(id);
     if (!module || !registeredModules.has(module)) continue;
-    for (const m of text.matchAll(/@SourcePlugin\(\{\s*site:\s*Site\.([A-Z0-9_]+)/g)) declaredBy.set(m[1], id);
+    // Other keys may come before `site:`; a site named through a constant is not matched, so a
+    // delegation to one fails here (the safe direction). Only literal `getScraper(Site.X)` is read.
+    for (const m of text.matchAll(/@SourcePlugin\(\{[^)]*?\bsite:\s*Site\.([A-Z0-9_]+)/g)) declaredBy.set(m[1], id);
   }
   const targets = sources.flatMap(({ id, file, text }) =>
     [...text.matchAll(/getScraper\(\s*Site\.([A-Z0-9_]+)\s*\)/g)].map((m) => ({ where: `${id}/src/${file}`, key: m[1] })),

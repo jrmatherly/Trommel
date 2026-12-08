@@ -16,8 +16,9 @@ export class ScrapeAwareLogger extends ConsoleLogger {
     if (!this.isLevelEnabled('debug')) return;
     // `Logger.error(msg)` arrives as (msg, undefined, context); this parse drops the undefined.
     const { messages, context, stack } = this.getContextAndStackAndMessagesToPrint([message, ...optionalParams]);
-    // JSON mode carries the stack in the object; text mode prints it after, as `error` does.
+    // JSON mode carries the stack in the object. Text mode prints it after the line, on the
+    // line's stream (stdout): `printStackTrace` would send it to stderr, read as an error.
     this.printMessages(messages, context, 'debug', undefined, stack as string | undefined);
-    this.printStackTrace(stack as string);
+    if (stack && !this.options.json) process.stdout.write(`${stack}\n`);
   }
 }
