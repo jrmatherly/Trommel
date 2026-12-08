@@ -2,6 +2,12 @@
 
 ## 0.9.0 (unreleased)
 
+**`EVER_JOBS_MARKETS` selects the boards a deployment serves (Spec 10032).**
+
+- **New setting, off by default.** `EVER_JOBS_MARKETS` names the countries this deployment serves, as comma-separated ISO 3166-1 alpha-2 codes (`US`, `us, ca`). Unset or blank keeps every board. With `US`: reed, jobsacuk, arbeitsagentur, francetravail, jobtechdev, navjobs, canadajobbank, landingjobs and arbeitnow are not registered (`Skipping out-of-market plugin: …` at startup, then `Markets: US (N boards outside)`), and indeed, glassdoor, adzuna and careerjet run only for a request whose `country` they search in the US (the default `USA` does). Only boards researched on 2026-12-08 carry a tag; an untagged board counts as global until plan 10 Phase 3 tags the company boards.
+- **A code that is not ISO alpha-2 stops the boot** (`USA` or `United States` instead of `US`).
+- **No flush when the markets change:** they are part of the search cache key. `GET /health` shows them.
+
 **Every country a job is open to (Spec 10031).**
 
 - **`locations` keeps every country.** A job open to several countries (`["Canada","United States"]`, "US or Canada", Himalayas' `locationRestrictions`) used to carry only the first; it now carries each, and `location` is unchanged. A client that filters jobs by country should read `locations`, not only `location`.

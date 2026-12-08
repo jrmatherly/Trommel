@@ -32,6 +32,8 @@ export class HealthController {
       uptime: Math.floor((Date.now() - this.startTime) / 1000),
       version: this.config.get<string>('npm_package_version', '0.8.0'),
       environment: this.config.get<string>('environment', 'development'),
+      // Spec 10032 — the countries this deployment serves; null = every board.
+      markets: this.config.get<string[] | null>('markets', null),
       timestamp: new Date().toISOString(),
       memoryUsage: {
         rss: `${(mem.rss / 1024 / 1024).toFixed(1)} MB`,

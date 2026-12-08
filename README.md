@@ -409,6 +409,7 @@ All settings are configurable via environment variables. Copy `.env.example` to 
 | `CACHE_OP_TIMEOUT_MS`  | `2000`      | Longest one cache read or write may take, in ms; past it a read is a miss |
 | `CORS_ORIGINS`         | `*`         | Allowed CORS origins           |
 | `LOG_LEVEL`            | (unset): every level | Log levels the API prints: `error`, `warn`, `info`, `debug` or `verbose`, each with every more severe level; any other value stops the boot (Spec 10030) |
+| `EVER_JOBS_MARKETS`    | (unset): every board | Countries this deployment serves, comma-separated ISO 3166-1 alpha-2 codes (`US`, `us, ca`); boards that serve only other countries are left out (Spec 10032) |
 | `ENABLE_SWAGGER`       | `true` (app and `.env.example`); `false` in the image | Enable Swagger UI              |
 | `PORT`                 | `3001`      | Server port                    |
 | `EVER_JOBS_CLASSIFY_CAREER_LEVEL` | `true` | Attach `careerLevel` to every returned job; `false` removes it ([Career level](#career-level)) |

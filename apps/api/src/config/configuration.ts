@@ -9,6 +9,7 @@ import { resolveShutdownDrainTimeoutMs } from './shutdown-config';
 import { resolveTrustProxy } from './trust-proxy-config';
 import { resolveGraphqlEnabled } from './graphql-config';
 import { assertEnv } from './env-check';
+import { readMarkets } from '@ever-jobs/plugin';
 import { resolveDeadlineAllowUnbounded, resolveSearchDeadlineMaxMs } from './search-deadline-config';
 import { resolveIncludeRawConfig } from './include-raw-config';
 import {
@@ -80,6 +81,12 @@ export default () => {
     // X-Forwarded-For, so `req.ip` (the rate limit key without a valid API key)
     // is the real client. `undefined` (unset) = not applied, as before.
     trustProxy: resolveTrustProxy(process.env),
+
+    // Spec 10032 — the ISO codes of EVER_JOBS_MARKETS; null = every board.
+    markets: (() => {
+      const markets = readMarkets(process.env);
+      return markets ? [...markets] : null;
+    })(),
 
     // Proxy
     proxy: {

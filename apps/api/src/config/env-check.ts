@@ -11,6 +11,7 @@
 import { RAW_CAPTURE_MIN_SECRET_LENGTH } from '@ever-jobs/common';
 import { DEFAULT_SEARCH_CATEGORIES } from '@ever-jobs/models';
 
+import { MARKETS_ENV_VAR, parseMarkets } from '@ever-jobs/plugin';
 import { isLogLevelName, LOG_LEVEL_NAMES } from './log-level-config';
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -117,6 +118,14 @@ export function assertEnv(env: Env): void {
   }
 
   // Spec 10030 — main.ts keeps every level for an unknown value, so this error is printed.
+  // Spec 10032 — every code must be an ISO 3166-1 alpha-2 code.
+  const { unknown: unknownMarkets } = parseMarkets(env[MARKETS_ENV_VAR]);
+  if (unknownMarkets.length > 0) {
+    problems.push(
+      `${MARKETS_ENV_VAR}=${JSON.stringify(env[MARKETS_ENV_VAR])} names ${unknownMarkets.map((c) => JSON.stringify(c)).join(', ')}, not an ISO 3166-1 alpha-2 code (for example US, GB, DE)`,
+    );
+  }
+
   if (!isBlank(env.LOG_LEVEL) && !isLogLevelName(env.LOG_LEVEL!)) {
     const names = `${LOG_LEVEL_NAMES.slice(0, -1).join(', ')} or ${LOG_LEVEL_NAMES[LOG_LEVEL_NAMES.length - 1]}`;
     problems.push(`LOG_LEVEL=${JSON.stringify(env.LOG_LEVEL)} is not ${names}`);

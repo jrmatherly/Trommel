@@ -1,5 +1,6 @@
 import { Site } from '@ever-jobs/models';
 import { DISABLED_SOURCES_ENV_VAR, readDisabledSources } from './disabled-sources';
+import { isOutsideMarkets, OUTSIDE_MARKETS_DETAIL, readMarkets } from './source-markets';
 
 /**
  * Sources this release never registers, whatever the environment says
@@ -33,16 +34,19 @@ const UNREGISTERED_SOURCE_DETAIL = 'not registered';
 const NAMED_UNREGISTERED_DETAILS: ReadonlySet<string> = new Set([
   RETIRED_SOURCE_DETAIL,
   DISABLED_SOURCE_DETAIL,
+  OUTSIDE_MARKETS_DETAIL,
   UNREGISTERED_SOURCE_DETAIL,
 ]);
 
 /**
  * Why a site has no registered scraper, for its `not_registered` row: retired,
- * listed in {@link DISABLED_SOURCES_ENV_VAR}, or neither.
+ * listed in {@link DISABLED_SOURCES_ENV_VAR}, outside `EVER_JOBS_MARKETS`
+ * (Spec 10032), or none of those, in that order.
  */
 export function notRegisteredDetail(site: string, env: NodeJS.ProcessEnv = process.env): string {
   if (isRetiredSource(site)) return RETIRED_SOURCE_DETAIL;
   if (readDisabledSources(env).has(site as Site)) return DISABLED_SOURCE_DETAIL;
+  if (isOutsideMarkets(site, readMarkets(env))) return OUTSIDE_MARKETS_DETAIL;
   return UNREGISTERED_SOURCE_DETAIL;
 }
 

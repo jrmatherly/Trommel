@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10032 |
-| Status       | draft |
+| Status       | done |
 | Area         | `packages/models` (`enums/country.enum.ts`), `packages/plugin` (new `config/source-markets.ts`, `config/retired-sources.ts`, discovery), `apps/api` (`config`, `jobs/jobs.service.ts`, the two search caches, `health`), `scripts/__tests__/plugin-registration.spec.ts`, rules and docs |
 | Last updated | 2026-12-08 |
 
@@ -64,7 +64,7 @@ First tags (plan 10 M6, from the 2026-12-08 board research):
 
 ### 2.5 New plugins carry a tag
 
-`scripts/__tests__/plugin-registration.spec.ts` maps each plugin directory to its `Site` (from `site: Site.<KEY>` in its `@SourcePlugin`, then the key to its value through `site.enum.ts`) and fails for a plugin with no `SOURCE_MARKETS` entry that is not in `scripts/source-markets-baseline.json`; `UPDATE_SOURCE_MARKETS_BASELINE=1` rewrites the baseline, which only shrinks. The tag is a fifth registration place: `.claude/rules/plugins.md`, AGENTS.md §5 and §10, `.claude/agents/plugin-reviewer.md`, `.claude/skills/new-source-plugin/SKILL.md`, `scripts/wire-company-source.ts` and `scripts/wire-company-source-tail.ts` name it; the company scaffolders gain the tag in plan 10 Phase 3.
+`scripts/__tests__/plugin-registration.spec.ts` maps each plugin directory to its `Site` (from `site: Site.<KEY>` in its `@SourcePlugin`, or a constant set to `Site.<KEY>` in the same plugin, then the key to its value through `site.enum.ts`) and fails for a plugin with no `SOURCE_MARKETS` entry that is not in the `noMarketTag` list of `scripts/__tests__/fixtures/plugin-rules-baseline.json` (1,902 plugins when this spec landed); `UPDATE_PLUGIN_RULES_BASELINE=1` drops tagged plugins from it, and the list only shrinks. Until plan 10 Phase 3 teaches the scaffolders, a new plugin's tag is added by hand. The tag is a fifth registration place: `.claude/rules/plugins.md`, AGENTS.md §5 and §10, `.claude/agents/plugin-reviewer.md`, `.claude/skills/new-source-plugin/SKILL.md`, `scripts/wire-company-source.ts` and `scripts/wire-company-source-tail.ts` name it; the company scaffolders gain the tag in plan 10 Phase 3.
 
 ## 3. Non-goals
 

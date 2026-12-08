@@ -190,6 +190,11 @@ so explicit `siteType: ["workday"]` + `companySlug` searches keep working.
 Disabled ids are skipped at registration and logged at boot
 (`Skipping disabled plugin: …`); an unknown id logs a warning.
 
+
+### Markets (Spec 10032)
+
+Set `EVER_JOBS_MARKETS` to the countries your users are in (ISO 3166-1 alpha-2, comma-separated: `US`, `us, ca`). Boards that serve only other countries are not registered, and boards that follow the request's `country` (indeed, glassdoor, adzuna, careerjet) run only when they would search inside those countries. Unset keeps every board. A code that is not ISO alpha-2 stops the boot. The startup log names the markets and how many boards are outside them; `GET /health` shows them. `EVER_JOBS_DISABLED_SOURCES` still removes single boards. Details: [`PLUGIN_ARCHITECTURE.md`](PLUGIN_ARCHITECTURE.md).
+
 ### Per-board bound (Spec 1736 §8, T11)
 
 Workday detail requests are sequential and paced (one in flight, 250–500 ms

@@ -4,6 +4,7 @@
 
 #### Changed
 
+- **`EVER_JOBS_MARKETS` selects the boards a deployment serves** (Spec 10032, Q-161). With the server setting `EVER_JOBS_MARKETS` (ISO 3166-1 alpha-2 codes, for example `US`), a board that serves only other countries is not registered, and indeed, glassdoor, adzuna and careerjet are left out of a request whose `country` would make them search outside the markets. A search that names such a board in `siteType` gets a `per_source` row `{ reason: "not_registered", detail: "outside EVER_JOBS_MARKETS" }`, outside `problemSources` and `sourcesFailed`; a category search leaves it out without a row. Unset: every board, as before. `GET /health` gains `markets` (the codes, or `null`).
 - **Every country a job is open to** (Spec 10031). A job open to several countries now carries each in `locations` (and in its parsed labels) instead of only the first: an array of country names (`["Canada","United States"]`, Lever's `allLocations`, reliefweb) and texts such as "US or Canada", "USA / Canada" or "Remote (US & Canada)". `location` is unchanged. Himalayas sends one `locations` entry per `locationRestrictions` country, the first as `location`; a job open to every country still has no country. `canonicalJobId` and `dedupKey` change once for a non-remote posting listed in several countries (its key now names each one); remote postings keep the `remote` key. comeet, gem and cornerstone no longer stamp a country on a job whose location text names several countries.
 
 #### Added

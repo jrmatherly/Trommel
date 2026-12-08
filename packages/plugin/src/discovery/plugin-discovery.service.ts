@@ -6,6 +6,7 @@ import { IPluginMetadata } from '../interfaces/plugin-metadata.interface';
 import { PluginRegistry } from '../registry/plugin-registry.service';
 import { readDisabledSources } from '../config/disabled-sources';
 import { isRetiredSource, RETIRED_SOURCE_DETAIL } from '../config/retired-sources';
+import { isOutsideMarkets, MARKETS_ENV_VAR, readMarkets } from '../config/source-markets';
 
 /**
  * Automatically discovers all NestJS providers decorated with @SourcePlugin()
@@ -35,6 +36,8 @@ export class PluginDiscoveryService implements OnModuleInit {
   private discoverPlugins(): void {
     const providers = this.discovery.getProviders();
     const disabled = readDisabledSources();
+    const markets = readMarkets();
+    let outsideMarkets = 0;
     const seenDisabledHits = new Set<Site>();
 
     let discovered = 0;
@@ -78,6 +81,15 @@ export class PluginDiscoveryService implements OnModuleInit {
         continue;
       }
 
+      // Spec 10032 — a board whose countries are all outside the deployment's markets.
+      if (isOutsideMarkets(metadata.site, markets)) {
+        outsideMarkets++;
+        this.logger.log(
+          `Skipping out-of-market plugin: ${metadata.name} (${metadata.site}) — outside ${MARKETS_ENV_VAR}`,
+        );
+        continue;
+      }
+
       this.registry.register(metadata, scraper);
       discovered++;
     }
@@ -90,6 +102,10 @@ export class PluginDiscoveryService implements OnModuleInit {
           `EVER_JOBS_DISABLED_SOURCES references unknown site '${id}' — typo? (no plugin matched)`,
         );
       }
+    }
+
+    if (markets) {
+      this.logger.log(`Markets: ${[...markets].join(', ')} (${outsideMarkets} boards outside)`);
     }
 
     if (skipped > 0 || retired > 0) {

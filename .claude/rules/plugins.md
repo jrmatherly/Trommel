@@ -61,13 +61,14 @@ packages/plugins/<plugin-id>/
 └── __tests__/              # unit tests for THIS plugin (jest)
 ```
 
-Then register in **four** places for **source** plugins (failure to do so makes the
-plugin invisible):
+Then register in **five** places for **source** plugins (failure to do so makes the
+plugin invisible, or untagged):
 
 1. `packages/models/src/enums/site.enum.ts` — add the `Site.<KEY>` value.
 2. `packages/plugins/index.ts` — append to `ALL_SOURCE_MODULES`.
 3. `tsconfig.base.json` `paths` — `@ever-jobs/<plugin-id>: ["packages/plugins/<plugin-id>/src/index.ts"]`.
 4. `jest.config.js` `moduleNameMapper` — mirror the path alias.
+5. `packages/plugin/src/config/source-markets.ts` — a `SOURCE_MARKETS` tag (Spec 10032): `countries('US')`, `countries('DE')`…, `GLOBAL`, or a `request-country` resolver for a board that takes the request's country. Untagged counts as global at runtime, but `plugin-registration.spec.ts` refuses a new untagged plugin.
 
 For **feature plugins** (e.g. `dedup-hybrid`, `merge-default`, `store-postgres-prisma`,
 `career-level-classifier`) only the **last two** apply — feature plugins bind under a
@@ -77,9 +78,9 @@ and they are imported by the consumer module directly, not via
 
 ## Registration
 
-- A source plugin is wired in four shared files: `packages/models/src/enums/site.enum.ts`, `packages/plugins/index.ts`, `tsconfig.base.json` (`paths`) and `jest.config.js` (`moduleNameMapper`). A feature plugin (dedup, merge, store, liveness, legitimacy, career level) needs only the last two.
+- A source plugin is wired in four shared files: `packages/models/src/enums/site.enum.ts`, `packages/plugins/index.ts`, `tsconfig.base.json` (`paths`) and `jest.config.js` (`moduleNameMapper`), and tagged in a fifth, `packages/plugin/src/config/source-markets.ts` (Spec 10032; by hand until plan 10 Phase 3 teaches the scaffolders). A feature plugin (dedup, merge, store, liveness, legitimacy, career level) needs only the last two.
 - For a company plugin (`source-company-*`), `scripts/wire-company-source-tail.ts` adds the four lines at the tail of each block. Use it instead of editing by hand, so parallel branches rebase as keep-both. For any other source plugin, add the lines by hand at the tail.
-- `scripts/__tests__/plugin-registration.spec.ts` fails when a plugin directory is missing a line. It also fails on an incomplete package layout and on two plugins claiming one `companyDomains` host. Run `npm run test:scripts` after adding a plugin. It does not look for stale lines left behind by a removed plugin; the type check catches a stale import in `index.ts`, and the alias and mapping lines must be removed by hand.
+- `scripts/__tests__/plugin-registration.spec.ts` fails when a plugin directory is missing a line. It also fails on an incomplete package layout, on two plugins claiming one `companyDomains` host, and on a new plugin with no `SOURCE_MARKETS` tag (the `noMarketTag` baseline lists the plugins untagged when Spec 10032 landed; `UPDATE_PLUGIN_RULES_BASELINE=1` drops tagged ones from it). Run `npm run test:scripts` after adding a plugin. It does not look for stale lines left behind by a removed plugin; the type check catches a stale import in `index.ts`, and the alias and mapping lines must be removed by hand.
 - When a company plugin's `Site` token is not what its domain derives to (strip `www.`, strip a trailing `.com`, dots to underscores), declare `companyDomains` in `@SourcePlugin`.
 
 ## Boundaries

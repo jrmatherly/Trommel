@@ -26,6 +26,19 @@ export {
   isRetiredSource,
   notRegisteredDetail,
 } from './config/retired-sources';
+export {
+  ADZUNA_SERVED_COUNTRIES,
+  CAREERJET_SERVED_COUNTRIES,
+  MARKETS_ENV_VAR,
+  OUTSIDE_MARKETS_DETAIL,
+  SOURCE_MARKETS,
+  isOutsideMarkets,
+  parseMarkets,
+  readMarkets,
+  searchesOutsideMarkets,
+  sourceMarket,
+} from './config/source-markets';
+export type { SourceMarket } from './config/source-markets';
 
 // Circuit breaker (Spec 005)
 export { CircuitBreakerService } from './circuit-breaker/circuit-breaker.service';

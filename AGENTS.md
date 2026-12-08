@@ -111,7 +111,7 @@ There is no `docs/specs/` mirror. `.specify/specs/` is the only location.
 ## 5. Plugin Contract (must implement)
 
 The contract (`IScraper`, `IPluginMetadata`, `companyDomains`), the package layout and the
-four-place registration are in [`.claude/rules/plugins.md`](.claude/rules/plugins.md). Read it
+five-place registration (four wiring files and a market tag, Spec 10032) are in [`.claude/rules/plugins.md`](.claude/rules/plugins.md). Read it
 before touching `packages/plugins/`, `packages/plugin/` or `site.enum.ts`. Claude Code loads it
 on its own for those paths; other agents must open it.
 
@@ -203,7 +203,7 @@ Before opening a commit, verify:
 - [ ] Tests added/updated and passing.
 - [ ] No new `console.log` outside dev/scripts.
 - [ ] No JavaScript or non-TS source added.
-- [ ] Plugin registered in *all four* places (enum, index, tsconfig, jest).
+- [ ] Plugin registered in *all five* places (enum, index, tsconfig, jest, `SOURCE_MARKETS` tag).
 
 ---
 

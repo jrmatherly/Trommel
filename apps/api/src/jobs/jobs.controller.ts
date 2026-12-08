@@ -784,7 +784,8 @@ export class JobsController {
     // cached fan-out instead of re-scraping.
     const cacheParams = searchCacheParams(
       input,
-      { endpoint: SEARCH_CACHE_ENDPOINT, careerLevels: undefined },
+      // Spec 10032 — results gathered under other markets never answer this search.
+      { endpoint: SEARCH_CACHE_ENDPOINT, careerLevels: undefined, markets: this.configService.get('markets', null) },
       readMaxSearchLocations(this.configService),
     );
     // Spec 5161 — `captureRaw` skips the read: a hit ran no scrapers, so

@@ -226,3 +226,7 @@ Behaviour notes:
 
 Spec reference: [`.specify/specs/001-plugin-architecture-foundation/`](../.specify/specs/001-plugin-architecture-foundation/spec.md).
 
+### `EVER_JOBS_MARKETS`
+
+Comma-separated ISO 3166-1 alpha-2 codes of the countries this deployment serves (`US`, `us, ca`); unset or blank means every board. Each board carries a tag in `SOURCE_MARKETS` (`packages/plugin/src/config/source-markets.ts`): its countries, global, or, for a board that takes the request's `country` (indeed, glassdoor, adzuna, careerjet), the country it actually searches. With markets set, discovery never registers a board whose countries are all outside them, and the search leaves out a request-country board that would search outside them. A board named in `siteType` gets a `not_registered` row with detail `outside EVER_JOBS_MARKETS`. An untagged board counts as global. A code that is not ISO alpha-2 stops the boot. `GET /health` shows the markets, and they are part of the search cache key. Spec reference: [`.specify/specs/10032-markets/`](../.specify/specs/10032-markets/spec.md).
+

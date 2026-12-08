@@ -2,7 +2,8 @@
  * wire-company-source-tail.ts — Spec 1735
  *
  * Idempotent, **append-at-tail** registration of company-source plugins in the
- * four shared wiring files:
+ * four shared wiring files (the fifth place, a `SOURCE_MARKETS` tag in
+ * packages/plugin/src/config/source-markets.ts, Spec 10032, is added by hand):
  *
  *   1. packages/models/src/enums/site.enum.ts — a `Site` member just above the
  *      enum's closing brace;

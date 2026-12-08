@@ -135,7 +135,7 @@ export class JobsResolver {
     } as ScraperInputDto);
     const cacheParams = searchCacheParams(
       input,
-      { endpoint: 'graphql-search-v2', dedup: undefined, careerLevels: undefined },
+      { endpoint: 'graphql-search-v2', dedup: undefined, careerLevels: undefined, markets: this.configService.get('markets', null) },
       readMaxSearchLocations(this.configService),
     );
     const cached = await this.cacheService.get<JobPostDto[]>(cacheParams);

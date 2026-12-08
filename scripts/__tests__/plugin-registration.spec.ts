@@ -1,7 +1,7 @@
 /**
  * Every source plugin must be wired in four shared files (AGENTS.md §5), or it
  * is invisible: `site.enum.ts`, `packages/plugins/index.ts`, `tsconfig.base.json`
- * and `jest.config.js`. This test reads the real files, so a plugin directory
+ * and `jest.config.js`; and since Spec 10032 tagged in `SOURCE_MARKETS`. This test reads the real files, so a plugin directory
  * added without its registration lines fails here instead of going unnoticed.
  */
 import * as fs from 'fs';
@@ -9,6 +9,7 @@ import * as os from 'os';
 import * as path from 'path';
 
 import { normalizeCompanyHost } from '../../packages/common/src/utils/site-from-domain';
+import { SOURCE_MARKETS } from '../../packages/plugin/src/config/source-markets';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const PLUGINS = path.join(ROOT, 'packages', 'plugins');
@@ -164,7 +165,7 @@ describe('companyDomains', () => {
   });
 });
 
-type Rule = 'pacing' | 'noServiceSpec' | 'noDiagnostic';
+type Rule = 'pacing' | 'noServiceSpec' | 'noDiagnostic' | 'noMarketTag';
 const BASELINE_FILE = path.join(__dirname, 'fixtures', 'plugin-rules-baseline.json');
 const UPDATE = process.env.UPDATE_PLUGIN_RULES_BASELINE === '1';
 
@@ -284,4 +285,36 @@ describe('service spec rule skip', () => {
 describe('plugin rules with a baseline: service specs', () => {
   describeBaselinedRule('noServiceSpec', 'every source plugin has __tests__/*.service.spec.ts', withoutServiceSpec);
   describeBaselinedRule('noDiagnostic', 'every service spec asserts on a diagnostic', specsWithoutDiagnostic);
+});
+
+/** Spec 10032 — each plugin's `Site` value, from `site: Site.<KEY>` in its `@SourcePlugin` and the key's value in site.enum.ts. */
+const siteValueByKey = new Map(
+  [...read('packages', 'models', 'src', 'enums', 'site.enum.ts').matchAll(/^\s*([A-Z0-9_]+)\s*=\s*'([^']+)'/gm)].map((m) => [m[1], m[2]]),
+);
+const siteOfPlugin = new Map<string, string>();
+for (const { id, text } of sources) {
+  // `site: Site.KEY`, or `site: SOME_CONST` with `SOME_CONST = Site.KEY` in the same plugin
+  const ref = /@SourcePlugin\(\{[\s\S]*?\bsite:\s*([A-Za-z0-9_.]+)/.exec(text)?.[1];
+  if (!ref || siteOfPlugin.has(id)) continue;
+  const key = ref.startsWith('Site.')
+    ? ref.slice('Site.'.length)
+    : sources
+        .filter((s) => s.id === id)
+        .map((s) => new RegExp(`\\b${ref}\\b[^=\\n]*=\\s*Site\\.([A-Z0-9_]+)`).exec(s.text)?.[1])
+        .find(Boolean);
+  const value = key ? siteValueByKey.get(key) : undefined;
+  if (value) siteOfPlugin.set(id, value);
+}
+const tagged = new Set(Object.keys(SOURCE_MARKETS));
+const untaggedNow = [...siteOfPlugin].filter(([, site]) => !tagged.has(site)).map(([id]) => id).sort();
+
+describe('market tags (Spec 10032)', () => {
+  it('finds the Site of almost every plugin', () => {
+    expect(siteOfPlugin.size).toBeGreaterThan(pluginIds.length - 10);
+  });
+  it('tags only sites that a plugin declares', () => {
+    const declared = new Set(siteOfPlugin.values());
+    expect([...tagged].filter((site) => !declared.has(site))).toEqual([]);
+  });
+  describeBaselinedRule('noMarketTag', 'every plugin has a SOURCE_MARKETS tag', untaggedNow);
 });

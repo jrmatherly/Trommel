@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 18 — Spec 10032 done: `EVER_JOBS_MARKETS` selects the boards a deployment serves
+
+[Spec 10032](../.specify/specs/10032-markets/spec.md) implemented, for 0.9.0 (plan 10 Phase 2). `COUNTRY_ISO2` and `Iso2` in `@ever-jobs/models`; `source-markets.ts` in `@ever-jobs/plugin` (64 tags from the 2026-12-08 research: 9 non-US boards, 17 US, ziprecruiter US and CA, 4 request-country resolvers, the rest global); discovery skips an out-of-market `countries` board and logs `Markets: …`; `notRegisteredDetail` returns `outside EVER_JOBS_MARKETS` after retired and disabled; the search selection leaves out a request-country board per request (a row only when the request named its sources); `assertEnv` refuses a non-ISO code; `configuration().markets`; both search caches key on the markets; `GET /health` shows them. `plugin-registration.spec.ts` follows a `site: SOME_CONST` to its `Site` and refuses a new untagged plugin; the `noMarketTag` baseline lists 1,902 plugins (rulings: one baseline file and switch, not two; tags added by hand until Phase 3). The fifth registration place is named in the plugin rules, AGENTS.md §5 and §10, the plugin reviewer, the new-plugin skill and both wiring scripts. Tests shown failing first (44 of 53 in the six suites). Checks: type check; `test:scripts` 490; the markets suites 81; `test:core` in the ledger. Records: `.env.example`, README settings table, `PLUGIN_ARCHITECTURE.md`, `DEPLOYMENT.md`, `API_CHANGELOG.md`, `UPGRADE_GUIDE.md`, a deviations row.
+
 ## 2026-12-08 Spec 10032 — `EVER_JOBS_MARKETS` selects the boards a deployment serves (spec)
 
 [Spec 10032](../.specify/specs/10032-markets/spec.md) written for plan 10 Phase 2, and Q-161 records the owner's market decision. Two rulings against the plan's M5: a request-country board carries a resolver `searchedCountry(country)` instead of a `{ searches, fallback }` record (exact for indeed's `www` and glassdoor's refusals), and `COUNTRY_ISO2` in `@ever-jobs/models` is the building block, with a drift test for the adzuna and careerjet served lists.

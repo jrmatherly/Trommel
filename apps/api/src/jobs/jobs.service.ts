@@ -26,6 +26,8 @@ import {
   CircuitBreakerService,
   IPluginMetadata,
   notRegisteredDetail,
+  OUTSIDE_MARKETS_DETAIL,
+  searchesOutsideMarkets,
 } from '@ever-jobs/plugin';
 import { MetricsService } from '../metrics/metrics.service';
 import { buildCallerCrawlOverride, callerRequestTimeout, searchStopOn503 } from './crawl-policy.mapping';
@@ -820,6 +822,11 @@ export class JobsService implements OnModuleInit {
     // selection can name one: the default and companySlug selections come
     // from the registry. The row stays out of `ranRows` and `problems`.
     const notRegisteredRows: SourceDiagnosticDto[] = [];
+    // Spec 10032 — a board that follows the request's country is checked per
+    // request; discovery already left out the boards tagged with countries.
+    const configuredMarkets = this.configService.get<string[] | null>('markets', null);
+    const markets = configuredMarkets ? new Set(configuredMarkets) : null;
+    const searchCountry = input.country ?? Country.USA;
 
     for (const site of sites) {
       const scraper = this.registry.getScraper(site);
@@ -827,6 +834,13 @@ export class JobsService implements OnModuleInit {
         const detail = notRegisteredDetail(site);
         this.logger.warn(`${site} not registered: ${detail}`);
         notRegisteredRows.push(new SourceDiagnosticDto(site, 0, 'not_registered', detail));
+        continue;
+      }
+      if (searchesOutsideMarkets(site, searchCountry, markets)) {
+        if (effectiveSites.length) {
+          this.logger.warn(`${site} not registered: ${OUTSIDE_MARKETS_DETAIL} for ${searchCountry}`);
+          notRegisteredRows.push(new SourceDiagnosticDto(site, 0, 'not_registered', OUTSIDE_MARKETS_DETAIL));
+        }
         continue;
       }
       if (listMode && metadataBySite.get(site)?.requiresSearchTerm) {
