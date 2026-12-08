@@ -1,8 +1,12 @@
 /**
- * TypeScript interfaces for BuiltIn API responses.
+ * TypeScript interfaces for BuiltIn's former JSON payloads. Built In's pages
+ * carry none today (Spec 10016); the plugin reads the HTML job cards.
  */
 
-/** A single job from the BuiltIn jobs API */
+/**
+ * A single job from the BuiltIn jobs API.
+ * @deprecated Read only by the deprecated `processJob`; removal target 0.8.0.
+ */
 export interface BuiltInJob {
   id: number;
   title: string;
@@ -28,15 +32,10 @@ export interface BuiltInJob {
   application_url?: string;
 }
 
-/** BuiltIn search response envelope */
-export interface BuiltInSearchResponse {
-  jobs?: BuiltInJob[];
-  total?: number;
-  page?: number;
-  pages?: number;
-}
-
-/** BuiltIn HTML embedded JSON data */
+/**
+ * BuiltIn HTML embedded JSON data.
+ * @deprecated Read only by the deprecated `extractFromNextData`; removal target 0.8.0.
+ */
 export interface BuiltInPageData {
   props?: {
     pageProps?: {

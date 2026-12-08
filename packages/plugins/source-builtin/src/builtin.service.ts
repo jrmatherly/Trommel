@@ -1,11 +1,11 @@
 ﻿import { SourcePlugin } from '@ever-jobs/plugin';
 
 /**
- * BuiltIn.com Job Search — tech-focused job board.
+ * BuiltIn.com — tech-focused job board.
  *
- * Strategy:
- *  1. Primary: REST search endpoint with JSON response
- *  2. Fallback: HTML scraping of search results page with __NEXT_DATA__ extraction
+ * Spec 10016: keyword runs read the robots-allowed path search pages
+ * `/jobs/<category>/search/<slug>`, list mode `/jobs/dev-engineering`, and
+ * every field comes from the HTML job cards.
  */
 import { Injectable, Logger } from '@nestjs/common';
 import * as cheerio from 'cheerio';
@@ -24,24 +24,161 @@ import {
 } from '@ever-jobs/models';
 import {
   createHttpClient,
-  randomSleep,
+  getScrapeContext,
+  parseLocationList,
   stripHtmlTags,
 } from '@ever-jobs/common';
 import {
   BUILTIN_BASE_URL,
+  BUILTIN_CARDS_PER_PAGE,
+  BUILTIN_CRAWL_POLICY,
+  BUILTIN_DEFAULT_CATEGORY,
   BUILTIN_HEADERS,
-  BUILTIN_DELAY_MIN,
-  BUILTIN_DELAY_MAX,
-  BUILTIN_PAGE_SIZE,
-  BUILTIN_LOCATIONS,
   BUILTIN_JOB_TYPES,
+  BUILTIN_LIST_TIME_BUDGET_MS,
+  BUILTIN_MAX_PAGES,
+  BUILTIN_REFUSED_PATH_PATTERNS,
+  BUILTIN_TERM_CATEGORIES,
 } from './builtin.constants';
-import type { BuiltInJob, BuiltInSearchResponse, BuiltInPageData } from './builtin.types';
+import type { BuiltInJob, BuiltInPageData } from './builtin.types';
+
+const SKILL_MAX_CHARS = 60;
+
+const WORK_MODES: Readonly<Record<string, string | undefined>> = {
+  remote: 'Remote',
+  hybrid: 'Hybrid',
+  'in-office': 'On Site',
+  'remote or hybrid': 'Hybrid or Remote',
+};
+
+/** A search term as Built In's path slug: `c++` to `cpp`, `ux/ui` to `ux-ui`. */
+export function builtInSlug(term: string): string {
+  return term
+    .toLowerCase()
+    .replace(/\+\+/g, 'pp')
+    .replace(/#/g, '-sharp')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * The page URL for a term (path search) or for list mode, or `null` when the
+ * path matches a robots.txt `Disallow` rule. Never carries a `search` query.
+ */
+export function builtInSearchUrl(
+  searchTerm: string | undefined,
+  page: number,
+  remote = false,
+): string | null {
+  const slug = searchTerm ? builtInSlug(searchTerm) : '';
+  const prefix = remote ? '/jobs/remote' : '/jobs';
+  const path = slug
+    ? `${prefix}/${BUILTIN_TERM_CATEGORIES[slug] ?? BUILTIN_DEFAULT_CATEGORY}/search/${slug}`
+    : `${prefix}/${BUILTIN_DEFAULT_CATEGORY}`;
+  if (BUILTIN_REFUSED_PATH_PATTERNS.some((pattern) => pattern.test(path))) return null;
+  return `${BUILTIN_BASE_URL}${path}${page >= 2 ? `?page=${page}` : ''}`;
+}
+
+/** Every job card on a search or list page. */
+export function parseBuiltInCards(html: string): JobPostDto[] {
+  const $ = cheerio.load(html);
+  const jobs: JobPostDto[] = [];
+  $('[data-id="job-card"]').each((_, el) => {
+    const job = parseCard($, $(el));
+    if (job) jobs.push(job);
+  });
+  return jobs;
+}
+
+function parseCard($: cheerio.CheerioAPI, card: cheerio.Cheerio<any>): JobPostDto | null {
+  const id = /^job-card-(\d+)$/.exec(card.attr('id') ?? '')?.[1];
+  const titleLink = card.find('[data-id="job-card-title"]').first();
+  const title = titleLink.text().trim();
+  if (!id || !title) return null;
+
+  const companyLink = card.find('[data-id="company-title"]').first();
+  const iconText = (icon: string): string =>
+    card.find(`i.${icon}`).first().parent().parent().find('span.font-barlow').first().text().trim();
+
+  const workMode = iconText('fa-house-building');
+  const summary = card.find(`#drop-data-${id} div.fs-sm`).first().text().trim();
+  const { location, locations } = parseLocationList(cardLocations(card, iconText('fa-location-dot')));
+  const compensation = parseSalary(iconText('fa-sack-dollar'));
+  const skills = cardSkills($, card, title);
+
+  return new JobPostDto({
+    id: `builtin-${id}`,
+    title,
+    companyName: companyLink.text().trim() || null,
+    companyUrl: absoluteUrl(companyLink.attr('href')),
+    jobUrl: absoluteUrl(titleLink.attr('href')) ?? `${BUILTIN_BASE_URL}/job/${id}`,
+    location,
+    ...(locations.length ? { locations } : {}),
+    description: summary || null,
+    ...(summary ? { descriptionComplete: false } : {}),
+    compensation,
+    ...(skills.length ? { skills } : {}),
+    ...(WORK_MODES[workMode.toLowerCase()] ? { workFromHomeType: WORK_MODES[workMode.toLowerCase()] } : {}),
+    isRemote: /\bremote\b/i.test(workMode),
+    site: Site.BUILTIN,
+  });
+}
+
+function cardLocations(card: cheerio.Cheerio<any>, text: string): string[] {
+  const tooltip = card.find('[aria-label="Job locations"]').attr('data-bs-title');
+  if (tooltip) {
+    const entries = [...tooltip.matchAll(/<div[^>]*>([^<]*)<\/div>/g)].map((m) => m[1].trim()).filter(Boolean);
+    if (entries.length) return entries;
+  }
+  return text ? [text] : [];
+}
+
+function cardSkills($: cheerio.CheerioAPI, card: cheerio.Cheerio<any>, title: string): string[] {
+  const seen = new Set<string>([title.toLowerCase()]);
+  const skills: string[] = [];
+  const label = card.find('span').filter((_, el) => $(el).text().trim() === 'Top Skills:').first();
+  label.next().find('span').each((_, el) => {
+    const skill = $(el).text().trim();
+    const key = skill.toLowerCase();
+    if (!skill || skill.length > SKILL_MAX_CHARS || seen.has(key)) return;
+    seen.add(key);
+    skills.push(skill);
+  });
+  return skills;
+}
+
+function parseSalary(text: string): CompensationDto | null {
+  const match = /^\$?([\d.,]+)(K?)\s*-\s*\$?([\d.,]+)(K?)\s+(Annually|Hourly)$/i.exec(text);
+  if (!match) return null;
+  const amount = (digits: string, k: string): number =>
+    Number(digits.replace(/,/g, '')) * (k ? 1000 : 1);
+  return new CompensationDto({
+    interval: match[5].toLowerCase() === 'hourly' ? CompensationInterval.HOURLY : CompensationInterval.YEARLY,
+    minAmount: amount(match[1], match[2]),
+    maxAmount: amount(match[3], match[4]),
+    currency: 'USD',
+  });
+}
+
+function absoluteUrl(href: string | undefined): string | null {
+  if (!href) return null;
+  return href.startsWith('/') ? `${BUILTIN_BASE_URL}${href}` : href;
+}
+
+/** Every word of the term appears as a whole word in the title or the summary. */
+function matchesTerm(job: JobPostDto, words: readonly string[]): boolean {
+  const text = `${job.title} ${job.description ?? ''}`.toLowerCase();
+  return words.every((word) => {
+    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`).test(text);
+  });
+}
 
 @SourcePlugin({
   site: Site.BUILTIN,
   name: 'BuiltIn',
   category: 'niche',
+  crawl: BUILTIN_CRAWL_POLICY,
 })
 @Injectable()
 export class BuiltInService implements IScraper {
@@ -49,33 +186,13 @@ export class BuiltInService implements IScraper {
 
   async scrape(input: ScraperInputDto): Promise<JobResponseDto> {
     const resultsWanted = input.resultsWanted ?? 15;
-    // The API failure is a ROUTING SIGNAL, not an outcome - the HTML fallback
-    // decides the result. Only surface it if that fallback also yields nothing.
-    let apiFailure: ScrapeDiagnostics | undefined;
+    const term = input.searchTerm?.trim() || undefined;
+    const remote = Boolean(input.isRemote) || /remote/i.test(input.location ?? '');
+    const words = term ? term.toLowerCase().split(/[^a-z0-9+#]+/).filter(Boolean) : [];
+    const maxPages = Math.min(Math.ceil(resultsWanted / BUILTIN_CARDS_PER_PAGE), BUILTIN_MAX_PAGES);
+    const deadline = Date.now() + BUILTIN_LIST_TIME_BUDGET_MS;
+    const signal = getScrapeContext()?.signal;
 
-    // Primary: REST API search
-    try {
-      const apiJobs = await this.scrapeApi(input, resultsWanted);
-      if (apiJobs.length > 0) {
-        return new JobResponseDto(apiJobs);
-      }
-      this.logger.log('BuiltIn API returned zero results, trying HTML fallback');
-    } catch (err: any) {
-      this.logger.warn(`BuiltIn API failed: ${err.message}, trying HTML fallback`);
-      apiFailure = classifyScrapeError(err);
-    }
-
-    // Fallback: HTML scraping
-    const htmlJobs = await this.scrapeHtml(input, resultsWanted);
-    return new JobResponseDto(htmlJobs, htmlJobs.length ? undefined : apiFailure);
-  }
-
-  // ── Primary: REST API ────────────────────────────────────────────────
-
-  private async scrapeApi(
-    input: ScraperInputDto,
-    resultsWanted: number,
-  ): Promise<JobPostDto[]> {
     const client = createHttpClient({
       proxies: input.proxies,
       caCert: input.caCert,
@@ -83,192 +200,61 @@ export class BuiltInService implements IScraper {
     });
     client.setHeaders(BUILTIN_HEADERS);
 
-    const allJobs: JobPostDto[] = [];
-    let page = 0;
-    const maxPages = Math.ceil(resultsWanted / BUILTIN_PAGE_SIZE) + 1;
-
-    while (allJobs.length < resultsWanted && page < maxPages) {
-      try {
-        // Build the search URL
-        const locationSlug = this.resolveLocation(input.location);
-        const basePath = locationSlug ? `/jobs/${locationSlug}` : '/jobs';
-        const url = new URL(`${BUILTIN_BASE_URL}${basePath}`);
-
-        if (input.searchTerm) url.searchParams.set('search', input.searchTerm);
-        if (page > 0) url.searchParams.set('page', String(page));
-
-        this.logger.log(`Fetching BuiltIn page ${page + 1}: ${url.toString()}`);
-
-        // BuiltIn returns HTML but embeds __NEXT_DATA__ JSON
-        const response = await client.get<string>(url.toString());
-        const html = response.data;
-
-        // Try to extract __NEXT_DATA__ JSON
-        const jobs = this.extractFromNextData(html);
-        if (jobs.length === 0) {
-          // Fallback to HTML parsing
-          const htmlJobs = this.parseHtmlCards(html);
-          if (htmlJobs.length === 0) break;
-          allJobs.push(...htmlJobs);
-        } else {
-          allJobs.push(...jobs);
-        }
-
-        page++;
-        if (page < maxPages && allJobs.length < resultsWanted) {
-          await randomSleep(BUILTIN_DELAY_MIN, BUILTIN_DELAY_MAX);
-        }
-      } catch (err: any) {
-        this.logger.error(`BuiltIn API error page ${page + 1}: ${err.message}`);
-        break;
+    const jobs: JobPostDto[] = [];
+    const seen = new Set<string>();
+    for (let page = 1; page <= maxPages && jobs.length < resultsWanted; page++) {
+      if (page > 1 && (Date.now() >= deadline || signal?.aborted)) break;
+      const url = builtInSearchUrl(term, page, remote);
+      if (!url) {
+        return new JobResponseDto([], new ScrapeDiagnostics('robots_disallowed', `robots.txt disallows the BuiltIn search for "${term}"`));
       }
+
+      let html: string;
+      try {
+        html = (await client.get<string>(url)).data;
+      } catch (err) {
+        this.logger.warn(`BuiltIn page ${page} failed: ${(err as Error).message}`);
+        return new JobResponseDto(jobs.slice(0, resultsWanted), classifyScrapeError(err));
+      }
+
+      const cards = parseBuiltInCards(html);
+      const fresh = cards.filter((job) => !seen.has(job.id!));
+      fresh.forEach((job) => seen.add(job.id!));
+      jobs.push(...(words.length ? fresh.filter((job) => matchesTerm(job, words)) : fresh));
+      if (cards.length < BUILTIN_CARDS_PER_PAGE || fresh.length === 0) break;
     }
 
-    return allJobs.slice(0, resultsWanted);
+    this.logger.log(`BuiltIn: ${jobs.length} jobs for "${term ?? ''}"`);
+    return new JobResponseDto(jobs.slice(0, resultsWanted));
   }
 
-  // ── Fallback: HTML Scraping ──────────────────────────────────────────
-
-  private async scrapeHtml(
-    input: ScraperInputDto,
-    resultsWanted: number,
-  ): Promise<JobPostDto[]> {
-    const client = createHttpClient({
-      proxies: input.proxies,
-      caCert: input.caCert,
-      timeout: input.requestTimeout,
-    });
-    client.setHeaders({
-      ...BUILTIN_HEADERS,
-      Accept: 'text/html,application/xhtml+xml',
-    });
-
-    try {
-      const locationSlug = this.resolveLocation(input.location);
-      const basePath = locationSlug ? `/jobs/${locationSlug}` : '/jobs';
-      const url = new URL(`${BUILTIN_BASE_URL}${basePath}`);
-      if (input.searchTerm) url.searchParams.set('search', input.searchTerm);
-
-      this.logger.log(`Fetching BuiltIn HTML: ${url.toString()}`);
-      const response = await client.get<string>(url.toString());
-      const jobs = this.parseHtmlCards(response.data);
-      return jobs.slice(0, resultsWanted);
-    } catch (err: any) {
-      this.logger.error(`BuiltIn HTML scrape failed: ${err.message}`);
-      return [];
-    }
-  }
-
-  // ── Data extraction ──────────────────────────────────────────────────
-
-  /** Extract jobs from __NEXT_DATA__ JSON embedded in the HTML */
-  private extractFromNextData(html: string): JobPostDto[] {
+  /**
+   * Jobs from a page's `__NEXT_DATA__`. Built In's pages carry none (Spec 10016).
+   * @deprecated No path calls it; removal target 0.8.0.
+   */
+  static extractFromNextData(html: string): JobPostDto[] {
     try {
       const $ = cheerio.load(html);
       const scriptTag = $('script#__NEXT_DATA__').html();
       if (!scriptTag) return [];
-
       const data: BuiltInPageData = JSON.parse(scriptTag);
       const rawJobs = data?.props?.pageProps?.jobs ?? [];
-
       return rawJobs
-        .map((job) => this.processJob(job))
+        .map((job) => BuiltInService.processJob(job))
         .filter(Boolean) as JobPostDto[];
     } catch {
       return [];
     }
   }
 
-  /** Parse HTML job cards using cheerio selectors */
-  private parseHtmlCards(html: string): JobPostDto[] {
-    const $ = cheerio.load(html);
-    const jobs: JobPostDto[] = [];
-
-    // BuiltIn uses various card selectors
-    const selectors = [
-      '[data-id="job-card"]',
-      '.job-card',
-      '[class*="JobCard"]',
-      'article[class*="job"]',
-      'div[class*="job-listing"]',
-    ];
-
-    let cards: cheerio.Cheerio<any> | null = null;
-    for (const sel of selectors) {
-      const found = $(sel);
-      if (found.length > 0) {
-        cards = found;
-        break;
-      }
-    }
-
-    if (!cards || cards.length === 0) return [];
-
-    cards.each((_, el) => {
-      try {
-        const card = $(el);
-
-        const titleEl = card.find('h2 a, h3 a, [data-id="job-title"] a, a[class*="title"]').first();
-        const title = titleEl.text().trim();
-        if (!title) return;
-
-        let href = titleEl.attr('href') ?? '';
-        if (!href) return;
-        if (href.startsWith('/')) href = `${BUILTIN_BASE_URL}${href}`;
-
-        const company = card.find('[data-id="company-title"], [class*="company-name"], span[class*="Company"]').text().trim() || null;
-        const location = card.find('[data-id="job-location"], [class*="location"]').text().trim() || null;
-        const salary = card.find('[data-id="job-salary"], [class*="salary"]').text().trim() || null;
-        const snippet = card.find('[data-id="job-description"], p, [class*="description"]').first().text().trim() || null;
-
-        let compensation = null;
-        if (salary) {
-          const match = salary.match(/\$?([\d,]+)k?\s*[-–]\s*\$?([\d,]+)k?/i);
-          if (match) {
-            let min = parseInt(match[1].replace(/,/g, ''), 10);
-            let max = parseInt(match[2].replace(/,/g, ''), 10);
-            // BuiltIn often shows salary in K format
-            if (min < 1000) min *= 1000;
-            if (max < 1000) max *= 1000;
-            compensation = new CompensationDto({
-              interval: CompensationInterval.YEARLY,
-              minAmount: min,
-              maxAmount: max,
-              currency: 'USD',
-            });
-          }
-        }
-
-        const isRemote = (location?.toLowerCase().includes('remote') ?? false) ||
-          card.find('[class*="remote"]').length > 0;
-
-        const id = `builtin-${Math.abs(this.hashCode(href))}`;
-
-        jobs.push(new JobPostDto({
-          id,
-          title,
-          companyName: company,
-          jobUrl: href,
-          location: location ? new LocationDto({ city: location }) : null,
-          description: snippet,
-          compensation: compensation as any,
-          isRemote,
-          site: Site.BUILTIN,
-        }));
-      } catch {
-        // Skip card errors
-      }
-    });
-
-    return jobs;
-  }
-
-  /** Convert a BuiltIn API job to a JobPostDto */
-  private processJob(job: BuiltInJob): JobPostDto | null {
+  /**
+   * Convert a BuiltIn API job to a JobPostDto.
+   * @deprecated Read only by `extractFromNextData`; removal target 0.8.0.
+   */
+  static processJob(job: BuiltInJob): JobPostDto | null {
     try {
       if (!job.title) return null;
 
-      // Build URL
       let jobUrl = '';
       if (job.url) {
         jobUrl = job.url.startsWith('http') ? job.url : `${BUILTIN_BASE_URL}${job.url}`;
@@ -278,7 +264,6 @@ export class BuiltInService implements IScraper {
         jobUrl = `${BUILTIN_BASE_URL}/job/internal/${job.id}`;
       }
 
-      // Build location — fields map structurally, no joined label round-trip
       const hasGeo = Boolean(job.city_name || job.state_name || job.country_name);
       const location = hasGeo
         ? new LocationDto({
@@ -288,7 +273,6 @@ export class BuiltInService implements IScraper {
           })
         : null;
 
-      // Remote check
       const isRemote =
         job.remote_type === 'Remote' ||
         job.remote_type === 'Fully Remote' ||
@@ -297,7 +281,6 @@ export class BuiltInService implements IScraper {
         ) ||
         false;
 
-      // Compensation
       let compensation = null;
       if (job.salary_min || job.salary_max) {
         compensation = new CompensationDto({
@@ -308,14 +291,12 @@ export class BuiltInService implements IScraper {
         });
       }
 
-      // Job type
       const jobType = job.job_type && BUILTIN_JOB_TYPES[job.job_type]
         ? [BUILTIN_JOB_TYPES[job.job_type] as JobType]
         : job.job_type
           ? [job.job_type.toLowerCase() as JobType]
           : null;
 
-      // Description
       const description = job.body_teaser
         ? stripHtmlTags(job.body_teaser).slice(0, 500)
         : job.body
@@ -343,34 +324,5 @@ export class BuiltInService implements IScraper {
     } catch {
       return null;
     }
-  }
-
-  // ── Helpers ──────────────────────────────────────────────────────────
-
-  /** Resolve a location string to a BuiltIn location slug */
-  private resolveLocation(location?: string): string | null {
-    if (!location) return null;
-    const lower = location.toLowerCase().trim();
-
-    // Check direct match
-    if (BUILTIN_LOCATIONS[lower]) return BUILTIN_LOCATIONS[lower];
-
-    // Check partial match
-    for (const [key, slug] of Object.entries(BUILTIN_LOCATIONS)) {
-      if (lower.includes(key) || key.includes(lower)) return slug;
-    }
-
-    // Return null for unrecognized locations (will search nationally)
-    return null;
-  }
-
-  private hashCode(str: string): number {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = (hash << 5) - hash + char;
-      hash |= 0;
-    }
-    return hash;
   }
 }

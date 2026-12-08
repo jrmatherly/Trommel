@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10016 |
-| Status       | in progress |
+| Status       | done |
 | Area         | `@ever-jobs/source-builtin` |
 | Last updated | 2026-12-07 |
 
@@ -121,7 +121,7 @@ Every other term, the user's own included, goes to `dev-engineering`, whose sear
 | `title`, `jobUrl` | the title link, absolute |
 | `companyName`, `companyUrl` | the company link, absolute |
 | `description` | the summary; `descriptionComplete: false`; converted per `descriptionFormat` (plain text either way: the summary has no markup) |
-| `location`, `locations` | the location text parsed with `parseLocationText`; for "N Locations", each tooltip entry, `location` the first |
+| `location`, `locations` | the location text, or each tooltip entry of "N Locations", through `parseLocationList`: `locations` one per entry, `location` their merged view |
 | `compensation` | `<min>[K]-<max>[K] Annually\|Hourly`: `K` multiplies by 1,000; `Annually` is `YEARLY`, `Hourly` `HOURLY`; currency USD; amounts as stated (`50-55 Annually` stays 50 to 55). Any other text: none. |
 | `skills` | Top Skills, trimmed, 1 to 60 chars, deduplicated case-insensitively keeping the first casing, without an entry equal to the title. `[]` is never sent: no Top Skills leaves `skills` unset. |
 | `workFromHomeType`, `isRemote` | `Remote` to `Remote`; `Hybrid` to `Hybrid`; `In-Office` to `On Site`; `Remote or Hybrid` to `Hybrid or Remote`; `In-Office or Remote` leaves it unset. `isRemote: true` for every label containing `Remote`, else `false`. |
