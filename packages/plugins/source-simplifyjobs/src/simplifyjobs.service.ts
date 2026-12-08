@@ -3,8 +3,8 @@ import { SourcePlugin } from '@ever-jobs/plugin';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   classifyScrapeError,
+  isRefusalDiagnostics,
   IScraper,
-  JobPostDto,
   JobResponseDto,
   ScrapeDiagnostics,
   ScraperInputDto,
@@ -32,12 +32,14 @@ import {
   SIMPLIFYJOBS_ROBOTS_TTL_MS,
   SIMPLIFYJOBS_ROBOTS_URL,
   SIMPLIFYJOBS_SITE,
+  SIMPLIFYJOBS_SITE_HOST,
   SIMPLIFYJOBS_STALE_FEED_WARN_MS,
   SIMPLIFYJOBS_STALE_MAX_MS,
   SIMPLIFYJOBS_TIMEOUT_SECONDS,
   SIMPLIFYJOBS_UNSUPPORTED_JOB_TYPE_DETAIL,
   SIMPLIFYJOBS_USER_AGENT,
 } from './simplifyjobs.constants';
+import { enrichSimplifyJobs, simplifyJobPageUrl, type SimplifyDetailTarget } from './simplifyjobs.detail';
 import { FeedCache, FeedFetchResult, headerValue, parseMaxAgeMs } from './simplifyjobs.feed-cache';
 import { parseFeedBody, SimplifyFeedFormatError } from './simplifyjobs.feed-parser';
 import { mapRowToJobPost } from './simplifyjobs.mapper';
@@ -85,8 +87,8 @@ const MAX_DETAIL = 500;
   category: 'niche',
   description:
     "Simplify's public, community-curated lists of new-grad roles and internships, read from the listings " +
-    'files it publishes on GitHub. Only factual fields are used (title, company, locations, dates, category, ' +
-    'terms and the employer apply URL); the lists carry no job descriptions.',
+    'files it publishes on GitHub (title, company, locations, dates, category, terms and the employer apply ' +
+    "URL). The lists carry no job descriptions, so each job's description and skills come from its Simplify job page.",
   crawl: SIMPLIFYJOBS_CRAWL_POLICY,
 })
 @Injectable()
@@ -156,20 +158,24 @@ export class SimplifyJobsService implements IScraper {
       const { offset, limit } = resolvePaging(input.offset, input.resultsWanted);
       const page = selectPage(lists, filter, this.locationMemo, offset, limit);
 
-      const jobs: JobPostDto[] = [];
+      const targets: SimplifyDetailTarget[] = [];
       for (const row of page.rows) {
         try {
-          jobs.push(mapRowToJobPost(row, nowMs, SIMPLIFYJOBS_SITE));
+          targets.push({ job: mapRowToJobPost(row, nowMs, SIMPLIFYJOBS_SITE), key: row.id, url: simplifyJobPageUrl(row.id) });
         } catch (err: unknown) {
           this.logger.warn(`Simplify: skipping row ${row.id}: ${errorMessage(err)}`);
         }
       }
+      const jobs = targets.map(({ job }) => job);
 
       this.logger.log(
         `Simplify: feeds=${outcomes.map((o) => `${o.feed}:${o.source}`).join(',')} ` +
           `live=${lists.reduce((n, l) => n + l.length, 0)} matched=${page.matched}${page.exhausted ? '' : '+'} returned=${jobs.length}`,
       );
-      return new JobResponseDto(jobs, partialDiagnostics(outcomes));
+      // A feed request refused this scrape: Simplify's job pages are not requested either; cached details still apply.
+      const refused = outcomes.some((o) => o.error !== undefined && isRefusalDiagnostics(diagnosticsForError(o.error)));
+      const detailFailure = targets.length > 0 ? await enrichSimplifyJobs(http, targets, input, !refused) : undefined;
+      return new JobResponseDto(jobs, partialDiagnostics(outcomes) ?? detailFailure);
     } catch (err: unknown) {
       this.logger.error(`Simplify scrape error: ${errorMessage(err)}`);
       return new JobResponseDto([], classifyScrapeError(err));
@@ -236,7 +242,8 @@ export class SimplifyJobsService implements IScraper {
       // Since Spec 1690 rateDelayMin is only the plugin layer, which a caller override
       // replaces; the floor keeps a caller from shortening the D-11 spacing.
       minIntervalFloorMs: minDelay * 1000,
-      allowedRedirectHosts: [SIMPLIFYJOBS_RAW_HOST],
+      // A job page `/p/{id}` answers 308 to `/p/{id}/{slug}` on its own host.
+      allowedRedirectHosts: [SIMPLIFYJOBS_RAW_HOST, SIMPLIFYJOBS_SITE_HOST],
     });
   }
 

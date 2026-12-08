@@ -28,6 +28,8 @@ export const SIMPLIFYJOBS_ENV = {
   newGradRepo: 'SIMPLIFYJOBS_NEWGRAD_REPO',
   internshipsRepo: 'SIMPLIFYJOBS_INTERNSHIPS_REPO',
   branch: 'SIMPLIFYJOBS_BRANCH',
+  /** Caps the job pages one scrape fetches (Spec 10020); a non-negative integer, else ignored. */
+  maxDetailFetches: 'SIMPLIFYJOBS_MAX_DETAIL_FETCHES',
 } as const;
 
 /** `owner/repo`: word characters, dots and dashes; `.` / `..` segments are refused separately. */
@@ -84,6 +86,21 @@ export const SIMPLIFYJOBS_CRAWL_POLICY: PluginCrawlPolicy = {
   maxConcurrentPerHost: 1,
   minIntervalMs: SIMPLIFYJOBS_MIN_INTERVAL_S * 1000,
 };
+
+/** Simplify's own site, which serves each row's job page (Spec 10020). */
+export const SIMPLIFYJOBS_SITE_HOST = 'simplify.jobs';
+/** `/p/{id}`, which answers 308 to `/p/{id}/{Title-Slug}`; never `jobPosting.url` (`/jobs/click/`, refused by robots.txt). */
+export const SIMPLIFYJOBS_JOB_PAGE_BASE = `https://${SIMPLIFYJOBS_SITE_HOST}/p/`;
+/** Job pages one scrape may fetch per `descriptionDepth`; unset or unknown reads as `detail-25`. */
+export const SIMPLIFYJOBS_DETAIL_BUDGET = { board: 0, 'detail-25': 25, 'detail-all': 100 } as const;
+/** Wall-clock budget of the detail phase, under the 120 s default fan-out deadline. */
+export const SIMPLIFYJOBS_DETAIL_TIME_BUDGET_MS = 45_000;
+export const SIMPLIFYJOBS_DETAIL_CACHE_MAX = 2000;
+export const SIMPLIFYJOBS_DETAIL_CACHE_TTL_MS = 7 * 24 * 3_600_000;
+/** Characters of description HTML kept per job. */
+export const SIMPLIFYJOBS_DETAIL_HTML_MAX = 50_000;
+/** Longest skill name kept. */
+export const SIMPLIFYJOBS_SKILL_MAX_CHARS = 60;
 
 /** Search tokens beyond this many are ignored, which bounds the matching work. */
 export const SIMPLIFYJOBS_MAX_SEARCH_TOKENS = 16;

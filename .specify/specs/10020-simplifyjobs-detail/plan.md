@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10020 |
-| Status       | in progress |
+| Status       | done |
 | Last updated | 2026-12-07 |
 
 The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase D of [plan 8](../../../docs/plans/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order:
@@ -19,6 +19,6 @@ Packages touched: `@ever-jobs/source-simplifyjobs` (`simplifyjobs.service.ts`, `
 ## Risks
 
 - Phase D sends a full text and skills that a later scrape may replace with null (F18). Assay's guard is deployed (`v0.3.12`), and plan 8's Order still ships this with 0.7.0.
-- The skills come from `__NEXT_DATA__`, Simplify's private page state, which can change on any deploy. A page whose state moves keeps its JSON-LD description and loses only its skills (`[]`), with no diagnostic; a page that loses its JSON-LD reports `blocked`.
-- Up to 2,400 job pages a day to `simplify.jobs` (4,800 round trips with the 308s, spec §3.5). The site is behind Cloudflare; no request was challenged on 2026-12-07; if it starts challenging, each scrape reports `blocked` and caches nothing.
+- The skills come from `__NEXT_DATA__`, Simplify's private page state, which can change on any deploy. A page whose state moves keeps its JSON-LD description and loses only its skills (`[]`), with no diagnostic; a page that loses its JSON-LD reports `unknown` and is not cached.
+- Up to 2,400 job pages a day to `simplify.jobs` (4,800 round trips with the 308s, spec §3.5). The site is behind Cloudflare; no request was challenged on 2026-12-07; if it starts challenging, each scrape reports `blocked` at the first challenge page, stops its job pages and caches nothing.
 - A second host for a plugin that so far read only a static CDN, and a dependency on a page Simplify serves for people, not a published feed.

@@ -164,9 +164,10 @@ export function employmentTypeOf(row: Pick<SimplifyRow, 'feed' | 'terms'>): stri
 }
 
 /**
- * Map a compacted row to a `JobPostDto`. There is no description in the feed,
- * and none is synthesised: a templated text shared by unrelated rows would let
- * the near-duplicate stage of the dedup pipeline merge them.
+ * Map a compacted row to a `JobPostDto`. There is no description or skills list
+ * in the feed; the detail phase adds the job page's (`simplifyjobs.detail.ts`).
+ * None is synthesised: a templated text shared by unrelated rows would let the
+ * near-duplicate stage of the dedup pipeline merge them.
  */
 export function mapRowToJobPost(row: SimplifyRow, nowMs: number, site: Site): JobPostDto {
   const normalised = row.locations.map(normalizeFeedLocation);

@@ -3,14 +3,16 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { DatePostedPrecision, JobPostDto, JobType, ScraperInputDto, Site } from '@ever-jobs/models';
+import { DatePostedPrecision, DescriptionFormat, JobPostDto, JobType, ScraperInputDto, Site } from '@ever-jobs/models';
 
 const mockGet = jest.fn();
+const mockScrapeContext = jest.fn();
 jest.mock('@ever-jobs/common', () => {
   const actual = jest.requireActual('@ever-jobs/common');
   return {
     ...actual,
     createHttpClient: jest.fn(() => ({ get: mockGet, post: jest.fn(), setHeaders: jest.fn() })),
+    getScrapeContext: (...args: unknown[]) => mockScrapeContext(...args),
   };
 });
 jest.mock('../src/simplifyjobs.mapper', () => {
@@ -18,7 +20,13 @@ jest.mock('../src/simplifyjobs.mapper', () => {
   return { ...actual, mapRowToJobPost: jest.fn(actual.mapRowToJobPost) };
 });
 
-import { CrawlQueueTimeoutError, HostCoolingDownError, createHttpClient } from '@ever-jobs/common';
+import {
+  CrawlQueueTimeoutError,
+  EVER_JOBS_DEFAULT_USER_AGENT,
+  HostCoolingDownError,
+  RobotsTxtCache,
+  createHttpClient,
+} from '@ever-jobs/common';
 import { SimplifyJobsModule, SimplifyJobsService } from '@ever-jobs/source-simplifyjobs';
 import {
   SIMPLIFYJOBS_ROBOTS_URL,
@@ -27,6 +35,7 @@ import {
 } from '../src/simplifyjobs.constants';
 import * as mapper from '../src/simplifyjobs.mapper';
 import { SIMPLIFYJOBS_CLOCK } from '../src/simplifyjobs.service';
+import { resetSimplifyDetailCache, simplifyDetailRuntime } from '../src/simplifyjobs.detail';
 
 const SITE: Site = Site.SIMPLIFYJOBS;
 
@@ -47,7 +56,8 @@ const INTERNSHIPS_URL =
 const NOW_MS = 1790280000 * 1000; // 2026-09-24T20:00:00Z
 
 type Response = { status: number; headers: Record<string, string>; data: unknown };
-type Handler = (config: Record<string, unknown>) => Promise<Response> | Response;
+type Handler = (config: Record<string, unknown>, url: string) => Promise<Response> | Response;
+const JOB_PAGE = 'https://simplify.jobs/p/';
 
 const ok = (data: unknown, etag = '"v1"', cacheControl = 'max-age=300'): Response => ({
   status: 200,
@@ -58,22 +68,26 @@ const notModified = (cacheControl = 'max-age=300'): Response => ({ status: 304, 
 const httpError = (status: number): Error =>
   Object.assign(new Error(`Request failed with status code ${status}`), { response: { status } });
 
-let handlers: { robots: Handler; newgrad: Handler; internships: Handler };
+let handlers: { robots: Handler; newgrad: Handler; internships: Handler; detail: Handler };
 let clock = NOW_MS;
 
 function route(url: string): keyof typeof handlers {
   if (url === SIMPLIFYJOBS_ROBOTS_URL) return 'robots';
+  if (url.startsWith(JOB_PAGE)) return 'detail';
   if (url.includes('Internships')) return 'internships';
   if (url.includes('New-Grad')) return 'newgrad';
   throw new Error(`unexpected url ${url}`);
 }
 
 function feedCalls(): Array<[string, Record<string, unknown>]> {
-  return mockGet.mock.calls.filter(([url]) => url !== SIMPLIFYJOBS_ROBOTS_URL) as Array<[string, Record<string, unknown>]>;
+  return mockGet.mock.calls.filter(([url]) => url !== SIMPLIFYJOBS_ROBOTS_URL && !String(url).startsWith(JOB_PAGE)) as Array<
+    [string, Record<string, unknown>]
+  >;
 }
 
 function input(partial: Partial<ScraperInputDto> = {}): ScraperInputDto {
-  return new ScraperInputDto({ siteType: [SITE], resultsWanted: 100, ...partial });
+  // The Spec 1694 tests are about the feeds: no job page, so an unexpected one fails them.
+  return new ScraperInputDto({ siteType: [SITE], resultsWanted: 100, descriptionDepth: 'board', ...partial });
 }
 
 const ids = (jobs: JobPostDto[]): string[] => jobs.map((j) => (j.id ?? '').slice(-3));
@@ -105,12 +119,17 @@ beforeEach(() => {
   mockGet.mockReset();
   (createHttpClient as jest.Mock).mockClear();
   (mapper.mapRowToJobPost as jest.Mock).mockClear();
+  mockScrapeContext.mockReset();
+  resetSimplifyDetailCache();
   handlers = {
     robots: () => ({ status: 404, headers: {}, data: 'Not Found' }),
     newgrad: () => ok(NEWGRAD, '"ng1"'),
     internships: () => ok(INTERNSHIPS, '"in1"'),
+    detail: (_config, url) => {
+      throw new Error(`unexpected job page request ${url}`);
+    },
   };
-  mockGet.mockImplementation(async (url: string, config: Record<string, unknown>) => handlers[route(url)](config));
+  mockGet.mockImplementation(async (url: string, config: Record<string, unknown>) => handlers[route(url)](config, url));
 });
 
 describe('SimplifyJobsService (Spec 1694)', () => {
@@ -687,7 +706,7 @@ describe('SimplifyJobsService (Spec 1694)', () => {
       expect((await newService().scrape(input({ jobType: JobType.INTERNSHIP }))).jobs).toHaveLength(9);
     });
 
-    it('identifies honestly, pins redirects to the feed host and spaces requests', async () => {
+    it('identifies honestly, pins redirects to the feed host and the job-page host, and spaces requests', async () => {
       await newService().scrape(input({ jobType: JobType.INTERNSHIP, proxies: ['http://proxy:1'] }));
       expect(createHttpClient).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -698,7 +717,7 @@ describe('SimplifyJobsService (Spec 1694)', () => {
           retries: 2,
           rateDelayMin: 2,
           rateDelayMax: 2,
-          allowedRedirectHosts: ['raw.githubusercontent.com'],
+          allowedRedirectHosts: ['raw.githubusercontent.com', 'simplify.jobs'],
         }),
       );
     });
@@ -761,5 +780,388 @@ describe('SimplifyJobsService (Spec 1694)', () => {
         warn.mockRestore();
       }
     });
+  });
+});
+
+describe('SimplifyJobsService job pages (Spec 10020)', () => {
+  const APPLE_ID = '09b85c76-5ea9-4efa-a54a-fe5548e6c474';
+  const ASCENSION_ID = '1fbefab0-42a8-4019-8a10-94be501f7c98';
+  const fixture = (name: string): string => fs.readFileSync(path.join(FIXTURES, name), 'utf8');
+  const APPLE = fixture('job-09b85c76.2026-12-07.html');
+  const CAPTURED_PAGES: Record<string, string> = { [APPLE_ID]: APPLE, [ASCENSION_ID]: fixture('job-1fbefab0.2026-12-07.html') };
+  const ROBOTS = fixture('robots.2026-12-07.txt');
+  const DAY_AFTER_CAPTURE = 1796700000 * 1000; // 2026-12-08T05:20:00Z
+
+  let budget = new AbortController();
+  let inFlight = 0;
+  let maxInFlight = 0;
+  let detailFetched: string[] = [];
+
+  const idOf = (url: string): string => decodeURIComponent(url.slice(JOB_PAGE.length));
+  const jobId = (job: JobPostDto): string => (job.id ?? '').replace('simplifyjobs-', '');
+  const complete = (jobs: JobPostDto[]): string[] => jobs.filter((j) => j.descriptionComplete === true).map(jobId);
+
+  /** Serve job pages through `page`; record the requested ids in order. */
+  const servePages = (
+    page: (id: string, config: Record<string, unknown>) => Promise<Response> | Response = () => ok(APPLE),
+  ): void => {
+    handlers.detail = async (config, url) => {
+      const id = idOf(url);
+      detailFetched.push(id);
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      try {
+        await Promise.resolve();
+        return await page(id, config);
+      } finally {
+        inFlight--;
+      }
+    };
+  };
+
+  /** A new-grad feed of `n` live rows `row-00`…, newest first unless `posted(i)` says otherwise (null = undated). */
+  const serveFeed = (n: number, posted: (i: number) => number | null = (i) => 1796690000 - i * 60): void => {
+    const rows = Array.from({ length: n }, (_, i) => ({
+      id: `row-${String(i).padStart(2, '0')}`,
+      category: 'Software',
+      company_name: 'Acme',
+      title: `Engineer ${i}`,
+      active: true,
+      is_visible: true,
+      ...(posted(i) === null ? {} : { date_posted: posted(i) }),
+      url: `https://boards.greenhouse.io/acme/jobs/${i}`,
+      locations: ['Austin, TX'],
+    }));
+    handlers.newgrad = () => ok(JSON.stringify(rows), `"g${n}"`);
+  };
+
+  const scrape = (partial: Partial<ScraperInputDto> = {}) =>
+    newService().scrape(new ScraperInputDto({ siteType: [SITE], jobType: JobType.FULL_TIME, resultsWanted: 30, ...partial }));
+
+  beforeEach(() => {
+    clock = DAY_AFTER_CAPTURE;
+    simplifyDetailRuntime.now = () => clock;
+    budget = new AbortController();
+    simplifyDetailRuntime.budgetSignal = () => budget.signal;
+    inFlight = 0;
+    maxInFlight = 0;
+    detailFetched = [];
+    delete process.env.SIMPLIFYJOBS_MAX_DETAIL_FETCHES;
+  });
+
+  afterAll(() => {
+    simplifyDetailRuntime.now = () => Date.now();
+    simplifyDetailRuntime.budgetSignal = (ms) => AbortSignal.timeout(ms);
+    delete process.env.SIMPLIFYJOBS_MAX_DETAIL_FETCHES;
+  });
+
+  it('the captured feed rows have no description; their job pages give the description and skills', async () => {
+    handlers.newgrad = () => ok(fixture('newgrad-rows.2026-12-07.json'));
+    servePages((id) => ok(CAPTURED_PAGES[id]));
+
+    const board = await scrape({ descriptionDepth: 'board' });
+    expect(board.jobs.map(jobId)).toEqual([APPLE_ID, ASCENSION_ID]);
+    for (const job of board.jobs) {
+      expect(job.description).toBeNull();
+      expect(job.skills).toBeNull();
+      expect(job).not.toHaveProperty('descriptionComplete');
+    }
+    expect(detailFetched).toEqual([]);
+
+    const result = await scrape();
+    expect(detailFetched).toEqual([APPLE_ID, ASCENSION_ID]);
+    expect(complete(result.jobs)).toEqual([APPLE_ID, ASCENSION_ID]);
+    const [apple, ascension] = result.jobs;
+    expect(apple.description).toContain('Minimum Qualifications');
+    expect(apple.description).not.toContain('<h3>');
+    expect(apple.skills).toEqual([
+      'Software Testing', 'Data Visualization', 'Data Structures & Algorithms', 'Machine Learning',
+      'Data Engineering', 'iOS/Swift', 'REST APIs', 'Objective-C', 'DevOps',
+    ]);
+    expect(ascension.skills).toEqual(['Data Analysis']);
+    expect(ascension.jobUrl).toBe('https://jobs.ascension.org/us/en/job/34021');
+    expect(result.diagnostics).toBeUndefined();
+  });
+
+  it('requests only /p/{id} pages that robots.txt allows, never /jobs/click/', async () => {
+    serveFeed(5);
+    servePages();
+    await scrape();
+
+    const urls = mockGet.mock.calls.map(([url]) => String(url));
+    expect(urls.filter((url) => url.includes('/jobs/click/'))).toEqual([]);
+    const pages = urls.filter((url) => url.startsWith(JOB_PAGE));
+    expect(pages).toHaveLength(5);
+    for (const url of pages) {
+      const decision = await new RobotsTxtCache().check(url, EVER_JOBS_DEFAULT_USER_AGENT, 'respect', async () => ({ status: 200, body: ROBOTS }));
+      expect(decision.allowed).toBe(true);
+    }
+  });
+
+  it('drops a skill equal to the job title', async () => {
+    serveFeed(1);
+    const titled = APPLE.replace('"name":"DevOps"', '"name":"engineer 0"');
+    servePages(() => ok(titled));
+    const result = await scrape();
+
+    expect(result.jobs[0].skills).toHaveLength(8);
+    expect(result.jobs[0].skills).not.toContain('engineer 0');
+  });
+
+  it('fetches 25 job pages one at a time when descriptionDepth is unset', async () => {
+    serveFeed(30);
+    servePages();
+    const result = await scrape();
+
+    expect(result.jobs).toHaveLength(30);
+    expect(detailFetched).toHaveLength(25);
+    expect(maxInFlight).toBe(1);
+    expect(result.diagnostics).toBeUndefined();
+    expect(complete(result.jobs)).toHaveLength(25);
+    const rest = result.jobs.filter((j) => j.descriptionComplete !== true);
+    expect(rest).toHaveLength(5);
+    for (const job of rest) {
+      expect(job.description).toBeNull();
+      expect(job.skills).toBeNull();
+      expect(job).not.toHaveProperty('descriptionComplete');
+    }
+  });
+
+  it('fetches the 25 newest, undated jobs last', async () => {
+    // Even indexes undated; odd ones a minute older as the index grows.
+    serveFeed(30, (i) => (i % 2 ? 1796690000 - i * 60 : null));
+    servePages();
+    await scrape();
+
+    const dated = Array.from({ length: 15 }, (_, k) => `row-${String(2 * k + 1).padStart(2, '0')}`);
+    const undated = Array.from({ length: 10 }, (_, k) => `row-${String(2 * k).padStart(2, '0')}`);
+    expect(detailFetched).toEqual([...dated, ...undated]);
+  });
+
+  it('board fetches no page but applies a cached detail', async () => {
+    serveFeed(3);
+    servePages();
+    await scrape({ descriptionDepth: 'detail-25' });
+    expect(detailFetched).toHaveLength(3);
+
+    detailFetched = [];
+    serveFeed(5);
+    const result = await scrape({ descriptionDepth: 'board' });
+    expect(detailFetched).toEqual([]);
+    expect(complete(result.jobs)).toEqual(['row-00', 'row-01', 'row-02']);
+    expect(result.jobs[0].skills).toHaveLength(9);
+  });
+
+  it('converts a detail per descriptionFormat', async () => {
+    serveFeed(1);
+    servePages();
+    const html = await scrape({ descriptionFormat: DescriptionFormat.HTML });
+    expect(html.jobs[0].description?.startsWith('<h3>Summary</h3>')).toBe(true);
+
+    const plain = await scrape({ descriptionFormat: DescriptionFormat.PLAIN });
+    expect(plain.jobs[0].description).not.toMatch(/<[a-z]/i);
+    expect(plain.jobs[0].descriptionComplete).toBe(true);
+  });
+
+  it('SIMPLIFYJOBS_MAX_DETAIL_FETCHES=3 caps the fetches at 3', async () => {
+    process.env.SIMPLIFYJOBS_MAX_DETAIL_FETCHES = '3';
+    serveFeed(30);
+    servePages();
+    const result = await scrape();
+    expect(detailFetched).toHaveLength(3);
+    expect(complete(result.jobs)).toHaveLength(3);
+  });
+
+  it('a second scrape fetches none of the cached 25 and up to 25 others', async () => {
+    serveFeed(60);
+    servePages();
+    await scrape({ resultsWanted: 60 });
+    const first = [...detailFetched];
+    expect(first).toHaveLength(25);
+
+    detailFetched = [];
+    const result = await scrape({ resultsWanted: 60 });
+    expect(detailFetched).toHaveLength(25);
+    expect(detailFetched.filter((id) => first.includes(id))).toEqual([]);
+    expect(complete(result.jobs)).toHaveLength(50);
+  });
+
+  it('stops at the time budget and returns every job', async () => {
+    serveFeed(30);
+    servePages(() => {
+      clock += 10_000;
+      return ok(APPLE);
+    });
+    const result = await scrape();
+
+    expect(detailFetched).toHaveLength(5);
+    expect(result.jobs).toHaveLength(30);
+    expect(complete(result.jobs)).toHaveLength(5);
+    expect(result.diagnostics).toBeUndefined();
+  });
+
+  it('cancels a job page still loading when the time budget ends, and returns every job', async () => {
+    serveFeed(30);
+    servePages((_id, config) => {
+      if (detailFetched.length < 3) return ok(APPLE);
+      // A page that never answers: only the budget signal ends it.
+      const signal = config.signal as AbortSignal | undefined;
+      const hung = new Promise<Response>((_, reject) => signal?.addEventListener('abort', () => reject(new Error('canceled'))));
+      budget.abort();
+      return hung;
+    });
+    const result = await scrape();
+
+    expect(detailFetched).toHaveLength(3);
+    expect(result.jobs).toHaveLength(30);
+    expect(complete(result.jobs)).toHaveLength(2);
+    expect(result.diagnostics).toBeUndefined();
+  });
+
+  it('stops when the scrape is aborted', async () => {
+    const controller = new AbortController();
+    mockScrapeContext.mockReturnValue({ signal: controller.signal });
+    serveFeed(30);
+    servePages(() => {
+      if (detailFetched.length === 2) controller.abort();
+      return ok(APPLE);
+    });
+    const result = await scrape();
+
+    expect(detailFetched).toHaveLength(2);
+    expect(result.jobs).toHaveLength(30);
+  });
+
+  it('a job page that is gone (404) keeps the feed data and is not a failure', async () => {
+    serveFeed(2);
+    servePages((id) => {
+      if (id === 'row-00') throw httpError(404);
+      return ok(APPLE);
+    });
+    const result = await scrape();
+
+    expect(complete(result.jobs)).toEqual(['row-01']);
+    expect(result.jobs[0].description).toBeNull();
+    expect(result.diagnostics).toBeUndefined();
+  });
+
+  it('a 503 job page keeps the feed data and reports fetch_error', async () => {
+    serveFeed(3);
+    servePages((id) => {
+      if (id === 'row-01') throw httpError(503);
+      return ok(APPLE);
+    });
+    const result = await scrape();
+
+    expect(result.jobs).toHaveLength(3);
+    expect(result.jobs[1].description).toBeNull();
+    expect(complete(result.jobs)).toEqual(['row-00', 'row-02']);
+    expect(result.diagnostics?.reason).toBe('fetch_error');
+    expect(result.diagnostics?.detail).toBe('1 of 3 detail fetches failed: Request failed with status code 503');
+  });
+
+  it('a challenge page reports blocked, stops the job pages and is not cached', async () => {
+    const challenge = fixture('challenge.synthetic.html');
+    serveFeed(3);
+    servePages((id) => ok(id === 'row-01' ? challenge : APPLE));
+    const result = await scrape();
+
+    expect(detailFetched).toEqual(['row-00', 'row-01']);
+    expect(result.diagnostics?.reason).toBe('blocked');
+    expect(result.diagnostics?.detail).toBe('1 of 2 detail fetches failed: https://simplify.jobs/p/row-01 answered a challenge page');
+    expect(complete(result.jobs)).toEqual(['row-00']);
+
+    detailFetched = [];
+    servePages();
+    const again = await scrape();
+    expect(detailFetched).toEqual(['row-01', 'row-02']);
+    expect(complete(again.jobs)).toEqual(['row-00', 'row-01', 'row-02']);
+  });
+
+  it('a page without a JSON-LD description that is no challenge reports unknown, goes on, and is not cached', async () => {
+    serveFeed(3);
+    servePages((id) => ok(id === 'row-00' ? '<html><body><h1>We are updating this posting</h1></body></html>' : APPLE));
+    const result = await scrape();
+
+    expect(detailFetched).toEqual(['row-00', 'row-01', 'row-02']);
+    expect(result.diagnostics?.reason).toBe('unknown');
+    expect(result.diagnostics?.detail).toBe('1 of 3 detail fetches failed: https://simplify.jobs/p/row-00 has no JobPosting description');
+    expect(complete(result.jobs)).toEqual(['row-01', 'row-02']);
+
+    detailFetched = [];
+    await scrape();
+    expect(detailFetched).toEqual(['row-00']);
+  });
+
+  it.each([
+    ['403', 403, 'blocked'],
+    ['429', 429, 'fetch_error'],
+  ])('a job page refused with %s stops the job pages after one request', async (_label, status, reason) => {
+    serveFeed(5);
+    servePages(() => {
+      throw httpError(status);
+    });
+    const result = await scrape();
+
+    expect(detailFetched).toEqual(['row-00']);
+    expect(result.jobs).toHaveLength(5);
+    expect(complete(result.jobs)).toEqual([]);
+    expect(result.diagnostics?.reason).toBe(reason);
+    expect(result.diagnostics?.detail).toBe(`1 of 1 detail fetches failed: Request failed with status code ${status}`);
+  });
+
+  it.each([
+    ['403', () => Promise.reject(httpError(403)), 'blocked'],
+    ['429', () => Promise.reject(httpError(429)), 'fetch_error'],
+    ['429 past its Retry-After', () => Promise.reject(new HostCoolingDownError('host:raw.githubusercontent.com', 3_600_000, 429)), 'rate_limited'],
+  ])('fetches no job page after the other feed was refused (%s), and still applies a cached detail', async (_status, refuse, reason) => {
+    serveFeed(2);
+    servePages();
+    await scrape({ resultsWanted: 1 });
+    expect(detailFetched).toEqual(['row-00']);
+
+    detailFetched = [];
+    handlers.internships = refuse;
+    const result = await scrape({ jobType: undefined, resultsWanted: 100 });
+
+    expect(detailFetched).toEqual([]);
+    expect(complete(result.jobs)).toEqual(['row-00']);
+    expect(result.diagnostics?.reason).toBe('partial');
+    expect(result.diagnostics?.detail).toContain(`internships: ${reason}`);
+  });
+
+  it('fetches no job page after the feed host refused a feed in its robots.txt', async () => {
+    serveFeed(2);
+    servePages();
+    handlers.robots = () => ({ status: 200, headers: {}, data: 'User-agent: *\nDisallow: /SimplifyJobs/Summer2027-Internships/\n' });
+    const result = await scrape({ jobType: undefined, resultsWanted: 100 });
+
+    expect(result.jobs.length).toBeGreaterThan(0);
+    expect(detailFetched).toEqual([]);
+    expect(result.diagnostics?.detail).toContain('internships: robots_disallowed');
+  });
+
+  it('a feed diagnostic is reported over a detail failure', async () => {
+    serveFeed(1);
+    servePages(() => {
+      throw httpError(503);
+    });
+    handlers.internships = () => Promise.reject(httpError(500));
+    const result = await scrape({ jobType: undefined, resultsWanted: 100 });
+
+    expect(detailFetched).toEqual(['row-00']);
+    expect(result.diagnostics?.reason).toBe('partial');
+    expect(result.diagnostics?.detail).toContain('internships: fetch_error');
+  });
+
+  it('reads emails from the fetched description', async () => {
+    const posting = { '@context': 'https://schema.org', '@type': 'JobPosting', title: 'Engineer', description: '<p>Questions: jobs@acme.test</p>' };
+    serveFeed(1);
+    servePages(() => ok(`<script type="application/ld+json">${JSON.stringify(posting)}</script>`));
+    const result = await scrape();
+
+    expect(result.jobs[0].descriptionComplete).toBe(true);
+    expect(result.jobs[0].emails).toEqual(['jobs@acme.test']);
+    expect(result.jobs[0].skills).toBeNull();
   });
 });
