@@ -14,6 +14,7 @@ import {
   ScrapeDiagnostics,
   ScraperInputDto,
   classifyScrapeError,
+  refusalFromScrapeError,
 } from '@ever-jobs/models';
 import {
   WELLFOUND_DETAIL_BUDGET,
@@ -23,9 +24,12 @@ import {
   WELLFOUND_DETAIL_TIME_BUDGET_MS,
   WELLFOUND_MAX_DETAIL_FETCHES_ENV,
 } from './wellfound.constants';
+import { looksLikeWellfoundChallenge } from './wellfound.parser';
 
 export interface WellfoundDetail {
   descriptionHtml: string;
+  /** Set when the description was cut at `WELLFOUND_DETAIL_HTML_MAX`: the kept text is not the whole posting. */
+  truncated?: true;
 }
 
 /** A list job, the key its detail is cached under (the listing id), and its job page. */
@@ -58,7 +62,9 @@ export function resetWellfoundDetailCache(): void {
 export function parseWellfoundDetail(html: string): WellfoundDetail | null {
   for (const posting of parseJobPostingLd(html)) {
     const description = posting.description?.trim();
-    if (description) return { descriptionHtml: description.slice(0, WELLFOUND_DETAIL_HTML_MAX) };
+    if (!description) continue;
+    if (description.length <= WELLFOUND_DETAIL_HTML_MAX) return { descriptionHtml: description };
+    return { descriptionHtml: description.slice(0, WELLFOUND_DETAIL_HTML_MAX), truncated: true };
   }
   return null;
 }
@@ -88,7 +94,7 @@ function applyDetail(job: JobPostDto, detail: WellfoundDetail, format: Descripti
   const description = formatDescription(detail.descriptionHtml, format);
   if (!description) return;
   job.description = description;
-  job.descriptionComplete = true;
+  job.descriptionComplete = !detail.truncated;
   job.emails = extractEmails(description);
 }
 
@@ -115,9 +121,9 @@ function statusOf(err: unknown): number | undefined {
 /**
  * Give each list job its page's full description (Spec 10019 §4.2): cached
  * details first, at no cost, then sequential fetches of uncached pages, newest
- * first, until the budget, the time budget or the scrape's abort signal runs
- * out. Jobs not reached keep their list data. Returns a diagnostic only when a
- * fetch failed.
+ * first, until the budget, the time budget, the scrape's abort signal or the
+ * host's first refusal ends it. Jobs not reached keep their list data. Returns
+ * a diagnostic only when a fetch failed.
  */
 export async function enrichWellfoundJobs(
   client: Pick<HttpClient, 'get'>,
@@ -152,16 +158,29 @@ export async function enrichWellfoundJobs(
     fetched++;
     try {
       const response = await client.get<string>(url, { responseType: 'text', signal: budgetSignal });
-      const detail = parseWellfoundDetail(typeof response.data === 'string' ? response.data : '');
+      const html = typeof response.data === 'string' ? response.data : '';
+      const detail = parseWellfoundDetail(html);
       if (!detail) {
         failed++;
-        firstFailure ??= new ScrapeDiagnostics('blocked', `${url} has no JobPosting description`);
+        if (looksLikeWellfoundChallenge(html)) {
+          firstFailure ??= new ScrapeDiagnostics('blocked', `${url} answered a challenge page`);
+          break;
+        }
+        // Not `blocked`: the fan-out reads that as a refusal and stops a search's remaining locations.
+        firstFailure ??= new ScrapeDiagnostics('unknown', `${url} has no JobPosting description`);
         continue;
       }
       detailCache.set(key, detail);
       applyDetail(job, detail, format);
     } catch (err) {
       if (stopped()) break;
+      const refusal = refusalFromScrapeError(err);
+      if (refusal) {
+        // The host said stop: the rest of the budget is not spent on it.
+        failed++;
+        firstFailure ??= refusal;
+        break;
+      }
       const status = statusOf(err);
       if (status === 404 || status === 410) continue; // the job was taken down after the list was read; keep its list data
       failed++;

@@ -3,6 +3,7 @@ import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import {
   classifyScrapeError,
   getJobTypeFromString,
+  isRefusalDiagnostics,
   IScraper,
   ScraperInputDto,
   JobResponseDto,
@@ -253,7 +254,7 @@ export class WellfoundService implements IScraper, OnModuleDestroy {
       `Wellfound: ${jobs.length} jobs from ${attempt.kind} route (${pageNum} page(s), ${fetched} listings read)`,
     );
     // A host that just refused a list page gets no job-page requests; a browser page is not needed for them.
-    const refused = failure?.reason === 'blocked' || failure?.reason === 'rate_limited';
+    const refused = isRefusalDiagnostics(failure);
     await this.closeBrowserPage(run);
     const detailFailure =
       targets.length > 0 && !refused ? await enrichWellfoundJobs(this.httpClient(run), targets, input) : undefined;

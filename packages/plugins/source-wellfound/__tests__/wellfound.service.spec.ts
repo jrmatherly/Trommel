@@ -793,33 +793,80 @@ describe('WellfoundService job pages (Spec 10019)', () => {
     expect(result.diagnostics?.detail).toBe('1 of 3 detail fetches failed: Request failed with status code 503');
   });
 
-  it('a challenge page reports blocked and is not cached', async () => {
+  it('a challenge page reports blocked, stops the job pages and is not cached', async () => {
     const challenge = readFixture('interstitial.synthetic.html');
-    serve(feedOf(2), async (id) => ({ status: 200, data: id === 'l0' ? challenge : DETAIL }));
+    serve(feedOf(3), async (id) => ({ status: 200, data: id === 'l1' ? challenge : DETAIL }));
     const result = await scrape();
 
+    expect(detailFetched).toEqual(['l0', 'l1']);
     expect(result.diagnostics?.reason).toBe('blocked');
-    expect(result.diagnostics?.detail).toContain('1 of 2 detail fetches failed');
-    expect(complete(result.jobs)).toEqual(['l1']);
+    expect(result.diagnostics?.detail).toBe(`1 of 2 detail fetches failed: ${BASE}/jobs/l1-software-engineer-l1 answered a challenge page`);
+    expect(complete(result.jobs)).toEqual(['l0']);
 
     detailFetched = [];
-    serve(feedOf(2));
+    serve(feedOf(3));
     const again = await scrape();
-    expect(detailFetched).toEqual(['l0']);
-    expect(complete(again.jobs)).toEqual(['l0', 'l1']);
+    expect(detailFetched).toEqual(['l1', 'l2']);
+    expect(complete(again.jobs)).toEqual(['l0', 'l1', 'l2']);
   });
 
-  it('fetches no job page after a list page was refused', async () => {
+  it('a page without a JSON-LD description that is no challenge reports unknown, goes on, and is not cached', async () => {
+    serve(feedOf(3), async (id) => ({
+      status: 200,
+      data: id === 'l0' ? '<html><body><h1>We are updating this posting</h1></body></html>' : DETAIL,
+    }));
+    const result = await scrape();
+
+    expect(detailFetched).toEqual(['l0', 'l1', 'l2']);
+    expect(result.diagnostics?.reason).toBe('unknown');
+    expect(result.diagnostics?.detail).toBe(`1 of 3 detail fetches failed: ${BASE}/jobs/l0-software-engineer-l0 has no JobPosting description`);
+    expect(complete(result.jobs)).toEqual(['l1', 'l2']);
+
+    detailFetched = [];
+    serve(feedOf(3));
+    await scrape();
+    expect(detailFetched).toEqual(['l0']);
+  });
+
+  it.each([
+    ['403', 403, 'blocked'],
+    ['429', 429, 'fetch_error'],
+  ])('a job page refused with %s stops the job pages after one request', async (_label, status, reason) => {
+    serve(feedOf(5), async () => {
+      throw Object.assign(new Error(`Request failed with status code ${status}`), { response: { status } });
+    });
+    const result = await scrape();
+
+    expect(detailFetched).toEqual(['l0']);
+    expect(result.jobs).toHaveLength(5);
+    expect(complete(result.jobs)).toEqual([]);
+    expect(result.diagnostics?.reason).toBe(reason);
+    expect(result.diagnostics?.detail).toBe(`1 of 1 detail fetches failed: Request failed with status code ${status}`);
+  });
+
+  it('a description cut at the 50,000-character cap is not complete', async () => {
+    const posting = { '@context': 'https://schema.org', '@type': 'JobPosting', title: 'Engineer', description: `<p>${'x'.repeat(60_000)}</p>` };
+    serve(feedOf(1), async () => ({ status: 200, data: `<script type="application/ld+json">${JSON.stringify(posting)}</script>` }));
+    const result = await scrape({ descriptionFormat: DescriptionFormat.HTML });
+
+    expect(result.jobs[0].description).toHaveLength(50_000);
+    expect(result.jobs[0].descriptionComplete).toBe(false);
+  });
+
+  it.each([
+    ['403', 'blocked'],
+    ['429', '429'],
+  ])('fetches no job page after a list page was refused with %s', async (status, named) => {
     serve({
       [`${BASE}/role/software-engineer`]: page({ pageCount: 2, startups: [{ id: '1', listings: ['a'] }] }),
-      [`${BASE}/role/software-engineer?page=2`]: new Error('Request failed with status code 403'),
+      [`${BASE}/role/software-engineer?page=2`]: new Error(`Request failed with status code ${status}`),
     });
     const result = await scrape({ searchTerm: 'software engineer' });
 
     expect(ids(result.jobs)).toEqual(['a']);
     expect(detailFetched).toEqual([]);
     expect(result.diagnostics?.reason).toBe('partial');
-    expect(result.diagnostics?.detail).toContain('blocked');
+    expect(result.diagnostics?.detail).toContain(named);
   });
 
   it('reads emails from the fetched description', async () => {
