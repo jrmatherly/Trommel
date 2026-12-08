@@ -7,7 +7,7 @@
 | Area         | `packages/common` (`utils/location-parser.ts`), `packages/plugins/source-himalayas`, docs |
 | Last updated | 2026-12-08 |
 
-Plan 10 Phase 1, decisions L1 to L3 ([plan](../../../docs/plans/2026-12-08-plan-10-markets-and-locations.md)). Asked for by the Assay session (its open-decisions R23, gate G13: a "US jobs only" sync filter that reads `locations[]`). Ships in 0.9.0; no version bump here. Line references are **read** at `3b38bfdb9`.
+Plan 10 Phase 1, decisions L1 to L3 ([plan](../../../docs/plans/completed/2026-12-08-plan-10-markets-and-locations.md)). Asked for by the Assay session (its open-decisions R23, gate G13: a "US jobs only" sync filter that reads `locations[]`). Ships in 0.9.0; no version bump here. Line references are **read** at `3b38bfdb9`.
 
 ## 1. Problem
 

@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-08 |
 
-The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase 4 of [plan 9](../../../docs/plans/2026-12-08-plan-9-after-0-7-0.md). Commits in this order:
+The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase 4 of [plan 9](../../../docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md). Commits in this order:
 
 1. The spec (`docs(spec-10025): expiry dates from Himalayas and bdjobs, and closing dates out of datePosted`), with its `docs/index.md` row and `docs/log.md` entry.
 2. `feat: expiry dates from Himalayas and bdjobs, and closing dates out of datePosted`: `JobPostDto.expiresAt`; `toExpiresAt` in `@ever-jobs/common`; the six plugins; the MCP, CSV and manifest parity for `expiresAt` and `descriptionComplete`; tests; the records (`API_CHANGELOG.md`, `UPGRADE_GUIDE.md` 0.8.0, a deviations row, Q-160, plan 9 Phase 4 and Phase R's note); spec done.

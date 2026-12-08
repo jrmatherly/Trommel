@@ -7,7 +7,7 @@
 | Area         | `@ever-jobs/models` (`JobPostDto`), `@ever-jobs/common` (`converters/`), plugins `source-himalayas`, `source-bdjobs`, `source-ats-varbi`, `source-ats-tribepad`, `source-ats-hireserve`, `source-ats-applied`, `apps/mcp`, `apps/cli`, `tool_manifest.json`, API response contract with Assay |
 | Last updated | 2026-12-08 |
 
-Plan 9 Phase 4 ([`docs/plans/2026-12-08-plan-9-after-0-7-0.md`](../../../docs/plans/2026-12-08-plan-9-after-0-7-0.md)), decision E5. The posting-time fields come from Spec [1696](../1696-posted-time-precision/spec.md); `descriptionComplete` from Spec [10015](../10015-description-complete/spec.md). Line references are **read** at `88f832911`; Assay's at its working tree on 2026-12-08.
+Plan 9 Phase 4 ([`docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md`](../../../docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md)), decision E5. The posting-time fields come from Spec [1696](../1696-posted-time-precision/spec.md); `descriptionComplete` from Spec [10015](../10015-description-complete/spec.md). Line references are **read** at `88f832911`; Assay's at its working tree on 2026-12-08.
 
 ## 1. Problem
 

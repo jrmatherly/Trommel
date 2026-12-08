@@ -7,7 +7,7 @@
 | Area         | `packages/models` (`enums/country.enum.ts`), `packages/plugin` (new `config/source-markets.ts`, `config/retired-sources.ts`, discovery), `apps/api` (`config`, `jobs/jobs.service.ts`, the two search caches, `health`), `scripts/__tests__/plugin-registration.spec.ts`, rules and docs |
 | Last updated | 2026-12-08 |
 
-Plan 10 Phase 2, decisions M1 to M6 ([plan](../../../docs/plans/2026-12-08-plan-10-markets-and-locations.md)); the owner adopted the design on 2026-12-08 (recorded as Q-161). Line references are **read** at `fcf3dabd7`. Ships in 0.9.0; no version bump here.
+Plan 10 Phase 2, decisions M1 to M6 ([plan](../../../docs/plans/completed/2026-12-08-plan-10-markets-and-locations.md)); the owner adopted the design on 2026-12-08 (recorded as Q-161). Line references are **read** at `fcf3dabd7`. Ships in 0.9.0; no version bump here.
 
 ## 1. Problem
 

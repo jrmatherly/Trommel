@@ -7,7 +7,7 @@
 | Area         | `packages/plugins/source-4dayweek/` |
 | Last updated | 2026-12-08 |
 
-Plan 9 Phase 6 ([`docs/plans/2026-12-08-plan-9-after-0-7-0.md`](../../../docs/plans/2026-12-08-plan-9-after-0-7-0.md)), decision E7; resolves [Q-156](../../../docs/questions.md) as option A; closes F22 of [plan 8's findings](../../../docs/plans/2026-12-07-description-skills-findings.md). Line references are **read** at `1b065ee75`.
+Plan 9 Phase 6 ([`docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md`](../../../docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md)), decision E7; resolves [Q-156](../../../docs/questions.md) as option A; closes F22 of [plan 8's findings](../../../docs/plans/2026-12-07-description-skills-findings.md). Line references are **read** at `1b065ee75`.
 
 ## 1. Problem
 

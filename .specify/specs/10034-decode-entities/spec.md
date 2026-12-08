@@ -7,7 +7,7 @@
 | Area         | root `package.json` (`entities`), `jest.config.js`, `packages/common` (`utils/html-utils.ts`, `utils/job-post-normalize.ts`), docs |
 | Last updated | 2026-12-08 |
 
-Plan 10 Phase 4, decisions H1 to H3 ([plan](../../../docs/plans/2026-12-08-plan-10-markets-and-locations.md)). Asked for by the Assay session (its open-decisions Task C1 Step 6; evidence in `assay/docs/superpowers/research/2026-12-08-open-decisions/job-data.md` §1). Line references are **read** at `9316a2aa9`. Ships in 0.9.0.
+Plan 10 Phase 4, decisions H1 to H3 ([plan](../../../docs/plans/completed/2026-12-08-plan-10-markets-and-locations.md)). Asked for by the Assay session (its open-decisions Task C1 Step 6; evidence in `assay/docs/superpowers/research/2026-12-08-open-decisions/job-data.md` §1). Line references are **read** at `9316a2aa9`. Ships in 0.9.0.
 
 ## 1. Problem
 

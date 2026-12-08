@@ -7,7 +7,7 @@
 | Area         | `@ever-jobs/common` (`http/crawl/env.ts`, `http/http-client.ts`, `browser/browser-pool.ts`), docs |
 | Last updated | 2026-12-08 (review) |
 
-Plan 9 Phase 2 ([`docs/plans/2026-12-08-plan-9-after-0-7-0.md`](../../../docs/plans/2026-12-08-plan-9-after-0-7-0.md)), decision E3. The robots.txt cache comes from Spec 1690 §4.7, the unreachable refusal from Specs 10007 and 10009, robots back-off from Spec 1714 FR-12, the caller-timeout rule from Spec 1715 audit C0. Figures are labelled **read** (from code, with the place, at `5a10dd950`) or **measured**.
+Plan 9 Phase 2 ([`docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md`](../../../docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md)), decision E3. The robots.txt cache comes from Spec 1690 §4.7, the unreachable refusal from Specs 10007 and 10009, robots back-off from Spec 1714 FR-12, the caller-timeout rule from Spec 1715 audit C0. Figures are labelled **read** (from code, with the place, at `5a10dd950`) or **measured**.
 
 ## 1. Problem
 

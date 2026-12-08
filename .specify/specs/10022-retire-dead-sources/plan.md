@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-08 |
 
-The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase 1 of [plan 9](../../../docs/plans/2026-12-08-plan-9-after-0-7-0.md). Commits in this order:
+The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase 1 of [plan 9](../../../docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md). Commits in this order:
 
 1. The spec (`docs(spec-10022): retire naukri, joinrise and echojobs, and report a named source that is not registered`), with its `docs/index.md` row and `docs/log.md` entry.
 2. `feat: retire naukri, joinrise and echojobs, and report a named source that is not registered`: `retired-sources.ts` and its exports; discovery skips the three; the fan-out's `not_registered` rows; the `@deprecated` tags; the MCP, CLI, config, manifest and README lists; the generator and its drift test; tests; `API_CHANGELOG.md`, `UPGRADE_GUIDE.md` (0.8.0), `docs/CRAWL_POLICY.md`, Q-159, the deviations row; spec done.

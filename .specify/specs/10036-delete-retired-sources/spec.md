@@ -7,7 +7,7 @@
 | Area         | the three plugin packages, the four registration files, `apps/cli`, `apps/mcp`, `packages/plugins/merge-default`, `packages/common` (`exceptions`), `packages/plugin` (`RETIREMENTS`), tests, docs |
 | Last updated | 2026-12-08 |
 
-Plan 10 Phase 6, decision C2 ([plan](../../../docs/plans/2026-12-08-plan-10-markets-and-locations.md)); plan 9 E1 promised it for 0.9.0. Line references are **read** at `89584f6a9`.
+Plan 10 Phase 6, decision C2 ([plan](../../../docs/plans/completed/2026-12-08-plan-10-markets-and-locations.md)); plan 9 E1 promised it for 0.9.0. Line references are **read** at `89584f6a9`.
 
 ## 1. Problem
 

@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-08 |
 
-The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase 7 of [plan 9](../../../docs/plans/2026-12-08-plan-9-after-0-7-0.md). Commits in this order:
+The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase 7 of [plan 9](../../../docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md). Commits in this order:
 
 1. The spec (`docs(spec-10028): remove BuiltIn's and Dribbble's dead parsers`), with its `docs/index.md` row and `docs/log.md` entry.
 2. `refactor(plugin): remove BuiltIn's and Dribbble's dead parsers`: the deletions of spec §2 and the Dribbble `__NEXT_DATA__` test; the records (deviations rows 82 and 85, Specs 10016 and 10017 amended, plan 9 Phase 7, `docs/index.md` plan row); spec done.

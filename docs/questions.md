@@ -78,7 +78,7 @@
 
 **Default:** **A, plus B's cap as a general crawl-policy fix (default — proceeding)**, as a small spec after 0.7.0.
 
-**Resolution (owner, 2026-12-08):** retire the three, as A with [plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E1's variant: a built-in retired list now, deletion in 0.9.0; plan 9 also carries the robots.txt fetch cap (E3).
+**Resolution (owner, 2026-12-08):** retire the three, as A with [plan 9](plans/completed/2026-12-08-plan-9-after-0-7-0.md) E1's variant: a built-in retired list now, deletion in 0.9.0; plan 9 also carries the robots.txt fetch cap (E3).
 
 **Done (2026-12-08, [Spec 10022](../.specify/specs/10022-retire-dead-sources/spec.md)):** `RETIRED_SOURCES` in `@ever-jobs/plugin` keeps the three out of the registry, the three services are `@deprecated` (removal target 0.9.0), and no list offers them; a request that still names one gets a `not_registered` row with the detail `retired (Q-159)` (E2).
 
@@ -96,7 +96,7 @@
 
 **Default:** **A (default — proceeding)**, as a small spec after plan 8.
 
-**Resolution (2026-12-08, researched; the owner asked for the research's recommendation to stand as the decision):** B, not the default A. Each detail phase's budget becomes `min(45 s, deadlineAt − now − 5 s)` through one helper and an optional `ScrapeContext.deadlineAt`; it also covers a low `EVER_JOBS_FANOUT_DEADLINE_MS`, which A does not. No shared detail loop yet. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E4, Phase 3; specified in [Spec 10024](../.specify/specs/10024-detail-phase-deadline/spec.md) (margin 5 s; no split of the remaining time across locations).
+**Resolution (2026-12-08, researched; the owner asked for the research's recommendation to stand as the decision):** B, not the default A. Each detail phase's budget becomes `min(45 s, deadlineAt − now − 5 s)` through one helper and an optional `ScrapeContext.deadlineAt`; it also covers a low `EVER_JOBS_FANOUT_DEADLINE_MS`, which A does not. No shared detail loop yet. [Plan 9](plans/completed/2026-12-08-plan-9-after-0-7-0.md) E4, Phase 3; specified in [Spec 10024](../.specify/specs/10024-detail-phase-deadline/spec.md) (margin 5 s; no split of the remaining time across locations).
 
 **Done (2026-12-08, [Spec 10024](../.specify/specs/10024-detail-phase-deadline/spec.md)):** `ScrapeContext.deadlineAt` (set by `JobsService.scrapeOne` on both paths) and `detailTimeBudgetMs` in `@ever-jobs/common`; the Dice, Wellfound, SimplifyJobs and JobsByLevel detail phases take `min(45 s, deadlineAt − now − 5 s)`, floored at 0. 0.7.0's `*_MAX_DETAIL_FETCHES=0` advice for a deadline under 50 s no longer applies.
 
@@ -113,7 +113,7 @@
 
 **Default:** **A (default — proceeding)**, after plan 8.
 
-**Resolution (2026-12-08, researched; the owner asked for the research's recommendation to stand as the decision):** A. Move fourdayweek to `/api/v2/jobs`, which robots.txt allows and the site documents as a free API (60 requests a minute); confirm the salary unit with one capture first. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E7, Phase 6. Specified in [Spec 10027](../.specify/specs/10027-fourdayweek-v2-api/spec.md). **Done 2026-12-08:** the plugin reads `/api/v2/jobs`; one job-page capture showed the salaries are in cents.
+**Resolution (2026-12-08, researched; the owner asked for the research's recommendation to stand as the decision):** A. Move fourdayweek to `/api/v2/jobs`, which robots.txt allows and the site documents as a free API (60 requests a minute); confirm the salary unit with one capture first. [Plan 9](plans/completed/2026-12-08-plan-9-after-0-7-0.md) E7, Phase 6. Specified in [Spec 10027](../.specify/specs/10027-fourdayweek-v2-api/spec.md). **Done 2026-12-08:** the plugin reads `/api/v2/jobs`; one job-page capture showed the salaries are in cents.
 
 ---
 
@@ -138,7 +138,7 @@
 
 **Recommendation:** A, as plan 7 Task B1 set out: a setting nobody needs is one more way to crawl every source by accident.
 
-**Resolution (2026-12-08, researched; the owner asked for the research's recommendation to stand as the decision):** A, decoupled from the full sync: remove `allow` in 0.8.0. Production never set it, Assay names its categories in both syncs, the MCP server sends default categories, and a full sync never sends an empty search. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E6, Phase 5.
+**Resolution (2026-12-08, researched; the owner asked for the research's recommendation to stand as the decision):** A, decoupled from the full sync: remove `allow` in 0.8.0. Production never set it, Assay names its categories in both syncs, the MCP server sends default categories, and a full sync never sends an empty search. [Plan 9](plans/completed/2026-12-08-plan-9-after-0-7-0.md) E6, Phase 5.
 
 **Done (2026-12-08, [Spec 10026](../.specify/specs/10026-remove-empty-search-allow/spec.md)):** `EVER_JOBS_EMPTY_SEARCH=allow` stops the boot with a message saying it was removed in 0.8.0; unset or `refuse` boots, and a search that names no source is always a 400. `search.emptySelection` is gone.
 

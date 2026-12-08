@@ -7,7 +7,7 @@
 | Area         | `packages/plugin/src/config/source-markets.ts`, `scripts/propose-source-markets.ts` (new), `scripts/wire-company-source-tail.ts`, docs |
 | Last updated | 2026-12-08 |
 
-Plan 10 Phase 3, decisions M4 and M7 ([plan](../../../docs/plans/2026-12-08-plan-10-markets-and-locations.md)), as ruled during execution (ledger, Task 3). Line references are **read** at `125520cf9`. Ships in 0.9.0.
+Plan 10 Phase 3, decisions M4 and M7 ([plan](../../../docs/plans/completed/2026-12-08-plan-10-markets-and-locations.md)), as ruled during execution (ledger, Task 3). Line references are **read** at `125520cf9`. Ships in 0.9.0.
 
 ## 1. Problem
 

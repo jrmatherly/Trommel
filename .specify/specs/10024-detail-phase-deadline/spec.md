@@ -7,7 +7,7 @@
 | Area         | `@ever-jobs/common` (`http/crawl/types.ts`, `http/crawl/scrape-context.ts`), `apps/api` (`jobs/jobs.service.ts`), plugins `source-dice`, `source-wellfound`, `source-simplifyjobs`, `source-jobsbylevel`, docs |
 | Last updated | 2026-12-08 |
 
-Plan 9 Phase 3 ([`docs/plans/2026-12-08-plan-9-after-0-7-0.md`](../../../docs/plans/2026-12-08-plan-9-after-0-7-0.md)), decision E4; resolves [Q-158](../../../docs/questions.md) as option B. The detail phases come from Specs [10018](../10018-dice-detail-description/spec.md) (Dice), [10019](../10019-wellfound-detail-description/spec.md) (Wellfound), [10020](../10020-simplifyjobs-detail/spec.md) (SimplifyJobs) and [10021](../10021-jobsbylevel-detail-cache/spec.md) (JobsByLevel); the scrape context from Spec 1690 §4.1; the fan-out deadline from Spec 5026; the multi-location loop from Spec 1700. Line references are **read** at `3169993bc`.
+Plan 9 Phase 3 ([`docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md`](../../../docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md)), decision E4; resolves [Q-158](../../../docs/questions.md) as option B. The detail phases come from Specs [10018](../10018-dice-detail-description/spec.md) (Dice), [10019](../10019-wellfound-detail-description/spec.md) (Wellfound), [10020](../10020-simplifyjobs-detail/spec.md) (SimplifyJobs) and [10021](../10021-jobsbylevel-detail-cache/spec.md) (JobsByLevel); the scrape context from Spec 1690 §4.1; the fan-out deadline from Spec 5026; the multi-location loop from Spec 1700. Line references are **read** at `3169993bc`.
 
 ## 1. Problem
 

@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-08 |
 
-The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase 6 of [plan 9](../../../docs/plans/2026-12-08-plan-9-after-0-7-0.md). Commits in this order:
+The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase 6 of [plan 9](../../../docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md). Commits in this order:
 
 1. The spec (`docs(spec-10027): fourdayweek reads the robots-allowed v2 API`), with its `docs/index.md` row and `docs/log.md` entry; Q-156 points at it.
 2. The fixtures (`test(plugin/source-4dayweek): dated v2 captures`): robots.txt, two trimmed v2 pages and the Bloomreach job page's JSON-LD, all dated 2026-12-08.

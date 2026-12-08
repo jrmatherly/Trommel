@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-08 |
 
-The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase 2 of [plan 9](../../../docs/plans/2026-12-08-plan-9-after-0-7-0.md). Commits in this order:
+The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase 2 of [plan 9](../../../docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md). Commits in this order:
 
 1. The spec (`docs(spec-10023): cap a robots.txt fetch at 10 s`), with its `docs/index.md` row and `docs/log.md` entry.
 2. `fix(common): cap a robots.txt fetch at 10 s`: the setting in `crawl/env.ts`; the cap as the axios `timeout` of `HttpClient.fetchRobotsTxt` and `BrowserPool.fetchRobotsTxt`, with the duration and cap-hit log lines; tests; `docs/CRAWL_POLICY.md` (§3 presets table, §5.2 settings table, §12, the retired-sources note), `.env.example`, `UPGRADE_GUIDE.md` (0.8.0), the deviations row; spec done.

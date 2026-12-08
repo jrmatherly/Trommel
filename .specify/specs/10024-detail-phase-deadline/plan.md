@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-08 |
 
-The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase 3 of [plan 9](../../../docs/plans/2026-12-08-plan-9-after-0-7-0.md). Commits in this order:
+The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase 3 of [plan 9](../../../docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md). Commits in this order:
 
 1. The spec (`docs(spec-10024): detail phases end before the search's deadline`), with Q-158's note, its `docs/index.md` row and `docs/log.md` entry.
 2. `fix: detail phases end before the search's deadline`: `ScrapeContext.deadlineAt` and `detailTimeBudgetMs` in `@ever-jobs/common`; `deadlineAt` on both `scrapeOne` paths in `apps/api`; the four detail phases take their budget from the helper; tests; the records (Specs 10018 to 10021 §4, `docs/PERFORMANCE_TUNING.md`, `docs/UPGRADE_GUIDE.md` 0.8.0, the deviations row); spec done.

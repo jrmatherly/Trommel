@@ -7,7 +7,7 @@
 | Area         | `apps/api` (`config/configuration.ts`, `config/env-check.ts`, `jobs/jobs.service.ts`) |
 | Last updated | 2026-12-08 |
 
-Plan 9 Phase 5 ([`docs/plans/2026-12-08-plan-9-after-0-7-0.md`](../../../docs/plans/2026-12-08-plan-9-after-0-7-0.md)), decision E6; resolves [Q-154](../../../docs/questions.md) as option A. Amends [Spec 10014](../10014-search-needs-a-selector/spec.md) §3 "Escape hatch". Line references are **read** at `1955c8ca6`.
+Plan 9 Phase 5 ([`docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md`](../../../docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md)), decision E6; resolves [Q-154](../../../docs/questions.md) as option A. Amends [Spec 10014](../10014-search-needs-a-selector/spec.md) §3 "Escape hatch". Line references are **read** at `1955c8ca6`.
 
 ## 1. Problem
 

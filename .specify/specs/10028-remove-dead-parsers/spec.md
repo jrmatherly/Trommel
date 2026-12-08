@@ -7,7 +7,7 @@
 | Area         | `packages/plugins/source-builtin`, `packages/plugins/source-dribbble` |
 | Last updated | 2026-12-08 |
 
-Plan 9 Phase 7 ([`docs/plans/2026-12-08-plan-9-after-0-7-0.md`](../../../docs/plans/2026-12-08-plan-9-after-0-7-0.md)). Removes what [Spec 10016](../10016-builtin-path-search/spec.md) §4.6 and [Spec 10017](../10017-description-and-salary-fixes/spec.md) §4.3 marked `@deprecated` with removal target 0.8.0. Line references are **read** at `1e1e72329`.
+Plan 9 Phase 7 ([`docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md`](../../../docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md)). Removes what [Spec 10016](../10016-builtin-path-search/spec.md) §4.6 and [Spec 10017](../10017-description-and-salary-fixes/spec.md) §4.3 marked `@deprecated` with removal target 0.8.0. Line references are **read** at `1e1e72329`.
 
 ## 1. Problem
 

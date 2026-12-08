@@ -7,7 +7,7 @@
 | Area         | `@ever-jobs/plugin` (discovery), `apps/api` (search fan-out), `apps/mcp`, `apps/cli`, docs |
 | Last updated | 2026-12-08 |
 
-Plan 9 Phase 1 ([`docs/plans/2026-12-08-plan-9-after-0-7-0.md`](../../../docs/plans/2026-12-08-plan-9-after-0-7-0.md)), decisions E1 and E2; the owner's decision on [Q-159](../../../docs/questions.md). The `not_registered` reason comes from Spec 1680 (a delegating plugin whose backend is missing); the disabled-sources variable from Spec 001 §FR-6. Figures are labelled **read** (from code, with the place, at `c800d33d0`) or **measured**.
+Plan 9 Phase 1 ([`docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md`](../../../docs/plans/completed/2026-12-08-plan-9-after-0-7-0.md)), decisions E1 and E2; the owner's decision on [Q-159](../../../docs/questions.md). The `not_registered` reason comes from Spec 1680 (a delegating plugin whose backend is missing); the disabled-sources variable from Spec 001 §FR-6. Figures are labelled **read** (from code, with the place, at `c800d33d0`) or **measured**.
 
 ## 1. Problem
 

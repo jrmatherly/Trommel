@@ -7,7 +7,7 @@
 | Area         | `packages/plugin` (`config/retired-sources.ts`, discovery), the four plugins' `@deprecated` notes, `apps/mcp`, README, docs |
 | Last updated | 2026-12-08 |
 
-Plan 10 Phase 5, decision C1 ([plan](../../../docs/plans/2026-12-08-plan-10-markets-and-locations.md)); Q-162. Line references are **read** at `4b4fb5464`. Ships in 0.9.0.
+Plan 10 Phase 5, decision C1 ([plan](../../../docs/plans/completed/2026-12-08-plan-10-markets-and-locations.md)); Q-162. Line references are **read** at `4b4fb5464`. Ships in 0.9.0.
 
 ## 1. Problem
 
