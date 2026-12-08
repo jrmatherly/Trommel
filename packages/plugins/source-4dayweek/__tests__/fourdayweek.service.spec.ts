@@ -13,6 +13,7 @@ import { EVER_JOBS_DEFAULT_USER_AGENT, HostCoolingDownError, RobotsTxtCache } fr
 import { SOURCE_PLUGIN_METADATA } from '@ever-jobs/plugin';
 import { CompensationInterval, DescriptionFormat, JobPostDto, ScraperInputDto, Site } from '@ever-jobs/models';
 import { FourDayWeekService } from '../src/fourdayweek.service';
+import { FOURDAYWEEK_MAX_PAGES } from '../src/fourdayweek.constants';
 
 /** Captures of 2026-12-08 (Spec 10027 §2), trimmed to two jobs a page. */
 const fixture = (name: string): string => readFileSync(join(__dirname, 'fixtures', name), 'utf8');
@@ -272,6 +273,25 @@ describe('FourDayWeekService (Spec 10027)', () => {
         BLOOMREACH.title,
       ]);
       expect(result.diagnostics).toBeUndefined();
+    });
+
+    it('stops when a page with has_more adds no new id', async () => {
+      mockGet.mockResolvedValue(page([ML_ENGINEER, QUALITY], true, 1));
+
+      const result = await scrape({ resultsWanted: 10 });
+
+      expect(mockGet).toHaveBeenCalledTimes(2);
+      expect(result.jobs).toHaveLength(2);
+    });
+
+    it('reads at most FOURDAYWEEK_MAX_PAGES pages', async () => {
+      let n = 0;
+      mockGet.mockImplementation(async () => page([{ ...ML_ENGINEER, id: `untitled-${++n}`, title: '' }], true, n));
+
+      const result = await scrape({ resultsWanted: 10 });
+
+      expect(mockGet).toHaveBeenCalledTimes(FOURDAYWEEK_MAX_PAGES);
+      expect(result.jobs).toEqual([]);
     });
 
     it('stops when has_more is false', async () => {

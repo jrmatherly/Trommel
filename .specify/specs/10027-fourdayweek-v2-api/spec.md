@@ -33,7 +33,7 @@ The site invites API use: its `llms.txt` describes "structured access to the liv
 
 Under `RobotsTxtCache` in `respect` mode with the default identity, the captured robots.txt refuses `/api/jobs` and `/api/jobs?page=1` and allows `/api/v2/jobs` and `/api/v2/jobs?page=2`.
 
-**Salary unit (settled by request 6).** `openapi.yaml` says response `salary_min` and `salary_max` are "in smallest currency unit (e.g. cents for USD). 8000000 = $80,000"; the query filters take whole units. The Bloomreach job's v2 values are `salary_min: 130000000`, `salary_max: 163000000`, `EUR`, `year`. Its job page renders "€1.3M – €1.6M" and its JSON-LD `baseSalary` reads `minValue: 1300000`, `maxValue: 1630000`, `unitText: YEAR`. So the response is in hundredths of the currency unit, as documented; the large figure is the employer's own text ("1 300 000 - 1 630 000 EUR"), not a unit error. Trommel divides by 100.
+**Salary unit (settled by request 6).** `openapi.yaml` says response `salary_min` and `salary_max` are "in smallest currency unit (e.g. cents for USD). 8000000 = $80,000"; the query filters take whole units. The Bloomreach job's v2 values are `salary_min: 130000000`, `salary_max: 163000000`, `EUR`, `year`. Its job page renders "€1.3M – €1.6M" and its JSON-LD `baseSalary` reads `minValue: 1300000`, `maxValue: 1630000`, `unitText: YEAR`. So the response is in hundredths of the currency unit, as documented; the large figure is the employer's own text ("1 300 000 - 1 630 000 EUR"), not a unit error. Trommel divides by 100. (The role is in the Czech Republic, so the employer's figure is probably CZK labelled EUR; the plugin sends what the site says, and the test pins the unit, not the plausibility of the amount.)
 
 **Description.** The v2 `description` is Markdown and is the posting's full text: the Bloomreach job's v2 description (11,342 characters) is the job page's JSON-LD HTML description (12,549 characters) as Markdown, same first and last sentences.
 
@@ -44,7 +44,7 @@ Under `RobotsTxtCache` in `respect` mode with the default identity, the captured
 ### 3.1 Requests
 
 - `GET https://4dayweek.io/api/v2/jobs` with params `page` (from 1), `limit = min(resultsWanted, 100)` (the same on every page, so pages do not overlap), and `q = searchTerm` when the search has one (trimmed, non-empty). No other filter.
-- Pages are read one after another until `resultsWanted` jobs are mapped, a page returns no jobs, `has_more` is not `true`, or a request fails.
+- Pages are read one after another until `resultsWanted` jobs are mapped, a page returns no jobs, `has_more` is not `true`, a page adds no new job id, `FOURDAYWEEK_MAX_PAGES` (50) pages have been read, or a request fails (review: an API that ignored `page` would otherwise loop the scrape).
 - Headers: `Accept: application/json` only. No `User-Agent` header: the client's honest identity applies.
 - `@SourcePlugin({ crawl: { maxConcurrentPerHost: 1, minIntervalMs: 1000 } })`: one request a second, inside the site's 60 a minute. No sleep or retry in the plugin; `HttpClient` retries a 429 or 503 per the crawl policy and honours `Retry-After`.
 - Every URL requested passes `RobotsTxtCache` under `respect` with the captured robots.txt.

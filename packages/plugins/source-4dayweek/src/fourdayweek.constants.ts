@@ -11,6 +11,9 @@ export const FOURDAYWEEK_HEADERS: Record<string, string> = {
 /** The API's largest `limit`. */
 export const FOURDAYWEEK_MAX_PAGE_SIZE = 100;
 
+/** Pages read per scrape at most, so an API that ignores `page` cannot loop the scrape. */
+export const FOURDAYWEEK_MAX_PAGES = 50;
+
 /** One request a second, inside the site's 60 a minute per IP (`llms.txt`). */
 export const FOURDAYWEEK_CRAWL_POLICY: PluginCrawlPolicy = {
   maxConcurrentPerHost: 1,

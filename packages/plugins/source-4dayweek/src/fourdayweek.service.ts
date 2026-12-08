@@ -21,6 +21,7 @@ import {
   FOURDAYWEEK_CRAWL_POLICY,
   FOURDAYWEEK_HEADERS,
   FOURDAYWEEK_MAX_PAGE_SIZE,
+  FOURDAYWEEK_MAX_PAGES,
   FOURDAYWEEK_SALARY_DIVISOR,
   FOURDAYWEEK_WORK_FROM_HOME_TYPES,
 } from './fourdayweek.constants';
@@ -53,7 +54,8 @@ export class FourDayWeekService implements IScraper {
     const seenIds = new Set<string>();
     let diagnostics: ScrapeDiagnostics | undefined;
 
-    for (let page = 1; jobs.length < resultsWanted; page++) {
+    for (let page = 1; page <= FOURDAYWEEK_MAX_PAGES && jobs.length < resultsWanted; page++) {
+      const seenBefore = seenIds.size;
       let body: FourDayWeekPage;
       try {
         const response = await http.get<FourDayWeekPage>(FOURDAYWEEK_API_URL, {
@@ -85,7 +87,7 @@ export class FourDayWeekService implements IScraper {
         }
       }
 
-      if (body.data.length === 0 || body.has_more !== true) break;
+      if (body.data.length === 0 || body.has_more !== true || seenIds.size === seenBefore) break;
     }
 
     this.logger.log(`4DayWeek mapped ${jobs.length} jobs`);
