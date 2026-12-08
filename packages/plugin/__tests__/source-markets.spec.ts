@@ -124,3 +124,12 @@ describe('regional market tags (Spec 10033)', () => {
     expect(isOutsideMarkets(site, new Set([home]))).toBe(false);
   });
 });
+
+describe("bayt's international fallback (Spec 10037)", () => {
+  it.each(['JO', 'LB', 'DZ', 'TN', 'IQ', 'PS', 'LY', 'SD', 'SY', 'YE'])(
+    'bayt runs for a %s deployment, whose requests fall back to /en/international/',
+    (code) => {
+      expect(isOutsideMarkets(Site.BAYT, new Set([code]))).toBe(false);
+    },
+  );
+});

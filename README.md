@@ -959,10 +959,10 @@ JobPost
 ├── bannerPhotoUrl               (Indeed)
 │
 ├── skills[]                     (BuiltIn, SimplifyJobs, 4dayweek and others)
-├── experienceRange              (Naukri, retired in 0.8.0)
-├── companyRating                (Naukri, retired in 0.8.0)
-├── companyReviewsCount          (Naukri, retired in 0.8.0)
-├── vacancyCount                 (Naukri, retired in 0.8.0)
+├── experienceRange              (WTTJ, Wellfound, Work at a Startup, Internshala, bdjobs)
+├── companyRating                (Glassdoor)
+├── companyReviewsCount          (no current source)
+├── vacancyCount                 (bdjobs)
 ├── workFromHomeType             (Dice, BuiltIn, 4dayweek and others)
 │
 └── careerLevel                  (every job; server-computed, Spec 1730)

@@ -6,7 +6,7 @@ import { IPluginMetadata } from '../interfaces/plugin-metadata.interface';
 import { PluginRegistry } from '../registry/plugin-registry.service';
 import { readDisabledSources } from '../config/disabled-sources';
 import { isRetiredSource, RETIREMENTS, retiredDetail } from '../config/retired-sources';
-import { isOutsideMarkets, MARKETS_ENV_VAR, readMarkets } from '../config/source-markets';
+import { isOutsideMarkets, MARKETS_ENV_VAR, readMarkets, sourceMarket } from '../config/source-markets';
 
 /**
  * Automatically discovers all NestJS providers decorated with @SourcePlugin()
@@ -38,6 +38,7 @@ export class PluginDiscoveryService implements OnModuleInit {
     const disabled = readDisabledSources();
     const markets = readMarkets();
     let outsideMarkets = 0;
+    let perRequest = 0;
     const seenDisabledHits = new Set<Site>();
 
     let discovered = 0;
@@ -92,6 +93,7 @@ export class PluginDiscoveryService implements OnModuleInit {
 
       this.registry.register(metadata, scraper);
       discovered++;
+      if (markets && sourceMarket(metadata.site).kind === 'request-country') perRequest++;
     }
 
     // Warn about typo'd ids — entries in the env var that didn't match any plugin.
@@ -105,7 +107,7 @@ export class PluginDiscoveryService implements OnModuleInit {
     }
 
     if (markets) {
-      this.logger.log(`Markets: ${[...markets].join(', ')} (${outsideMarkets} boards outside)`);
+      this.logger.log(`Markets: ${[...markets].join(', ')} (${outsideMarkets} boards not registered, ${perRequest} checked per request)`);
     }
 
     if (skipped > 0 || retired > 0) {

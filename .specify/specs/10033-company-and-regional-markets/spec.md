@@ -27,7 +27,7 @@ Each from its plugin code (host, and the country it searches):
 
 | Board | Tag | Evidence |
 | --- | --- | --- |
-| bayt | AE, SA, QA, KW, BH, OM, EG, MA | `BAYT_COUNTRY_PATHS`; any other request country falls back within them |
+| bayt | AE, SA, QA, KW, BH, OM, EG, MA, JO, LB, DZ, TN, IQ, PS, LY, SD, SY, YE | `BAYT_COUNTRY_PATHS`; any other request country searches `/en/international/`, whose countries are `BAYT_EXTRA_COUNTRIES` (corrected by Spec 10037) |
 | bdjobs | BD | bdjobs.com |
 | berlinstartupjobs | DE | berlinstartupjobs.com |
 | djinni | UA | djinni.co |

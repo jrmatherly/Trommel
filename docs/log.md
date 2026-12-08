@@ -5,6 +5,19 @@
 
 ---
 
+## 2026-12-08 run 32 — Spec 10037 done (plan 11 Phase 1)
+
+The second commit finishes [Spec 10037](../.specify/specs/10037-small-fixes-after-0-9-0/spec.md). Each test failed first:
+- **`Markets:` line:** it counts the boards checked per request: `Markets: US (33 boards not registered, 4 checked per request)`.
+- **bayt:** its tag adds the ten countries of its international page (`BAYT_EXTRA_COUNTRIES`); Spec 10033's row is corrected.
+- **Dice settings:** a bad `DICE_SEND_EXPIRES_AT` or `DICE_MAX_DETAIL_FETCHES` value warns once per process.
+- **Jooble:** it declares `requiresSearchTerm: true`, so list mode skips it as `keyword_required`. A deviations row records it.
+- **Docs:** the Spec 10022 deviations row is rewritten; the new-source-plugin skill says "about 1,950 plugins"; the README credits the job fields to their live sources. `UPGRADE_GUIDE.md` gains a 0.10.0 (unreleased) section, and `API_CHANGELOG.md` an `[Unreleased]` entry.
+
+Checks: type check clean; `test:core` 7,473 passed (10 skipped); the `packages/plugin`, dice and bayt suites 327 passed; `test:scripts` 495 passed. Plan 11 Phase 1 is done.
+
+Home-cluster measured Jooble at 20:00 UTC: the key works (page 1 answered 200 with 20 jobs). Page 2 was refused by the interim 14.5-minute interval, so a keyword run gets at most 20 Jooble jobs until Phase 5 settles `ResultOnPage`.
+
 ## 2026-12-08 run 31 — Spec 10037 written; scripts fixes
 
 [Spec 10037](../.specify/specs/10037-small-fixes-after-0-9-0/spec.md) (plan 11 Phase 1 Step 2) covers S1's six code items and three doc items. First commit, items 1 and 2:

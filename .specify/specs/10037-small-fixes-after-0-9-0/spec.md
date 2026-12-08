@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10037 |
-| Status       | in progress |
+| Status       | done |
 | Area         | `scripts/wire-company-source-tail.ts`, `scripts/__tests__/plugin-registration.spec.ts`, `packages/plugin` (discovery, `SOURCE_MARKETS`), `source-dice`, `source-jooble`, docs |
 | Last updated | 2026-12-08 |
 
@@ -27,7 +27,7 @@ The 0.9.0 review and plan 11's research left six small code defects and three do
 
 1. The tag test checks for the key `[Site.KEY]:` anywhere in the `SOURCE_MARKETS` table body, whatever its value.
 2. The check asserts the list of plugins without a resolved `Site` is empty, so a failure names them.
-3. Discovery also counts registered `request-country` boards when markets are set. The line becomes `Markets: US (N boards not registered, M checked per request)`. `UPGRADE_GUIDE.md` 0.9.0 is corrected to match, because the line ships unreleased in 0.10.0's log and the guide quotes it; the 0.10.0 section names the change.
+3. Discovery also counts registered `request-country` boards when markets are set. The line becomes `Markets: US (N boards not registered, M checked per request)`. The 0.10.0 section of `UPGRADE_GUIDE.md` names the change; the 0.9.0 section keeps 0.9.0's line and loses only its garbled sentence.
 4. The deviations row says what `RETIREMENTS` holds today and that the three were deleted in 0.9.0 (Spec 10036).
 5. The skill says "about 1,950 plugins".
 6. bayt's tag adds `JO, LB, DZ, TN, IQ, PS, LY, SD, SY, YE`, with a comment naming `BAYT_EXTRA_COUNTRIES`; Spec 10033's row is corrected. A US deployment is unaffected (bayt stays outside).

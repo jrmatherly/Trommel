@@ -133,3 +133,21 @@ describe('looksLikeDiceChallenge', () => {
     expect(looksLikeDiceChallenge('<html><head><script defer src=\"/cdn-cgi/challenge-platform/scripts/jsd/main.js\"></script></head><body></body></html>')).toBe(false);
   });
 });
+
+describe('a bad setting warns once per value (Spec 10037)', () => {
+  it.each([
+    ['DICE_SEND_EXPIRES_AT', (raw: string) => diceSendExpiresAt({ DICE_SEND_EXPIRES_AT: raw })],
+    ['DICE_MAX_DETAIL_FETCHES', (raw: string) => diceDetailBudget('detail-25', { DICE_MAX_DETAIL_FETCHES: raw })],
+  ])('%s', (name, read) => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      read(`${name}-once-a`);
+      read(`${name}-once-a`);
+      read(`${name}-once-b`);
+      const lines = warn.mock.calls.map(([message]) => String(message)).filter((m) => m.includes(name));
+      expect(lines).toHaveLength(2);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});

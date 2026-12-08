@@ -1,5 +1,20 @@
 # Upgrade Guide
 
+## 0.10.0 (unreleased)
+
+**The `Markets:` startup line counts the per-request boards (Spec 10037).**
+
+- With `EVER_JOBS_MARKETS` set, the line reads `Markets: US (33 boards not registered, 4 checked per request)` instead of `Markets: US (33 boards outside)`. The four are indeed, glassdoor, adzuna and careerjet: registered, and run only for a request whose `country` they search inside the markets. Update a log alert that matched the old text.
+
+**Jooble is skipped in list mode (Spec 10037).**
+
+- A search with no `searchTerm` no longer calls Jooble: it reports `keyword_required`, as StepStone does. This keeps a full sync from spending Jooble's 100-a-day quota on a request its API refuses.
+
+**Smaller changes (Spec 10037).**
+
+- A bad `DICE_SEND_EXPIRES_AT` or `DICE_MAX_DETAIL_FETCHES` value warns once per process instead of on every Dice search.
+- With `EVER_JOBS_MARKETS` naming a country bayt reaches through its international page (Jordan, Lebanon, Algeria, Tunisia, Iraq, Palestine, Libya, Sudan, Syria, Yemen), bayt is now registered.
+
 ## 0.9.0 (2026-12-08) — markets, every country, decoded fields, closed and deleted boards (Specs 10029 to 10036)
 
 **Breaking: naukri, joinrise and echojobs are deleted (Spec 10036).**
@@ -17,7 +32,7 @@
 
 **`EVER_JOBS_MARKETS` selects the boards a deployment serves (Spec 10032).**
 
-- **New setting, off by default.** `EVER_JOBS_MARKETS` names the countries this deployment serves, as comma-separated ISO 3166-1 alpha-2 codes (`US`, `us, ca`). Unset or blank keeps every board. With `US`, 33 boards are not registered: the nine non-US boards (reed, jobsacuk, arbeitsagentur, francetravail, jobtechdev, navjobs, canadajobbank, landingjobs, arbeitnow) and the 24 regional boards (bayt, bdjobs, berlinstartupjobs, djinni, duunitori, eurojobs, germantechjobs, getonboard, guardianjobs, habrcareer, hasjob, headhunter, infojobs, internshala, jobindex, jobsch, jobsdb, jobsinjapan, jobstreet, mycareersfuture, nofluffjobs, solidjobs, stepstone, swissdevjobs). The log shows `Skipping out-of-market plugin: …` for each, then `Markets: US (33 boards outside)`, and a `regional` category search returns almost nothing. The full list is `SOURCE_MARKETS` in `packages/plugin/src/config/source-markets.ts`. and indeed, glassdoor, adzuna and careerjet run only for a request whose `country` they search in the US (the default `USA` does). The boards researched on 2026-12-08 and the 24 regional boards (bayt, stepstone, jobstreet and the rest, Spec 10033) carry a tag. Company boards are global: their recorded jobs are too few to place a multinational, so a US deployment still runs them and relies on the client's per-job country filter.
+- **New setting, off by default.** `EVER_JOBS_MARKETS` names the countries this deployment serves, as comma-separated ISO 3166-1 alpha-2 codes (`US`, `us, ca`). Unset or blank keeps every board. With `US`, 33 boards are not registered: the nine non-US boards (reed, jobsacuk, arbeitsagentur, francetravail, jobtechdev, navjobs, canadajobbank, landingjobs, arbeitnow) and the 24 regional boards (bayt, bdjobs, berlinstartupjobs, djinni, duunitori, eurojobs, germantechjobs, getonboard, guardianjobs, habrcareer, hasjob, headhunter, infojobs, internshala, jobindex, jobsch, jobsdb, jobsinjapan, jobstreet, mycareersfuture, nofluffjobs, solidjobs, stepstone, swissdevjobs). The log shows `Skipping out-of-market plugin: …` for each, then `Markets: US (33 boards outside)`, and a `regional` category search returns almost nothing. The full list is `SOURCE_MARKETS` in `packages/plugin/src/config/source-markets.ts`. Indeed, glassdoor, adzuna and careerjet stay registered and run only for a request whose `country` they search in the US (the default `USA` does). The boards researched on 2026-12-08 and the 24 regional boards (bayt, stepstone, jobstreet and the rest, Spec 10033) carry a tag. Company boards are global: their recorded jobs are too few to place a multinational, so a US deployment still runs them and relies on the client's per-job country filter.
 - **A code that is not ISO alpha-2 stops the boot** (`USA` or `United States` instead of `US`).
 - **No flush when the markets change:** they are part of the search cache key. `GET /health` shows them.
 

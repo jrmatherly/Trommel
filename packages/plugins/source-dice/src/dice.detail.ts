@@ -50,6 +50,15 @@ export const diceDetailRuntime: { now: () => number; budgetSignal: (ms: number) 
 
 const logger = new Logger('DiceDetail');
 
+/** Bad setting values already reported: each warns once per process, not on every scrape (Spec 10037). */
+const warnedSettings = new Set<string>();
+
+function warnOnce(key: string, message: string): void {
+  if (warnedSettings.has(key)) return;
+  warnedSettings.add(key);
+  logger.warn(message);
+}
+
 const detailCache = new BoundedTtlCache<DiceDetail>(DICE_DETAIL_CACHE_MAX, DICE_DETAIL_CACHE_TTL_MS, () =>
   diceDetailRuntime.now(),
 );
@@ -91,7 +100,7 @@ export function diceDetailBudget(depth: string | undefined, env: NodeJS.ProcessE
   const raw = env[DICE_MAX_DETAIL_FETCHES_ENV]?.trim();
   if (!raw) return budget;
   if (!/^\d+$/.test(raw)) {
-    logger.warn(`${DICE_MAX_DETAIL_FETCHES_ENV}=${raw} is not a non-negative integer; ignored`);
+    warnOnce(`${DICE_MAX_DETAIL_FETCHES_ENV}=${raw}`, `${DICE_MAX_DETAIL_FETCHES_ENV}=${raw} is not a non-negative integer; ignored`);
     return budget;
   }
   return Math.min(budget, Number(raw));
@@ -102,7 +111,7 @@ export function diceSendExpiresAt(env: NodeJS.ProcessEnv = process.env): boolean
   const raw = env[DICE_SEND_EXPIRES_AT_ENV]?.trim().toLowerCase();
   if (!raw || raw === 'false') return false;
   if (raw === 'true') return true;
-  logger.warn(`${DICE_SEND_EXPIRES_AT_ENV}=${raw} is not true or false; read as false`);
+  warnOnce(`${DICE_SEND_EXPIRES_AT_ENV}=${raw}`, `${DICE_SEND_EXPIRES_AT_ENV}=${raw} is not true or false; read as false`);
   return false;
 }
 

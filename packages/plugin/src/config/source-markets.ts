@@ -61,7 +61,9 @@ export const SOURCE_MARKETS: Readonly<Partial<Record<Site, SourceMarket>>> = Obj
   [Site.ARBEITNOW]: countries('DE'),
 
   // Regional boards (Spec 10033), each from its plugin's host and the country it searches.
-  [Site.BAYT]: countries('AE', 'SA', 'QA', 'KW', 'BH', 'OM', 'EG', 'MA'),
+  // Plus the countries /en/international/ lists, where any other request country falls back
+  // (`BAYT_EXTRA_COUNTRIES` in source-bayt, Spec 10037).
+  [Site.BAYT]: countries('AE', 'SA', 'QA', 'KW', 'BH', 'OM', 'EG', 'MA', 'JO', 'LB', 'DZ', 'TN', 'IQ', 'PS', 'LY', 'SD', 'SY', 'YE'),
   [Site.BDJOBS]: countries('BD'),
   [Site.BERLINSTARTUPJOBS]: countries('DE'),
   [Site.DJINNI]: countries('UA'),

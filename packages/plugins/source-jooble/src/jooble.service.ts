@@ -55,6 +55,8 @@ const INTERVAL_KEYWORDS: Array<[RegExp, CompensationInterval]> = [
   site: Site.JOOBLE,
   name: 'Jooble',
   category: 'job-board',
+  // Jooble's API requires `keywords`: list mode skips it instead of spending the daily quota (Spec 10037).
+  requiresSearchTerm: true,
 })
 @Injectable()
 export class JoobleService implements IScraper {

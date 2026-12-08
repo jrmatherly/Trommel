@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Site, IScraper, ScraperInputDto, JobResponseDto } from '@ever-jobs/models';
 import { MARKETS_ENV_VAR, PluginModule, PluginRegistry, SourcePlugin } from '@ever-jobs/plugin';
 
@@ -58,5 +58,16 @@ describe('PluginDiscoveryService — EVER_JOBS_MARKETS (Spec 10032)', () => {
   it('registers the board under its own market', async () => {
     const registry = await bootstrap('de');
     expect(registry.has(Site.ARBEITSAGENTUR)).toBe(true);
+  });
+
+  it('logs the boards left unregistered and the boards checked per request (Spec 10037)', async () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    try {
+      await bootstrap('US');
+      const lines = log.mock.calls.map(([message]) => String(message)).filter((m) => m.startsWith('Markets:'));
+      expect(lines).toEqual(['Markets: US (1 boards not registered, 1 checked per request)']);
+    } finally {
+      log.mockRestore();
+    }
   });
 });
