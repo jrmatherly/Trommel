@@ -185,6 +185,12 @@ function buildServiceWithStub(opts: Parameters<typeof buildStubbedPlaywright>[0]
  *      exactly 2 jobs in board order. Mirrors source-tesla T08's
  *      analogous case 12.
  */
+import { BrowserPool } from '@ever-jobs/common';
+// Spec 10040 — these tests stand in for Playwright, so the browser probe must not read this machine.
+beforeEach(() => {
+  jest.spyOn(BrowserPool, 'isBrowserAvailable').mockResolvedValue(true);
+});
+
 describe('TeslaPlaywrightService (Spec 013 / T09 + T10 — opt-in lazy-Playwright)', () => {
   // ────────────── T09 carry-over: registration + smoke ──────────────
 
@@ -237,6 +243,15 @@ describe('TeslaPlaywrightService (Spec 013 / T09 + T10 — opt-in lazy-Playwrigh
   });
 
   // ────────────── T10 behavioural sweep (stubbed Playwright) ──────────────
+
+  it('reports browser_unavailable and launches nothing when there is no browser (Spec 10040)', async () => {
+    (BrowserPool.isBrowserAvailable as jest.Mock).mockResolvedValue(false);
+    const { service, stub } = buildServiceWithStub({});
+    const result = await service.scrape({ siteType: [Site.TESLA_PLAYWRIGHT] } as ScraperInputDto);
+    expect(result.jobs).toEqual([]);
+    expect(result.diagnostics?.reason).toBe('browser_unavailable');
+    expect(stub.launch).not.toHaveBeenCalled();
+  });
 
   describe('happy path — stubbed playwright + board + detail fetches', () => {
     it('emits 5 jobs (resultsWanted=5); first 3 have descriptions; mapping pinned on first + remote rows; browser closed in finally', async () => {

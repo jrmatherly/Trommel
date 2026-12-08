@@ -17,6 +17,7 @@ import {
   Site,
 } from '@ever-jobs/models';
 import {
+  BrowserPool,
   createHttpClient,
   htmlToPlainText,
   JobPostingLd,
@@ -256,6 +257,10 @@ export class KulaAiService implements IScraper {
     const playwrightModule = await this.loadPlaywright();
     if (!playwrightModule) {
       return [];
+    }
+    // Spec 10040 — the caller's catch classifies this as browser_unavailable.
+    if (!(await BrowserPool.isBrowserAvailable())) {
+      throw new Error("Browser unavailable: Chromium executable doesn't exist in this process (Spec 10040)");
     }
 
     let browser: any = null;

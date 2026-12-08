@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10040 |
-| Status       | in progress |
+| Status       | done |
 | Last updated | 2026-12-08 |
 
 Two commits:

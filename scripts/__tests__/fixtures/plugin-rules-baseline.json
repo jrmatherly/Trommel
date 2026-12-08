@@ -364,8 +364,7 @@
     "source-jsonld",
     "source-notion-pages",
     "source-remotive",
-    "source-tesla",
-    "source-tesla-playwright"
+    "source-tesla"
   ],
   "noMarketTag": [
     "source-androidjobs",

@@ -19,6 +19,12 @@ jest.mock('@ever-jobs/common', () => {
   };
 });
 
+import { BrowserPool } from '@ever-jobs/common';
+// Spec 10040 — these tests stand in for Playwright, so the browser probe must not read this machine.
+beforeEach(() => {
+  jest.spyOn(BrowserPool, 'isBrowserAvailable').mockResolvedValue(true);
+});
+
 describe('KulaAiService', () => {
   let service: KulaAiService;
 

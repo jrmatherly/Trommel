@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-08 run 36 — Spec 10040 done: the browser probe (plan 11 Phase 4)
+
+Second commit of [Spec 10040](../.specify/specs/10040-credentials-and-browser/spec.md), P1:
+- **Probe:** `BrowserPool` checks once that Playwright loads and its Chromium executable exists, without launching, and warns once. After a failed probe, `getBrowser` and `getPersistentContext` refuse with an error `classifyScrapeError` reads as `browser_unavailable`.
+- **Two ordering bugs caught by existing tests:** the probe first ran before the in-flight launch was recorded, so three concurrent callers launched three times; and it ran before the persistent-context cap counted its slot. It now runs inside the launch promise, after the eviction.
+- **Plugins:** Dice and SimplyHired skip their Playwright step without a browser. Tesla and tesla-playwright return `browser_unavailable`; kula_ai throws so its catch reports the same. Wellfound is unchanged (plan ruling: its browser is an operator opt-in, and the pool's refusal reports it).
+- **Tests:** the suites that stand in for Playwright stub the probe, so they don't depend on whether the machine has Chromium. Each new test failed first: the pool tests, Dice's, and SimplyHired's and tesla-playwright's (shown by stashing the change). tesla-playwright leaves the `noDiagnostic` baseline.
+
+Checks: type check clean; the 24 suites of browser-pool users and the self-launching plugins, 496 passed; `test:core` 7,484 passed; `test:scripts` 495 passed. Plan 11 Phase 4 is done.
+
 ## 2026-12-08 run 35 — Spec 10040 written; keyed sources skipped without credentials
 
 [Spec 10040](../.specify/specs/10040-credentials-and-browser/spec.md) (plan 11 Phase 4) covers G1 and P1. First commit, G1:

@@ -5,11 +5,13 @@ import {
   JobPostDto,
   JobResponseDto,
   LocationDto,
+  ScrapeDiagnostics,
   ScraperInputDto,
   Site,
 } from '@ever-jobs/models';
 import {
   attachRawCapture,
+  BrowserPool,
   createHttpClient,
   parseLocationList,
 } from '@ever-jobs/common';
@@ -222,6 +224,10 @@ export class TeslaService implements IScraper {
     const playwrightModule = await this.loadPlaywright();
     if (!playwrightModule) {
       return new JobResponseDto([]);
+    }
+    // Spec 10040 — no browser in this process: report it instead of launching.
+    if (!(await BrowserPool.isBrowserAvailable())) {
+      return new JobResponseDto([], new ScrapeDiagnostics('browser_unavailable', 'no Chromium in this process (Spec 10040)'));
     }
 
     for (const headless of [true, false]) {

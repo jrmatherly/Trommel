@@ -13,9 +13,14 @@ jest.mock('@ever-jobs/common', () => ({
     return { get: mockRequest, post: mockRequest, setHeaders: jest.fn() };
   },
   getScrapeContext: () => mockScrapeContext(),
-  BrowserPool: { getPage: jest.fn().mockRejectedValue(new Error('no browser in unit tests')), navigate: jest.fn() },
+  BrowserPool: {
+    getPage: jest.fn().mockRejectedValue(new Error('no browser in unit tests')),
+    navigate: jest.fn(),
+    isBrowserAvailable: jest.fn().mockResolvedValue(false),
+  },
 }));
 
+import { BrowserPool } from '@ever-jobs/common';
 import { DescriptionFormat, JobPostDto, ScraperInputDto } from '@ever-jobs/models';
 import { DiceService } from '../src/dice.service';
 import { DICE_API_URL, DICE_DETAIL_TIME_BUDGET_MS } from '../src/dice.constants';
@@ -112,6 +117,16 @@ describe('DiceService failure diagnostics', () => {
     expect(result.jobs).toEqual([]);
     expect(result.diagnostics?.reason).toBe('fetch_error');
     expect(result.diagnostics?.detail).toContain('503');
+  });
+
+  it('skips the browser step when there is no browser (Spec 10040)', async () => {
+    mockRequest.mockRejectedValue(new Error('Request failed with status code 503'));
+    (BrowserPool.getPage as jest.Mock).mockClear();
+
+    const result = await new DiceService().scrape(new ScraperInputDto({ searchTerm: 'engineer' } as never));
+
+    expect(BrowserPool.getPage).not.toHaveBeenCalled();
+    expect(result.diagnostics?.reason).toBe('fetch_error');
   });
 });
 

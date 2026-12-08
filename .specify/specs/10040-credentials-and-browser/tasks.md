@@ -3,11 +3,11 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10040 |
-| Status       | in progress |
+| Status       | done |
 | Last updated | 2026-12-08 |
 
 - [x] T1 — G1 red tests (skip, row when named, env, auth, partial set, cache, startup line).
 - [x] T2 — G1 implementation and the 14 declarations; warnings removed. Accept: T1 green, the 14 suites pass.
-- [ ] T3 — P1 red tests (probe once, no launch after failure, Dice/SimplyHired/Wellfound skip).
-- [ ] T4 — P1 implementation in the pool and the six plugins. Accept: T3 green, the pool consumers' suites pass.
-- [ ] T5 — Records; spec done. Accept: type check, `test:core`, `test:scripts`, `lint:docs`.
+- [x] T3 — P1 red tests (probe once, no launch after failure, Dice/SimplyHired/Wellfound skip).
+- [x] T4 — P1 implementation in the pool and the six plugins. Accept: T3 green, the pool consumers' suites pass.
+- [x] T5 — Records; spec done. Accept: type check, `test:core`, `test:scripts`, `lint:docs`.

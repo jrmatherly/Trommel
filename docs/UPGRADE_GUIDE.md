@@ -2,6 +2,10 @@
 
 ## 0.10.0 (unreleased)
 
+**The browser is probed once (Spec 10040).**
+
+- A server without Chromium logs `No browser in this process (…); browser steps are skipped` once at the first browser use, instead of an error per search. Dice and SimplyHired skip their browser fallback; Tesla, tesla-playwright and kula_ai report `browser_unavailable`. `WELLFOUND_FETCH_MODE=browser` without a browser now fails fast with `browser_unavailable`. Install Chromium (`npx playwright install chromium`) to keep the fallbacks.
+
 **Keyed sources without credentials are skipped (Spec 10040).**
 
 - The 14 sources that need an API key no longer run, warn and fail on every search when their key is unset. The server logs one line at startup, `Sources without credentials: …`, and their own "not set" warnings are gone. A source with part of its keys (Adzuna's id without its key, say) still runs and warns as before. A request's `auth.<site>` still enables a source per request.

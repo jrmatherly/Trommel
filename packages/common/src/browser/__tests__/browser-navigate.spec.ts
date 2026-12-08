@@ -36,6 +36,7 @@ jest.mock('playwright', () => ({
   chromium: {
     launch: (...args: unknown[]) => mockLaunch(...args),
     launchPersistentContext: jest.fn(),
+    executablePath: () => process.execPath,
   },
 }));
 

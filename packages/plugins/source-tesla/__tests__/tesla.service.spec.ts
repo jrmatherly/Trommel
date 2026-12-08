@@ -110,6 +110,12 @@ const BOARD_LISTING_COUNT = 50;
  *      `location === null` AND `isRemote === false`. Pins the
  *      missing-`l` / missing-`d` defensive paths in `toJobPost()`.
  */
+import { BrowserPool } from '@ever-jobs/common';
+// Spec 10040 — these tests stand in for Playwright, so the browser probe must not read this machine.
+beforeEach(() => {
+  jest.spyOn(BrowserPool, 'isBrowserAvailable').mockResolvedValue(true);
+});
+
 describe('TeslaService (Spec 013 / T07 + T08 — pure-HTTP board + detail)', () => {
   beforeEach(() => {
     mockGet.mockReset();

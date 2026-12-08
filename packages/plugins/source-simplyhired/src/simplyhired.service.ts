@@ -116,6 +116,11 @@ export class SimplyHiredService implements IScraper, OnModuleDestroy {
     input: ScraperInputDto,
     resultsWanted: number,
   ): Promise<JobPostDto[]> {
+    // Spec 10040 — no browser in this process: the step finds nothing instead of failing every search.
+    if (!(await BrowserPool.isBrowserAvailable())) {
+      this.logger.debug('SimplyHired: no browser, Playwright step skipped');
+      return [];
+    }
     const proxy = input.proxies?.[0] ?? undefined;
     let page;
 

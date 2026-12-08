@@ -11,6 +11,7 @@ import type {
 } from 'playwright';
 import type { RawHttpEntry } from '@ever-jobs/models';
 import { createHash } from 'crypto';
+import { existsSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
 import { getRawCapture } from '../context';
@@ -362,6 +363,41 @@ export class BrowserPool {
     return pickRandom(arr);
   }
 
+  /** The once-per-process answer to "can Chromium launch here?" (Spec 10040). */
+  private static probe: Promise<string | null> | null = null;
+
+  /**
+   * Whether Chromium can launch in this process: Playwright loads and its Chromium
+   * executable exists. Checked once and cached; a missing browser warns once.
+   * Plugins with a browser fallback skip that step when this is false (Spec 10040).
+   */
+  static async isBrowserAvailable(): Promise<boolean> {
+    return (await this.unavailableReason()) === null;
+  }
+
+  private static unavailableReason(): Promise<string | null> {
+    this.probe ??= (async () => {
+      let reason: string;
+      try {
+        const { chromium } = await import('playwright');
+        const executable = chromium.executablePath();
+        if (executable && existsSync(executable)) return null;
+        reason = `Chromium executable doesn't exist at ${executable || '(no path)'}`;
+      } catch (err) {
+        reason = `Playwright could not load: ${(err as Error).message}`;
+      }
+      this.logger.warn(`No browser in this process (${reason}); browser steps are skipped (Spec 10040)`);
+      return reason;
+    })();
+    return this.probe;
+  }
+
+  /** Throws a `browser_unavailable` error (by its message) when the probe failed. */
+  private static async requireBrowser(): Promise<void> {
+    const reason = await this.unavailableReason();
+    if (reason !== null) throw new Error(`Browser unavailable: ${reason}`);
+  }
+
   /**
    * Get (or lazily launch) a shared Chromium browser instance.
    */
@@ -373,6 +409,7 @@ export class BrowserPool {
 
     this.launching = (async () => {
       try {
+        await this.requireBrowser();
         this.logger.log('Launching headless Chromium…');
         // Dynamic import — playwright may not be installed in all environments
         const { chromium } = await import('playwright');
@@ -450,6 +487,8 @@ export class BrowserPool {
       // after the IIFE yields), so reserve one slot for it plus one per
       // launch already in flight.
       await this.evictIdleOverCap(this.persistentLaunching.size + 1);
+      // Inside the promise, so concurrent callers share one probe and one launch (Spec 10040).
+      await this.requireBrowser();
       this.logger.log(
         `Launching persistent Chromium context (headful=${identity.headful}) at ${profileDir}…`,
       );

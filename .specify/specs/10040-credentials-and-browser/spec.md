@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10040 |
-| Status       | in progress |
+| Status       | done |
 | Area         | `packages/plugin` (manifest, discovery, config), `apps/api/src/jobs/jobs.service.ts`, `packages/common/src/browser/browser-pool.ts`, the 14 keyed plugins, the browser-fallback plugins |
 | Last updated | 2026-12-08 |
 
@@ -29,8 +29,10 @@ Plan 11 Phase 4, decisions G1 and P1 ([plan](../../../docs/plans/2026-12-08-plan
 ### Browser (P1)
 
 - `BrowserPool` probes once per process whether Chromium launches. A failed probe warns once and is cached; after it, the pool launches nothing and `acquire` rejects with a `browser_unavailable` error. `EVER_JOBS_BROWSER_*` settings are unchanged.
-- `isBrowserAvailable(): Promise<boolean>` (exported from `@ever-jobs/common`) runs or reads the probe. Dice, SimplyHired and Wellfound call it before their browser step and skip that step when it is false. Tesla, tesla-playwright and kula_ai, which launch Chromium themselves, call it before launching and return a `browser_unavailable` diagnostic when it is false.
-- `launchPersistentContext` callers go through the same probe.
+- The probe checks that Playwright loads and that `chromium.executablePath()` exists, without launching. No setting points the pool at another binary, so the check is exact. A failure throws `Browser unavailable: Chromium executable doesn't exist …`, which `classifyScrapeError` already reads as `browser_unavailable`. The probe runs inside the launch promise, so concurrent callers share one probe and one launch.
+- `BrowserPool.isBrowserAvailable(): Promise<boolean>` runs or reads the probe. Dice and SimplyHired call it before their browser step and skip that step when it is false, so the step finds nothing and the plugin reports as it does when the step finds nothing. Tesla and tesla-playwright, which launch Chromium themselves, return a `browser_unavailable` diagnostic; kula_ai throws an error its existing catch classifies the same way.
+- Wellfound is unchanged: it uses the browser only under the operator's `WELLFOUND_FETCH_MODE=browser` opt-in, where the pool's refusal reports the misconfiguration instead of hiding it (plan ruling).
+- `getBrowser` and `getPersistentContext` (the `launchPersistentContext` callers) both go through the probe.
 
 ### Contract
 

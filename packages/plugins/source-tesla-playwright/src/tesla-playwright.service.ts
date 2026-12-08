@@ -1,12 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SourcePlugin } from '@ever-jobs/plugin';
-import { attachRawCapture, parseLocationList } from '@ever-jobs/common';
+import { attachRawCapture, BrowserPool, parseLocationList } from '@ever-jobs/common';
 import {
   classifyScrapeError,
   IScraper,
   JobPostDto,
   JobResponseDto,
   LocationDto,
+  ScrapeDiagnostics,
   ScraperInputDto,
   Site,
 } from '@ever-jobs/models';
@@ -92,6 +93,10 @@ export class TeslaPlaywrightService implements IScraper {
     const playwrightModule = await this.loadPlaywright();
     if (!playwrightModule) {
       return new JobResponseDto([]);
+    }
+    // Spec 10040 — no browser in this process: report it instead of launching.
+    if (!(await BrowserPool.isBrowserAvailable())) {
+      return new JobResponseDto([], new ScrapeDiagnostics('browser_unavailable', 'no Chromium in this process (Spec 10040)'));
     }
 
     const resultsWanted =

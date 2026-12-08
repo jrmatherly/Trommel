@@ -21,11 +21,13 @@ import { USER_AGENT_POOL, VIEWPORT_POOL } from '../stealth-scripts';
 
 const mockLaunch = jest.fn();
 const mockLaunchPersistentContext = jest.fn();
+const mockExecutablePath = jest.fn(() => process.execPath);
 
 jest.mock('playwright', () => ({
   chromium: {
     launch: (...args: unknown[]) => mockLaunch(...args),
     launchPersistentContext: (...args: unknown[]) => mockLaunchPersistentContext(...args),
+    executablePath: () => mockExecutablePath(),
   },
 }));
 
@@ -93,6 +95,8 @@ describe('BrowserPool', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockExecutablePath.mockImplementation(() => process.execPath);
+    (BrowserPool as any).probe = null;
     delete process.env.EVER_JOBS_BROWSER_HEADFUL;
     for (const key of CRAWL_ENV_KEYS) delete process.env[key];
     // Written for `any`, the default before Spec 10002 T5; crawl-env.spec.ts covers the `stricter` default.
@@ -901,6 +905,25 @@ describe('BrowserPool', () => {
       expect(browserIndex.resolveBrowserUserAgent).toBe(resolveBrowserUserAgent);
       expect(browserIndex.BROWSER_POOL_DEFAULT_USER_AGENT).toBe(BROWSER_POOL_DEFAULT_USER_AGENT);
       expect(browserIndex.BrowserPool).toBe(BrowserPool);
+    });
+  });
+
+  describe('without a browser (Spec 10040)', () => {
+    beforeEach(() => mockExecutablePath.mockImplementation(() => '/nonexistent/chromium'));
+
+    it('reports the browser unavailable and warns once', async () => {
+      const warn = jest.spyOn((BrowserPool as any).logger, 'warn').mockImplementation(() => undefined);
+      expect(await BrowserPool.isBrowserAvailable()).toBe(false);
+      expect(await BrowserPool.isBrowserAvailable()).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('launches nothing, and the error classifies as browser_unavailable', async () => {
+      jest.spyOn((BrowserPool as any).logger, 'warn').mockImplementation(() => undefined);
+      await expect(BrowserPool.getBrowser()).rejects.toThrow(/executable doesn't exist/);
+      await expect(BrowserPool.getPage()).rejects.toThrow(/executable doesn't exist/);
+      expect(mockLaunch).not.toHaveBeenCalled();
+      expect(mockLaunchPersistentContext).not.toHaveBeenCalled();
     });
   });
 });

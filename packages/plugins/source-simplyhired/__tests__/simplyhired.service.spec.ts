@@ -6,9 +6,14 @@ jest.mock('@ever-jobs/common', () => ({
   ...(jest.requireActual('@ever-jobs/common') as object),
   createHttpClient: () => ({ get: mockRequest, setHeaders: jest.fn() }),
   randomSleep: jest.fn().mockResolvedValue(undefined),
-  BrowserPool: { getPage: jest.fn().mockRejectedValue(new Error('no browser in unit tests')), navigate: jest.fn() },
+  BrowserPool: {
+    getPage: jest.fn().mockRejectedValue(new Error('no browser in unit tests')),
+    navigate: jest.fn(),
+    isBrowserAvailable: jest.fn().mockResolvedValue(false),
+  },
 }));
 
+import { BrowserPool } from '@ever-jobs/common';
 import { DescriptionFormat, ScraperInputDto } from '@ever-jobs/models';
 import { SimplyHiredService } from '../src/simplyhired.service';
 
@@ -22,6 +27,15 @@ describe('SimplyHiredService failure diagnostics', () => {
     expect(result.jobs).toEqual([]);
     expect(result.diagnostics?.reason).toBe('fetch_error');
     expect(result.diagnostics?.detail).toContain('503');
+  });
+
+  it('skips the browser step when there is no browser (Spec 10040)', async () => {
+    mockRequest.mockRejectedValue(new Error('Request failed with status code 503'));
+    (BrowserPool.getPage as jest.Mock).mockClear();
+
+    await new SimplyHiredService().scrape(new ScraperInputDto({ searchTerm: 'engineer' } as never));
+
+    expect(BrowserPool.getPage).not.toHaveBeenCalled();
   });
 });
 
