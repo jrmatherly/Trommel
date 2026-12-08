@@ -1,7 +1,8 @@
 /**
  * Synthetic Wellfound payload builders for the Spec 1708 suites. Key names,
  * casing, the connection-key format and the inline `remoteConfig` follow the
- * live landing pages; every company, id and text is invented.
+ * live landing pages (re-checked against the 2026-12-07 captures, which carry
+ * no `description`); every company, id and text is invented.
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -50,7 +51,6 @@ export function syntheticListing(id: string, overrides: Record<string, unknown> 
     id,
     title: `Software Engineer ${id}`,
     slug: `software-engineer-${id}`,
-    description: `Build things at company ${id}.`,
     jobType: 'full-time',
     liveStartAt: 1790000000,
     locationNames: ['San Francisco'],

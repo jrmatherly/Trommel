@@ -62,7 +62,6 @@
     "source-stepstone",
     "source-tesla",
     "source-tesla-playwright",
-    "source-wellfound",
     "source-ziprecruiter"
   ],
   "noServiceSpec": [

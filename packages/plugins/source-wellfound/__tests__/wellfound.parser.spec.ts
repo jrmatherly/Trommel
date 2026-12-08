@@ -32,9 +32,10 @@ import { htmlPage, landingPayload, loadJsonFixture, readFixture } from './fixtur
 
 /** Spec 1708: pure parsing, mapping and routing for the Wellfound aggregator search. */
 
-const roleLocation = (): WellfoundNextData => loadJsonFixture<WellfoundNextData>('role-location.p1.json');
-const roleRemote = (): WellfoundNextData => loadJsonFixture<WellfoundNextData>('role-remote.p2.json');
-const feed = (): WellfoundNextData => loadJsonFixture<WellfoundNextData>('jobs-feed.json');
+// Live captures of 2026-12-07 (Spec 10019 §2), trimmed to their first companies.
+const roleLocation = (): WellfoundNextData => loadJsonFixture<WellfoundNextData>('role-location.p1.2026-12-07.json');
+const roleRemote = (): WellfoundNextData => loadJsonFixture<WellfoundNextData>('role-remote.p2.2026-12-07.json');
+const feed = (): WellfoundNextData => loadJsonFixture<WellfoundNextData>('jobs-feed.2026-12-07.json');
 const dataOf = (nd: WellfoundNextData): ApolloCache => getApolloData(nd) as ApolloCache;
 
 function pairById(data: ApolloCache, id: string): WellfoundListingPair {
@@ -62,7 +63,7 @@ describe('extractNextData', () => {
     expect(parseNextDataJson('   ')).toBeNull();
   });
 
-  it('reads a full synthetic page that also carries the CDN beacon', () => {
+  it('reads a captured page that also carries the CDN beacon', () => {
     const html = htmlPage(roleLocation(), { beacon: true });
     expect(extractNextData(html)?.page).toBe('/seoLanding/roleLocationSearch');
   });
@@ -76,34 +77,37 @@ describe('extractNextData', () => {
 describe('collectListings (regression: the old deep-array search returned [] on this shape)', () => {
   it('returns every listing of a role/location page, each with its company', () => {
     const pairs = collectListings(dataOf(roleLocation()), 1);
-    expect(pairs.length).toBeGreaterThan(0);
-    expect(pairs).toHaveLength(7);
+    expect(pairs).toHaveLength(12);
     expect(pairs.every((p) => p.startup !== null)).toBe(true);
   });
 
   it('follows connection.startups[i].highlightedJobListings[j], not object-key order', () => {
-    const ids = collectListings(dataOf(roleLocation()), 1).map((p) => p.listing.id);
-    // Object order puts 800031 first; the connection ranks company 900001 first.
-    expect(ids).toEqual(['800011', '800021', '800022', '800023', '800031', '800032', '800033']);
+    // The cache's keys reversed, so object order puts the last company's listings first.
+    const data = Object.fromEntries(Object.entries(dataOf(roleLocation())).reverse()) as ApolloCache;
+    const ids = collectListings(data, 1).map((p) => p.listing.id);
+    expect(ids).toEqual([
+      '3272257', '4766659', '4901966', '5150992', '5150990', '5150994',
+      '5189850', '5173580', '4923860', '4240814', '4239846', '4240806',
+    ]);
   });
 
   it('links each listing to the company that highlights it', () => {
     const data = dataOf(roleLocation());
-    expect(pairById(data, '800011').startup?.name).toBe('Harborlight Analytics');
-    expect(pairById(data, '800033').startup?.name).toBe('Brightfern Health');
+    expect(pairById(data, '3272257').startup?.name).toBe('Agave API');
+    expect(pairById(data, '4240806').startup?.name).toBe('Tasklet');
   });
 
-  it('reads the remote landing page (24-listing shape trimmed to 5)', () => {
+  it('reads the remote landing page (38 listings, trimmed to 4)', () => {
     const pairs = collectListings(dataOf(roleRemote()), 2);
-    expect(pairs.map((p) => p.listing.id)).toEqual(['810011', '810012', '810021', '810031', '810032']);
+    expect(pairs.map((p) => p.listing.id)).toEqual(['5233930', '5139920', '5201153', '5137780']);
   });
 
   it('falls back to company nodes and listing.startup refs when there is no connection (/jobs feed)', () => {
     const pairs = collectListings(dataOf(feed()));
-    expect(pairs.map((p) => p.listing.id)).toEqual(['820011', '820012']);
-    expect(pairs.every((p) => p.startup?.name === 'Saltmarsh Energy')).toBe(true);
+    expect(pairs.map((p) => p.listing.id)).toEqual(['5243570', '3429086', '5243535', '5243388', '5243469', '5243434']);
+    expect(pairs.map((p) => p.startup?.name?.trim())).toEqual(['TigerData', 'Tabs', 'Ora Organic', 'ScaleXP', 'Adom', 'Toggle']);
     // A {__ref} remote config is resolved through the cache.
-    expect(pairs[0].remoteConfig?.kind).toBe('REMOTE');
+    expect(pairs[2].remoteConfig?.kind).toBe('REMOTE');
   });
 
   it('de-duplicates a listing highlighted twice and ignores dangling refs', () => {
@@ -121,9 +125,9 @@ describe('collectListings (regression: the old deep-array search returned [] on 
 describe('findSearchConnection', () => {
   it('reads the counts whatever the argument order inside the key', () => {
     const p1 = findSearchConnection(dataOf(roleLocation()), 1);
-    expect(p1).toMatchObject({ pageCount: 3, perPage: 20, totalJobCount: 131 });
+    expect(p1).toMatchObject({ pageCount: 20, perPage: 20, totalJobCount: 991 });
     const p2 = findSearchConnection(dataOf(roleRemote()), 2);
-    expect(p2).toMatchObject({ pageCount: 45, perPage: 20, totalJobCount: 1204 });
+    expect(p2).toMatchObject({ pageCount: 57, perPage: 20, totalJobCount: 2182 });
   });
 
   it('prefers the connection whose page argument matches', () => {
@@ -155,49 +159,64 @@ describe('mapListing', () => {
   const data = dataOf(roleLocation());
 
   it('builds jobUrl as /jobs/{id}-{slug} (regression: the id prefix was dropped)', () => {
-    const job = mapListing(pairById(data, '800011'))!;
-    expect(job.jobUrl).toBe('https://wellfound.com/jobs/800011-associate-software-engineer');
-    expect(job.id).toBe('wellfound-800011');
+    const job = mapListing(pairById(data, '3272257'))!;
+    expect(job.jobUrl).toBe('https://wellfound.com/jobs/3272257-software-engineer');
+    expect(job.id).toBe('wellfound-3272257');
     expect(job.site).toBe(Site.WELLFOUND);
   });
 
   it('maps the company from the StartupResult node', () => {
-    const job = mapListing(pairById(data, '800011'))!;
-    expect(job.companyName).toBe('Harborlight Analytics');
-    expect(job.companyUrl).toBe('https://wellfound.com/company/harborlight-analytics');
-    expect(job.companyLogo).toBe('https://example.invalid/logos/harborlight.png');
-    expect(job.companyDescription).toBe('Tide tables for your data warehouse');
-    expect(job.companyNumEmployees).toBe('51-200');
+    const job = mapListing(pairById(data, '3272257'))!;
+    expect(job.companyName).toBe('Agave API');
+    expect(job.companyUrl).toBe('https://wellfound.com/company/agave-api');
+    expect(job.companyLogo).toBe(
+      'https://photos.wellfound.com/startups/i/8975809-f5a0e955b727f464139fce4f861b53ec-medium_jpg.jpg?buster=1657053965',
+    );
+    expect(job.companyDescription).toBe('Field and finance, finally in sync');
+    expect(job.companyNumEmployees).toBe('11-50');
   });
 
   it('reads liveStartAt as epoch seconds (regression: not 1970-01-21)', () => {
-    const job = mapListing(pairById(data, '800011'))!;
-    expect(job.datePosted).toBe('2026-09-22');
-    expect(job.datePostedAt).toBe('2026-09-22T20:11:46.000Z');
+    const job = mapListing(pairById(data, '3272257'))!;
+    expect(job.datePosted).toBe('2026-11-23');
+    expect(job.datePostedAt).toBe('2026-11-23T17:30:31.000Z');
     expect(job.datePostedPrecision).toBe('exact');
     expect(job.datePostedBasis).toBe('timestamp');
   });
 
   it('maps locations: empty list → null, two names → two entries', () => {
-    expect(mapListing(pairById(data, '800033'))!.location).toBeNull();
-    expect(mapListing(pairById(data, '800033'))!.locations).toBeUndefined();
-    const multi = mapListing(pairById(data, '800021'))!;
-    expect(multi.locations).toHaveLength(2);
+    const none = mapListing({ listing: { id: '1', title: 'X', locationNames: [] }, startup: null, remoteConfig: null })!;
+    expect(none.location).toBeNull();
+    expect(none.locations).toBeUndefined();
+    const multi = mapListing(pairById(dataOf(roleRemote()), '5139920'))!;
+    expect(multi.locations).toEqual([{ city: 'San Jose' }, { city: 'Draper' }]);
     expect(multi.location).not.toBeNull();
   });
 
   it('maps job type, department, experience and emails', () => {
-    const job = mapListing(pairById(data, '800021'))!;
+    const job = mapListing(pairById(data, '3272257'))!;
     expect(job.jobType).toEqual([JobType.FULL_TIME]);
     expect(job.employmentType).toBe('full-time');
-    expect(job.department).toBe('Backend Engineer');
-    expect(job.experienceRange).toBe('3-5 years');
-    expect(mapListing(pairById(data, '800031'))!.experienceRange).toBe('8+ years');
-    expect(mapListing(pairById(data, '800011'))!.emails).toEqual(['jobs@harborlight.example']);
+    expect(job.department).toBe('Software Engineer');
+    expect(job.experienceRange).toBe('1+ years');
+    expect(mapListing(pairById(dataOf(roleRemote()), '5233930'))!.experienceRange).toBe('5-8 years');
+    // Today's list data has no description, so no emails; a description carrying one still gives it.
+    expect(job.emails).toBeNull();
+    const described = { listing: { id: '1', title: 'X', description: 'Write to jobs@agave.example' }, startup: null, remoteConfig: null };
+    expect(mapListing(described)!.emails).toEqual(['jobs@agave.example']);
+  });
+
+  it('the feed has no job type or department: primaryRole carries only a slug', () => {
+    const [first] = collectListings(dataOf(feed()));
+    const job = mapListing(first)!;
+    expect(job.employmentType).toBeNull();
+    expect(job.jobType).toBeUndefined();
+    expect(job.department).toBeNull();
+    expect(job.description).toBeNull();
   });
 
   it('never sets atsType/atsId from atsSource', () => {
-    const job = mapListing(pairById(data, '800011'))!;
+    const job = mapListing(pairById(data, '3272257'))!;
     expect(job.atsType).toBeUndefined();
     expect(job.atsId).toBeUndefined();
   });
@@ -235,44 +254,51 @@ describe('mapListing', () => {
     expect(jobUrlFor('7', 'role-x', 'slug')).toBe('https://wellfound.com/jobs/role-x');
     expect(jobUrlFor('7', null, 'slug')).toBe('https://wellfound.com/jobs/7');
     expect(jobUrlFor('7', null)).toBe('https://wellfound.com/jobs/7');
-    expect(mapListing(pairById(data, '800011'), { jobUrlStyle: 'slug' })!.jobUrl).toBe(
-      'https://wellfound.com/jobs/associate-software-engineer',
+    expect(mapListing(pairById(data, '3272257'), { jobUrlStyle: 'slug' })!.jobUrl).toBe(
+      'https://wellfound.com/jobs/software-engineer',
     );
   });
 });
 
 describe('remote mapping', () => {
   const data = dataOf(roleLocation());
-  const remoteData = dataOf(roleRemote());
+  const feedData = dataOf(feed());
+  /** An ONSITE listing working from home, a shape none of the 2026-12-07 captures holds. */
+  const onsiteFlexible = (remote: boolean): WellfoundListingPair => ({
+    listing: { id: '1', title: 'X', locationNames: ['San Francisco'], remote },
+    startup: null,
+    remoteConfig: { kind: 'ONSITE', wfhFlexible: true },
+  });
 
   it('inline REMOTE → remote, "Remote"', () => {
-    const job = mapListing(pairById(data, '800032'))!;
+    const job = mapListing(pairById(data, '5189850'))!;
     expect(job.isRemote).toBe(true);
     expect(job.workFromHomeType).toBe('Remote');
   });
 
   it('ONSITE_OR_REMOTE → "Hybrid or Remote"', () => {
-    expect(mapListing(pairById(data, '800021'))!.workFromHomeType).toBe('Hybrid or Remote');
+    expect(mapListing(pairById(feedData, '5243388'))!.workFromHomeType).toBe('Hybrid or Remote');
   });
 
   it('ONSITE with wfhFlexible → "Hybrid"; the site remote flag alone is not enough to say Remote', () => {
-    const onsite = mapListing(pairById(data, '800031'))!;
+    const onsite = mapListing(onsiteFlexible(false))!;
     expect(onsite.workFromHomeType).toBe('Hybrid');
     expect(onsite.isRemote).toBe(false);
-    const flagged = mapListing(pairById(remoteData, '810031'))!;
+    const flagged = mapListing(onsiteFlexible(true))!;
     expect(flagged.isRemote).toBe(true);
     expect(flagged.workFromHomeType).toBe('Hybrid');
   });
 
   it('a {__ref} remote config resolves through the cache', () => {
-    const [first] = collectListings(dataOf(feed()));
-    const job = mapListing(first)!;
+    const job = mapListing(pairById(feedData, '5243535'))!;
     expect(job.isRemote).toBe(true);
     expect(job.workFromHomeType).toBe('Remote');
   });
 
   it('remote:true with remoteConfig:null → remote', () => {
-    expect(mapListing(pairById(remoteData, '810011'))!.isRemote).toBe(true);
+    const job = mapListing(pairById(feedData, '5243570'))!;
+    expect(job.isRemote).toBe(true);
+    expect(job.workFromHomeType).toBeNull();
   });
 
   it('locationNames ["Remote"] → remote', () => {
@@ -285,7 +311,7 @@ describe('remote mapping', () => {
   });
 
   it('a plain onsite listing is not remote', () => {
-    const job = mapListing(pairById(data, '800011'))!;
+    const job = mapListing(pairById(data, '3272257'))!;
     expect(job.isRemote).toBe(false);
   });
 });
@@ -411,8 +437,13 @@ describe('description formats', () => {
     expect(stripMarkdown('## Title ##\n\n> quoted _em_ `code`')).toBe('Title\n\nquoted em code');
   });
 
-  it('the /jobs feed HTML snippet goes through the HTML converters', () => {
-    const [first] = collectListings(dataOf(feed()));
+  it('a feed HTML snippet goes through the HTML converters', () => {
+    // The feed carried `descriptionSnippet` until late 2026; the 2026-12-07 capture has none.
+    const first: WellfoundListingPair = {
+      listing: { id: '1', title: 'X', descriptionSnippet: '<p>Tune <strong>turbine</strong> controllers.</p>' },
+      startup: null,
+      remoteConfig: null,
+    };
     expect(mapListing(first, { format: DescriptionFormat.HTML })!.description).toBe(
       '<p>Tune <strong>turbine</strong> controllers.</p>',
     );
@@ -545,21 +576,27 @@ describe('local filters', () => {
 
   it('the searched text covers titles, company and description', () => {
     const data = dataOf(roleLocation());
-    const pair = pairById(data, '800021');
-    const haystack = listingSearchText(pair);
-    expect(matchesAllTerms(haystack, 'quillstone')).toBe(true);
-    expect(matchesAllTerms(haystack, 'control plane')).toBe(true);
-    const [feedFirst] = collectListings(dataOf(feed()));
-    expect(matchesAllTerms(listingSearchText(feedFirst), 'turbine')).toBe(true);
-    expect(matchesAllTerms(listingSearchText(feedFirst), 'strong')).toBe(false);
+    const haystack = listingSearchText(pairById(data, '3272257'));
+    expect(matchesAllTerms(haystack, 'agave')).toBe(true);
+    expect(matchesAllTerms(haystack, 'finance sync')).toBe(true);
+    expect(matchesAllTerms(haystack, 'software engineer')).toBe(true);
+    const described: WellfoundListingPair = {
+      listing: { id: '1', title: 'X', description: 'Own the control plane', descriptionSnippet: '<p><strong>turbine</strong></p>' },
+      startup: null,
+      remoteConfig: null,
+    };
+    expect(matchesAllTerms(listingSearchText(described), 'control plane')).toBe(true);
+    expect(matchesAllTerms(listingSearchText(described), 'turbine')).toBe(true);
+    expect(matchesAllTerms(listingSearchText(described), 'strong')).toBe(false);
   });
 
   it('matchesPlace looks at location names and accepted remote regions', () => {
     const data = dataOf(roleLocation());
-    expect(matchesPlace(pairById(data, '800021').listing, 'new york')).toBe(true);
-    expect(matchesPlace(pairById(data, '800033').listing, 'united states')).toBe(true);
-    expect(matchesPlace(pairById(data, '800011').listing, 'toronto')).toBe(false);
-    expect(matchesPlace(pairById(data, '800011').listing, null)).toBe(true);
+    expect(matchesPlace(pairById(data, '5189850').listing, 'new york')).toBe(true);
+    expect(matchesPlace(pairById(dataOf(roleRemote()), '5201153').listing, 'vietnam')).toBe(true);
+    expect(matchesPlace(pairById(data, '3272257').listing, 'san francisco')).toBe(true);
+    expect(matchesPlace(pairById(data, '3272257').listing, 'toronto')).toBe(false);
+    expect(matchesPlace(pairById(data, '3272257').listing, null)).toBe(true);
   });
 });
 

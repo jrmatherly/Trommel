@@ -3,14 +3,14 @@ import 'reflect-metadata';
 const mockGet = jest.fn();
 const mockSetHeaders = jest.fn();
 const mockCreateHttpClient = jest.fn();
-const mockRandomSleep = jest.fn();
+const mockScrapeContext = jest.fn();
 const mockGetPage = jest.fn();
 const mockBrowserClose = jest.fn();
 
 jest.mock('@ever-jobs/common', () => ({
   ...(jest.requireActual('@ever-jobs/common') as object),
   createHttpClient: (...args: unknown[]) => mockCreateHttpClient(...args),
-  randomSleep: (...args: unknown[]) => mockRandomSleep(...args),
+  getScrapeContext: () => mockScrapeContext(),
   BrowserPool: {
     getPage: (...args: unknown[]) => mockGetPage(...args),
     close: (...args: unknown[]) => mockBrowserClose(...args),
@@ -19,21 +19,25 @@ jest.mock('@ever-jobs/common', () => ({
   },
 }));
 
-import { JobType, ScraperInputDto } from '@ever-jobs/models';
+import { SOURCE_PLUGIN_METADATA } from '@ever-jobs/plugin';
+import { DescriptionFormat, JobPostDto, JobType, ScraperInputDto } from '@ever-jobs/models';
 import {
-  WELLFOUND_DELAY_MAX,
-  WELLFOUND_DELAY_MIN,
+  WELLFOUND_CRAWL_POLICY,
+  WELLFOUND_DETAIL_TIME_BUDGET_MS,
   WELLFOUND_FETCH_MODE_ENV,
+  WELLFOUND_MIN_INTERVAL_MS,
   WELLFOUND_MAX_PAGES,
   WELLFOUND_ROUTE_MODE_ENV,
   WELLFOUND_USER_AGENT,
   WellfoundService,
 } from '../src';
+import { resetWellfoundDetailCache, wellfoundDetailRuntime } from '../src/wellfound.detail';
 import { htmlPage, landingPayload, LandingOptions, loadJsonFixture, readFixture } from './fixtures/builders';
 
 /**
  * Spec 1708: the Wellfound aggregator search over plain HTTP, with every
- * network edge mocked (HTTP client, browser pool, inter-page sleep).
+ * network edge mocked (HTTP client, browser pool). These tests read the list
+ * pages only (`descriptionDepth: 'board'`); Spec 10019's job pages are below.
  */
 
 type Reply = { status: number; data: string } | Error;
@@ -57,7 +61,7 @@ function routeHttp(routes: Record<string, Reply>): void {
 const requestedUrls = (): string[] => mockGet.mock.calls.map((c) => c[0] as string);
 
 const input = (partial: Partial<ScraperInputDto> = {}): ScraperInputDto =>
-  new ScraperInputDto({ resultsWanted: 15, ...partial } as ScraperInputDto);
+  new ScraperInputDto({ resultsWanted: 15, descriptionDepth: 'board', ...partial } as ScraperInputDto);
 
 const ids = (jobs: { id?: string | null }[]): string[] => jobs.map((j) => String(j.id).replace('wellfound-', ''));
 
@@ -68,7 +72,7 @@ describe('WellfoundService (Spec 1708)', () => {
     jest.clearAllMocks();
     mockGet.mockReset();
     mockCreateHttpClient.mockImplementation(() => ({ get: mockGet, setHeaders: mockSetHeaders }));
-    mockRandomSleep.mockResolvedValue(undefined);
+    mockScrapeContext.mockReset();
     mockGetPage.mockRejectedValue(new Error('browser must not be used'));
     delete process.env[WELLFOUND_FETCH_MODE_ENV];
     delete process.env[WELLFOUND_ROUTE_MODE_ENV];
@@ -82,22 +86,21 @@ describe('WellfoundService (Spec 1708)', () => {
 
   describe('happy path over HTTP', () => {
     it('returns jobs from one GET without the browser or diagnostics', async () => {
-      const nd = loadJsonFixture('role-location.p1.json');
+      const nd = loadJsonFixture('role-location.p1.2026-12-07.json');
       routeHttp({ [`${BASE}/role/l/software-engineer/san-francisco`]: { status: 200, data: htmlPage(nd) } });
 
       const res = await service.scrape(input({ searchTerm: 'Software Engineer', location: 'San Francisco, CA', resultsWanted: 5 }));
 
       expect(res.jobs).toHaveLength(5);
-      expect(ids(res.jobs)).toEqual(['800011', '800021', '800022', '800023', '800031']);
+      expect(ids(res.jobs)).toEqual(['3272257', '4766659', '4901966', '5150992', '5150990']);
       expect(res.jobs[0]).toMatchObject({
-        companyName: 'Harborlight Analytics',
-        jobUrl: 'https://wellfound.com/jobs/800011-associate-software-engineer',
-        datePosted: '2026-09-22',
+        companyName: 'Agave API',
+        jobUrl: 'https://wellfound.com/jobs/3272257-software-engineer',
+        datePosted: '2026-11-23',
       });
       expect(res.diagnostics).toBeUndefined();
       expect(mockGet).toHaveBeenCalledTimes(1);
       expect(mockGetPage).not.toHaveBeenCalled();
-      expect(mockRandomSleep).not.toHaveBeenCalled();
     });
 
     it('sends the honest UA, pins redirects and lets 403/404 through for classification', async () => {
@@ -132,7 +135,7 @@ describe('WellfoundService (Spec 1708)', () => {
   });
 
   describe('pagination', () => {
-    it('reads pages sequentially with a polite pause, de-duplicates, and stops at pageCount', async () => {
+    it('reads pages sequentially, de-duplicates, and stops at pageCount', async () => {
       routeHttp({
         [`${BASE}/role/software-engineer`]: page({ pageCount: 2, startups: [{ id: '1', listings: ['a', 'b', 'c'] }] }),
         [`${BASE}/role/software-engineer?page=2`]: page({ page: 2, pageCount: 2, startups: [{ id: '1', listings: ['c', 'd'] }] }),
@@ -156,8 +159,6 @@ describe('WellfoundService (Spec 1708)', () => {
       expect(ids(res.jobs)).toEqual(['a', 'b', 'c', 'd']);
       expect(requestedUrls()).toEqual([`${BASE}/role/software-engineer`, `${BASE}/role/software-engineer?page=2`]);
       expect(maxInFlight).toBe(1);
-      expect(mockRandomSleep).toHaveBeenCalledTimes(1);
-      expect(mockRandomSleep).toHaveBeenCalledWith(WELLFOUND_DELAY_MIN, WELLFOUND_DELAY_MAX);
       expect(res.diagnostics).toBeUndefined();
     });
 
@@ -185,7 +186,6 @@ describe('WellfoundService (Spec 1708)', () => {
 
       expect(mockGet).toHaveBeenCalledTimes(WELLFOUND_MAX_PAGES);
       expect(res.jobs).toHaveLength(WELLFOUND_MAX_PAGES * 2);
-      expect(mockRandomSleep).toHaveBeenCalledTimes(WELLFOUND_MAX_PAGES - 1);
     });
 
     it('stops as soon as offset + resultsWanted listings matched', async () => {
@@ -528,5 +528,337 @@ describe('WellfoundService (Spec 1708)', () => {
   it('onModuleDestroy closes the browser pool', async () => {
     await service.onModuleDestroy();
     expect(mockBrowserClose).toHaveBeenCalled();
+  });
+});
+
+describe('WellfoundService job pages (Spec 10019)', () => {
+  const DETAIL = readFixture('detail-5243535.2026-12-07.html');
+  const CAPTURED_PAGES: Record<string, string> = {
+    '5243570': readFixture('detail-5243570.2026-12-07.html'),
+    '3429086': readFixture('detail-3429086.2026-12-07.html'),
+    '5243535': DETAIL,
+  };
+  const gone = () => Object.assign(new Error('Request failed with status code 404'), { response: { status: 404 } });
+
+  let clock = 0;
+  let budget = new AbortController();
+  let inFlight = 0;
+  let maxInFlight = 0;
+  let detailFetched: string[] = [];
+
+  /** Serve the list pages from `list` and each job page from `detail`; record job-page ids in order. */
+  const serve = (
+    list: Record<string, Reply>,
+    detail: (id: string, config?: { signal?: AbortSignal }) => Promise<unknown> = async () => ({ status: 200, data: DETAIL }),
+  ) => {
+    mockGet.mockImplementation(async (url: string, config?: { signal?: AbortSignal }) => {
+      if (url.startsWith(`${BASE}/jobs/`)) {
+        const id = url.slice(`${BASE}/jobs/`.length).split('-')[0];
+        detailFetched.push(id);
+        inFlight++;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        try {
+          await Promise.resolve();
+          return await detail(id, config);
+        } finally {
+          inFlight--;
+        }
+      }
+      const reply = list[url] ?? notFound();
+      if (reply instanceof Error) throw reply;
+      return reply;
+    });
+  };
+
+  /** A feed page of `n` listings `l0`…; `posted(i)` sets each `liveStartAt` (epoch seconds). */
+  const feedOf = (n: number, posted: (i: number) => number | null = () => 1796600000): Record<string, Reply> => {
+    const listings = Array.from({ length: n }, (_, i) => `l${i}`);
+    return {
+      [`${BASE}/jobs`]: page({
+        startups: [{ id: '1', listings }],
+        listings: Object.fromEntries(listings.map((id, i) => [id, { liveStartAt: posted(i) }])),
+      }),
+    };
+  };
+
+  const scrape = (partial: Partial<ScraperInputDto> = {}) =>
+    new WellfoundService().scrape(new ScraperInputDto({ resultsWanted: 30, ...partial } as ScraperInputDto));
+  const complete = (jobs: JobPostDto[]) => jobs.filter((j) => j.descriptionComplete === true).map((j) => ids([j])[0]);
+
+  beforeEach(() => {
+    mockGet.mockReset();
+    mockCreateHttpClient.mockImplementation(() => ({ get: mockGet, setHeaders: mockSetHeaders }));
+    mockGetPage.mockReset();
+    mockGetPage.mockRejectedValue(new Error('browser must not be used'));
+    mockScrapeContext.mockReset();
+    resetWellfoundDetailCache();
+    clock = 0;
+    wellfoundDetailRuntime.now = () => clock;
+    budget = new AbortController();
+    wellfoundDetailRuntime.budgetSignal = () => budget.signal;
+    inFlight = 0;
+    maxInFlight = 0;
+    detailFetched = [];
+    delete process.env.WELLFOUND_MAX_DETAIL_FETCHES;
+    delete process.env[WELLFOUND_FETCH_MODE_ENV];
+  });
+
+  afterAll(() => {
+    wellfoundDetailRuntime.now = () => Date.now();
+    wellfoundDetailRuntime.budgetSignal = (ms) => AbortSignal.timeout(ms);
+    delete process.env[WELLFOUND_FETCH_MODE_ENV];
+  });
+
+  it('declares one request at a time, 3 s apart, and keeps that floor between location calls', () => {
+    const manifest = Reflect.getMetadata(SOURCE_PLUGIN_METADATA, WellfoundService);
+    expect(WELLFOUND_CRAWL_POLICY).toEqual({ maxConcurrentPerHost: 1, minIntervalMs: 3000 });
+    expect(manifest.crawl).toBe(WELLFOUND_CRAWL_POLICY);
+    expect(manifest.minRequestIntervalMs).toBe(WELLFOUND_MIN_INTERVAL_MS);
+  });
+
+  it('the captured feed has no description; its job pages give the full text', async () => {
+    const list = { [`${BASE}/jobs`]: { status: 200, data: htmlPage(loadJsonFixture('jobs-feed.2026-12-07.json')) } };
+    serve(list, async (id) => {
+      if (!CAPTURED_PAGES[id]) throw gone();
+      return { status: 200, data: CAPTURED_PAGES[id] };
+    });
+
+    const board = await scrape({ descriptionDepth: 'board' });
+    expect(board.jobs).toHaveLength(6);
+    for (const job of board.jobs) {
+      expect(job.description).toBeNull();
+      expect(job).not.toHaveProperty('descriptionComplete');
+    }
+    expect(detailFetched).toEqual([]);
+
+    const result = await scrape();
+    expect(detailFetched).toEqual(['5243570', '3429086', '5243535', '5243388', '5243469', '5243434']);
+    expect(complete(result.jobs)).toEqual(['5243570', '3429086', '5243535']);
+    const ora = result.jobs.find((j) => j.id === 'wellfound-5243535')!;
+    expect(ora.description!.length).toBeGreaterThan(8000);
+    expect(ora.description).toContain('About Ora');
+    expect(ora.description).not.toContain('<p>');
+    expect(result.jobs.find((j) => j.id === 'wellfound-5243434')!.description).toBeNull();
+    expect(result.diagnostics).toBeUndefined();
+  });
+
+  it('fetches 25 job pages one at a time when descriptionDepth is unset', async () => {
+    serve(feedOf(30));
+    const result = await scrape();
+
+    expect(result.jobs).toHaveLength(30);
+    expect(detailFetched).toHaveLength(25);
+    expect(maxInFlight).toBe(1);
+    expect(result.diagnostics).toBeUndefined();
+    expect(complete(result.jobs)).toHaveLength(25);
+    const rest = result.jobs.filter((j) => j.descriptionComplete !== true);
+    expect(rest).toHaveLength(5);
+    for (const job of rest) {
+      expect(job.description).toBeNull();
+      expect(job).not.toHaveProperty('descriptionComplete');
+    }
+  });
+
+  it('fetches the 25 newest, undated jobs last', async () => {
+    // Even indexes undated; odd ones a day older as the index grows.
+    serve(feedOf(30, (i) => (i % 2 ? 1796600000 - i * 86400 : null)));
+    await scrape();
+
+    const dated = Array.from({ length: 15 }, (_, k) => `l${2 * k + 1}`);
+    const undated = Array.from({ length: 10 }, (_, k) => `l${2 * k}`);
+    expect(detailFetched).toEqual([...dated, ...undated]);
+  });
+
+  it('builds the job page URL as /jobs/{id}-{slug} whatever WELLFOUND_JOB_URL_STYLE says', async () => {
+    process.env.WELLFOUND_JOB_URL_STYLE = 'slug';
+    try {
+      serve(feedOf(1));
+      const result = await scrape();
+      expect(result.jobs[0].jobUrl).toBe(`${BASE}/jobs/software-engineer-l0`);
+      expect(requestedUrls()).toContain(`${BASE}/jobs/l0-software-engineer-l0`);
+      expect(complete(result.jobs)).toEqual(['l0']);
+    } finally {
+      delete process.env.WELLFOUND_JOB_URL_STYLE;
+    }
+  });
+
+  it('board fetches no page but applies a cached detail', async () => {
+    serve(feedOf(3));
+    await scrape({ descriptionDepth: 'detail-25' });
+    expect(detailFetched).toHaveLength(3);
+
+    detailFetched = [];
+    serve(feedOf(5));
+    const result = await scrape({ descriptionDepth: 'board' });
+    expect(detailFetched).toEqual([]);
+    expect(complete(result.jobs)).toEqual(['l0', 'l1', 'l2']);
+  });
+
+  it('converts a detail per descriptionFormat', async () => {
+    serve(feedOf(1));
+    const html = await scrape({ descriptionFormat: DescriptionFormat.HTML });
+    expect(html.jobs[0].description?.startsWith('<p><em>Ora | Full-Time')).toBe(true);
+
+    const plain = await scrape({ descriptionFormat: DescriptionFormat.PLAIN });
+    expect(plain.jobs[0].description).not.toMatch(/<[a-z]/i);
+    expect(plain.jobs[0].descriptionComplete).toBe(true);
+  });
+
+  it('WELLFOUND_MAX_DETAIL_FETCHES=3 caps the fetches at 3', async () => {
+    process.env.WELLFOUND_MAX_DETAIL_FETCHES = '3';
+    serve(feedOf(30));
+    const result = await scrape();
+    expect(detailFetched).toHaveLength(3);
+    expect(complete(result.jobs)).toHaveLength(3);
+  });
+
+  it('a second scrape fetches none of the cached 25 and up to 25 others', async () => {
+    serve(feedOf(60));
+    await scrape({ resultsWanted: 60 });
+    const first = [...detailFetched];
+    expect(first).toHaveLength(25);
+
+    detailFetched = [];
+    const result = await scrape({ resultsWanted: 60 });
+    expect(detailFetched).toHaveLength(25);
+    expect(detailFetched.filter((id) => first.includes(id))).toEqual([]);
+    expect(complete(result.jobs)).toHaveLength(50);
+  });
+
+  it('stops at the time budget and returns every list job', async () => {
+    serve(feedOf(30), async () => {
+      clock += 10_000;
+      return { status: 200, data: DETAIL };
+    });
+    const result = await scrape();
+
+    expect(detailFetched).toHaveLength(Math.ceil(WELLFOUND_DETAIL_TIME_BUDGET_MS / 10_000));
+    expect(result.jobs).toHaveLength(30);
+    expect(complete(result.jobs)).toHaveLength(5);
+    expect(result.diagnostics).toBeUndefined();
+  });
+
+  it('cancels a job page still loading when the time budget ends, and returns every list job', async () => {
+    serve(feedOf(30), (_id, config) => {
+      if (detailFetched.length < 3) return Promise.resolve({ status: 200, data: DETAIL });
+      // A page that never answers: only the budget signal ends it.
+      const hung = new Promise((_, reject) => config?.signal?.addEventListener('abort', () => reject(new Error('canceled'))));
+      budget.abort();
+      return hung;
+    });
+    const result = await scrape();
+
+    expect(detailFetched).toHaveLength(3);
+    expect(result.jobs).toHaveLength(30);
+    expect(complete(result.jobs)).toHaveLength(2);
+    expect(result.diagnostics).toBeUndefined();
+  });
+
+  it('stops when the scrape is aborted', async () => {
+    const controller = new AbortController();
+    mockScrapeContext.mockReturnValue({ signal: controller.signal });
+    serve(feedOf(30), async () => {
+      if (detailFetched.length === 2) controller.abort();
+      return { status: 200, data: DETAIL };
+    });
+    const result = await scrape();
+
+    expect(detailFetched).toHaveLength(2);
+    expect(result.jobs).toHaveLength(30);
+  });
+
+  it('a job page that is gone (404) keeps the list data and is not a failure', async () => {
+    serve(feedOf(2), async (id) => {
+      if (id === 'l0') throw gone();
+      return { status: 200, data: DETAIL };
+    });
+    const result = await scrape();
+
+    expect(complete(result.jobs)).toEqual(['l1']);
+    expect(result.jobs[0].description).toBeNull();
+    expect(result.diagnostics).toBeUndefined();
+  });
+
+  it('a 503 job page keeps the list data and reports fetch_error', async () => {
+    serve(feedOf(3), async (id) => {
+      if (id === 'l1') throw new Error('Request failed with status code 503');
+      return { status: 200, data: DETAIL };
+    });
+    const result = await scrape();
+
+    expect(result.jobs).toHaveLength(3);
+    expect(result.jobs[1].description).toBeNull();
+    expect(complete(result.jobs)).toEqual(['l0', 'l2']);
+    expect(result.diagnostics?.reason).toBe('fetch_error');
+    expect(result.diagnostics?.detail).toBe('1 of 3 detail fetches failed: Request failed with status code 503');
+  });
+
+  it('a challenge page reports blocked and is not cached', async () => {
+    const challenge = readFixture('interstitial.synthetic.html');
+    serve(feedOf(2), async (id) => ({ status: 200, data: id === 'l0' ? challenge : DETAIL }));
+    const result = await scrape();
+
+    expect(result.diagnostics?.reason).toBe('blocked');
+    expect(result.diagnostics?.detail).toContain('1 of 2 detail fetches failed');
+    expect(complete(result.jobs)).toEqual(['l1']);
+
+    detailFetched = [];
+    serve(feedOf(2));
+    const again = await scrape();
+    expect(detailFetched).toEqual(['l0']);
+    expect(complete(again.jobs)).toEqual(['l0', 'l1']);
+  });
+
+  it('a list failure on page 2 is reported over a detail failure', async () => {
+    serve(
+      {
+        [`${BASE}/role/software-engineer`]: page({ pageCount: 2, startups: [{ id: '1', listings: ['a'] }] }),
+        [`${BASE}/role/software-engineer?page=2`]: new Error('Request failed with status code 503'),
+      },
+      async () => {
+        throw new Error('Request failed with status code 503');
+      },
+    );
+    const result = await scrape({ searchTerm: 'software engineer' });
+
+    expect(ids(result.jobs)).toEqual(['a']);
+    expect(detailFetched).toEqual(['a']);
+    expect(result.diagnostics?.reason).toBe('partial');
+    expect(result.diagnostics?.detail).toContain('stopped at page 2');
+  });
+
+  it('fetches the job pages over HTTP in browser fetch mode', async () => {
+    process.env[WELLFOUND_FETCH_MODE_ENV] = 'browser';
+    const nd = landingPayload({ startups: [{ id: '1', listings: ['b0', 'b1'] }] });
+    const context = { close: jest.fn().mockResolvedValue(undefined) };
+    const fake = {
+      goto: jest.fn(async () => ({ status: () => 200 })),
+      evaluate: jest.fn(async () => JSON.stringify(nd)),
+      content: jest.fn(async () => ''),
+      close: jest.fn().mockResolvedValue(undefined),
+      context: () => context,
+    };
+    mockGetPage.mockReset();
+    mockGetPage.mockResolvedValue(fake);
+    serve({});
+
+    const result = await scrape({ searchTerm: 'software engineer' });
+
+    expect(fake.goto).toHaveBeenCalledTimes(1);
+    expect(detailFetched).toEqual(['b0', 'b1']);
+    expect(complete(result.jobs)).toEqual(['b0', 'b1']);
+    expect(mockCreateHttpClient.mock.calls[0][0].allowedRedirectHosts).toEqual(['wellfound.com']);
+  });
+
+  it('department still comes from primaryRoleTitle on a captured landing page', async () => {
+    const nd = loadJsonFixture('role-location.p1.2026-12-07.json');
+    serve({ [`${BASE}/role/l/software-engineer/san-francisco`]: { status: 200, data: htmlPage(nd) } });
+    const result = await scrape({ searchTerm: 'software engineer', location: 'San Francisco, CA', resultsWanted: 12, descriptionDepth: 'board' });
+
+    expect(result.jobs).toHaveLength(12);
+    expect(result.jobs.map((j) => j.department)).toEqual([
+      'Software Engineer', 'Software Engineer', 'Engineering Manager', ...Array(9).fill('Software Engineer'),
+    ]);
+    for (const job of result.jobs) expect(job.description).toBeNull();
   });
 });

@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10019 |
-| Status       | in progress |
+| Status       | done |
 | Area         | `@ever-jobs/source-wellfound` |
 | Last updated | 2026-12-07 |
 

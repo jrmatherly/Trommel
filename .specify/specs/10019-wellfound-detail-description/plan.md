@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10019 |
-| Status       | in progress |
+| Status       | done |
 | Last updated | 2026-12-07 |
 
 The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase C of [plan 8](../../../docs/plans/2026-12-07-plan-8-descriptions-and-skills.md). Commits in this order:

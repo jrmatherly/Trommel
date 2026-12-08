@@ -1,3 +1,5 @@
+import type { PluginCrawlPolicy } from '@ever-jobs/common';
+
 /** Site origin. Every URL this plugin requests is built from it. */
 export const WELLFOUND_BASE_URL = 'https://wellfound.com';
 
@@ -8,9 +10,32 @@ export const WELLFOUND_BASE_URL = 'https://wellfound.com';
  */
 export const WELLFOUND_JOBS_URL = `${WELLFOUND_BASE_URL}/jobs`;
 
-/** Delay between two page requests of one scrape (ms). Pages are fetched sequentially. */
-export const WELLFOUND_DELAY_MIN = 3000;
-export const WELLFOUND_DELAY_MAX = 7000;
+/** At least this long between two requests to the site (ms), list pages and job pages alike. */
+export const WELLFOUND_MIN_INTERVAL_MS = 3000;
+
+/** One request at a time per host, 3 s apart: pages are fetched one by one (Spec 10019 §4.1). */
+export const WELLFOUND_CRAWL_POLICY: PluginCrawlPolicy = {
+  maxConcurrentPerHost: 1,
+  minIntervalMs: WELLFOUND_MIN_INTERVAL_MS,
+};
+
+/**
+ * Job pages fetched per scrape by `descriptionDepth`; unset or unknown means
+ * `detail-25`. `detail-all` is 25 too: at 3 s a page, more never fits the time budget.
+ */
+export const WELLFOUND_DETAIL_BUDGET = { board: 0, 'detail-25': 25, 'detail-all': 25 } as const;
+
+/** Operator cap on job pages fetched per scrape, a non-negative integer. */
+export const WELLFOUND_MAX_DETAIL_FETCHES_ENV = 'WELLFOUND_MAX_DETAIL_FETCHES';
+
+/** The detail phase starts no fetch after this long, well inside the fan-out deadline. */
+export const WELLFOUND_DETAIL_TIME_BUDGET_MS = 45_000;
+
+export const WELLFOUND_DETAIL_CACHE_MAX = 2000;
+export const WELLFOUND_DETAIL_CACHE_TTL_MS = 7 * 24 * 3_600_000;
+
+/** Description HTML kept per cached job; captured pages hold 3,500 to 10,900 characters. */
+export const WELLFOUND_DETAIL_HTML_MAX = 50_000;
 
 /**
  * Hard cap on landing pages fetched per route attempt, page 1 included. A

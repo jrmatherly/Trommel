@@ -10,16 +10,15 @@ import {
   ScrapeDiagnostics,
   Site,
 } from '@ever-jobs/models';
-import { BrowserPool, createHttpClient, HttpClient, randomSleep } from '@ever-jobs/common';
+import { BrowserPool, createHttpClient, HttpClient } from '@ever-jobs/common';
 import {
   parseWellfoundOption,
+  WELLFOUND_CRAWL_POLICY,
   WELLFOUND_DEFAULT_DESCRIPTION_SOURCE,
   WELLFOUND_DEFAULT_FETCH_MODE,
   WELLFOUND_DEFAULT_JOB_URL_STYLE,
   WELLFOUND_DEFAULT_RESULTS,
   WELLFOUND_DEFAULT_ROUTE_MODE,
-  WELLFOUND_DELAY_MAX,
-  WELLFOUND_DELAY_MIN,
   WELLFOUND_DESCRIPTION_SOURCE_ENV,
   WELLFOUND_DESCRIPTION_SOURCES,
   WELLFOUND_FETCH_MODE_ENV,
@@ -28,6 +27,7 @@ import {
   WELLFOUND_JOB_URL_STYLE_ENV,
   WELLFOUND_JOB_URL_STYLES,
   WELLFOUND_MAX_PAGES,
+  WELLFOUND_MIN_INTERVAL_MS,
   WELLFOUND_ROUTE_MODE_ENV,
   WELLFOUND_ROUTE_MODES,
   WELLFOUND_USER_AGENT,
@@ -36,11 +36,13 @@ import {
   WellfoundJobUrlStyle,
   WellfoundRouteMode,
 } from './wellfound.constants';
+import { enrichWellfoundJobs, type WellfoundDetailTarget } from './wellfound.detail';
 import {
   collectListings,
   extractNextData,
   findSearchConnection,
   getApolloData,
+  jobUrlFor,
   listingId,
   listingPostedMs,
   listingSearchText,
@@ -104,8 +106,9 @@ const NEXT_DATA_SCRIPT = `(() => { const s = document.getElementById('__NEXT_DAT
   category: 'niche',
   description:
     'Startup jobs from Wellfound role/location landing pages (SSR Apollo cache); per-company boards are source-ats-wellfound.',
-  // Spec 1700 — the plugin keeps 3-7 s between requests; hold location calls to the same floor.
-  minRequestIntervalMs: WELLFOUND_DELAY_MIN,
+  // Spec 1700 — hold a multi-location search's calls to the same 3 s floor as its requests.
+  minRequestIntervalMs: WELLFOUND_MIN_INTERVAL_MS,
+  crawl: WELLFOUND_CRAWL_POLICY,
 })
 @Injectable()
 export class WellfoundService implements IScraper, OnModuleDestroy {
@@ -174,7 +177,8 @@ export class WellfoundService implements IScraper, OnModuleDestroy {
   /**
    * Read a route page by page, sequentially, until enough listings match, the
    * declared page count or {@link WELLFOUND_MAX_PAGES} is reached, or a page
-   * adds nothing new. A failure after page 1 keeps what was collected.
+   * adds nothing new, then give the jobs their job pages' descriptions
+   * (Spec 10019). A failure after page 1 keeps what was collected.
    */
   private async collectRoute(
     run: ScrapeRun,
@@ -200,7 +204,7 @@ export class WellfoundService implements IScraper, OnModuleDestroy {
     const lastPage = Math.min(pageCountKnown ? Math.floor(declaredPages) : WELLFOUND_MAX_PAGES, WELLFOUND_MAX_PAGES);
 
     const seen = new Set<string>();
-    const matched: JobPostDto[] = [];
+    const matched: WellfoundDetailTarget[] = [];
     let fetched = 0;
     let failure: ScrapeDiagnostics | null = null;
     let data = first.data;
@@ -215,14 +219,14 @@ export class WellfoundService implements IScraper, OnModuleDestroy {
         added++;
         fetched++;
         const post = this.accept(pair, attempt, inputFilters, mapOptions);
-        if (post) matched.push(post);
+        // The job page is always /jobs/{id}-{slug}, whatever jobUrl style the operator chose.
+        if (post) matched.push({ job: post, key: id, url: jobUrlFor(id, pair.listing.slug?.trim() || null) });
         if (matched.length >= want) break;
       }
 
       if (matched.length >= want || added === 0 || pageNum >= lastPage) break;
 
       pageNum++;
-      await randomSleep(WELLFOUND_DELAY_MIN, WELLFOUND_DELAY_MAX);
       let next: PageFetch;
       try {
         next = await this.fetchPage(run, attempt.url(pageNum));
@@ -243,10 +247,12 @@ export class WellfoundService implements IScraper, OnModuleDestroy {
       break;
     }
 
-    const jobs = matched.slice(offset, offset + resultsWanted);
+    const targets = matched.slice(offset, offset + resultsWanted);
+    const jobs = targets.map(({ job }) => job);
     this.logger.log(
       `Wellfound: ${jobs.length} jobs from ${attempt.kind} route (${pageNum} page(s), ${fetched} listings read)`,
     );
+    const detailFailure = targets.length > 0 ? await enrichWellfoundJobs(this.httpClient(run), targets, input) : undefined;
 
     if (failure) {
       if (jobs.length === 0) return new JobResponseDto([], failure);
@@ -255,7 +261,7 @@ export class WellfoundService implements IScraper, OnModuleDestroy {
         new ScrapeDiagnostics('partial', `stopped at page ${pageNum}: ${failure.reason}${failure.detail ? ` (${failure.detail})` : ''}`),
       );
     }
-    if (jobs.length > 0) return new JobResponseDto(jobs);
+    if (jobs.length > 0) return new JobResponseDto(jobs, detailFailure);
     if (fetched === 0) return new JobResponseDto([], new ScrapeDiagnostics('empty', `no listings on the ${attempt.kind} route`));
     if (matched.length === 0) {
       return new JobResponseDto([], new ScrapeDiagnostics('empty', `${fetched} listings fetched, 0 matched filters`));
@@ -301,7 +307,8 @@ export class WellfoundService implements IScraper, OnModuleDestroy {
     return run.options.fetchMode === 'browser' ? this.fetchWithBrowser(run, url) : this.fetchWithHttp(run, url);
   }
 
-  private async fetchWithHttp(run: ScrapeRun, url: string): Promise<PageFetch> {
+  /** The scrape's HTTP client, for list pages in `http` mode and for job pages in both modes. */
+  private httpClient(run: ScrapeRun): HttpClient {
     if (!run.client) {
       run.client = createHttpClient({
         ...run.input,
@@ -310,10 +317,14 @@ export class WellfoundService implements IScraper, OnModuleDestroy {
       });
       run.client.setHeaders(WELLFOUND_HTTP_HEADERS);
     }
+    return run.client;
+  }
+
+  private async fetchWithHttp(run: ScrapeRun, url: string): Promise<PageFetch> {
     this.logger.debug(`Wellfound: GET ${url}`);
     // 429 and 5xx still throw, so the client's retry/backoff applies; other
     // statuses come back to be classified.
-    const res = await run.client.get<string>(url, {
+    const res = await this.httpClient(run).get<string>(url, {
       responseType: 'text',
       validateStatus: (status: number) => status < 500 && status !== 429,
     });
