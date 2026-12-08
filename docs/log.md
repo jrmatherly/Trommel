@@ -7,6 +7,10 @@
 
 ## 2026-12-07 — Spec 10017: Himalayas pay periods, jobstreet descriptions, Dribbble cards (plan 8 Phase F)
 
+### jobstreet
+
+`source-jobstreet` sends `description` over `teaser` (an empty string counts as absent), marks either `descriptionComplete: false` because no capture could show the description is the job page's full text (every request met a Cloudflare challenge), and drops its Chrome User-Agent. Tests: `packages/plugins/source-jobstreet/__tests__/jobstreet.service.spec.ts` (7), with jobs built from the plugin's `JobstreetJob` type and the captured challenge reported as `blocked`. `source-jobstreet` leaves `noServiceSpec`. Spec 10017 Task 4 and plan 8 Phase F Step 3 ticked.
+
 ### Himalayas
 
 `source-himalayas` reads the pay period from `salaryPeriod` through `getCompensationInterval` (`annual` gives yearly, `monthly`, `weekly`, `hourly` their own; absent stays yearly; an unknown word leaves `interval` null and keeps the amounts), declares `minSalary`, `maxSalary` and `currency` nullable, marks a non-empty description `descriptionComplete: true`, keeps `skills` unset, and drops its Chrome User-Agent. Tests: `packages/plugins/source-himalayas/__tests__/himalayas.service.spec.ts` (10) against the dated capture. `source-himalayas` leaves `noServiceSpec` in `plugin-rules-baseline.json`. Spec 10017 Task 3 and plan 8 Phase F Step 2 ticked.

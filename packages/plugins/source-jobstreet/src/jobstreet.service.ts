@@ -130,8 +130,8 @@ export class JobstreetService implements IScraper {
     }
     if (!jobUrl) return null;
 
-    // Process description (teaser or full description)
-    let description: string | null = raw.teaser ?? raw.description ?? null;
+    // Not known to be the job page's full text: every capture met a challenge (Spec 10017).
+    let description: string | null = raw.description || raw.teaser || null;
     if (description) {
       if (descriptionFormat === DescriptionFormat.PLAIN) {
         description = htmlToPlainText(description);
@@ -159,6 +159,7 @@ export class JobstreetService implements IScraper {
       location,
       ...(locationParsed.locations.length > 0 ? { locations: locationParsed.locations } : {}),
       description,
+      ...(description ? { descriptionComplete: false } : {}),
       compensation,
       datePosted,
       isRemote: (raw.isRemote ?? false) || locationParsed.remoteMentioned,
