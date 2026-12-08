@@ -64,3 +64,12 @@ describe('decodeHtmlEntities (Spec 10034)', () => {
     expect(decodeHtmlEntities('&AMP; &Amp;')).toBe('& &Amp;');
   });
 });
+
+describe('decodeHtmlEntities keeps &nbsp; a plain space (Spec 10034 review)', () => {
+  it('decodes &nbsp; and &amp;nbsp; to a space, as before 0.9.0', () => {
+    expect(decodeHtmlEntities('a&nbsp;b&NBSP;c')).toBe('a b c');
+    expect(decodeHtmlEntities('a&amp;nbsp;b')).toBe('a b');
+    // as in 0.8.0: the numeric form and a literal U+00A0 stay non-breaking
+    expect(decodeHtmlEntities('a&#160;b\u00A0c')).toBe('a\u00A0b\u00A0c');
+  });
+});

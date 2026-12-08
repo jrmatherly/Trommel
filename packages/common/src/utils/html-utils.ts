@@ -3,6 +3,9 @@
  */
 import { decodeHTMLStrict } from 'entities';
 
+/** One decoding pass; `&nbsp;` stays a plain space, as before 0.9.0, so descriptions keep their bytes. */
+const decodePass = (text: string): string => decodeHTMLStrict(text.replace(/&nbsp;/gi, ' '));
+
 /**
  * Decode HTML entities with the full HTML table and every code point
  * (Spec 10034). Runs until the text stops changing, at most twice: Greenhouse
@@ -10,8 +13,8 @@ import { decodeHTMLStrict } from 'entities';
  * `’`, as it did before; a third level stays as text.
  */
 export function decodeHtmlEntities(html: string): string {
-  const once = decodeHTMLStrict(html);
-  return once === html ? once : decodeHTMLStrict(once);
+  const once = decodePass(html);
+  return once === html ? once : decodePass(once);
 }
 
 /**

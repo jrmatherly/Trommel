@@ -17,7 +17,7 @@
 
 **`EVER_JOBS_MARKETS` selects the boards a deployment serves (Spec 10032).**
 
-- **New setting, off by default.** `EVER_JOBS_MARKETS` names the countries this deployment serves, as comma-separated ISO 3166-1 alpha-2 codes (`US`, `us, ca`). Unset or blank keeps every board. With `US`: reed, jobsacuk, arbeitsagentur, francetravail, jobtechdev, navjobs, canadajobbank, landingjobs and arbeitnow are not registered (`Skipping out-of-market plugin: …` at startup, then `Markets: US (N boards outside)`), and indeed, glassdoor, adzuna and careerjet run only for a request whose `country` they search in the US (the default `USA` does). The boards researched on 2026-12-08 and the 24 regional boards (bayt, stepstone, jobstreet and the rest, Spec 10033) carry a tag. Company boards are global: their recorded jobs are too few to place a multinational, so a US deployment still runs them and relies on the client's per-job country filter.
+- **New setting, off by default.** `EVER_JOBS_MARKETS` names the countries this deployment serves, as comma-separated ISO 3166-1 alpha-2 codes (`US`, `us, ca`). Unset or blank keeps every board. With `US`, 33 boards are not registered: the nine non-US boards (reed, jobsacuk, arbeitsagentur, francetravail, jobtechdev, navjobs, canadajobbank, landingjobs, arbeitnow) and the 24 regional boards (bayt, bdjobs, berlinstartupjobs, djinni, duunitori, eurojobs, germantechjobs, getonboard, guardianjobs, habrcareer, hasjob, headhunter, infojobs, internshala, jobindex, jobsch, jobsdb, jobsinjapan, jobstreet, mycareersfuture, nofluffjobs, solidjobs, stepstone, swissdevjobs). The log shows `Skipping out-of-market plugin: …` for each, then `Markets: US (33 boards outside)`, and a `regional` category search returns almost nothing. The full list is `SOURCE_MARKETS` in `packages/plugin/src/config/source-markets.ts`. and indeed, glassdoor, adzuna and careerjet run only for a request whose `country` they search in the US (the default `USA` does). The boards researched on 2026-12-08 and the 24 regional boards (bayt, stepstone, jobstreet and the rest, Spec 10033) carry a tag. Company boards are global: their recorded jobs are too few to place a multinational, so a US deployment still runs them and relies on the client's per-job country filter.
 - **A code that is not ISO alpha-2 stops the boot** (`USA` or `United States` instead of `US`).
 - **No flush when the markets change:** they are part of the search cache key. `GET /health` shows them.
 
@@ -41,7 +41,14 @@
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `EVER_JOBS_MARKETS` | unset (every board) | The countries this deployment serves, comma-separated ISO 3166-1 alpha-2 codes; boards that serve only other countries are not registered; a code that is not ISO alpha-2 stops the boot (Spec 10032) |
 | `DICE_SEND_EXPIRES_AT` | unset (`false`) | `true` sends a Dice job page's `validThrough` as `expiresAt`; any value but `true` or `false` is read as `false` with a warning (Spec 10029) |
+
+### Changed Environment Variables
+
+| Variable | Change |
+| --- | --- |
+| `LOG_LEVEL` | Now filters the log (`error`, `warn`, `info`, `debug`, `verbose`). Unset still prints every level; `info` now hides debug lines; any other value stops the boot (Spec 10030) |
 
 ### Removed Environment Variables
 
