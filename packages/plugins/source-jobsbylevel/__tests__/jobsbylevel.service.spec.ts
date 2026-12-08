@@ -1597,6 +1597,18 @@ describe('JobsByLevel detail phase — Spec 10021', () => {
         expect(diagnostics).toBeUndefined();
       });
 
+      it('a refused read ends the reads and still serves the cached jobs after it (Spec 10021 §4.1 item 1)', async () => {
+        await warmAllButFirst();
+        mockGet.mockImplementation(async (url: string) => {
+          if (url.endsWith('/feed.xml')) return { data: FEED_XML };
+          throw httpError(429);
+        });
+        const { jobs, diagnostics } = await scrape({ isRemote: true, descriptionDepth: 'detail-25' });
+        expect(pageReads()).toHaveLength(1);
+        expect(jobs).toHaveLength(3);
+        expect(diagnostics?.reason).toBe('fetch_error');
+      });
+
       it('a spent read budget skips later uncached jobs and still serves later cached ones', async () => {
         const slug = (i: number) => `role-${i}-at-example-${String(i).padStart(6, '0')}`;
         const feed = (ids: number[]) =>

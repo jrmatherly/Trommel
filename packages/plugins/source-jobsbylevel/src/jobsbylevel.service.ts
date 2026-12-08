@@ -556,6 +556,7 @@ export class JobsByLevelService implements IScraper {
     const window = needsDetail ? this.openDetailWindow() : null;
     let hits = 0;
     let skipped = 0;
+    let readsStopped = false;
     const fetchPage: DetailFetch = (slug, signal) => this.fetchHtmlDetail(client, slug, plan, signal);
 
     for (const item of items) {
@@ -578,14 +579,14 @@ export class JobsByLevelService implements IScraper {
       let detail = this.cachedDetail('html', candidate.slug, plan);
       if (detail) hits++;
       if (!detail && window) {
-        if (window.reads >= plan.detailBudget || window.closed()) {
+        if (readsStopped || window.reads >= plan.detailBudget || window.closed()) {
           skipped++;
           continue;
         }
         const read = await this.readDetail(candidate.slug, fetchPage, window, 'html');
-        // A refusal ends the filter (Spec 10021 §4.2); a read cut off by the window skips the job.
+        // A refusal or a cut-off ends the reads (Spec 10021 §4.2); cached jobs after it still count (§4.1 item 1).
         if (read === 'stop') {
-          if (!window.closed()) break;
+          readsStopped = true;
           skipped++;
           continue;
         }
