@@ -1300,6 +1300,22 @@ describe('JobsController', () => {
         expect(cacheService.set).not.toHaveBeenCalled();
       });
 
+      // Spec 10022 — a retired site named next to one blocked source leaves a
+      // single source that failed: the empty result must not be cached.
+      it('a blocked source named with a retired one is not written to cache (Spec 10022)', async () => {
+        const { controller, jobsService, cacheService } = createController({ jobs: [] });
+        jobsService.searchJobsWithDiagnostics.mockResolvedValue({
+          jobs: [],
+          perSource: [
+            new SourceDiagnosticDto('linkedin', 0, 'blocked', 'HTTP 403'),
+            new SourceDiagnosticDto('naukri', 0, 'not_registered', 'retired (Q-159)'),
+          ],
+          rawBySource: {},
+        });
+        await search(controller);
+        expect(cacheService.set).not.toHaveBeenCalled();
+      });
+
       it('a clean single-source result over two locations is still cached (T-2982)', async () => {
         const jobs = [makeJob()];
         const { controller, jobsService, cacheService } = createController({ jobs });

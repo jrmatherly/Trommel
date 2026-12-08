@@ -1,4 +1,5 @@
 import type { ScrapeReason, SourceDiagnosticDto } from '@ever-jobs/models';
+import { isNamedUnregisteredRow } from '@ever-jobs/plugin';
 
 /**
  * Crawl completeness of one fan-out (Spec 1721 / FR-15).
@@ -149,6 +150,9 @@ function isRequestRow(row: Pick<SourceDiagnosticDto, 'site'>): boolean {
   return REQUEST_ROW_PREFIXES.some((prefix) => row.site.startsWith(prefix));
 }
 
+/** The fields of a `perSource` row the single-source cache check reads. */
+type SingleSourceRow = Pick<SourceDiagnosticDto, 'site' | 'reason'> & { detail?: string | null };
+
 /**
  * The first reason that makes a single-source result unfit for the search
  * cache, or `null` when the result may be cached (T-2982, after Spec 5164).
@@ -162,11 +166,20 @@ function isRequestRow(row: Pick<SourceDiagnosticDto, 'site'>): boolean {
  * the request without it. A fan-out over two or more sources is never refused
  * here: there at least one failure is normal (e.g. `browser_unavailable` on a
  * browser-less deployment), so refusing it would turn the cache off.
+ *
+ * Spec 10022 — the row of a named site with no registered scraper (retired,
+ * disabled by env, or not registered) names a source that never ran, so it is
+ * set aside when another source row remains: naming a retired site next to one
+ * blocked source still leaves a failed single source. Alone, it is the source
+ * row and is refused as before. A `not_registered` row a plugin reports after
+ * it ran (Spec 1680) is a source row like any other.
  */
 export function failedSingleSourceReason(
-  perSource: ReadonlyArray<Pick<SourceDiagnosticDto, 'site' | 'reason'>> | null | undefined,
+  perSource: ReadonlyArray<SingleSourceRow> | null | undefined,
 ): ScrapeReason | null {
-  const rows = (perSource ?? []).filter((row) => !isRequestRow(row));
+  const sourceRows = (perSource ?? []).filter((row) => !isRequestRow(row));
+  const ranRows = sourceRows.filter((row) => !isNamedUnregisteredRow(row));
+  const rows = ranRows.length > 0 ? ranRows : sourceRows;
   if (rows.length === 0) return null;
   const site = rows[0].site;
   if (!rows.every((row) => row.site === site)) return null;
@@ -181,7 +194,7 @@ export function failedSingleSourceReason(
  * TTL, even after it recovers.
  */
 export function isFailedSingleSourceResult(
-  perSource: ReadonlyArray<Pick<SourceDiagnosticDto, 'site' | 'reason'>> | null | undefined,
+  perSource: ReadonlyArray<SingleSourceRow> | null | undefined,
 ): boolean {
   return failedSingleSourceReason(perSource) !== null;
 }

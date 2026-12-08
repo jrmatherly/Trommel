@@ -26,12 +26,32 @@ export function isRetiredSource(site: string): boolean {
   return RETIRED.has(site);
 }
 
+const DISABLED_SOURCE_DETAIL = `disabled by ${DISABLED_SOURCES_ENV_VAR}`;
+const UNREGISTERED_SOURCE_DETAIL = 'not registered';
+
+/** Every `detail` {@link notRegisteredDetail} can return. */
+const NAMED_UNREGISTERED_DETAILS: ReadonlySet<string> = new Set([
+  RETIRED_SOURCE_DETAIL,
+  DISABLED_SOURCE_DETAIL,
+  UNREGISTERED_SOURCE_DETAIL,
+]);
+
 /**
  * Why a site has no registered scraper, for its `not_registered` row: retired,
  * listed in {@link DISABLED_SOURCES_ENV_VAR}, or neither.
  */
 export function notRegisteredDetail(site: string, env: NodeJS.ProcessEnv = process.env): string {
   if (isRetiredSource(site)) return RETIRED_SOURCE_DETAIL;
-  if (readDisabledSources(env).has(site as Site)) return `disabled by ${DISABLED_SOURCES_ENV_VAR}`;
-  return 'not registered';
+  if (readDisabledSources(env).has(site as Site)) return DISABLED_SOURCE_DETAIL;
+  return UNREGISTERED_SOURCE_DETAIL;
+}
+
+/**
+ * Is this the row the search adds for a named site with no registered scraper
+ * (Spec 10022)? Such a site never ran. A plugin that ran and reports
+ * `not_registered` for a missing backend (Spec 1680) carries its own detail,
+ * so it is not one of these.
+ */
+export function isNamedUnregisteredRow(row: { reason: string; detail?: string | null }): boolean {
+  return row.reason === 'not_registered' && row.detail != null && NAMED_UNREGISTERED_DETAILS.has(row.detail);
 }

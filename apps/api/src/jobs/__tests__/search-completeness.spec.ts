@@ -5,6 +5,7 @@ import {
   MAX_PROBLEM_SOURCES,
   ProblemSource,
   buildSearchCompleteness,
+  failedSingleSourceReason,
   isFailedSingleSourceResult,
   isFailedSourceReason,
   isSearchCompleteness,
@@ -307,6 +308,40 @@ describe('search-completeness (Spec 1721 / FR-15, FR-20)', () => {
       expect(
         isFailedSingleSourceResult([row('linkedin', 'ok'), row('ashby', 'timeout'), row('location:Paris', 'bad_input')]),
       ).toBe(false);
+    });
+
+    // Spec 10022 — a named site with no registered scraper never ran, so its
+    // row does not make a single-source search a fan-out.
+    describe('a named site with no registered scraper (Spec 10022)', () => {
+      const named = (site: string, detail: string) => ({ site, reason: 'not_registered' as ScrapeReason, detail });
+
+      it.each(['retired (Q-159)', 'disabled by EVER_JOBS_DISABLED_SOURCES', 'not registered'])(
+        'its row (%s) plus one blocked source → blocked',
+        (detail) => {
+          expect(failedSingleSourceReason([row('linkedin', 'blocked'), named('naukri', detail)])).toBe('blocked');
+        },
+      );
+
+      it('its row plus one ok source → null', () => {
+        expect(failedSingleSourceReason([row('linkedin', 'ok'), named('naukri', 'retired (Q-159)')])).toBeNull();
+      });
+
+      it('its row alone → not_registered (nothing ran: not cached, as before)', () => {
+        expect(failedSingleSourceReason([named('naukri', 'retired (Q-159)')])).toBe('not_registered');
+      });
+
+      // Spec 1680 — a delegating plugin that ran and found its backend missing.
+      it('a plugin-reported not_registered row alone is still refused', () => {
+        expect(
+          failedSingleSourceReason([named('supabase', 'Ashby source plugin is not registered')]),
+        ).toBe('not_registered');
+      });
+
+      it('a plugin-reported not_registered row still counts as a second source', () => {
+        expect(
+          failedSingleSourceReason([row('linkedin', 'blocked'), named('supabase', 'Ashby source plugin is not registered')]),
+        ).toBeNull();
+      });
     });
 
     it.each([

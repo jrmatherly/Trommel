@@ -139,6 +139,19 @@ describe('JobsService — a named source that is not registered (Spec 10022)', (
     expectOutsideCompleteness(out.completeness, Site.BAYT);
   });
 
+  it('a retired source named twice gets exactly one row', async () => {
+    delete process.env[DISABLED_ENV];
+    const service = createService([live(Site.LINKEDIN)]);
+
+    const out = await service.searchJobsWithDiagnostics(
+      new ScraperInputDto({ siteType: [Site.NAUKRI, Site.NAUKRI], searchTerm: 'engineer' }),
+    );
+
+    expect(out.perSource).toEqual([
+      expect.objectContaining({ site: Site.NAUKRI, reason: 'not_registered', detail: 'retired (Q-159)' }),
+    ]);
+  });
+
   it('a site neither retired nor disabled reads "not registered"', async () => {
     delete process.env[DISABLED_ENV];
     const service = createService([live(Site.LINKEDIN)]);

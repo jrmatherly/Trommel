@@ -22,6 +22,7 @@ export {
 export {
   RETIRED_SOURCES,
   RETIRED_SOURCE_DETAIL,
+  isNamedUnregisteredRow,
   isRetiredSource,
   notRegisteredDetail,
 } from './config/retired-sources';

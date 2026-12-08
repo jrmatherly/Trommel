@@ -152,7 +152,7 @@ Singleton `Map<Site, IScraper>` with methods:
 | `niche`      | Specialized job boards                             | Wellfound, Dribbble, Dice   |
 | `government` | Government job portals                             | USAJobs, NavJobs            |
 | `remote`     | Remote-focused boards                              | RemoteOK, WeWorkRemotely    |
-| `regional`   | Country/region-specific                            | StepStone, Naukri, Bayt     |
+| `regional`   | Country/region-specific                            | StepStone, BDJobs, Bayt     |
 | `freelance`  | Freelance platforms                                | Upwork, Freelancer          |
 
 ## API Endpoints

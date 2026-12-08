@@ -961,12 +961,12 @@ JobPost
 ├── companyLogo                  (Indeed)
 ├── bannerPhotoUrl               (Indeed)
 │
-├── skills[]                     (Naukri)
-├── experienceRange              (Naukri)
-├── companyRating                (Naukri)
-├── companyReviewsCount          (Naukri)
-├── vacancyCount                 (Naukri)
-├── workFromHomeType             (Naukri)
+├── skills[]                     (Naukri, retired in 0.8.0)
+├── experienceRange              (Naukri, retired in 0.8.0)
+├── companyRating                (Naukri, retired in 0.8.0)
+├── companyReviewsCount          (Naukri, retired in 0.8.0)
+├── vacancyCount                 (Naukri, retired in 0.8.0)
+├── workFromHomeType             (Naukri, retired in 0.8.0)
 │
 └── careerLevel                  (every job; server-computed, Spec 1730)
     ├── level                    internship | new_grad | entry | mid | senior | staff | principal | manager | director | executive | unknown
@@ -1144,7 +1144,7 @@ Searches `searchTerm` in one Bayt market: `country` when it is a Bayt market (UA
 
 ### Retired sources
 
-`naukri`, `joinrise` and `echojobs` are retired in 0.8.0 (Spec 10022, Q-159): none returned a job since 2026-12-05 (Naukri's bot filter refuses an honest User-Agent, JoinRise's API is down, EchoJobs answers a bot challenge). They are never registered; a request that names one gets a `not_registered` `per_source` row with the detail `retired (Q-159)`. Their packages are removed in 0.9.0.
+`naukri`, `joinrise` and `echojobs` are retired in 0.8.0 (Spec 10022, Q-159): none returned a job since 2026-12-05 (Naukri's bot filter refuses an honest User-Agent, JoinRise's API is down, EchoJobs answers a bot challenge). They are never registered; a request that names one gets a `not_registered` `per_source` row with the detail `retired (Q-159)` (absent on a search-cache hit, which carries no `per_source` rows; it counts in `per_source_summary.total` and `.actionable`). Their packages are removed in 0.9.0.
 
 ### BDJobs
 
