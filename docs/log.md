@@ -5,6 +5,21 @@
 
 ---
 
+## 2026-12-08 run 44 — 0.10.0 deployed
+
+Home-cluster deployed 0.10.0 at 22:20 UTC (home-cluster `6c2c4524`, Helm v13), after Assay's 22:15 sync finished. Both images resolve to the release digests (revision `73c82ef22`). `EVER_JOBS_CRAWL_POLICIES` is removed (the Jooble entry was its only one), `DICE_FOLD_COPIES` is unset, and Redis was not flushed.
+
+Startup, read by home-cluster:
+- **As expected:**
+  - `Markets: US (32 boards not registered, 4 checked per request)`;
+  - one `Sources without credentials: adzuna, careerjet, exa, findwork, homerun, talroo, upwork, usajobs` line;
+  - the seven Q-163 retirement lines;
+  - `/health` shows 0.10.0 and `["US"]`.
+- **Four "not set" warnings remain:**
+  - authenticjobs and careeronestop: retired, but their constructors still run until Phase 13 deletes them in 0.11.0;
+  - jobdataapi and reliefweb: they run without a key, so G1 does not cover them, and their warnings are accurate.
+- **Still to see:** the browser warning (no browser use yet), the first Jooble search after the 22:30 sync, and the 24 h report, due about 2026-12-09 22:20 UTC.
+
 ## 2026-12-08 run 43 — 0.10.0 released
 
 On the owner's yes, `develop` was pushed to `73c82ef22` (CI run 48170827874 green, including every source-plugin shard) and released as `v0.10.0`, a signed annotated tag on that commit (release run 48173287343). Images:
