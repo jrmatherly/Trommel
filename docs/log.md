@@ -7,6 +7,10 @@
 
 ## 2026-12-08 — Plan 8 done; 0.7.0
 
+### Release review, and three dead sources
+
+A fresh review of the release commit found the version mechanics green (`release-workflow.spec.ts` 45 of 45) and two docs missing: `docs/CRAWL_POLICY.md` and Q-150's correction still listed `builtin` as refused, which Spec 10016 ends (findings F13 asked for that edit when it ships); and `docs/UPGRADE_GUIDE.md` had no 0.7.0 section. Both are added: 16 refused sources, and a 0.7.0 section with the four new variables, the cache memory bound, the 45 s deadline note and the Assay order. Specs 10015 to 10021 and Q-155 show the plan's new path in their link text too. The home-cluster session's triage of the three sources whose robots.txt is unreachable corrects F13: the cluster's egress is not blocked; naukri's Akamai filter refuses the honest User-Agent (each keyword run waits 60 s on its robots.txt), joinrise's origin is down, echojobs answers Vercel's bot challenge, and none has returned a job since 2026-12-05. New Q-159 (default: retire the three and cap robots.txt fetches, a small spec after 0.7.0).
+
 Plan 8 moves to `docs/plans/completed/` with every step ticked and its links repointed. The version is 0.7.0 in its eight places (`docs/CI.md`), and `v0.7.0` is tagged on this commit once its CI run is green and the owner says. It carries Specs 10015 (`descriptionComplete`), 10016 (BuiltIn path search), 10017 (Himalayas, jobstreet, Dribbble), 10018 (Dice), 10019 (Wellfound), 10020 (SimplifyJobs) and 10021 (JobsByLevel); `docs/API_CHANGELOG.md`'s 2026-12-07 entry lists what Assay will see change. Assay `v0.3.12`, the description guard, was deployed first (2026-12-08 01:33 UTC). The owner chose not to wait 24 h for the second before-snapshot: the home-cluster session takes it immediately before 0.7.0 is deployed, and Q-157 (new) scales that interval to a day and sets the week-after measurement.
 
 ## 2026-12-07 run 14 — Code review of the last plan 8 fixes

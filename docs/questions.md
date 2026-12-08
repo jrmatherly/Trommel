@@ -20,6 +20,20 @@
 
 ---
 
+## Q-159 — Retire naukri, joinrise and echojobs?
+
+**Context:** none of the three has returned a job since Trommel's first production log (2026-12-05), and Assay holds no row from them. Home-cluster's triage (2026-12-08, read-only GETs from the trommel-api pod; the cluster's egress is not blocked, correcting findings F13): naukri (`www.naukri.com`, Akamai) resets or hangs on the honest User-Agent while its robots.txt allows `/jobapi/` for everyone, so its own bot filter refuses us, and each keyword run waits 60 s for its robots.txt; a browser User-Agent gets a 406 captcha on the search API anyway. joinrise (`api.joinrise.io`) answers Cloudflare 504 with `retry-after: 120` from everywhere, and its apex has no address: the site looks abandoned. echojobs (`echojobs.io`, Vercel) answers 429 `x-vercel-mitigated: challenge` on every path.
+
+**Options:**
+
+- **A. Mark the three `@deprecated`** (removal target 0.8.0), drop them from the default categories, and tell the Assay session to drop them from its site list.
+- **B. Keep them,** but cap a robots.txt fetch well below 60 s so naukri stops costing each run a minute.
+- **C. Leave as is.**
+
+**Default:** **A, plus B's cap as a general crawl-policy fix (default — proceeding)**, as a small spec after 0.7.0.
+
+---
+
 ## Q-158 — A multi-location search and the detail phases' time budget
 
 **Context:** plan 8 gives Dice (Spec 10018) and Wellfound (Spec 10019) a detail phase of up to 45 s per scrape. The fan-out runs a request's `locations` one after another under one search deadline (`apps/api/src/jobs/jobs.service.ts`), so with the default 120 s deadline a third location can be cut and lose its list jobs too. Assay sends one `location` and is not affected; CLI, MCP and API callers that send `locations` are. Found by the Spec 10019 code review, 2026-12-07. The fixed 45 s budget also ignores `EVER_JOBS_FANOUT_DEADLINE_MS`: an operator deadline under about 50 s cuts a Dice or Wellfound scrape still in its detail phase, and with it every list job of that scrape (SimplifyJobs too, and Phase E's JobsByLevel would; cross-cutting review, 2026-12-07).
@@ -49,7 +63,7 @@
 
 ## Q-155 — Plan 8's decisions (descriptions and skills for Assay)
 
-**Context:** Assay `v0.3.9` reads skills from descriptions, and several boards send none. [`docs/plans/2026-12-07-plan-8-descriptions-and-skills.md`](plans/completed/2026-12-07-plan-8-descriptions-and-skills.md) sets out decisions D1 to D6, D1a and D5a, each tested by a second research round ([findings](plans/2026-12-07-description-skills-findings.md) F13 to F23).
+**Context:** Assay `v0.3.9` reads skills from descriptions, and several boards send none. [`docs/plans/completed/2026-12-07-plan-8-descriptions-and-skills.md`](plans/completed/2026-12-07-plan-8-descriptions-and-skills.md) sets out decisions D1 to D6, D1a and D5a, each tested by a second research round ([findings](plans/2026-12-07-description-skills-findings.md) F13 to F23).
 
 **Options:** as each decision's row in the plan, with the recommendation there. D2 had two options: keep `builtin` on robots-allowed path search pages (`/jobs/<category>/search/<slug>`), accepting that Built In's terms of use (§3(f)) forbid scrapers, or drop it.
 
@@ -172,6 +186,8 @@ Only 297 of 1,961 source plugins set `atsId`; every job has a source `id` and a 
 **Resolution (owner, 2026-12-05):** A. With it: `EVER_JOBS_FANOUT_DEADLINE_MS=300000`; the MCP server's `EVER_JOBS_MCP_API_TIMEOUT_MS` at least 330000 and the ingress timeout above it; the pod's termination grace period above 330 s (the shutdown drain is the deadline + 30 s). After the first full syncs, read the end-of-search park line and the Lever rows cut as `timeout`, and raise toward 360000 if they are cut. Not before Spec 10009 is in a tagged release.
 
 **Correction (2026-12-07):** the list of refused boards above is wrong. Production's log shows 17 sources refused on robots.txt on every search: linkedin, builtin, zip_recruiter, google, snagajob, remotive, reliefweb, nofluffjobs, jobsch, landingjobs, jobdataapi, fourdayweek, vuejobs, larajobs, jobspresso, icrunchdata and undpjobs; jobindex for queries of three or more words; and the 218 SmartRecruiters sources. Indeed and Glassdoor fail on Cloudflare challenges, not robots.txt. Evidence: [plan 8's findings](plans/2026-12-07-description-skills-findings.md) F13 and F21.
+
+**Since 0.7.0 (Spec 10016):** `builtin` is no longer refused; it reads only robots-allowed path search pages.
 
 ---
 

@@ -1,5 +1,23 @@
 # Upgrade Guide
 
+## 0.7.0 (2026-12-08) — full descriptions from job pages (Specs 10015 to 10021)
+
+Dice, Wellfound and SimplifyJobs now fetch up to 25 job pages a scrape (one at a time; 1 s, 3 s and 2 s apart; at most 45 s) and keep each description 7 days in process; JobsByLevel reads up to 25 `get_job` details a scrape and keeps them 7 days. BuiltIn reads only robots-allowed search pages and returns jobs again under `respect`. What clients see change: [`API_CHANGELOG.md`](./API_CHANGELOG.md), 2026-12-07.
+
+- **Memory.** Each detail cache holds at most 2,000 entries (JobsByLevel 2,500) of up to 50,000 characters: about 200 MB each, about 850 MB for the four, worst case. Captured descriptions put a full cache at 20 to 30 MB. Check the pod's memory limit against the worst case.
+- **Deadline.** A Dice, Wellfound or SimplifyJobs scrape can run up to 45 s longer. With `EVER_JOBS_FANOUT_DEADLINE_MS` under about 50 s, set their `*_MAX_DETAIL_FETCHES` to `0` (Q-158).
+- **After a restart** the caches are empty, so the first searches spend their full fetch budgets.
+- **Assay** must run `v0.3.12` or later first: it keeps a complete description when a later search sends a snippet or none (Spec 10015 §4.1). Tell the Assay session before rolling back to a release that stops sending `descriptionComplete`.
+
+### New Environment Variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DICE_MAX_DETAIL_FETCHES` | unset (the request's budget, 25) | Cap on Dice job pages fetched per scrape; `0` = search summaries only (Spec 10018) |
+| `WELLFOUND_MAX_DETAIL_FETCHES` | unset (25) | Cap on Wellfound job pages per scrape; `0` = no descriptions (Spec 10019) |
+| `SIMPLIFYJOBS_MAX_DETAIL_FETCHES` | unset (25) | Cap on SimplifyJobs job pages per scrape; `0` = no descriptions or skills (Spec 10020) |
+| `JOBSBYLEVEL_DETAIL_CACHE_TTL_MS` | `604800000` | How long a `get_job` detail is kept, 0 to 30 days; `0` = no cache (Spec 10021) |
+
 ## Unreleased (2026-12-06) — a search must name its sources (Spec 10014)
 
 A search with no `siteType`, no resolving `companyDomain`, no ATS `companyUrl`, no `companySlug` and no `siteCategories` is now a 400 instead of a crawl of every non-ATS source. Details: [`API_CHANGELOG.md`](./API_CHANGELOG.md).

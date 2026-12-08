@@ -7,7 +7,7 @@
 | Area         | `@ever-jobs/source-dice` |
 | Last updated | 2026-12-07 |
 
-Plan 8 Phase A ([`docs/plans/2026-12-07-plan-8-descriptions-and-skills.md`](../../../docs/plans/completed/2026-12-07-plan-8-descriptions-and-skills.md)); findings F1, F1b, F17, F18, F19 and F23 and decisions D3 and D4 in [`docs/plans/2026-12-07-description-skills-findings.md`](../../../docs/plans/2026-12-07-description-skills-findings.md); the `descriptionComplete` contract is [Spec 10015](../10015-description-complete/spec.md). Figures are labelled **read** (from code, with the place), **measured** (a request or a script over the captures), **inferred** or **guess**.
+Plan 8 Phase A ([`docs/plans/completed/2026-12-07-plan-8-descriptions-and-skills.md`](../../../docs/plans/completed/2026-12-07-plan-8-descriptions-and-skills.md)); findings F1, F1b, F17, F18, F19 and F23 and decisions D3 and D4 in [`docs/plans/2026-12-07-description-skills-findings.md`](../../../docs/plans/2026-12-07-description-skills-findings.md); the `descriptionComplete` contract is [Spec 10015](../10015-description-complete/spec.md). Figures are labelled **read** (from code, with the place), **measured** (a request or a script over the captures), **inferred** or **guess**.
 
 ## 1. Problem
 
