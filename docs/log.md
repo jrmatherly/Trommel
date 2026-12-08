@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 25 — Pre-release review of 0.9.0
+
+Two fresh reviewers (core; plugins, scripts and docs) read `800d3deae..ade650a16` before the push: no critical or important finding. Fixed: `parseMarkets` sorts the codes, so `EVER_JOBS_MARKETS=US,GB` and `GB,US` give the same search cache key (Spec 10032; `markets-config.spec.ts` pins it); the MCP `search_jobs` description no longer names AndroidJobs and Functional Works, retired by Spec 10035; `UPGRADE_GUIDE.md` points at `API_CHANGELOG.md` `[0.9.0]` instead of "Unreleased". Left for the handoffs: Assay drops `"naukri"` from its site list; the washplant `trommel.env.example` notes on `DEFAULT_*` and `LOG_LEVEL`. The tag goes on this commit, not on `ade650a16`.
+
 ## 2026-12-08 run 24 — 0.9.0; plan 10 Phase R
 
 The version is 0.9.0 in its eight places (`docs/CI.md`): `package.json`, `apps/mcp/package.json`, the root, `""` and `apps/mcp` entries of `package-lock.json`, `openapi.ts`, `SERVER_VERSION` and the health fallback. `API_CHANGELOG.md`'s 2026-12-08 entry becomes `[0.9.0]`; `UPGRADE_GUIDE.md`'s 0.9.0 section is dated. 0.9.0 carries Specs 10029 to 10036 (plan 10, and Specs 10029 and 10030 from earlier the same day). Breaking: naukri, joinrise and echojobs are deleted. Not pushed or tagged: that waits for the owner. Phases O and L stay open, so plan 10 stays in `docs/plans/`.

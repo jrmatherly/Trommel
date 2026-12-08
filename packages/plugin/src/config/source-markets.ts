@@ -165,7 +165,10 @@ export function sourceMarket(site: string): SourceMarket {
   return SOURCE_MARKETS[site as Site] ?? GLOBAL;
 }
 
-/** The markets named by `rawValue`: `null` (every board) when unset or blank; codes that are not ISO alpha-2 go to `unknown`. */
+/**
+ * The markets named by `rawValue`, sorted so the search cache key does not depend on their order:
+ * `null` (every board) when unset or blank; codes that are not ISO alpha-2 go to `unknown`.
+ */
 export function parseMarkets(rawValue: string | undefined): {
   markets: ReadonlySet<Iso2> | null;
   unknown: string[];
@@ -174,7 +177,7 @@ export function parseMarkets(rawValue: string | undefined): {
     .split(',')
     .map((entry) => entry.trim().toUpperCase())
     .filter((entry) => entry.length > 0);
-  const known = codes.filter((code) => code in ISO_ALPHA2_TO_ALPHA3);
+  const known = codes.filter((code) => code in ISO_ALPHA2_TO_ALPHA3).sort();
   const unknown = codes.filter((code) => !(code in ISO_ALPHA2_TO_ALPHA3));
   return { markets: known.length > 0 ? new Set(known) : null, unknown };
 }

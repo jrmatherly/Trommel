@@ -25,7 +25,10 @@ describe('EVER_JOBS_MARKETS (Spec 10032)', () => {
 
   it('exposes the markets in the config, null when unset', () => {
     process.env.EVER_JOBS_MARKETS = 'us, ca';
-    expect(configuration().markets).toEqual(['US', 'CA']);
+    expect(configuration().markets).toEqual(['CA', 'US']);
+    // Sorted, so the search cache key does not depend on the order the setting lists them.
+    process.env.EVER_JOBS_MARKETS = 'ca,us';
+    expect(configuration().markets).toEqual(['CA', 'US']);
     delete process.env.EVER_JOBS_MARKETS;
     expect(configuration().markets).toBeNull();
   });
