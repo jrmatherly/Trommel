@@ -2,6 +2,11 @@
 
 ## 0.9.0 (unreleased)
 
+**HTML entities decoded in short fields (Spec 10034).**
+
+- Titles, company names, location text, industry, department and team arrive with HTML entities decoded once. A client that decoded them itself keeps working: decoding text with no entities changes nothing. Job keys change once for a job whose title, company or location held an entity; flush a shared search cache at the upgrade.
+- New runtime dependency `entities` 9.0.0 (ESM-only; Node 26 loads it). An image built from this tree installs it with the other root dependencies.
+
 **`EVER_JOBS_MARKETS` selects the boards a deployment serves (Spec 10032).**
 
 - **New setting, off by default.** `EVER_JOBS_MARKETS` names the countries this deployment serves, as comma-separated ISO 3166-1 alpha-2 codes (`US`, `us, ca`). Unset or blank keeps every board. With `US`: reed, jobsacuk, arbeitsagentur, francetravail, jobtechdev, navjobs, canadajobbank, landingjobs and arbeitnow are not registered (`Skipping out-of-market plugin: …` at startup, then `Markets: US (N boards outside)`), and indeed, glassdoor, adzuna and careerjet run only for a request whose `country` they search in the US (the default `USA` does). The boards researched on 2026-12-08 and the 24 regional boards (bayt, stepstone, jobstreet and the rest, Spec 10033) carry a tag. Company boards are global: their recorded jobs are too few to place a multinational, so a US deployment still runs them and relies on the client's per-job country filter.

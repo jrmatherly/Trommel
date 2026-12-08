@@ -1,3 +1,4 @@
+import { decodeHTMLStrict } from 'entities';
 import { JobPostDto, LocationDto } from '@ever-jobs/models';
 
 /**
@@ -9,7 +10,8 @@ import { JobPostDto, LocationDto } from '@ever-jobs/models';
  * normalize pass at aggregation cleans them once instead of each plugin
  * remembering to.
  *
- * Rules (pure, deterministic, idempotent):
+ * Rules (pure, deterministic; idempotent except for entity decoding, which a
+ * second pass would repeat, so it runs once per job, in `jobs.service.ts`):
  *   - trim the extended edge set (`\s`, zero-width \u200B–\u200D, \uFEFF)
  *   - a value that is blank after trimming becomes `null`, not `''` — plugins
  *     and callers already treat empty as missing and `??` fallbacks only act
@@ -20,6 +22,9 @@ import { JobPostDto, LocationDto } from '@ever-jobs/models';
  *   - arrays (`emails`, `skills`) are cleaned per entry, empties dropped, then
  *     deduped preserving order
  *   - `site` is left alone — it is a registry token, not content
+ *   - HTML entities are decoded once in `title`, `companyName`, location text
+ *     parts, `companyIndustry`, `department` and `team`, never in descriptions
+ *     (Spec 10034)
  *   - returns a new object; the input is never mutated
  */
 
@@ -81,6 +86,14 @@ function cleanText(value: unknown): string | null | undefined {
   return cleaned === '' ? null : cleaned;
 }
 
+/** Decode HTML entities once (Spec 10034); the strict decoder needs the `;`. */
+function decodeOnce(value: unknown): unknown {
+  return typeof value === 'string' ? decodeHTMLStrict(value) : value;
+}
+
+/** Short fields that may arrive HTML-escaped and are cleaned ends-only (Spec 10034). */
+const DECODE_ENDS_KEYS = new Set(['companyIndustry', 'department', 'team']);
+
 function cleanList(values: unknown): string[] | null | undefined {
   if (!Array.isArray(values)) return values as undefined;
   const seen = new Set<string>();
@@ -117,7 +130,7 @@ const LOCATION_ENDS_KEYS = ['country', 'postalCode', 'id'] as const;
 function cleanLocation(location: unknown): unknown {
   if (!location || typeof location !== 'object') return location;
   const out = { ...(location as LocationDto) } as Record<string, unknown>;
-  for (const key of LOCATION_COLLAPSE_KEYS) out[key] = cleanText(out[key]);
+  for (const key of LOCATION_COLLAPSE_KEYS) out[key] = cleanText(decodeOnce(out[key]));
   for (const key of LOCATION_ENDS_KEYS) out[key] = cleanEnds(out[key]);
   return out;
 }
@@ -127,10 +140,10 @@ export function normalizeJobPost(job: JobPostDto): JobPostDto {
   const out = { ...(job as unknown as Record<string, unknown>) };
 
   for (const key of ENDS_ONLY_KEYS) {
-    if (key in out) out[key] = cleanEnds(out[key]);
+    if (key in out) out[key] = cleanEnds(DECODE_ENDS_KEYS.has(key) ? decodeOnce(out[key]) : out[key]);
   }
   for (const key of COLLAPSE_KEYS) {
-    if (key in out) out[key] = cleanText(out[key]);
+    if (key in out) out[key] = cleanText(decodeOnce(out[key]));
   }
 
   if ('emails' in out) out.emails = cleanList(out.emails);

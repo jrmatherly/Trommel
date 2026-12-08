@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10034 |
-| Status       | draft |
+| Status       | done |
 | Area         | root `package.json` (`entities`), `jest.config.js`, `packages/common` (`utils/html-utils.ts`, `utils/job-post-normalize.ts`), docs |
 | Last updated | 2026-12-08 |
 

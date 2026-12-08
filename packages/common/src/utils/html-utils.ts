@@ -1,39 +1,17 @@
 /**
  * HTML utility functions for ATS scrapers that return HTML descriptions.
  */
-
-const HTML_ENTITY_MAP: Record<string, string> = {
-  '&amp;': '&',
-  '&lt;': '<',
-  '&gt;': '>',
-  '&quot;': '"',
-  '&#39;': "'",
-  '&apos;': "'",
-  '&nbsp;': ' ',
-  '&#x2F;': '/',
-  '&#x27;': "'",
-  '&ndash;': '–',
-  '&mdash;': '—',
-  '&hellip;': '…',
-  '&bull;': '•',
-  '&lsquo;': '\u2018',
-  '&rsquo;': '\u2019',
-  '&ldquo;': '\u201C',
-  '&rdquo;': '\u201D',
-};
+import { decodeHTMLStrict } from 'entities';
 
 /**
- * Decode common HTML entities in a string.
+ * Decode HTML entities with the full HTML table and every code point
+ * (Spec 10034). Runs until the text stops changing, at most twice: Greenhouse
+ * escapes its content once more than the page, so `&amp;rsquo;` must become
+ * `’`, as it did before; a third level stays as text.
  */
 export function decodeHtmlEntities(html: string): string {
-  let result = html;
-  for (const [entity, char] of Object.entries(HTML_ENTITY_MAP)) {
-    result = result.replace(new RegExp(entity, 'gi'), char);
-  }
-  // Handle numeric entities (&#123; and &#x1A;)
-  result = result.replace(/&#(\d+);/g, (_, code) => String.fromCharCode(parseInt(code, 10)));
-  result = result.replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
-  return result;
+  const once = decodeHTMLStrict(html);
+  return once === html ? once : decodeHTMLStrict(once);
 }
 
 /**

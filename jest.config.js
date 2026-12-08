@@ -2019,14 +2019,14 @@ module.exports = {
   transform: {
     // `swc` by default; `JEST_TRANSFORMER=ts-jest` for type-checked runs (see top).
     '^.+\\.tsx?$': TS_TRANSFORMERS[tsTransformer],
-    // Transform ESM-only packages (uuid v13+ ships as ESM .js)
-    '[/\\\\]node_modules[/\\\\]uuid[/\\\\].+\\.js$': ['ts-jest', {
+    // Transform ESM-only packages (uuid v13+ and entities v8+ ship as ESM .js; Spec 10034)
+    '[/\\\\]node_modules[/\\\\](uuid|entities)[/\\\\].+\\.js$': ['ts-jest', {
       tsconfig: 'tsconfig.base.json',
       diagnostics: false,
     }],
   },
   transformIgnorePatterns: [
-    'node_modules[/\\\\](?!(uuid)[/\\\\])',
+    'node_modules[/\\\\](?!(uuid|entities)[/\\\\])',
   ],
   // E2E tests hit live APIs — give each test generous timeout
   testTimeout: 120_000,
