@@ -81,7 +81,7 @@ The owner adopted the market design on 2026-12-08 (M1 to M5) after asking for ea
 
 ## Phase 6: delete naukri, joinrise and echojobs (Spec 10036)
 
-- [ ] **Step 1:** Spec from C2 (plan 9 E1), after Phase 5. What goes is listed in C2; the `Site` values go too (breaking for a REST or GraphQL client that names them: a 400 from `@IsEnum` or a GraphQL enum error instead of a `not_registered` row). The tests C2 names move to drupaljobs as their retired example. Index row; commit.
+- [x] **Step 1:** Spec from C2 (plan 9 E1), after Phase 5. What goes is listed in C2; the `Site` values go too (breaking for a REST or GraphQL client that names them: a 400 from `@IsEnum` or a GraphQL enum error instead of a `not_registered` row). The tests C2 names move to drupaljobs as their retired example. Index row; commit.
 - [ ] **Step 2:** Delete; regenerate the MCP source ids; the registration and MCP-source tests pass; type check; `npm run test:core`; `grep -rln "naukri\|joinrise\|echojobs"` finds only history (specs, plans, log, archive) and these files, which keep their mentions on purpose: `source-ats-zwayam` (it names Naukri.com), `CHANGELOG.md`, `docs/API_CHANGELOG.md`, `docs/UPGRADE_GUIDE.md`, `docs/questions.md`, `docs/upstream-review/deviations.md`, `docs/CRAWL_POLICY.md`, `docs/PRD_NEW_JOB_SOURCES.md`, `docs/ROADMAP.md`; records (`UPGRADE_GUIDE.md` breaking note, `API_CHANGELOG.md` for REST and GraphQL, plan 9's Phase L item ticked); spec done; commit `refactor!: delete naukri, joinrise and echojobs`.
 
 ## Phase R: release 0.9.0
