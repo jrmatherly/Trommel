@@ -7,6 +7,10 @@
 
 ## 2026-12-08 — Plan 8 done; 0.7.0
 
+### Q-157 before-snapshot 2
+
+The home-cluster session took snapshot 2 at 04:26:49 UTC, immediately before rolling out 0.7.0, 2.73 h after snapshot 1. Scaled to a day, rows rewritten: about 9 dice and 70 jobsbylevel (its 7 description changes all null to text, after Assay's guard went live), none for builtin, wellfound or simplifyjobs. Findings F28 and Q-157 record it; a week after deploy, Q-157 measures again.
+
 ### Release review, and three dead sources
 
 A fresh review of the release commit found the version mechanics green (`release-workflow.spec.ts` 45 of 45) and two docs missing: `docs/CRAWL_POLICY.md` and Q-150's correction still listed `builtin` as refused, which Spec 10016 ends (findings F13 asked for that edit when it ships); and `docs/UPGRADE_GUIDE.md` had no 0.7.0 section. Both are added: 16 refused sources, and a 0.7.0 section with the four new variables, the cache memory bound, the 45 s deadline note and the Assay order. Specs 10015 to 10021 and Q-155 show the plan's new path in their link text too. The home-cluster session's triage of the three sources whose robots.txt is unreachable corrects F13: the cluster's egress is not blocked; naukri's Akamai filter refuses the honest User-Agent (each keyword run waits 60 s on its robots.txt), joinrise's origin is down, echojobs answers Vercel's bot challenge, and none has returned a job since 2026-12-05. New Q-159 (default: retire the three and cap robots.txt fetches, a small spec after 0.7.0).
