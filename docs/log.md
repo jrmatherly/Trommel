@@ -7,6 +7,10 @@
 
 ## 2026-12-07 — Spec 10019: Wellfound detail descriptions (plan 8 Phase C)
 
+### The captures
+
+`packages/plugins/source-wellfound/__tests__/fixtures/` gains the dated captures of Spec 10019 §2: `robots.2026-12-07.txt` as served; `jobs-feed.2026-12-07.json`, `role-location.p1.2026-12-07.json` and `role-remote.p2.2026-12-07.json`, each page's `__NEXT_DATA__` trimmed to its first companies (6, 12 and 4 listings) and the cache entries they reach; `detail-5243570`, `detail-3429086` and `detail-5243535.2026-12-07.html`, each job page trimmed to its title and JSON-LD. No challenge was served, so `interstitial.synthetic.html` stays. The 2026-09-25 files stay until the code commit moves their tests. Plan 8 Phase C Step 1 ticked; Spec 10019 Task 2 ticked.
+
 ### The spec
 
 [Spec 10019](../.specify/specs/10019-wellfound-detail-description/spec.md) records seven live requests to `wellfound.com` (all 200, no challenge) and what they settle: the feed and both landing pages carry no `description` or `descriptionSnippet` (0 of 129 listings); each job page `/jobs/{id}-{slug}` has one JSON-LD `JobPosting` whose `description` is HTML (3,558 to 10,847 characters); robots.txt allows the job pages and the paged list routes. The detail phase copies Spec 10018's: a budget of 25 (`detail-all` also 25), a 45 s time budget with a budget signal on each request, a 7-day cache, newest first; at Wellfound's 3 s pacing that reaches about 15 job pages a scrape, at most 2,400 and about 1,440 reachable a day from Assay's 96 keyword runs. The three 2026-09-25 list fixtures were invented payloads, not captures; dated captures replace them. Plan 8 Phase C's heading names Spec 10019; its Step 1 is ticked by the fixtures commit, which ends it.

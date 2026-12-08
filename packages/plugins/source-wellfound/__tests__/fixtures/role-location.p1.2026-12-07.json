@@ -1,0 +1,757 @@
+{
+  "page": "/seoLanding/roleLocationSearch",
+  "query": {
+    "role": "software-engineer",
+    "location": "san-francisco"
+  },
+  "buildId": "ch-ed45ae57269b82a58ae81b764963ba84",
+  "props": {
+    "pageProps": {
+      "apolloState": {
+        "data": {
+          "ROOT_QUERY": {
+            "__typename": "Query",
+            "talent": {
+              "__typename": "Talent",
+              "seoLandingPageJobSearchResults({\"location\":\"san-francisco\",\"page\":1,\"role\":\"software-engineer\"})": {
+                "__typename": "Results",
+                "totalStartupCount": 385,
+                "totalJobCount": 991,
+                "perPage": 20,
+                "pageCount": 20,
+                "startups": [
+                  {
+                    "__ref": "StartupResult:8975809"
+                  },
+                  {
+                    "__ref": "StartupResult:4322750"
+                  },
+                  {
+                    "__ref": "StartupResult:33115"
+                  },
+                  {
+                    "__ref": "StartupResult:10748903"
+                  }
+                ]
+              }
+            }
+          },
+          "StartupResult:8975809": {
+            "__typename": "StartupResult",
+            "id": "8975809",
+            "badges": [
+              {
+                "__ref": "Badge:ACTIVELY_HIRING"
+              },
+              {
+                "__ref": "Badge:TOP_RESPONDER-8975809"
+              },
+              {
+                "__ref": "Badge:QUICK_RESPONDER-8975809"
+              },
+              {
+                "__ref": "Badge:B2B-8975809"
+              },
+              {
+                "__ref": "Badge:COMPANY_STAGE-8975809"
+              },
+              {
+                "__ref": "Badge:TOP_INVESTORS-8975809"
+              },
+              {
+                "__ref": "Badge:YC-8975809"
+              },
+              {
+                "__ref": "Badge:RECENTLY_FUNDED"
+              }
+            ],
+            "companySize": "SIZE_11_50",
+            "highConcept": "Field and finance, finally in sync",
+            "highlightedJobListings": [
+              {
+                "__ref": "JobListingSearchResult:3272257"
+              },
+              {
+                "__ref": "JobListingSearchResult:4766659"
+              },
+              {
+                "__ref": "JobListingSearchResult:4901966"
+              }
+            ],
+            "logoUrl": "https://photos.wellfound.com/startups/i/8975809-f5a0e955b727f464139fce4f861b53ec-medium_jpg.jpg?buster=1657053965",
+            "name": "Agave API",
+            "slug": "agave-api"
+          },
+          "Badge:ACTIVELY_HIRING": {
+            "__typename": "Badge",
+            "id": "ACTIVELY_HIRING",
+            "name": "ACTIVELY_HIRING_BADGE",
+            "label": "Actively Hiring",
+            "tooltip": "Actively processing applications",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:TOP_RESPONDER-8975809": {
+            "__typename": "Badge",
+            "id": "TOP_RESPONDER-8975809",
+            "name": "TOP_RESPONDER_BADGE",
+            "label": "Top 10% of responders",
+            "tooltip": "Agave API is in the top 10% of companies in terms of response time to applications",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:QUICK_RESPONDER-8975809": {
+            "__typename": "Badge",
+            "id": "QUICK_RESPONDER-8975809",
+            "name": "QUICK_RESPONDER_BADGE",
+            "label": "Responds within a week",
+            "tooltip": "Based on past data, Agave API usually responds to incoming applications within a week",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:B2B-8975809": {
+            "__typename": "Badge",
+            "id": "B2B-8975809",
+            "name": "B2B_BADGE",
+            "label": "B2B",
+            "tooltip": null,
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:COMPANY_STAGE-8975809": {
+            "__typename": "Badge",
+            "id": "COMPANY_STAGE-8975809",
+            "name": "COMPANY_STAGE_BADGE",
+            "label": "Early Stage",
+            "tooltip": "Startup in initial stages",
+            "avatarUrl": null,
+            "rating": null,
+            "data": "early_stage"
+          },
+          "Badge:TOP_INVESTORS-8975809": {
+            "__typename": "Badge",
+            "id": "TOP_INVESTORS-8975809",
+            "name": "TOP_INVESTORS_BADGE",
+            "label": "Top Investors",
+            "tooltip": "This company has received a significant amount of investment from top investors",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:YC-8975809": {
+            "__typename": "Badge",
+            "id": "YC-8975809",
+            "name": "YC_BADGE",
+            "label": "YC Funded",
+            "tooltip": "Startup funded by Y Combinator",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:RECENTLY_FUNDED": {
+            "__typename": "Badge",
+            "id": "RECENTLY_FUNDED",
+            "name": "RECENTLY_FUNDED_BADGE",
+            "label": "Recently funded",
+            "tooltip": "Raised funding in the past six months",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "JobListingSearchResult:3272257": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": false,
+            "atsSource": "AtsIntegration::Ashby::Listing",
+            "jobType": "full-time",
+            "liveStartAt": 1795455031,
+            "locationNames": [
+              "San Francisco"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": false,
+            "remoteConfig": {
+              "__typename": "JobListingRemoteConfig",
+              "kind": "ONSITE",
+              "wfhFlexible": false
+            },
+            "acceptedRemoteLocationNames": [],
+            "slug": "software-engineer",
+            "title": "Software Engineer",
+            "compensation": "$130k – $210k • 0.05% – 0.2%",
+            "yearsExperienceMin": 1,
+            "yearsExperienceMax": null,
+            "id": "3272257",
+            "isBookmarked": false
+          },
+          "JobListingSearchResult:4766659": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": false,
+            "atsSource": "AtsIntegration::Ashby::Listing",
+            "jobType": "full-time",
+            "liveStartAt": 1790336459,
+            "locationNames": [
+              "San Francisco"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": false,
+            "remoteConfig": null,
+            "acceptedRemoteLocationNames": [],
+            "slug": "senior-software-engineer",
+            "title": "Senior Software Engineer ",
+            "compensation": "$220k – $285k",
+            "yearsExperienceMin": null,
+            "yearsExperienceMax": null,
+            "id": "4766659",
+            "isBookmarked": false
+          },
+          "JobListingSearchResult:4901966": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": false,
+            "atsSource": "AtsIntegration::Ashby::Listing",
+            "jobType": "full-time",
+            "liveStartAt": 1793230991,
+            "locationNames": [
+              "San Francisco"
+            ],
+            "primaryRoleTitle": "Engineering Manager",
+            "remote": false,
+            "remoteConfig": null,
+            "acceptedRemoteLocationNames": [],
+            "slug": "engineering-manager",
+            "title": "Engineering Manager",
+            "compensation": "$200k – $260k",
+            "yearsExperienceMin": null,
+            "yearsExperienceMax": null,
+            "id": "4901966",
+            "isBookmarked": false
+          },
+          "StartupResult:4322750": {
+            "__typename": "StartupResult",
+            "id": "4322750",
+            "badges": [
+              {
+                "__ref": "Badge:ACTIVELY_HIRING"
+              },
+              {
+                "__ref": "Badge:B2B-4322750"
+              },
+              {
+                "__ref": "Badge:COMPANY_STAGE-4322750"
+              },
+              {
+                "__ref": "Badge:TOP_INVESTORS-4322750"
+              },
+              {
+                "__ref": "Badge:VALUATION_500M-4322750"
+              },
+              {
+                "__ref": "Badge:GROWING_FAST-4322750"
+              },
+              {
+                "__ref": "Badge:RECENTLY_FUNDED"
+              }
+            ],
+            "companySize": "SIZE_11_50",
+            "highConcept": "Creating GitHub for hardware engineering ",
+            "highlightedJobListings": [
+              {
+                "__ref": "JobListingSearchResult:5150992"
+              },
+              {
+                "__ref": "JobListingSearchResult:5150990"
+              },
+              {
+                "__ref": "JobListingSearchResult:5150994"
+              }
+            ],
+            "logoUrl": "https://photos.wellfound.com/startups/i/4322750-231529832e27aeed76387799a834b68d-medium_jpg.jpg?buster=1592931434",
+            "name": "Flow Engineering ",
+            "slug": "flow-engineering"
+          },
+          "Badge:B2B-4322750": {
+            "__typename": "Badge",
+            "id": "B2B-4322750",
+            "name": "B2B_BADGE",
+            "label": "B2B",
+            "tooltip": null,
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:COMPANY_STAGE-4322750": {
+            "__typename": "Badge",
+            "id": "COMPANY_STAGE-4322750",
+            "name": "COMPANY_STAGE_BADGE",
+            "label": "Growth Stage",
+            "tooltip": "Expanding market presence",
+            "avatarUrl": null,
+            "rating": null,
+            "data": "growth_stage"
+          },
+          "Badge:TOP_INVESTORS-4322750": {
+            "__typename": "Badge",
+            "id": "TOP_INVESTORS-4322750",
+            "name": "TOP_INVESTORS_BADGE",
+            "label": "Top Investors",
+            "tooltip": "This company has received a significant amount of investment from top investors",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:VALUATION_500M-4322750": {
+            "__typename": "Badge",
+            "id": "VALUATION_500M-4322750",
+            "name": "VALUATION500M_BADGE",
+            "label": "Valuation $500M+",
+            "tooltip": "This company has a valuation of $500M or more",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:GROWING_FAST-4322750": {
+            "__typename": "Badge",
+            "id": "GROWING_FAST-4322750",
+            "name": "GROWING_FAST_BADGE",
+            "label": "Growing fast",
+            "tooltip": "Showed strong hiring growth in the past month",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "JobListingSearchResult:5150992": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": false,
+            "atsSource": null,
+            "jobType": "full-time",
+            "liveStartAt": 1796081167,
+            "locationNames": [
+              "San Francisco"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": false,
+            "remoteConfig": {
+              "__typename": "JobListingRemoteConfig",
+              "kind": "ONSITE",
+              "wfhFlexible": false
+            },
+            "acceptedRemoteLocationNames": [],
+            "slug": "staff-software-engineer",
+            "title": "Staff Software Engineer",
+            "compensation": "$260k – $300k",
+            "yearsExperienceMin": null,
+            "yearsExperienceMax": null,
+            "id": "5150992",
+            "isBookmarked": false
+          },
+          "JobListingSearchResult:5150990": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": false,
+            "atsSource": null,
+            "jobType": "full-time",
+            "liveStartAt": 1796081055,
+            "locationNames": [
+              "San Francisco"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": false,
+            "remoteConfig": {
+              "__typename": "JobListingRemoteConfig",
+              "kind": "ONSITE",
+              "wfhFlexible": false
+            },
+            "acceptedRemoteLocationNames": [],
+            "slug": "senior-software-engineer",
+            "title": "Senior Software Engineer",
+            "compensation": "$190k – $250k",
+            "yearsExperienceMin": null,
+            "yearsExperienceMax": null,
+            "id": "5150990",
+            "isBookmarked": false
+          },
+          "JobListingSearchResult:5150994": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": false,
+            "atsSource": null,
+            "jobType": "full-time",
+            "liveStartAt": 1796081238,
+            "locationNames": [
+              "San Francisco"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": false,
+            "remoteConfig": {
+              "__typename": "JobListingRemoteConfig",
+              "kind": "ONSITE",
+              "wfhFlexible": false
+            },
+            "acceptedRemoteLocationNames": [],
+            "slug": "staff-software-engineer-infrastructure",
+            "title": "Staff Software Engineer, Infrastructure",
+            "compensation": "$240k – $300k",
+            "yearsExperienceMin": null,
+            "yearsExperienceMax": null,
+            "id": "5150994",
+            "isBookmarked": false
+          },
+          "StartupResult:33115": {
+            "__typename": "StartupResult",
+            "id": "33115",
+            "badges": [
+              {
+                "__ref": "Badge:B2B-33115"
+              },
+              {
+                "__ref": "Badge:COMPANY_STAGE-33115"
+              },
+              {
+                "__ref": "Badge:TOP_INVESTORS-33115"
+              },
+              {
+                "__ref": "Badge:HIGHLY_RATED-33115"
+              },
+              {
+                "__ref": "Badge:WORK_LIFE_BALANCE-33115"
+              }
+            ],
+            "companySize": "SIZE_5000_PLUS",
+            "highConcept": "Salesforce is the enterprise cloud computing, leading the shift to the Social Enterprise",
+            "highlightedJobListings": [
+              {
+                "__ref": "JobListingSearchResult:5189850"
+              },
+              {
+                "__ref": "JobListingSearchResult:5173580"
+              },
+              {
+                "__ref": "JobListingSearchResult:4923860"
+              }
+            ],
+            "logoUrl": "https://photos.wellfound.com/startups/i/33115-54fbde5c095e6461f057ca0dfbd6d0b2-medium_jpg.jpg?buster=1589660114",
+            "name": "Salesforce",
+            "slug": "salesforce"
+          },
+          "Badge:B2B-33115": {
+            "__typename": "Badge",
+            "id": "B2B-33115",
+            "name": "B2B_BADGE",
+            "label": "B2B",
+            "tooltip": null,
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:COMPANY_STAGE-33115": {
+            "__typename": "Badge",
+            "id": "COMPANY_STAGE-33115",
+            "name": "COMPANY_STAGE_BADGE",
+            "label": "Public Stage",
+            "tooltip": "Publicly traded company",
+            "avatarUrl": null,
+            "rating": null,
+            "data": "public_stage"
+          },
+          "Badge:TOP_INVESTORS-33115": {
+            "__typename": "Badge",
+            "id": "TOP_INVESTORS-33115",
+            "name": "TOP_INVESTORS_BADGE",
+            "label": "Top Investors",
+            "tooltip": "This company has received a significant amount of investment from top investors",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:HIGHLY_RATED-33115": {
+            "__typename": "Badge",
+            "id": "HIGHLY_RATED-33115",
+            "name": "HIGHLY_RATED_BADGE",
+            "label": "Highly rated",
+            "tooltip": "Salesforce is highly rated on Glassdoor, with 4.3 out of 5 stars",
+            "avatarUrl": null,
+            "rating": "4.3",
+            "data": null
+          },
+          "Badge:WORK_LIFE_BALANCE-33115": {
+            "__typename": "Badge",
+            "id": "WORK_LIFE_BALANCE-33115",
+            "name": "WORK_LIFE_BALANCE_BADGE",
+            "label": "Work / Life Balance",
+            "tooltip": "Employees rate Salesforce 4.1/5 on Glassdoor for work / life balance",
+            "avatarUrl": null,
+            "rating": "4.1",
+            "data": null
+          },
+          "JobListingSearchResult:5189850": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": true,
+            "atsSource": null,
+            "jobType": "full-time",
+            "liveStartAt": 1794873600,
+            "locationNames": [
+              "San Francisco"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": true,
+            "remoteConfig": {
+              "__typename": "JobListingRemoteConfig",
+              "kind": "REMOTE",
+              "wfhFlexible": false
+            },
+            "acceptedRemoteLocationNames": [
+              "New York City, New York"
+            ],
+            "slug": "software-engineer",
+            "title": "Software Engineer",
+            "compensation": "$207k – $285k",
+            "yearsExperienceMin": null,
+            "yearsExperienceMax": null,
+            "id": "5189850",
+            "isBookmarked": false
+          },
+          "JobListingSearchResult:5173580": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": true,
+            "atsSource": null,
+            "jobType": "full-time",
+            "liveStartAt": 1795478400,
+            "locationNames": [
+              "San Francisco"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": true,
+            "remoteConfig": {
+              "__typename": "JobListingRemoteConfig",
+              "kind": "REMOTE",
+              "wfhFlexible": false
+            },
+            "acceptedRemoteLocationNames": [
+              "Atlanta, Georgia"
+            ],
+            "slug": "software-engineer-ii-slack-developer-workspaces",
+            "title": "Software Engineer II - Slack Developer Workspaces",
+            "compensation": "$148k – $223k",
+            "yearsExperienceMin": 3,
+            "yearsExperienceMax": null,
+            "id": "5173580",
+            "isBookmarked": false
+          },
+          "JobListingSearchResult:4923860": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": true,
+            "atsSource": null,
+            "jobType": "full-time",
+            "liveStartAt": 1793145600,
+            "locationNames": [
+              "San Francisco"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": false,
+            "remoteConfig": {
+              "__typename": "JobListingRemoteConfig",
+              "kind": "ONSITE",
+              "wfhFlexible": false
+            },
+            "acceptedRemoteLocationNames": [],
+            "slug": "software-engineer-ii-slack-developer-workspaces",
+            "title": "Software Engineer II - Slack Developer Workspaces",
+            "compensation": "$178k – $246k",
+            "yearsExperienceMin": 3,
+            "yearsExperienceMax": null,
+            "id": "4923860",
+            "isBookmarked": false
+          },
+          "StartupResult:10748903": {
+            "__typename": "StartupResult",
+            "id": "10748903",
+            "badges": [
+              {
+                "__ref": "Badge:ACTIVELY_HIRING"
+              },
+              {
+                "__ref": "Badge:B2B-10748903"
+              },
+              {
+                "__ref": "Badge:COMPANY_STAGE-10748903"
+              },
+              {
+                "__ref": "Badge:TOP_INVESTORS-10748903"
+              },
+              {
+                "__ref": "Badge:YC-10748903"
+              },
+              {
+                "__ref": "Badge:VALUATION_500M-10748903"
+              },
+              {
+                "__ref": "Badge:GROWING_FAST-10748903"
+              },
+              {
+                "__ref": "Badge:RECENTLY_FUNDED"
+              }
+            ],
+            "companySize": "SIZE_11_50",
+            "highConcept": "Run your business on agents",
+            "highlightedJobListings": [
+              {
+                "__ref": "JobListingSearchResult:4240814"
+              },
+              {
+                "__ref": "JobListingSearchResult:4239846"
+              },
+              {
+                "__ref": "JobListingSearchResult:4240806"
+              }
+            ],
+            "logoUrl": "https://photos.wellfound.com/startups/i/10748903-eb24061270c53836c29fdd3ae76fc09e-medium_jpg.jpg?buster=1767646173",
+            "name": "Tasklet",
+            "slug": "tasklet"
+          },
+          "Badge:B2B-10748903": {
+            "__typename": "Badge",
+            "id": "B2B-10748903",
+            "name": "B2B_BADGE",
+            "label": "B2B",
+            "tooltip": null,
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:COMPANY_STAGE-10748903": {
+            "__typename": "Badge",
+            "id": "COMPANY_STAGE-10748903",
+            "name": "COMPANY_STAGE_BADGE",
+            "label": "Growth Stage",
+            "tooltip": "Expanding market presence",
+            "avatarUrl": null,
+            "rating": null,
+            "data": "growth_stage"
+          },
+          "Badge:TOP_INVESTORS-10748903": {
+            "__typename": "Badge",
+            "id": "TOP_INVESTORS-10748903",
+            "name": "TOP_INVESTORS_BADGE",
+            "label": "Top Investors",
+            "tooltip": "This company has received a significant amount of investment from top investors",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:YC-10748903": {
+            "__typename": "Badge",
+            "id": "YC-10748903",
+            "name": "YC_BADGE",
+            "label": "YC Funded",
+            "tooltip": "Startup funded by Y Combinator",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:VALUATION_500M-10748903": {
+            "__typename": "Badge",
+            "id": "VALUATION_500M-10748903",
+            "name": "VALUATION500M_BADGE",
+            "label": "Valuation $500M+",
+            "tooltip": "This company has a valuation of $500M or more",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:GROWING_FAST-10748903": {
+            "__typename": "Badge",
+            "id": "GROWING_FAST-10748903",
+            "name": "GROWING_FAST_BADGE",
+            "label": "Growing fast",
+            "tooltip": "Showed strong hiring growth in the past month",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "JobListingSearchResult:4240814": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": false,
+            "atsSource": null,
+            "jobType": "full-time",
+            "liveStartAt": 1795388936,
+            "locationNames": [
+              "San Francisco"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": false,
+            "remoteConfig": {
+              "__typename": "JobListingRemoteConfig",
+              "kind": "ONSITE",
+              "wfhFlexible": false
+            },
+            "acceptedRemoteLocationNames": [],
+            "slug": "software-engineer-platform",
+            "title": "Software Engineer — Platform",
+            "compensation": "$330k – $410k • 0.25% – 0.7%",
+            "yearsExperienceMin": 3,
+            "yearsExperienceMax": null,
+            "id": "4240814",
+            "isBookmarked": false
+          },
+          "JobListingSearchResult:4239846": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": false,
+            "atsSource": null,
+            "jobType": "full-time",
+            "liveStartAt": 1795388838,
+            "locationNames": [
+              "San Francisco"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": false,
+            "remoteConfig": {
+              "__typename": "JobListingRemoteConfig",
+              "kind": "ONSITE",
+              "wfhFlexible": false
+            },
+            "acceptedRemoteLocationNames": [],
+            "slug": "software-engineer-product",
+            "title": "Software Engineer — Product",
+            "compensation": "$330k – $410k • 0.25% – 0.7%",
+            "yearsExperienceMin": 3,
+            "yearsExperienceMax": null,
+            "id": "4239846",
+            "isBookmarked": false
+          },
+          "JobListingSearchResult:4240806": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": false,
+            "atsSource": null,
+            "jobType": "full-time",
+            "liveStartAt": 1795388887,
+            "locationNames": [
+              "San Francisco"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": false,
+            "remoteConfig": {
+              "__typename": "JobListingRemoteConfig",
+              "kind": "ONSITE",
+              "wfhFlexible": false
+            },
+            "acceptedRemoteLocationNames": [],
+            "slug": "software-engineer-ai-infra",
+            "title": "Software Engineer — AI Infra",
+            "compensation": "$330k – $410k • 0.25% – 0.7%",
+            "yearsExperienceMin": 3,
+            "yearsExperienceMax": null,
+            "id": "4240806",
+            "isBookmarked": false
+          },
+          "SeoRoleKeyword:710": {
+            "__typename": "SeoRoleKeyword",
+            "id": "710",
+            "slug": "software-engineer",
+            "displayName": "Software Engineer"
+          }
+        }
+      }
+    }
+  }
+}

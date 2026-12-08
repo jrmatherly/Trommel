@@ -1,0 +1,354 @@
+{
+  "page": "/seoLanding/roleRemoteSearch",
+  "query": {
+    "page": "2",
+    "role": "software-engineer"
+  },
+  "buildId": "ch-b920294689f979fa09f6278903003782",
+  "props": {
+    "pageProps": {
+      "apolloState": {
+        "data": {
+          "ROOT_QUERY": {
+            "__typename": "Query",
+            "talent": {
+              "__typename": "Talent",
+              "seoLandingPageJobSearchResults({\"page\":2,\"remote\":true,\"role\":\"software-engineer\"})": {
+                "__typename": "Results",
+                "totalJobCount": 2182,
+                "totalStartupCount": 1135,
+                "perPage": 20,
+                "pageCount": 57,
+                "startups": [
+                  {
+                    "__ref": "StartupResult:33648"
+                  },
+                  {
+                    "__ref": "StartupResult:11552001"
+                  },
+                  {
+                    "__ref": "StartupResult:11493584"
+                  }
+                ]
+              }
+            }
+          },
+          "StartupResult:33648": {
+            "__typename": "StartupResult",
+            "id": "33648",
+            "badges": [
+              {
+                "__ref": "Badge:B2B-33648"
+              },
+              {
+                "__ref": "Badge:COMPANY_STAGE-33648"
+              },
+              {
+                "__ref": "Badge:TOP_INVESTORS-33648"
+              },
+              {
+                "__ref": "Badge:HIGHLY_RATED-33648"
+              },
+              {
+                "__ref": "Badge:WORK_LIFE_BALANCE-33648"
+              }
+            ],
+            "companySize": "SIZE_1001_5000",
+            "highConcept": "The intelligent way to create and pay bills, send invoices, and get paid",
+            "highlightedJobListings": [
+              {
+                "__ref": "JobListingSearchResult:5233930"
+              },
+              {
+                "__ref": "JobListingSearchResult:5139920"
+              }
+            ],
+            "logoUrl": "https://photos.wellfound.com/startups/i/33648-2cd9e5082b1973d902fb96565af7d7f8-medium_jpg.jpg?buster=1589629245",
+            "name": "Bill.com",
+            "slug": "bill-com"
+          },
+          "Badge:B2B-33648": {
+            "__typename": "Badge",
+            "id": "B2B-33648",
+            "name": "B2B_BADGE",
+            "label": "B2B",
+            "tooltip": null,
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:COMPANY_STAGE-33648": {
+            "__typename": "Badge",
+            "id": "COMPANY_STAGE-33648",
+            "name": "COMPANY_STAGE_BADGE",
+            "label": "Public Stage",
+            "tooltip": "Publicly traded company",
+            "avatarUrl": null,
+            "rating": null,
+            "data": "public_stage"
+          },
+          "Badge:TOP_INVESTORS-33648": {
+            "__typename": "Badge",
+            "id": "TOP_INVESTORS-33648",
+            "name": "TOP_INVESTORS_BADGE",
+            "label": "Top Investors",
+            "tooltip": "This company has received a significant amount of investment from top investors",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:HIGHLY_RATED-33648": {
+            "__typename": "Badge",
+            "id": "HIGHLY_RATED-33648",
+            "name": "HIGHLY_RATED_BADGE",
+            "label": "Highly rated",
+            "tooltip": "Bill.com is highly rated on Glassdoor, with 4.1 out of 5 stars",
+            "avatarUrl": null,
+            "rating": "4.1",
+            "data": null
+          },
+          "Badge:WORK_LIFE_BALANCE-33648": {
+            "__typename": "Badge",
+            "id": "WORK_LIFE_BALANCE-33648",
+            "name": "WORK_LIFE_BALANCE_BADGE",
+            "label": "Work / Life Balance",
+            "tooltip": "Employees rate Bill.com 4.1/5 on Glassdoor for work / life balance",
+            "avatarUrl": null,
+            "rating": "4.1",
+            "data": null
+          },
+          "JobListingSearchResult:5233930": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": true,
+            "atsSource": null,
+            "jobType": "full-time",
+            "liveStartAt": 1796317305,
+            "locationNames": [
+              "San Jose"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": true,
+            "remoteConfig": {
+              "__typename": "JobListingRemoteConfig",
+              "kind": "REMOTE",
+              "wfhFlexible": false
+            },
+            "acceptedRemoteLocationNames": [
+              "United States"
+            ],
+            "slug": "senior-software-engineer-frontend",
+            "title": "Senior Software Engineer - Frontend",
+            "compensation": "$129k – $183k",
+            "yearsExperienceMin": 5,
+            "yearsExperienceMax": 8,
+            "id": "5233930",
+            "isBookmarked": false
+          },
+          "JobListingSearchResult:5139920": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": true,
+            "atsSource": null,
+            "jobType": "full-time",
+            "liveStartAt": 1795436214,
+            "locationNames": [
+              "San Jose",
+              "Draper"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": true,
+            "remoteConfig": {
+              "__typename": "JobListingRemoteConfig",
+              "kind": "REMOTE",
+              "wfhFlexible": false
+            },
+            "acceptedRemoteLocationNames": [
+              "United States"
+            ],
+            "slug": "senior-staff-software-engineer-frontend-ai-native",
+            "title": "Senior Staff Software Engineer, Frontend - AI Native",
+            "compensation": "$197k – $290k",
+            "yearsExperienceMin": 12,
+            "yearsExperienceMax": null,
+            "id": "5139920",
+            "isBookmarked": false
+          },
+          "StartupResult:11552001": {
+            "__typename": "StartupResult",
+            "id": "11552001",
+            "badges": [
+              {
+                "__ref": "Badge:ACTIVELY_HIRING"
+              },
+              {
+                "__ref": "Badge:TOP_RESPONDER-11552001"
+              },
+              {
+                "__ref": "Badge:QUICK_RESPONDER-11552001"
+              },
+              {
+                "__ref": "Badge:RECENTLY_FUNDED"
+              }
+            ],
+            "companySize": "SIZE_1_10",
+            "highConcept": "The agentic sales and recruiting OS for virtual life insurance sales teams",
+            "highlightedJobListings": [
+              {
+                "__ref": "JobListingSearchResult:5201153"
+              }
+            ],
+            "logoUrl": "https://photos.wellfound.com/startups/i/11552001-6bf2cd194a188922cd5c4b116c539077-medium_jpg.jpg?buster=1796343981",
+            "name": "Nohl",
+            "slug": "nohl"
+          },
+          "Badge:ACTIVELY_HIRING": {
+            "__typename": "Badge",
+            "id": "ACTIVELY_HIRING",
+            "name": "ACTIVELY_HIRING_BADGE",
+            "label": "Actively Hiring",
+            "tooltip": "Actively processing applications",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:TOP_RESPONDER-11552001": {
+            "__typename": "Badge",
+            "id": "TOP_RESPONDER-11552001",
+            "name": "TOP_RESPONDER_BADGE",
+            "label": "Top 1% of responders",
+            "tooltip": "Nohl is in the top 1% of companies in terms of response time to applications",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:QUICK_RESPONDER-11552001": {
+            "__typename": "Badge",
+            "id": "QUICK_RESPONDER-11552001",
+            "name": "QUICK_RESPONDER_BADGE",
+            "label": "Responds within a day",
+            "tooltip": "Based on past data, Nohl usually responds to incoming applications within a day",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:RECENTLY_FUNDED": {
+            "__typename": "Badge",
+            "id": "RECENTLY_FUNDED",
+            "name": "RECENTLY_FUNDED_BADGE",
+            "label": "Recently funded",
+            "tooltip": "Raised funding in the past six months",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "JobListingSearchResult:5201153": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": false,
+            "atsSource": null,
+            "jobType": "full-time",
+            "liveStartAt": 1796349568,
+            "locationNames": [
+              "Kansas City"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": true,
+            "remoteConfig": {
+              "__typename": "JobListingRemoteConfig",
+              "kind": "REMOTE",
+              "wfhFlexible": false
+            },
+            "acceptedRemoteLocationNames": [
+              "United States",
+              "Eastern Europe",
+              "Vietnam"
+            ],
+            "slug": "ai-first-software-engineer",
+            "title": "AI-First Software Engineer",
+            "compensation": "$62k – $66k • 0.5% – 2.0%",
+            "yearsExperienceMin": 1,
+            "yearsExperienceMax": null,
+            "id": "5201153",
+            "isBookmarked": false
+          },
+          "StartupResult:11493584": {
+            "__typename": "StartupResult",
+            "id": "11493584",
+            "badges": [
+              {
+                "__ref": "Badge:ACTIVELY_HIRING"
+              },
+              {
+                "__ref": "Badge:TOP_RESPONDER-11493584"
+              },
+              {
+                "__ref": "Badge:QUICK_RESPONDER-11493584"
+              }
+            ],
+            "companySize": "SIZE_51_200",
+            "highConcept": "Military partner that scouts and integrates commercial technology for defense",
+            "highlightedJobListings": [
+              {
+                "__ref": "JobListingSearchResult:5137780"
+              }
+            ],
+            "logoUrl": "https://photos.wellfound.com/startups/i/11493584-8d69bef0b5d65f4dac863c8af7bb281e-medium_jpg.jpg?buster=1795639350",
+            "name": "SBCC",
+            "slug": "sbcc-3"
+          },
+          "Badge:TOP_RESPONDER-11493584": {
+            "__typename": "Badge",
+            "id": "TOP_RESPONDER-11493584",
+            "name": "TOP_RESPONDER_BADGE",
+            "label": "Top 10% of responders",
+            "tooltip": "SBCC is in the top 10% of companies in terms of response time to applications",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "Badge:QUICK_RESPONDER-11493584": {
+            "__typename": "Badge",
+            "id": "QUICK_RESPONDER-11493584",
+            "name": "QUICK_RESPONDER_BADGE",
+            "label": "Responds within a few days",
+            "tooltip": "Based on past data, SBCC usually responds to incoming applications within a few days",
+            "avatarUrl": null,
+            "rating": null,
+            "data": null
+          },
+          "JobListingSearchResult:5137780": {
+            "__typename": "JobListingSearchResult",
+            "autoPosted": false,
+            "atsSource": null,
+            "jobType": "full-time",
+            "liveStartAt": 1795640629,
+            "locationNames": [
+              "Louisiana"
+            ],
+            "primaryRoleTitle": "Software Engineer",
+            "remote": true,
+            "remoteConfig": {
+              "__typename": "JobListingRemoteConfig",
+              "kind": "REMOTE",
+              "wfhFlexible": false
+            },
+            "acceptedRemoteLocationNames": [
+              "United States"
+            ],
+            "slug": "lead-software-engineer",
+            "title": "Lead Software Engineer",
+            "compensation": "$180k – $200k • No equity",
+            "yearsExperienceMin": 10,
+            "yearsExperienceMax": null,
+            "id": "5137780",
+            "isBookmarked": false
+          },
+          "SeoRoleKeyword:710": {
+            "__typename": "SeoRoleKeyword",
+            "id": "710",
+            "slug": "software-engineer",
+            "displayName": "Software Engineer"
+          }
+        }
+      }
+    }
+  }
+}

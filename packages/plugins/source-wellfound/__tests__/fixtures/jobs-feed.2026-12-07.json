@@ -1,0 +1,215 @@
+{
+  "page": "/jobs",
+  "query": {},
+  "buildId": "ch-b920294689f979fa09f6278903003782",
+  "props": {
+    "pageProps": {
+      "apolloState": {
+        "data": {
+          "ROOT_QUERY": {
+            "__typename": "Query"
+          },
+          "JobListing:5243570": {
+            "__typename": "JobListing",
+            "id": "5243570",
+            "slug": "business-development-representative-austin-tx",
+            "title": "Business Development Representative (Austin TX)",
+            "compensation": "$55k – $63k",
+            "locationNames": [
+              "United States"
+            ],
+            "acceptedRemoteLocationNames": [
+              "United States"
+            ],
+            "remoteConfig": null,
+            "liveStartAt": 1796690071,
+            "remote": true,
+            "primaryRole": {
+              "__typename": "Role",
+              "slug": "sales-development-3"
+            },
+            "startup": {
+              "__ref": "Startup:5399573"
+            }
+          },
+          "JobListing:3429086": {
+            "__typename": "JobListing",
+            "id": "3429086",
+            "slug": "staff-software-engineer",
+            "title": "Staff Software Engineer",
+            "compensation": "$200k – $250k",
+            "locationNames": [
+              "New York"
+            ],
+            "acceptedRemoteLocationNames": [],
+            "remoteConfig": null,
+            "liveStartAt": 1796689956,
+            "remote": false,
+            "primaryRole": {
+              "__typename": "Role",
+              "slug": "developer"
+            },
+            "startup": {
+              "__ref": "Startup:9495435"
+            }
+          },
+          "JobListing:5243535": {
+            "__typename": "JobListing",
+            "id": "5243535",
+            "slug": "supply-chain-demand-planning-manager",
+            "title": "Supply Chain & Demand Planning Manager",
+            "compensation": "$100k – $130k",
+            "locationNames": [
+              "Austin"
+            ],
+            "acceptedRemoteLocationNames": [
+              "United States"
+            ],
+            "remoteConfig": {
+              "__ref": "JobListingRemoteConfig:1929991"
+            },
+            "liveStartAt": 1796688049,
+            "remote": true,
+            "primaryRole": {
+              "__typename": "Role",
+              "slug": "operations-manager-2"
+            },
+            "startup": {
+              "__ref": "Startup:3233938"
+            }
+          },
+          "JobListing:5243388": {
+            "__typename": "JobListing",
+            "id": "5243388",
+            "slug": "founding-us-growth-marketer-dallas-or-austin-tx",
+            "title": "Founding US Growth Marketer (Dallas or Austin, TX)",
+            "compensation": "$100k – $100k • 0.5% – 1.0%",
+            "locationNames": [
+              "Austin",
+              "Dallas"
+            ],
+            "acceptedRemoteLocationNames": [
+              "Texas, United States"
+            ],
+            "remoteConfig": {
+              "__ref": "JobListingRemoteConfig:1929878"
+            },
+            "liveStartAt": 1796680229,
+            "remote": true,
+            "primaryRole": {
+              "__typename": "Role",
+              "slug": "marketing-2"
+            },
+            "startup": {
+              "__ref": "Startup:8191534"
+            }
+          },
+          "JobListing:5243469": {
+            "__typename": "JobListing",
+            "id": "5243469",
+            "slug": "engineering-technician",
+            "title": "Engineering Technician",
+            "compensation": "$45k – $65k • 0.01% – 0.1%",
+            "locationNames": [
+              "Fort Worth"
+            ],
+            "acceptedRemoteLocationNames": [],
+            "remoteConfig": {
+              "__ref": "JobListingRemoteConfig:1929931"
+            },
+            "liveStartAt": 1796679551,
+            "remote": false,
+            "primaryRole": {
+              "__typename": "Role",
+              "slug": null
+            },
+            "startup": {
+              "__ref": "Startup:11577901"
+            }
+          },
+          "JobListing:5243434": {
+            "__typename": "JobListing",
+            "id": "5243434",
+            "slug": "sr-backend-engineer-go-platform-new-york",
+            "title": "Sr. Backend Engineer (Go), Platform - New York",
+            "compensation": "$189k – $241k",
+            "locationNames": [
+              "New York"
+            ],
+            "acceptedRemoteLocationNames": [],
+            "remoteConfig": null,
+            "liveStartAt": 1796678218,
+            "remote": false,
+            "primaryRole": {
+              "__typename": "Role",
+              "slug": "developer"
+            },
+            "startup": {
+              "__ref": "Startup:6723811"
+            }
+          },
+          "Startup:5399573": {
+            "__typename": "Startup",
+            "id": "5399573",
+            "name": "TigerData",
+            "logoUrl": "https://photos.wellfound.com/startups/i/5399573-3e8e6e4781c0e899910193e6441afced-medium_jpg.jpg?buster=1684874985",
+            "slug": "tigerdata"
+          },
+          "Startup:9495435": {
+            "__typename": "Startup",
+            "id": "9495435",
+            "name": "Tabs",
+            "logoUrl": "https://photos.wellfound.com/startups/i/9495435-7d8a549f5eb997fd09c457a1de2cb33d-medium_jpg.jpg?buster=1682039727",
+            "slug": "tabs-8"
+          },
+          "JobListingRemoteConfig:1929991": {
+            "__typename": "JobListingRemoteConfig",
+            "id": "1929991",
+            "kind": "REMOTE",
+            "wfhFlexible": false
+          },
+          "Startup:3233938": {
+            "__typename": "Startup",
+            "id": "3233938",
+            "name": "Ora Organic",
+            "logoUrl": "https://photos.wellfound.com/startups/i/3233938-c415d2a7e38c827053ba5e1db5ba7afc-medium_jpg.jpg?buster=1597881707",
+            "slug": "ora-organic"
+          },
+          "JobListingRemoteConfig:1929878": {
+            "__typename": "JobListingRemoteConfig",
+            "id": "1929878",
+            "kind": "ONSITE_OR_REMOTE",
+            "wfhFlexible": false
+          },
+          "Startup:8191534": {
+            "__typename": "Startup",
+            "id": "8191534",
+            "name": "ScaleXP ",
+            "logoUrl": "https://photos.wellfound.com/startups/i/8191534-c437ca947ed34de8aed7cdbe5c4e2c6d-medium_jpg.jpg?buster=1786119196",
+            "slug": "scalexp"
+          },
+          "JobListingRemoteConfig:1929931": {
+            "__typename": "JobListingRemoteConfig",
+            "id": "1929931",
+            "kind": "ONSITE",
+            "wfhFlexible": false
+          },
+          "Startup:11577901": {
+            "__typename": "Startup",
+            "id": "11577901",
+            "name": "Adom",
+            "logoUrl": "https://photos.wellfound.com/startups/i/11577901-c0866842aa0afb93e22fa8b6f7e19b67-medium_jpg.jpg?buster=1796679166",
+            "slug": "adom"
+          },
+          "Startup:6723811": {
+            "__typename": "Startup",
+            "id": "6723811",
+            "name": "Toggle",
+            "logoUrl": "https://photos.wellfound.com/startups/i/6723811-e4dc1a15f2043e06f0808bf90bdc857c-medium_jpg.jpg?buster=1570537893",
+            "slug": "toggleglobal"
+          }
+        }
+      }
+    }
+  }
+}
