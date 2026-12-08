@@ -2649,7 +2649,8 @@ describe('Spec 1715 audit C0 — a caller timeout is gated per request HOST and 
     });
 
     it('the robots.txt request of a locked host gets the gated timeout too', async () => {
-      setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect' });
+      // No Spec 10023 cap here (it would make the robots.txt fetch 10 s): this tests the gate.
+      setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect', [CRAWL_EXTRA_ENV.ROBOTS_FETCH_TIMEOUT_MS]: '0' });
       const client = createHttpClient({ timeout: 0.001 });
       const seen = serveAfter(client, 5);
 

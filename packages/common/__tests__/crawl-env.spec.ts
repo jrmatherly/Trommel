@@ -26,11 +26,13 @@ import {
   crawlPluginManifestsEnabled,
   crawlProxyPinScope,
   crawlRobotsBackoffEnabled,
+  crawlRobotsFetchTimeoutMs,
   crawlStricterRules,
   expandUserAgent,
   parseCrawlProxyList,
   readCrawlPolicyEnv,
   resetCrawlPolicyEnvCache,
+  robotsFetchTimeoutMs,
 } from '../src/http/crawl/env';
 import { explainCrawlPolicy } from '../src/http/crawl/resolve';
 import { CrawlPolicy } from '../src/http/crawl/types';
@@ -67,6 +69,8 @@ describe('crawl policy env (Spec 1690)', () => {
         // Review of PR #105.
         cooldownBeforeRelease: 'locked',
         builtinHostsDisable: [],
+        // Spec 10023.
+        robotsFetchTimeoutMs: 10_000,
       });
     });
 
@@ -1092,6 +1096,67 @@ describe('crawl policy env (Spec 1690)', () => {
       expect(explicit.warnings).toHaveLength(1);
       expect(warn).not.toHaveBeenCalled();
       expect(readCrawlPolicyEnv()).toBe(a);
+    });
+  });
+
+  describe('EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS (Spec 10023)', () => {
+    const NAME = 'EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS';
+
+    it('is a CRAWL_EXTRA_ENV switch listed in CRAWL_POLICY_ENV_VARS', () => {
+      expect(CRAWL_EXTRA_ENV.ROBOTS_FETCH_TIMEOUT_MS).toBe(NAME);
+      expect(CRAWL_POLICY_ENV_VARS).toContain(NAME);
+    });
+
+    it.each([
+      ['polite', 10_000],
+      ['strict', 10_000],
+      ['legacy', 0],
+    ] as const)('unset under %s → %d', (preset, expected) => {
+      const cfg = parse({ [CRAWL_ENV.PRESET]: preset });
+      expect(cfg.robotsFetchTimeoutMs).toBe(expected);
+      expect(crawlRobotsFetchTimeoutMs(cfg)).toBe(expected);
+      expect(cfg.warnings).toEqual([]);
+    });
+
+    it.each(['polite', 'strict', 'legacy'] as const)('an explicit value wins under %s; 0 is kept (no cap)', (preset) => {
+      expect(crawlRobotsFetchTimeoutMs(parse({ [CRAWL_ENV.PRESET]: preset, [NAME]: '2500' }))).toBe(2500);
+      const off = parse({ [CRAWL_ENV.PRESET]: preset, [NAME]: '0' });
+      expect(crawlRobotsFetchTimeoutMs(off)).toBe(0);
+      expect(off.warnings).toEqual([]);
+    });
+
+    it.each([
+      ['polite', 'abc', 10_000],
+      ['polite', '-1', 10_000],
+      ['strict', 'soon', 10_000],
+      ['legacy', 'abc', 0],
+    ] as const)('under %s an invalid %j falls back to %d with a warning', (preset, raw, expected) => {
+      const cfg = parse({ [CRAWL_ENV.PRESET]: preset, [NAME]: raw });
+      expect(crawlRobotsFetchTimeoutMs(cfg)).toBe(expected);
+      expect(cfg.warnings).toEqual([`${NAME}: invalid number ${JSON.stringify(raw)} (expected an integer >= 0); using ${expected}`]);
+    });
+
+    it('a fraction is rounded down with a warning', () => {
+      const cfg = parse({ [NAME]: '1500.7' });
+      expect(crawlRobotsFetchTimeoutMs(cfg)).toBe(1500);
+      expect(cfg.warnings).toEqual([expect.stringContaining(NAME)]);
+    });
+
+    it('a hand-built config without the field follows the preset', () => {
+      const bare = { global: {}, policies: {}, callerOverrides: 'any', proxies: [], abortOnDeadline: true, warnings: [] };
+      expect(crawlRobotsFetchTimeoutMs({ ...bare, preset: 'polite' } as never)).toBe(10_000);
+      expect(crawlRobotsFetchTimeoutMs({ ...bare, preset: 'legacy' } as never)).toBe(0);
+      expect(crawlRobotsFetchTimeoutMs({ ...bare, preset: 'legacy', robotsFetchTimeoutMs: 700 } as never)).toBe(700);
+    });
+
+    it.each([
+      [60_000, 10_000, 10_000], // the cap is shorter
+      [5_000, 10_000, 5_000], // the request timeout is shorter
+      [0, 10_000, 10_000], // no request timeout: the cap
+      [60_000, 0, 60_000], // no cap: the request timeout
+      [0, 0, 0], // neither
+    ])('robotsFetchTimeoutMs(%d, %d) = %d', (requestMs, capMs, expected) => {
+      expect(robotsFetchTimeoutMs(requestMs, capMs)).toBe(expected);
     });
   });
 });

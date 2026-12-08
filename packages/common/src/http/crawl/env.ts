@@ -140,6 +140,14 @@ export const CRAWL_EXTRA_ENV = {
    */
   ROBOTS_BACKOFF: 'EVER_JOBS_CRAWL_ROBOTS_BACKOFF',
   /**
+   * Cap on one robots.txt fetch, in milliseconds (Spec 10023): the fetch's axios
+   * timeout is the smaller of it and the request timeout, so a host that never
+   * answers its robots.txt costs the request this long, not the full request
+   * timeout. `0` = no cap. Default `10000`; `0` under the `legacy` preset (the
+   * pre-10023 behaviour). An invalid value falls back to the default with a warning.
+   */
+  ROBOTS_FETCH_TIMEOUT_MS: 'EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS',
+  /**
    * Pace redirect hops by the hop's own policy (Spec 1715, audit A0): a hop whose
    * host carries a builtin / operator host policy with a caller lock or a `domain`
    * scope (e.g. `*.softy.pro`), or a hop to a DIFFERENT rate-limit bucket while the
@@ -210,6 +218,9 @@ const PROXY_PIN_SCOPES: readonly CrawlProxyPinScope[] = ['base', 'bucket'];
 const CALLER_PROXY_ROTATIONS: readonly CrawlCallerProxyRotation[] = ['base', 'ranked'];
 const COOLDOWN_BEFORE_RELEASE_VALUES: readonly CrawlCooldownBeforeRelease[] = ['locked', 'all', 'off'];
 
+/** Default of `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS` outside the `legacy` preset (Spec 10023). */
+export const CRAWL_ROBOTS_FETCH_TIMEOUT_DEFAULT_MS = 10_000;
+
 /** Bounds of `EVER_JOBS_CRAWL_FLEET_SIZE` (Spec 1714 FR-11). */
 export const CRAWL_FLEET_SIZE_MIN = 1;
 export const CRAWL_FLEET_SIZE_MAX = 1000;
@@ -244,6 +255,8 @@ export interface ParsedCrawlPolicyEnv extends CrawlPolicyEnvConfig {
   proxyPinScope?: CrawlProxyPinScope;
   /** `EVER_JOBS_CRAWL_ROBOTS_BACKOFF` (missing = `true`, `false` under `legacy`). */
   robotsBackoff?: boolean;
+  /** `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS` (missing = `10000`, `0` under `legacy`; `0` = no cap). */
+  robotsFetchTimeoutMs?: number;
   /** `EVER_JOBS_CRAWL_PACE_REDIRECTS` (missing = `true`, `false` under `legacy`). */
   paceRedirects?: boolean;
   /** `EVER_JOBS_CRAWL_CALLER_PROXY_ROTATION` (missing = `base`, `ranked` under `legacy`). */
@@ -338,6 +351,27 @@ export function crawlProxyPinScope(env: CrawlPolicyEnvConfig): CrawlProxyPinScop
 export function crawlRobotsBackoffEnabled(env: CrawlPolicyEnvConfig): boolean {
   const value = (env as ParsedCrawlPolicyEnv).robotsBackoff;
   return typeof value === 'boolean' ? value : env.preset !== 'legacy';
+}
+
+/**
+ * The cap on one robots.txt fetch in ms (`EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS`,
+ * Spec 10023); `0` = no cap. For a hand-built config without the field: `0` under
+ * `legacy`, else `CRAWL_ROBOTS_FETCH_TIMEOUT_DEFAULT_MS`.
+ */
+export function crawlRobotsFetchTimeoutMs(env: CrawlPolicyEnvConfig): number {
+  const value = (env as ParsedCrawlPolicyEnv).robotsFetchTimeoutMs;
+  if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return Math.floor(value);
+  return env.preset === 'legacy' ? 0 : CRAWL_ROBOTS_FETCH_TIMEOUT_DEFAULT_MS;
+}
+
+/**
+ * The axios timeout of a robots.txt fetch (Spec 10023): the smaller of the request
+ * timeout and the cap, where `0` on either side means none. `0` = no timeout.
+ */
+export function robotsFetchTimeoutMs(requestTimeoutMs: number, capMs: number): number {
+  if (capMs <= 0) return requestTimeoutMs;
+  if (requestTimeoutMs <= 0) return capMs;
+  return Math.min(capMs, requestTimeoutMs);
 }
 
 /**
@@ -679,6 +713,7 @@ function parseCrawlPolicyEnv(env: NodeJS.ProcessEnv): ParsedCrawlPolicyEnv {
     warnings,
   );
   const robotsBackoff = readBooleanSwitch(env, CRAWL_EXTRA_ENV.ROBOTS_BACKOFF, !legacy, warnings);
+  const robotsFetchTimeoutMs = readRobotsFetchTimeout(env, legacy ? 0 : CRAWL_ROBOTS_FETCH_TIMEOUT_DEFAULT_MS, warnings);
   const paceRedirects = readBooleanSwitch(env, CRAWL_EXTRA_ENV.PACE_REDIRECTS, !legacy, warnings);
   const callerProxyRotation = readEnumSwitch(
     env,
@@ -743,6 +778,7 @@ function parseCrawlPolicyEnv(env: NodeJS.ProcessEnv): ParsedCrawlPolicyEnv {
     stricterRules,
     proxyPinScope,
     robotsBackoff,
+    robotsFetchTimeoutMs,
     paceRedirects,
     callerProxyRotation,
     cooldownBeforeRelease,
@@ -819,6 +855,24 @@ function readFleetSize(env: NodeJS.ProcessEnv, warnings: string[]): number {
     const clamped = Math.min(CRAWL_FLEET_SIZE_MAX, Math.max(CRAWL_FLEET_SIZE_MIN, result.value));
     warnings.push(`${name}: ${describeValue(raw)} clamped to ${clamped} (expected ${CRAWL_FLEET_SIZE_MIN}..${CRAWL_FLEET_SIZE_MAX})`);
     return clamped;
+  }
+  if (result.note !== undefined) warnings.push(`${name}: ${result.note}`);
+  return result.value;
+}
+
+/**
+ * `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS` (Spec 10023): a non-negative integer of
+ * ms; unset → `fallback`; invalid → `fallback` with a warning; clamped or rounded
+ * with a note, as every integer setting.
+ */
+function readRobotsFetchTimeout(env: NodeJS.ProcessEnv, fallback: number, warnings: string[]): number {
+  const name = CRAWL_EXTRA_ENV.ROBOTS_FETCH_TIMEOUT_MS;
+  const raw = readVar(env, name);
+  if (raw === undefined) return fallback;
+  const result = coerceNonNegativeInt(raw);
+  if (result.value === undefined) {
+    warnings.push(`${name}: ${result.problem}; using ${fallback}`);
+    return fallback;
   }
   if (result.note !== undefined) warnings.push(`${name}: ${result.note}`);
   return result.value;

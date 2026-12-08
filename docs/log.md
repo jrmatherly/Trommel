@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 4 — Spec 10023 done: a robots.txt fetch is capped at 10 s
+
+Plan 9 Phase 2 done. `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS` (`CRAWL_EXTRA_ENV`, read by `readCrawlPolicyEnv`; `crawlRobotsFetchTimeoutMs`, `robotsFetchTimeoutMs`) is the axios timeout of `HttpClient.fetchRobotsTxt` and `BrowserPool.fetchRobotsTxt`, the smaller of it and the request timeout. A fetch that ends at the cap is a timeout of ours: cached unreachable for the error TTL, it cools the bucket in `HttpClient` when a cool-down is on (Spec 1715 C0's caller exemption no longer covers it), and logs one `log` line; every fetch logs its duration at debug. `isClientTimeout` is exported for the browser path. Tests: `crawl-env.spec.ts`, a new `http-client-robots-fetch-timeout.spec.ts` against a loopback server that never answers, `browser-navigate.spec.ts`; the C0 test that pinned the robots fetch's gated 60 s now sets the cap to 0. Records: `docs/CRAWL_POLICY.md` (§3 presets, §5.2, §12, the retired-sources note), `.env.example`, `UPGRADE_GUIDE.md` (0.8.0), deviations row for the robots cache.
+
 ## 2026-12-08 Spec 10023 — Cap a robots.txt fetch at 10 s (spec)
 
 [Spec 10023](../.specify/specs/10023-robots-fetch-timeout/spec.md) written for plan 9 Phase 2 (E3): `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS` (default 10,000; 0 under `legacy`, an explicit value wins; 0 = no cap; an invalid value falls back with a warning) is applied as the robots.txt fetch's axios timeout, the smaller of it and the request timeout, never as a race. A cap timeout stays `robots_unreachable`, cached 5 minutes, and cools the bucket like any timeout of ours (the caller's short-timeout exemption does not cover it); every fetch logs its duration at debug, a cap hit one `log` line. Beyond the plan, `BrowserPool`'s robots fetch takes the same cap, since it fills the same cache. The plan's line references were re-checked at `5a10dd950` and hold.

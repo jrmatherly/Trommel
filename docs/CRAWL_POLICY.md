@@ -156,13 +156,14 @@ above it.
 | `stricter` comparators, `EVER_JOBS_CRAWL_STRICTER_RULES` (§7.2) | `1714` | **`1690`** (and `requestTimeout` ungated) | `1714` |
 | `per-host` proxy pick, `EVER_JOBS_CRAWL_PROXY_PIN_SCOPE` (§10) | `base` | **`bucket`** | `base` |
 | robots.txt answers feed the limiter, `EVER_JOBS_CRAWL_ROBOTS_BACKOFF` (§12) | on | **off** | on |
+| cap on one robots.txt fetch, `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS` (§12; Spec 10023) | `10000` ms | **`0`** (none: the request timeout) | `10000` ms |
 | redirect hops paced on their own, `EVER_JOBS_CRAWL_PACE_REDIRECTS` (§9) | on | **off** | on |
 | a `stricter` caller's `proxyRotation`, `EVER_JOBS_CRAWL_CALLER_PROXY_ROTATION` (§7.2) | `base` | **`ranked`** | `base` |
 | a failed request's cool-down recorded before its slot is freed, `EVER_JOBS_CRAWL_COOLDOWN_BEFORE_RELEASE` (§11) | `locked` | **`off`** | `locked` |
 | API: breaker counts refusals, a `503` stops locations, liveness trusts a fresh fetch or a recent listing (§15) | on | **off** | on |
 
 > **The Spec 1714 / 1715 switches follow the preset** (Spec 1715 review F7). The last
-> seven rows are switches of their own (§5.2, §5.4; the API row stands for four); left
+> eight rows are switches of their own (§5.2, §5.4; the API row stands for four); left
 > unset, each takes the value in the preset's column, so `legacy` restores its pre-1714
 > behaviour too. An explicit value always wins over the preset.
 
@@ -302,6 +303,7 @@ the CLI run) after changing it. The `SOFTY_*` variables are read per scrape.
 | `EVER_JOBS_CRAWL_STRICTER_RULES` | `1714` \| `1690` — which `stricter` comparators judge a caller (§7.2); `1690` restores the pre-1714 ones and leaves `requestTimeout` ungated everywhere (in `JobsService` and, since Spec 1715, per host in `HttpClient`) | `1714` (`1690` under `legacy`) |
 | `EVER_JOBS_CRAWL_PROXY_PIN_SCOPE` | `base` \| `bucket` — what a `per-host` proxy pick keys on under a lock (§10); `bucket` = pre-1714 | `base` (`bucket` under `legacy`) |
 | `EVER_JOBS_CRAWL_ROBOTS_BACKOFF` | bool — robots.txt answers feed the limiter like any request (§12); `false` = pre-1714 | `true` (`false` under `legacy`) |
+| `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS` | int ms ≥ 0 — cap on one robots.txt fetch: its timeout is the smaller of this and the request timeout (§12; Spec 10023); `0` = no cap. Invalid → the default with a warning | `10000` (`0` under `legacy`) |
 | `EVER_JOBS_CRAWL_PACE_REDIRECTS` | bool — a redirect hop to a host with a host-owned policy, or to another rate-limit bucket while a caller lock applies, is re-issued under its own policy instead of being followed in the request's slot; a source without a lock keeps the in-slot follow (§9; Spec 1715 review A0, round 2); `false` = pre-fix | `true` (`false` under `legacy`) |
 | `EVER_JOBS_CRAWL_COOLDOWN_BEFORE_RELEASE` | `locked` \| `all` \| `off` — when a FAILED attempt frees its limiter slot (§11; review of PR #105): `locked` records the failure's outcome and cool-down first for a request under a lock (a caller lock, or a site owner's builtin host lock: every request to `*.softy.pro`), so no queued request is granted inside that cool-down; every other request frees the slot first, as before; `all` = every request records first; `off` = the pre-fix order | `locked` (`off` under `legacy`) |
 | `EVER_JOBS_CRAWL_CALLER_PROXY_ROTATION` | `base` \| `ranked` — under `stricter` (rules `1714`), `base` accepts a caller's `proxyRotation` only when it equals the resolved value, or is `off` while no proxy list is configured; `ranked` = the round-1 order `off` < `per-host` < `per-scrape` < `per-request` (§7.2; Spec 1715 review round 2) | `base` (`ranked` under `legacy`) |
@@ -1022,7 +1024,23 @@ bucket, so the page request waits; a `Retry-After` over `maxRetryAfterMs` cools 
 for the full time and fails the page request with `HostCoolingDownError` (nothing else is
 sent, and the failure is not cached as the site's robots.txt); a `5xx`, timeout or reset
 applies `serverErrorCooldownMs`. `EVER_JOBS_CRAWL_ROBOTS_BACKOFF=false` restores the
-pre-1714 behaviour, where the robots.txt answer never touched the limiter. A redirect
+pre-1714 behaviour, where the robots.txt answer never touched the limiter.
+
+**A fetch is capped at 10 s** (Spec 10023, `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS`,
+default `10000`, `0` = no cap and the default under `legacy`): its axios timeout is the
+smaller of the cap and the request timeout (60 s by default), in `HttpClient` and in browser
+navigations, so a host that never answers its robots.txt costs a request 10 s and the
+fetch's limiter slot is freed then. A cap hit is unreachable like any timeout: refused under
+`respect` for the 5-minute error TTL (a kept good copy still decides), and in `HttpClient`,
+with a cool-down on (`serverErrorCooldownMs`, robots back-off on), it cools the bucket as a
+timeout of ours, whatever timeout the caller asked for (a browser navigation's robots.txt
+failure never cooled the bucket, and still does not). Each fetch logs its duration at `debug`; a cap hit
+logs `robots.txt <url> did not answer within <cap> ms (EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS);
+unreachable until the error TTL expires` at `log`, once per origin per error TTL. Those lines
+name the hosts whose robots.txt answers in 10 to 60 s, which were used before the cap and are
+refused after it: raise the cap, or set `0`, for one that matters.
+
+A redirect
 hop re-issued under its own policy (§9) is checked against **its** origin's robots.txt
 like any request; a hop followed in the slot is not (as before). Downloads are capped at 2 MiB and parsing at
 512 KiB, and rule count, pattern length and matcher work are bounded, so a hostile
@@ -1074,7 +1092,7 @@ deadline, which cuts the rest, so raise the deadline to cover it.
   SmartRecruiters sources are refused too, since `api.smartrecruiters.com` allows only
   `LinkedInBot`. Indeed and Glassdoor fail on Cloudflare challenges, not robots.txt. Three
   more never returned jobs for other reasons (home-cluster triage, 2026-12-08; Q-159): naukri's
-  Akamai filter drops the honest User-Agent (each search waited out a 60 s robots.txt fetch),
+  Akamai filter drops the honest User-Agent,
   joinrise's origin answers Cloudflare 504, and echojobs answers Vercel's bot challenge. They
   are retired in 0.8.0 (Spec 10022): never registered, and a request that names one gets a
   `not_registered` row. Select the refused sources out, or accept their failed rows.

@@ -376,6 +376,21 @@ describe('BrowserPool.navigate (Spec 1690)', () => {
       expect(acquire.mock.calls.map((c) => c[0])).toEqual(['host:shop.example.com', 'host:shop.example.com']);
     });
 
+    it.each([
+      [{}, 10_000], // the default cap
+      [{ EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS: '2500' }, 2500],
+      [{ EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS: '0' }, 60_000], // no cap: the client's 60 s
+      // legacy sets no cap (its navigations skip the policy unless switched on)
+      [{ [CRAWL_ENV.PRESET]: 'legacy', [CRAWL_EXTRA_ENV.BROWSER_NAVIGATION]: 'true' }, 60_000],
+    ])('Spec 10023: the robots.txt fetch is capped (%j → timeout %d)', async (vars, expected) => {
+      setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'respect', ...vars });
+      const fetched = stubRobots(() => ({ status: 200, data: ROBOTS }));
+
+      await BrowserPool.navigate(fakePage() as never, 'https://shop.example.com/jobs');
+
+      expect(fetched.map((c) => c.timeout)).toEqual([expected]);
+    });
+
     it('crawl-delay: allowed, and the delay spaces navigations', async () => {
       setEnv({ [CRAWL_ENV.ROBOTS_TXT]: 'crawl-delay', [CRAWL_ENV.MIN_INTERVAL_MS]: '0' });
       stubRobots(() => ({ status: 200, data: 'User-agent: *\nCrawl-delay: 0.3\nDisallow: /private\n' }));

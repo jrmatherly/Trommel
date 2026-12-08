@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10023 |
-| Status       | draft |
+| Status       | done |
 | Area         | `@ever-jobs/common` (`http/crawl/env.ts`, `http/http-client.ts`, `browser/browser-pool.ts`), docs |
 | Last updated | 2026-12-08 |
 
@@ -44,7 +44,7 @@ It applies wherever a robots.txt is fetched: under `robotsTxt: crawl-delay` and 
 ### 2.3 What a cap timeout is
 
 - **To the cache:** a network failure like any other timeout. It is not a local failure (`robots.ts:201-210`), so it is stored as `unreachable` for `EVER_JOBS_CRAWL_ROBOTS_ERROR_TTL_MS` (5 minutes); under `respect` with `EVER_JOBS_CRAWL_ROBOTS_UNREACHABLE=disallow` (the default) every URL on the origin is refused with `RobotsUnreachableError`, reason `robots_unreachable`, until then. A kept good copy still decides (Spec 10007), as for any unreachable refetch.
-- **To the limiter:** it cools the bucket. It is our own timeout, not the search caller's, so when `serverErrorCooldownMs` is on (default 0; `EVER_JOBS_CRAWL_SERVER_ERROR_COOLDOWN_MS`, or a host policy such as Softy's) and robots back-off is on, it applies `serverErrorCooldownMs`, as a 60 s timeout does today (`isServerStruggling`, `http-client.ts:802-816`, `:2144`). Spec 1715 audit C0's exemption (`isCallersShortTimeout`, `:1815`) stays for a fetch that ends at the caller's own short timeout; a fetch that ends at the cap is judged with the cap as a timeout of ours (`fromCaller: false`), so a caller's 30 s `requestTimeout` cannot turn a cap hit into an exemption. Reason: a robots.txt, a small static file, that takes longer than 10 s says the server is struggling as much as a page that takes 60 s.
+- **To the limiter:** in `HttpClient` it cools the bucket (`BrowserPool`'s robots fetch never fed a failure to the limiter, and still does not). It is our own timeout, not the search caller's, so when `serverErrorCooldownMs` is on (default 0; `EVER_JOBS_CRAWL_SERVER_ERROR_COOLDOWN_MS`, or a host policy such as Softy's) and robots back-off is on, it applies `serverErrorCooldownMs`, as a 60 s timeout does today (`isServerStruggling`, `http-client.ts:802-816`, `:2144`). Spec 1715 audit C0's exemption (`isCallersShortTimeout`, `:1815`) stays for a fetch that ends at the caller's own short timeout; a fetch that ends at the cap is judged with the cap as a timeout of ours (`fromCaller: false`), so a caller's 30 s `requestTimeout` cannot turn a cap hit into an exemption. Reason: a robots.txt, a small static file, that takes longer than 10 s says the server is struggling as much as a page that takes 60 s.
 - **To the logs:** every robots.txt fetch logs its duration at `debug` (`robots.txt <url> → <status> in <n> ms`, or `robots.txt <url> failed after <n> ms: <message>`). A fetch that ends at the cap logs one line at `log`: `robots.txt <url> did not answer within <cap> ms (EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS); unreachable until the error TTL expires`. The cache coalesces concurrent fetches of one origin and keeps the result for the error TTL, so this is once per origin per error TTL per process; Phase O counts these lines to find hosts the cap refuses that answered before (a robots.txt slower than 10 s but faster than 60 s).
 
 ## 3. Non-goals

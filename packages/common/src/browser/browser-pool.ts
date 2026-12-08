@@ -25,11 +25,14 @@ import {
 import { EVER_JOBS_DEFAULT_USER_AGENT } from '../http/crawl/defaults';
 import { assertPublicHostname, assertPublicProxy, assertPublicResolution } from '../http/crawl/egress-guard';
 import {
+  CRAWL_EXTRA_ENV,
   crawlBrowserNavigationEnabled,
   crawlPluginManifestsEnabled,
   crawlRobotsBackoffEnabled,
+  crawlRobotsFetchTimeoutMs,
   expandUserAgent,
   readCrawlPolicyEnv,
+  robotsFetchTimeoutMs,
 } from '../http/crawl/env';
 import { EgressBlockedError, HostCoolingDownError, robotsRefusalError } from '../http/crawl/errors';
 import { abortReasonOf, bucketKeyFor, getHostLimiter } from '../http/crawl/host-limiter';
@@ -37,7 +40,7 @@ import { sanitizeHeaderValue } from '../http/crawl/policy-schema';
 import { getRobotsTxtCache } from '../http/crawl/robots';
 import { getEffectiveCrawlPolicy, getScrapeContext } from '../http/crawl/scrape-context';
 import type { CrawlPolicy, CrawlPolicyOverride, ResolvedCrawlPolicy } from '../http/crawl/types';
-import { HttpClient, crawlAcquireOptions, recordAnswerOutcome } from '../http/http-client';
+import { HttpClient, crawlAcquireOptions, isClientTimeout, recordAnswerOutcome } from '../http/http-client';
 import { describeUrlForLog } from '../utils/url-guard';
 import { STEALTH_INIT_SCRIPT, USER_AGENT_POOL, VIEWPORT_POOL } from './stealth-scripts';
 
@@ -740,19 +743,41 @@ export class BrowserPool {
   ): Promise<{ status: number; body: string }> {
     const bucket = bucketKeyFor(robotsUrl, policy.rateLimitScope, site);
     const limiter = getHostLimiter();
+    const env = readCrawlPolicyEnv();
+    // Spec 10023: capped like `HttpClient`'s robots.txt fetch (the same cache).
+    const axios = this.robotsHttpClient().getAxiosInstance();
+    const requestTimeoutMs = typeof axios.defaults.timeout === 'number' ? axios.defaults.timeout : 0;
+    const capMs = crawlRobotsFetchTimeoutMs(env);
+    const timeout = robotsFetchTimeoutMs(requestTimeoutMs, capMs);
+    const capped = capMs > 0 && (requestTimeoutMs === 0 || capMs < requestTimeoutMs);
     const release = await limiter.acquire(bucket, crawlAcquireOptions(policy, signal));
+    const startedAt = Date.now();
     try {
-      const response = await this.robotsHttpClient().getAxiosInstance().request({
-        url: robotsUrl,
-        method: 'GET',
-        headers: { Accept: 'text/plain, */*;q=0.5' },
-        responseType: 'text',
-        maxContentLength: ROBOTS_MAX_DOWNLOAD_BYTES,
-        validateStatus: () => true,
-        ...(signal ? { signal } : {}),
-      });
+      let response;
+      try {
+        response = await axios.request({
+          url: robotsUrl,
+          method: 'GET',
+          headers: { Accept: 'text/plain, */*;q=0.5' },
+          responseType: 'text',
+          maxContentLength: ROBOTS_MAX_DOWNLOAD_BYTES,
+          validateStatus: () => true,
+          timeout,
+          ...(signal ? { signal } : {}),
+        });
+      } catch (err) {
+        this.logger.debug(`robots.txt ${robotsUrl} failed after ${Date.now() - startedAt} ms: ${(err as Error)?.message ?? String(err)}`);
+        if (capped && isClientTimeout(err)) {
+          this.logger.log(
+            `robots.txt ${robotsUrl} did not answer within ${capMs} ms (${CRAWL_EXTRA_ENV.ROBOTS_FETCH_TIMEOUT_MS}); ` +
+              'unreachable until the error TTL expires',
+          );
+        }
+        throw err;
+      }
+      this.logger.debug(`robots.txt ${robotsUrl} → ${response.status} in ${Date.now() - startedAt} ms`);
       const body = typeof response.data === 'string' ? response.data : response.data == null ? '' : String(response.data);
-      if (crawlRobotsBackoffEnabled(readCrawlPolicyEnv())) {
+      if (crawlRobotsBackoffEnabled(env)) {
         const outcome = recordAnswerOutcome(limiter, bucket, policy, 0, response.status, response.headers);
         if (outcome.giveUpAfterMs !== undefined) {
           throw new HostCoolingDownError(bucket, outcome.giveUpAfterMs, response.status);

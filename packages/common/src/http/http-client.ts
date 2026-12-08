@@ -40,6 +40,7 @@ import {
   crawlPaceRedirectsEnabled,
   crawlPluginManifestsEnabled,
   crawlRobotsBackoffEnabled,
+  crawlRobotsFetchTimeoutMs,
   crawlStricterRules,
   expandUserAgent,
   readCrawlPolicyEnv,
@@ -439,7 +440,7 @@ interface TimeoutPlan {
  * Whether `err` is axios' own client-side timeout (no answer; `ECONNABORTED`, or
  * `ETIMEDOUT` under `transitional.clarifyTimeoutError`).
  */
-function isClientTimeout(err: unknown): boolean {
+export function isClientTimeout(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const e = err as { response?: unknown; code?: unknown };
   if (e.response) return false;
@@ -2107,6 +2108,13 @@ export class HttpClient {
    * over `maxRetryAfterMs` (`give-up`) fails it with `HostCoolingDownError` (a
    * local failure the robots cache does not store); a 500/502/504, a timeout or a
    * reset applies `serverErrorCooldownMs`. `false` = the pre-1714 behaviour.
+   *
+   * Spec 10023 (`EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS`, default 10 s): the axios
+   * timeout is the smaller of the cap and the request timeout, so the request, and
+   * with it the slot, ends at the cap. A fetch that ends at the cap is judged as a
+   * timeout of ours (`fromCaller: false`): it cools the bucket like any, and logs one
+   * line; the cache keeps it unreachable for the error TTL, so that line comes once
+   * per origin per error TTL.
    */
   private async fetchRobotsTxt(
     robotsUrl: string,
@@ -2119,8 +2127,16 @@ export class HttpClient {
   ): Promise<{ status: number; body: string } | null> {
     const bucket = bucketKeyFor(robotsUrl, policy.rateLimitScope, site);
     const limiter = this.hostLimiter;
-    const backoff = crawlRobotsBackoffEnabled(readCrawlPolicyEnv());
+    const env = readCrawlPolicyEnv();
+    const backoff = crawlRobotsBackoffEnabled(env);
+    const capMs = crawlRobotsFetchTimeoutMs(env);
+    const requestMs = timing.overrideMs ?? timing.seconds * 1000;
+    const requestTimeoutMs = Number.isFinite(requestMs) && requestMs > 0 ? requestMs : 0;
+    // The cap decides only when it is shorter than the request timeout (0 = none).
+    const capped = capMs > 0 && (requestTimeoutMs === 0 || capMs < requestTimeoutMs);
+    const fetchTiming: TimeoutPlan = capped ? { seconds: capMs / 1000, fromCaller: false, overrideMs: capMs } : timing;
     const release = await limiter.acquire(bucket, this.acquireOptions(policy, signal));
+    const startedAt = Date.now();
     try {
       const identity: WireIdentity = { userAgent: policy.userAgent, stripClientHints: policy.stripClientHints };
       if (policy.from) identity.from = policy.from;
@@ -2134,20 +2150,27 @@ export class HttpClient {
           maxContentLength: ROBOTS_MAX_DOWNLOAD_BYTES,
           validateStatus: () => true,
           ...transport,
-          ...(timing.overrideMs !== undefined ? { timeout: timing.overrideMs } : {}),
+          ...(fetchTiming.overrideMs !== undefined ? { timeout: fetchTiming.overrideMs } : {}),
           ...(axiosSignal ? { signal: axiosSignal } : {}),
           [IDENTITY_KEY]: identity,
         } as AxiosRequestConfig);
       } catch (err) {
+        this.logger.debug(`robots.txt ${robotsUrl} failed after ${Date.now() - startedAt} ms: ${(err as Error)?.message ?? String(err)}`);
+        if (capped && isClientTimeout(err)) {
+          this.logger.log(
+            `robots.txt ${robotsUrl} did not answer within ${capMs} ms (${CRAWL_EXTRA_ENV.ROBOTS_FETCH_TIMEOUT_MS}); ` +
+              'unreachable until the error TTL expires',
+          );
+        }
         const cooldown = serverErrorCooldownOf(policy);
         // Spec 1715 audit C0: a search caller's short timeout says nothing about the server.
-        if (backoff && cooldown > 0 && isServerStruggling(undefined, err) && !this.isCallersShortTimeout(err, timing)) {
+        if (backoff && cooldown > 0 && isServerStruggling(undefined, err) && !this.isCallersShortTimeout(err, fetchTiming)) {
           limiter.penalize(bucket, cooldown);
         }
         throw err;
       }
       const body = typeof response.data === 'string' ? response.data : response.data == null ? '' : String(response.data);
-      this.logger.debug(`robots.txt ${robotsUrl} → ${response.status}`);
+      this.logger.debug(`robots.txt ${robotsUrl} → ${response.status} in ${Date.now() - startedAt} ms`);
       if (backoff) {
         const outcome = recordAnswerOutcome(limiter, bucket, policy, 0, response.status, response.headers);
         if (outcome.giveUpAfterMs !== undefined) {
