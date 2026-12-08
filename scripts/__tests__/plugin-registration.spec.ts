@@ -309,8 +309,8 @@ const tagged = new Set(Object.keys(SOURCE_MARKETS));
 const untaggedNow = [...siteOfPlugin].filter(([, site]) => !tagged.has(site)).map(([id]) => id).sort();
 
 describe('market tags (Spec 10032)', () => {
-  it('finds the Site of almost every plugin', () => {
-    expect(siteOfPlugin.size).toBeGreaterThan(pluginIds.length - 10);
+  it('finds the Site of every plugin (Spec 10037)', () => {
+    expect(pluginIds.filter((id) => !siteOfPlugin.has(id))).toEqual([]);
   });
   it('tags only sites that a plugin declares', () => {
     const declared = new Set(siteOfPlugin.values());

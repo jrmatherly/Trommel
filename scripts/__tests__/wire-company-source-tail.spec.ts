@@ -154,6 +154,14 @@ describe('wireTail', () => {
     expect(wireTail(out, BATCH)).toEqual(out);
   });
 
+  it('leaves a board tagged by hand alone instead of adding a second key (Spec 10037)', () => {
+    const handTagged = {
+      ...out,
+      sourceMarkets: out.sourceMarkets.replace('  [Site.SALESFORCE]: GLOBAL,', "  [Site.SALESFORCE]: countries('US'),"),
+    };
+    expect(wireTail(handTagged, BATCH).sourceMarkets).toBe(handTagged.sourceMarkets);
+  });
+
   it('fails without partial writes when a key or value is taken', () => {
     expect(() =>
       wireTail(SOURCES, [{ key: 'linkedin2', enumKey: 'LINKEDIN', className: 'X', displayName: 'X', specNo: 1 }]),

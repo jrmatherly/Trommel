@@ -155,14 +155,12 @@ export function wireTail(src: WiringSources, batch: WireDescriptor[]): WiringSou
       );
     }
 
-    // 5. Market tag (Spec 10033).
-    const tagLine = `  [Site.${d.enumKey}]: GLOBAL,\n`;
-    if (!sourceMarkets.includes(tagLine)) {
-      const tableIdx = sourceMarkets.indexOf('export const SOURCE_MARKETS');
-      const closeIdx = sourceMarkets.indexOf('\n});', tableIdx);
-      if (tableIdx < 0 || closeIdx < 0) throw new Error('SOURCE_MARKETS close not found');
-      sourceMarkets = splice(sourceMarkets, closeIdx + 1, tagLine);
-    }
+    // 5. Market tag (Spec 10033). A board already tagged, by hand or not, keeps its tag (Spec 10037).
+    const marketsStart = sourceMarkets.indexOf('export const SOURCE_MARKETS');
+    const marketsClose = sourceMarkets.indexOf('\n});', marketsStart);
+    if (marketsStart < 0 || marketsClose < 0) throw new Error('SOURCE_MARKETS close not found');
+    const tagged = new RegExp(`^\\s*\\[Site\\.${d.enumKey}\\]\\s*:`, 'm').test(sourceMarkets.slice(marketsStart, marketsClose));
+    if (!tagged) sourceMarkets = splice(sourceMarkets, marketsClose + 1, `  [Site.${d.enumKey}]: GLOBAL,\n`);
   }
 
   return { siteEnum, pluginsIndex, tsconfig, jestConfig, sourceMarkets };

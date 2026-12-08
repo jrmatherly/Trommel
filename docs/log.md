@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-08 run 31 — Spec 10037 written; scripts fixes
+
+[Spec 10037](../.specify/specs/10037-small-fixes-after-0-9-0/spec.md) (plan 11 Phase 1 Step 2) covers S1's six code items and three doc items. First commit, items 1 and 2:
+- **`wireTail`** now checks the `SOURCE_MARKETS` table for the board's key, so a board tagged by hand keeps its tag and gets no second key. The test failed first: the second key was added.
+- **The registration check** asserts that no plugin's `Site` is unresolved, and names any that is, instead of tolerating nine. A fake plugin id failed it once by hand.
+
+`test:scripts`: 34 suites, 495 tests pass.
+
 ## 2026-12-08 run 30 — Plan 11 Phase 1 Step 1: the open questions
 
 Every pre-fork question from Q-002 to Q-129 without a resolution (94) now has one line, written by a script from plan 11's decisions Q1 and Q2:
