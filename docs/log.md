@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 10 — Spec 10028 done: BuiltIn's and Dribbble's dead parsers removed
+
+Plan 9 Phase 7 done. Deleted what 0.7.0 marked `@deprecated` with removal target 0.8.0: BuiltIn's `extractFromNextData` and `processJob`, `builtin.types.ts` (`BuiltInJob`, `BuiltInPageData`) and `BUILTIN_JOB_TYPES`, with the imports only they used; Dribbble's `extractFromNextData` and `processApiJob`, so `scrape()` calls `parseHtml` directly (the same output on every page without `__NEXT_DATA__`, which is every live page), and the test that fed them a made-up page. The BuiltIn and Dribbble suites: 2 suites, 29 tests before; 2 suites, 28 tests after, the others unchanged. Records: deviations rows 82 and 85 say removed in 0.8.0; Specs 10016 §4.6 and 10017 §4.3 amended; plan 9 Phase 7 ticked and its status line; index rows; spec done. No operator- or client-visible change.
+
 ## 2026-12-08 Spec 10028 — Remove BuiltIn's and Dribbble's dead parsers (spec)
 
 [Spec 10028](../.specify/specs/10028-remove-dead-parsers/spec.md) written for plan 9 Phase 7. It lists the code 0.7.0 marked `@deprecated` with removal target 0.8.0, read at `1e1e72329`: BuiltIn's `extractFromNextData` and `processJob` with `BuiltInJob`, `BuiltInPageData` (all of `builtin.types.ts`) and `BUILTIN_JOB_TYPES`; Dribbble's `extractFromNextData` and `processApiJob`, which `scrape()` tries before `parseHtml` and which return nothing on every live page, and the test that feeds them a made-up page. A search of the repository found no other reader of any of them, and no other code with removal target 0.8.0 (naukri, joinrise and echojobs are retired in 0.8.0, removal target 0.9.0). `docs/index.md` row; plan 9 Phase 7 Step 1 ticked.

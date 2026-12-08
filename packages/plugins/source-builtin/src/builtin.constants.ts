@@ -110,15 +110,3 @@ export const BUILTIN_REFUSED_PATH_PATTERNS: readonly RegExp[] = [
 export const BUILTIN_HEADERS: Record<string, string> = {
   Accept: 'text/html,application/xhtml+xml',
 };
-
-/**
- * Map BuiltIn job types to standard types.
- * @deprecated Read only by the deprecated `processJob`; removal target 0.8.0.
- */
-export const BUILTIN_JOB_TYPES: Record<string, string> = {
-  'Full-Time': 'fulltime',
-  'Part-Time': 'parttime',
-  Contract: 'contract',
-  Internship: 'internship',
-  Temporary: 'temporary',
-};

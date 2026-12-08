@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10028 |
-| Status       | in progress |
+| Status       | done |
 | Last updated | 2026-12-08 |
 
 The outline of [the spec](spec.md)'s work. The step-by-step plan is Phase 7 of [plan 9](../../../docs/plans/2026-12-08-plan-9-after-0-7-0.md). Commits in this order:

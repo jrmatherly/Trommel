@@ -3,8 +3,8 @@
 /**
  * Dribbble Jobs — design-focused job board.
  *
- * Uses the Dribbble jobs board HTML with __NEXT_DATA__ extraction
- * and cheerio HTML fallback.
+ * Parses the job cards of the Dribbble jobs board HTML with cheerio
+ * (Spec 10017).
  */
 import { Injectable, Logger } from '@nestjs/common';
 import * as cheerio from 'cheerio';
@@ -17,10 +17,9 @@ import {
   JobPostDto,
   LocationDto,
   CompensationDto,
-  CompensationInterval,
   Site,
 } from '@ever-jobs/models';
-import { createHttpClient, stripHtmlTags, extractSalary, parseLocationList } from '@ever-jobs/common';
+import { createHttpClient, extractSalary, parseLocationList } from '@ever-jobs/common';
 
 const DRIBBBLE_BASE_URL = 'https://dribbble.com';
 const DRIBBBLE_JOBS_URL = 'https://dribbble.com/jobs';
@@ -62,90 +61,13 @@ export class DribbbleService implements IScraper {
       const response = await client.get<string>(url.toString());
       const html = response.data;
 
-      // Try __NEXT_DATA__ extraction first
-      const nextJobs = this.extractFromNextData(html);
-      if (nextJobs.length > 0) {
-        allJobs.push(...nextJobs);
-      } else {
-        // Fallback to HTML parsing
-        const htmlJobs = this.parseHtml(html);
-        allJobs.push(...htmlJobs);
-      }
+      allJobs.push(...this.parseHtml(html));
     } catch (err: any) {
       this.logger.error(`Dribbble Jobs scrape failed: ${err.message}`);
       diagnostics = classifyScrapeError(err);
     }
 
     return new JobResponseDto(allJobs.slice(0, resultsWanted), diagnostics);
-  }
-
-  /** @deprecated `/jobs` serves no `__NEXT_DATA__` (Spec 10017); removal target 0.8.0. */
-  private extractFromNextData(html: string): JobPostDto[] {
-    try {
-      const $ = cheerio.load(html);
-      const script = $('script#__NEXT_DATA__').html();
-      if (!script) return [];
-
-      const data = JSON.parse(script);
-      const jobs = data?.props?.pageProps?.jobs ?? data?.props?.pageProps?.data?.jobs ?? [];
-      if (!Array.isArray(jobs) || jobs.length === 0) return [];
-
-      return jobs.map((raw: any) => this.processApiJob(raw)).filter(Boolean) as JobPostDto[];
-    } catch {
-      return [];
-    }
-  }
-
-  /** @deprecated See `extractFromNextData`; removal target 0.8.0. */
-  private processApiJob(raw: any): JobPostDto | null {
-    try {
-      const title = raw.title ?? raw.name;
-      if (!title) return null;
-
-      let jobUrl = raw.url ?? raw.slug ?? '';
-      if (jobUrl && !jobUrl.startsWith('http')) {
-        jobUrl = `${DRIBBBLE_BASE_URL}/jobs/${jobUrl}`;
-      }
-
-      const locationStr = raw.location ?? raw.city ?? null;
-      const locationParsed = parseLocationList([locationStr]);
-      const location = locationStr ? locationParsed.location : null;
-      const isRemote = raw.remote === true || raw.workplace_type === 'remote' ||
-        locationStr?.toLowerCase().includes('remote') || locationParsed.remoteMentioned ||
-        false;
-
-      const description = raw.description ? stripHtmlTags(raw.description) : null;
-
-      let compensation = null;
-      if (raw.salary_min || raw.salary_max) {
-        compensation = new CompensationDto({
-          interval: CompensationInterval.YEARLY,
-          minAmount: raw.salary_min ?? null,
-          maxAmount: raw.salary_max ?? null,
-          currency: raw.salary_currency ?? 'USD',
-        });
-      }
-
-      return new JobPostDto({
-        id: `dribbble-${raw.id ?? Math.abs(this.hashCode(jobUrl))}`,
-        title,
-        companyName: raw.company_name ?? raw.company?.name ?? raw.team?.name ?? null,
-        companyUrl: raw.company_url ?? null,
-        jobUrl,
-        location,
-        ...(locationParsed.locations.length > 0
-          ? { locations: locationParsed.locations }
-          : {}),
-        ...(description?.trim() ? { description, descriptionComplete: true } : { description: null }),
-        compensation: compensation as any,
-        datePosted: raw.published_at ?? raw.created_at ?? null,
-        isRemote,
-        jobType: raw.employment_type ? [raw.employment_type.toLowerCase()] : null,
-        site: Site.DRIBBBLE,
-      });
-    } catch {
-      return null;
-    }
   }
 
   private parseHtml(html: string): JobPostDto[] {

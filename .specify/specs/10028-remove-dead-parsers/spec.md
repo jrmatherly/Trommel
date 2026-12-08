@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10028 |
-| Status       | in progress |
+| Status       | done |
 | Area         | `packages/plugins/source-builtin`, `packages/plugins/source-dribbble` |
 | Last updated | 2026-12-08 |
 

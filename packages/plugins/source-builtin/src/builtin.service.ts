@@ -16,17 +16,14 @@ import {
   ScraperInputDto,
   JobResponseDto,
   JobPostDto,
-  LocationDto,
   CompensationDto,
   CompensationInterval,
-  JobType,
   Site,
 } from '@ever-jobs/models';
 import {
   createHttpClient,
   getScrapeContext,
   parseLocationList,
-  stripHtmlTags,
 } from '@ever-jobs/common';
 import {
   BUILTIN_BASE_URL,
@@ -34,13 +31,11 @@ import {
   BUILTIN_CRAWL_POLICY,
   BUILTIN_DEFAULT_CATEGORY,
   BUILTIN_HEADERS,
-  BUILTIN_JOB_TYPES,
   BUILTIN_LIST_TIME_BUDGET_MS,
   BUILTIN_MAX_PAGES,
   BUILTIN_REFUSED_PATH_PATTERNS,
   BUILTIN_TERM_CATEGORIES,
 } from './builtin.constants';
-import type { BuiltInJob, BuiltInPageData } from './builtin.types';
 
 const SKILL_MAX_CHARS = 60;
 
@@ -239,103 +234,5 @@ export class BuiltInService implements IScraper {
 
     this.logger.log(`BuiltIn: ${jobs.length} jobs for "${term ?? ''}"`);
     return new JobResponseDto(jobs.slice(0, resultsWanted));
-  }
-
-  /**
-   * Jobs from a page's `__NEXT_DATA__`. Built In's pages carry none (Spec 10016).
-   * @deprecated No path calls it; removal target 0.8.0.
-   */
-  static extractFromNextData(html: string): JobPostDto[] {
-    try {
-      const $ = cheerio.load(html);
-      const scriptTag = $('script#__NEXT_DATA__').html();
-      if (!scriptTag) return [];
-      const data: BuiltInPageData = JSON.parse(scriptTag);
-      const rawJobs = data?.props?.pageProps?.jobs ?? [];
-      return rawJobs
-        .map((job) => BuiltInService.processJob(job))
-        .filter(Boolean) as JobPostDto[];
-    } catch {
-      return [];
-    }
-  }
-
-  /**
-   * Convert a BuiltIn API job to a JobPostDto.
-   * @deprecated Read only by `extractFromNextData`; removal target 0.8.0.
-   */
-  static processJob(job: BuiltInJob): JobPostDto | null {
-    try {
-      if (!job.title) return null;
-
-      let jobUrl = '';
-      if (job.url) {
-        jobUrl = job.url.startsWith('http') ? job.url : `${BUILTIN_BASE_URL}${job.url}`;
-      } else if (job.alias) {
-        jobUrl = `${BUILTIN_BASE_URL}/job/${job.alias}`;
-      } else {
-        jobUrl = `${BUILTIN_BASE_URL}/job/internal/${job.id}`;
-      }
-
-      const hasGeo = Boolean(job.city_name || job.state_name || job.country_name);
-      const location = hasGeo
-        ? new LocationDto({
-            city: job.city_name ?? null,
-            state: job.state_name ?? null,
-            country: job.country_name ?? 'US',
-          })
-        : null;
-
-      const isRemote =
-        job.remote_type === 'Remote' ||
-        job.remote_type === 'Fully Remote' ||
-        [job.city_name, job.state_name].some(
-          (p) => typeof p === 'string' && p.toLowerCase().includes('remote'),
-        ) ||
-        false;
-
-      let compensation = null;
-      if (job.salary_min || job.salary_max) {
-        compensation = new CompensationDto({
-          interval: job.salary_type === 'Hourly' ? CompensationInterval.HOURLY : CompensationInterval.YEARLY,
-          minAmount: job.salary_min ?? null,
-          maxAmount: job.salary_max ?? null,
-          currency: 'USD',
-        });
-      }
-
-      const jobType = job.job_type && BUILTIN_JOB_TYPES[job.job_type]
-        ? [BUILTIN_JOB_TYPES[job.job_type] as JobType]
-        : job.job_type
-          ? [job.job_type.toLowerCase() as JobType]
-          : null;
-
-      const description = job.body_teaser
-        ? stripHtmlTags(job.body_teaser).slice(0, 500)
-        : job.body
-          ? stripHtmlTags(job.body).slice(0, 500)
-          : null;
-
-      return new JobPostDto({
-        id: `builtin-${job.id}`,
-        title: job.title,
-        companyName: job.company_name ?? null,
-        companyUrl: job.company_alias
-          ? `${BUILTIN_BASE_URL}/company/${job.company_alias}`
-          : null,
-        jobUrl,
-        location,
-        ...(location ? { locations: [location] } : {}),
-        description,
-        compensation: compensation as any,
-        datePosted: job.created ?? job.changed ?? null,
-        isRemote,
-        jobType,
-        department: job.department ?? null,
-        site: Site.BUILTIN,
-      });
-    } catch {
-      return null;
-    }
   }
 }

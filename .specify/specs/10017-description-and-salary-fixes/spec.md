@@ -82,7 +82,7 @@ So "keep the whole description" has no live effect on its own: the list never ca
 ### 4.3 Dribbble
 
 - Card parsing (the HTML path): `li.job-list-item`; title from `.job-board-job-title`; company from `.job-board-job-company`; location from the first `.location-container` in `.job-additional-details-container`; `jobUrl` from `a.job-link` (or the card's first link with an `href`) made absolute, without its query string; `id` `dribbble-<n>` from `/jobs/<n>-`, else the previous hash of the URL. `description` null and `descriptionComplete` unset. The old selectors stay as fallbacks.
-- `processApiJob` (the `__NEXT_DATA__` path): `description` is the whole stripped text, no 500 cut, with `descriptionComplete: true` when non-empty. That `true` is the plan's choice for a path no live page reaches; it cannot be checked against a capture, unlike jobstreet's `false`. `extractFromNextData` and `processApiJob` are `@deprecated`, removal target 0.8.0, as BuiltIn's (Spec 10016).
+- `processApiJob` (the `__NEXT_DATA__` path): `description` is the whole stripped text, no 500 cut, with `descriptionComplete: true` when non-empty. That `true` is the plan's choice for a path no live page reaches; it cannot be checked against a capture, unlike jobstreet's `false`. `extractFromNextData` and `processApiJob` are `@deprecated`, removal target 0.8.0, as BuiltIn's (Spec 10016). *Amended 2026-12-08 by [Spec 10028](../10028-remove-dead-parsers/spec.md):* both were removed in 0.8.0, with the test that fed them a made-up page; `scrape()` calls `parseHtml` directly.
 - The Chrome `User-Agent` in `HEADERS` goes.
 
 ### 4.4 All three

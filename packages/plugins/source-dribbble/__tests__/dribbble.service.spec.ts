@@ -85,19 +85,6 @@ describe('DribbbleService', () => {
     expect(headers.some((h) => Object.keys(h).some((k) => k.toLowerCase() === 'user-agent'))).toBe(false);
   });
 
-  it('keeps the whole description on the __NEXT_DATA__ path', async () => {
-    // No live page serves __NEXT_DATA__ (Spec 10017 §3.3); this job has the shape the plugin's reader expects.
-    const description = `<p>${'Design systems and prototypes. '.repeat(65)}</p>`;
-    const nextData = { props: { pageProps: { jobs: [{ id: 42, title: 'Product Designer', url: '42-Product-Designer', description }] } } };
-    const html = `<html><body><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(nextData)}</script></body></html>`;
-
-    const { jobs } = await scrape(html);
-
-    expect(jobs).toHaveLength(1);
-    expect(jobs[0].description?.length).toBeGreaterThanOrEqual(2000);
-    expect(jobs[0].descriptionComplete).toBe(true);
-  });
-
   it('reports a 503 as fetch_error, not an empty board', async () => {
     mockGet.mockRejectedValue(new Error('Request failed with status code 503'));
 

@@ -140,6 +140,8 @@ A request that fails returns the jobs collected so far with `classifyScrapeError
 - Deleted: `randomSleep` and `BUILTIN_DELAY_MIN`/`MAX`; the `User-Agent`, `Origin`, `Referer` and JSON `Content-Type` in `BUILTIN_HEADERS` (it keeps `Accept: text/html`); `BUILTIN_LOCATIONS`; the HTML fallback path and its error swallowing; `parseHtmlCards`; `hashCode`; the unused `BUILTIN_API_URL`, `BUILTIN_PAGE_SIZE`.
 - `@deprecated` (removal target 0.8.0): `extractFromNextData` and `processJob`, kept as static helpers no path calls (the page has no `__NEXT_DATA__`, measured), with `BuiltInJob`, `BuiltInPageData` and `BUILTIN_JOB_TYPES`.
 
+*Amended 2026-12-08 by [Spec 10028](../10028-remove-dead-parsers/spec.md):* the deprecated helpers, their types, `builtin.types.ts` and `BUILTIN_JOB_TYPES` were removed in 0.8.0.
+
 ## 5. Non-goals
 
 - Job-page fetches for the full description (a later opt-in spec). BuiltIn does not honour `descriptionDepth`.
