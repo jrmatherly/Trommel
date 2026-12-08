@@ -150,9 +150,10 @@ packages you touched. For a change that reaches every plugin (a lockfile update,
 `--maxWorkers=8` and a `--testPathPatterns` slice.
 
 **Live requests.** `POST /api/jobs/search` with a valid body is a real search. Since Spec 10014 a
-search that names no source is a 400, but a server running an older release, or with
-`EVER_JOBS_EMPTY_SEARCH=allow`, starts every source against live job sites for it, and with auth
-off an empty body is valid there. Treat every server as the older kind.
+search that names no source is a 400, but a server running an older release, or one before 0.8.0
+with `EVER_JOBS_EMPTY_SEARCH=allow` (removed in 0.8.0, Spec 10026), starts every source against
+live job sites for it, and with auth off an empty body is valid there. Treat every server as the
+older kind.
 
 - To prove auth, routing or rate limiting without scraping, send a known field with a wrong value,
   such as `{"siteType":["not-a-site"]}`, which `@IsEnum` rejects with a 400 (after the auth and
@@ -226,4 +227,4 @@ never merges upstream.
 
 ---
 
-_Last revised: 2026-12-06 (§1 names the path-scoped rules and skills for agents other than Claude Code; §7 gains the test-scope and live-request rules, moved from `CLAUDE.md`; plan 7 Phase D). Earlier, 2026-12-06 (§2.5 points at Renovate's release age, §2.8 drops `p-limit`, §2.9 says move instead of delete and how unused upstream tooling goes). Earlier, 2026-12-04 (§11 records the first push; §2 and §4 name `.specify/specs/` as the only spec location; §7 Smoke row points at `health.e2e-spec.ts`). Earlier, 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check sets a 4 GB heap)_
+_Last revised: 2026-12-08 (§7 "Live requests": `EVER_JOBS_EMPTY_SEARCH=allow` exists only before 0.8.0, Spec 10026). Earlier, 2026-12-06 (§1 names the path-scoped rules and skills for agents other than Claude Code; §7 gains the test-scope and live-request rules, moved from `CLAUDE.md`; plan 7 Phase D). Earlier, 2026-12-06 (§2.5 points at Renovate's release age, §2.8 drops `p-limit`, §2.9 says move instead of delete and how unused upstream tooling goes). Earlier, 2026-12-04 (§11 records the first push; §2 and §4 name `.specify/specs/` as the only spec location; §7 Smoke row points at `health.e2e-spec.ts`). Earlier, 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check sets a 4 GB heap)_

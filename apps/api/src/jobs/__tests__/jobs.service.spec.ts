@@ -13,6 +13,7 @@ import {
   ERR_SOURCE_CIRCUIT_OPEN,
   ScrapeDiagnostics,
   SourceDiagnosticDto,
+  DEFAULT_SEARCH_CATEGORIES,
 } from '@ever-jobs/models';
 import { PluginRegistry } from '@ever-jobs/plugin';
 import { getRawCapture, normalizeCompanyHost } from '@ever-jobs/common';
@@ -357,7 +358,6 @@ function createService(
       }
       if (key === 'search.concurrency') return overrides.concurrency ?? 64;
       // These cases test the no-selector default fan-out, kept behind allow (Spec 10014); empty-search.spec.ts covers refuse.
-      if (key === 'search.emptySelection') return 'allow';
       if (key === 'search.deadlineMs') return overrides.deadlineMs ?? 0;
       if (key === 'rawCapture.enabled') return overrides.rawCaptureEnabled ?? false;
       return def;
@@ -416,7 +416,7 @@ describe('JobsService', () => {
       expect(result.length).toBe(1);
     });
 
-    it('should skip ATS scrapers in default routing (no companySlug, no siteType)', async () => {
+    it('should skip ATS scrapers in default routing (the default categories, no companySlug, no siteType)', async () => {
       const linkedin = makeScraper([{ title: 'LI job' }]);
       const lever = makeScraper([{ title: 'Lever job' }]);
       const amazon = makeScraper([{ title: 'Amazon job' }]);
@@ -426,7 +426,11 @@ describe('JobsService', () => {
         [Site.AMAZON, amazon],
       ]);
 
-      const input = new ScraperInputDto({ searchTerm: 'node', siteType: undefined });
+      const input = new ScraperInputDto({
+        searchTerm: 'node',
+        siteType: undefined,
+        siteCategories: [...DEFAULT_SEARCH_CATEGORIES],
+      });
       const result = await service.searchJobs(input);
 
       expect(linkedin.scrape).toHaveBeenCalled();

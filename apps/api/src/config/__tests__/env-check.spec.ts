@@ -1,6 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { DEFAULT_SEARCH_CATEGORIES } from '@ever-jobs/models';
+
 import { assertEnv, BOOLEAN_ENV_VARS } from '../env-check';
 import configuration from '../configuration';
 
@@ -242,28 +244,30 @@ describe('configuration() with sloppy flags', () => {
   });
 });
 
-// Spec 10014 — the escape hatch for a search that names no source.
+// Spec 10014 made it an escape hatch; Spec 10026 removed `allow` in 0.8.0.
 describe('EVER_JOBS_EMPTY_SEARCH', () => {
-  const saved = process.env.EVER_JOBS_EMPTY_SEARCH;
-  afterEach(() => {
-    if (saved === undefined) delete process.env.EVER_JOBS_EMPTY_SEARCH;
-    else process.env.EVER_JOBS_EMPTY_SEARCH = saved;
-  });
-
-  it.each(['refuse', 'allow', ' Allow ', '', undefined])('accepts %p', (value) => {
+  it.each(['refuse', ' Refuse ', '', undefined])('boots with %p', (value) => {
     expect(() => assertEnv({ EVER_JOBS_EMPTY_SEARCH: value })).not.toThrow();
   });
 
-  it('stops the boot on any other value and names the two allowed', () => {
+  it.each(['allow', ' ALLOW '])('stops the boot on %p and says it was removed', (value) => {
+    let message = '';
+    try {
+      assertEnv({ EVER_JOBS_EMPTY_SEARCH: value });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('EVER_JOBS_EMPTY_SEARCH=allow was removed in 0.8.0 (Spec 10026)');
+    expect(message).toContain(JSON.stringify(DEFAULT_SEARCH_CATEGORIES));
+  });
+
+  it('stops the boot on any other value', () => {
     expect(() => assertEnv({ EVER_JOBS_EMPTY_SEARCH: 'maybe' })).toThrow(
-      /EVER_JOBS_EMPTY_SEARCH="maybe" is not refuse or allow/,
+      /EVER_JOBS_EMPTY_SEARCH="maybe" is not refuse/,
     );
   });
 
-  it('reads as search.emptySelection, refuse unless allow', () => {
-    delete process.env.EVER_JOBS_EMPTY_SEARCH;
-    expect(configuration().search.emptySelection).toBe('refuse');
-    process.env.EVER_JOBS_EMPTY_SEARCH = ' ALLOW ';
-    expect(configuration().search.emptySelection).toBe('allow');
+  it('is not read into the configuration', () => {
+    expect(configuration().search).not.toHaveProperty('emptySelection');
   });
 });

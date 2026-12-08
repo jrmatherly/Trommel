@@ -53,6 +53,8 @@ A search that selects no source is a **400** on every route, before any scraper 
 
 **Escape hatch.** `EVER_JOBS_EMPTY_SEARCH` accepts `refuse` (the default) or `allow`; anything else stops the boot (`assertEnv`, the Spec 10013 form). `allow` restores today's behaviour. It is removed one release after Assay ships its change (a row in `docs/questions.md`).
 
+*Amended 2026-12-08 by [Spec 10026](../10026-remove-empty-search-allow/spec.md):* `allow` was removed in 0.8.0 and stops the boot with a message saying so; unset or `refuse` boots, and a search that names no source is always the 400.
+
 ## 4. Non-goals
 
 - No new field such as `allSources: true` (D2).

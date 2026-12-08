@@ -9,6 +9,7 @@
  */
 
 import { RAW_CAPTURE_MIN_SECRET_LENGTH } from '@ever-jobs/common';
+import { DEFAULT_SEARCH_CATEGORIES } from '@ever-jobs/models';
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -104,10 +105,15 @@ export function assertEnv(env: Env): void {
   checkInt('CACHE_MAX_ITEMS', Number.MAX_SAFE_INTEGER);
   checkInt('EVER_JOBS_SEARCH_CONCURRENCY', Number.MAX_SAFE_INTEGER);
 
-  // Spec 10014 — configuration.ts would otherwise read a typo as refuse.
-  const emptySearch = env.EVER_JOBS_EMPTY_SEARCH;
-  if (!isBlank(emptySearch) && !['refuse', 'allow'].includes(emptySearch!.trim().toLowerCase())) {
-    problems.push(`EVER_JOBS_EMPTY_SEARCH=${JSON.stringify(emptySearch)} is not refuse or allow`);
+  // Spec 10026 — `allow` (Spec 10014's escape hatch) was removed; a search that names no source is always a 400.
+  const emptySearch = env.EVER_JOBS_EMPTY_SEARCH?.trim().toLowerCase();
+  if (emptySearch === 'allow') {
+    problems.push(
+      'EVER_JOBS_EMPTY_SEARCH=allow was removed in 0.8.0 (Spec 10026): a search that names no source is always a 400. ' +
+        `Unset EVER_JOBS_EMPTY_SEARCH, and send siteCategories ${JSON.stringify(DEFAULT_SEARCH_CATEGORIES)} to search every default source`,
+    );
+  } else if (emptySearch && emptySearch !== 'refuse') {
+    problems.push(`EVER_JOBS_EMPTY_SEARCH=${JSON.stringify(env.EVER_JOBS_EMPTY_SEARCH)} is not refuse`);
   }
 
   // The key header and `Authorization: Bearer` would be one header, so every Bearer request a conflict.

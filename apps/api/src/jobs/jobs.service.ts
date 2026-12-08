@@ -618,14 +618,13 @@ export class JobsService implements OnModuleInit {
   /**
    * Spec 10014 — a search that names no source (no `siteType`, no resolving
    * `companyDomain`, no ATS `companyUrl`, no `companySlug`, no non-empty
-   * `siteCategories`) is a 400 instead of a crawl of every non-ATS source,
-   * unless `EVER_JOBS_EMPTY_SEARCH=allow`. `selected` is the explicit selection
+   * `siteCategories`) is a 400 instead of a crawl of every non-ATS source
+   * (Spec 10026 removed the `allow` setting). `selected` is the explicit selection
    * with the `companyUrl` fallback applied. Shared by the search and
    * {@link assertSearchable}.
    */
   private assertSelectsSources(input: ScraperInputDto, selected: ReadonlyArray<Site>): void {
     if (selected.length > 0 || input.companySlug?.trim() || parseSiteCategories(input.siteCategories)) return;
-    if (this.configService.get<string>('search.emptySelection', 'refuse') === 'allow') return;
     throw new BadRequestException(NO_SOURCE_SELECTED_MESSAGE);
   }
 

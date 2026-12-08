@@ -125,14 +125,6 @@ export default () => {
        */
       concurrency: parseInt(process.env.EVER_JOBS_SEARCH_CONCURRENCY, 64),
       /**
-       * Spec 10014 — `EVER_JOBS_EMPTY_SEARCH`: `refuse` (default) answers 400 to
-       * a search that names no source; `allow` crawls every non-ATS source, as
-       * before. `assertEnv` refuses any other value.
-       */
-      emptySelection: (process.env.EVER_JOBS_EMPTY_SEARCH?.trim().toLowerCase() === 'allow'
-        ? 'allow'
-        : 'refuse') as 'allow' | 'refuse',
-      /**
        * Wall-clock budget for one fan-out, ms. Once exceeded, no further
        * sources are STARTED (in-flight ones finish). `0` disables.
        * Defaults to the Hust client's own 120 s abort.

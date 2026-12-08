@@ -12,7 +12,8 @@ import { JobsService } from '../jobs.service';
 
 /**
  * Spec 10014 — a search that names no source is a 400 on every route, before
- * any scraper runs, unless `EVER_JOBS_EMPTY_SEARCH=allow`.
+ * any scraper runs. Spec 10026 removed `EVER_JOBS_EMPTY_SEARCH=allow`, which
+ * turned it off.
  */
 
 interface FakePlugin {
@@ -29,7 +30,7 @@ const plugin = (site: Site, category: PluginCategory, isAts = false): FakePlugin
   scrape: jest.fn(async () => new JobResponseDto([])),
 });
 
-function createService(emptySelection?: 'allow' | 'refuse') {
+function createService(emptySelection?: string) {
   const plugins = [
     plugin(Site.LINKEDIN, 'job-board'),
     plugin(Site.REMOTEOK, 'remote'),
@@ -120,20 +121,17 @@ describe('JobsService — a search must name its sources (Spec 10014)', () => {
     expect(plugins.filter((p) => p.scrape.mock.calls.length > 0).map((p) => p.site)).toEqual(called);
   });
 
-  it('EVER_JOBS_EMPTY_SEARCH=allow keeps the old default fan-out', async () => {
+  it('a configuration that still says allow changes nothing (Spec 10026)', async () => {
     const { service, plugins } = createService('allow');
-    expect(() => service.assertSearchable(new ScraperInputDto({}))).not.toThrow();
-    await service.searchJobsWithDiagnostics(new ScraperInputDto({}));
-    expect(plugins.filter((p) => p.scrape.mock.calls.length > 0).map((p) => p.site)).toEqual([
-      Site.LINKEDIN,
-      Site.REMOTEOK,
-    ]);
+    await refusal(() => service.assertSearchable(new ScraperInputDto({})));
+    await refusal(() => service.searchJobsWithDiagnostics(new ScraperInputDto({})));
+    for (const p of plugins) expect(p.scrape).not.toHaveBeenCalled();
   });
 });
 
 // The routes call `assertSearchable` before reading the search cache, so a
 // cached entry for a no-source search (written before Spec 10014, or under
-// `allow`) never answers one with a 200.
+// `allow` before Spec 10026) never answers one with a 200.
 describe('Routes refuse a search that names no source before the cache (Spec 10014)', () => {
   const { JobsController } = jest.requireActual('../jobs.controller');
   const { JobsResolver } = jest.requireActual('../jobs.resolver');

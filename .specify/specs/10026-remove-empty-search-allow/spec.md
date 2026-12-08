@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10026 |
-| Status       | draft |
+| Status       | done |
 | Area         | `apps/api` (`config/configuration.ts`, `config/env-check.ts`, `jobs/jobs.service.ts`) |
 | Last updated | 2026-12-08 |
 

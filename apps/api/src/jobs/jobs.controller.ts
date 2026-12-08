@@ -437,8 +437,9 @@ export class JobsController {
     // Spec 1721 / FR-13 — input the search would reject before scraping is a
     // 400 here: for NDJSON while no status line has been committed (inside the
     // stream it could only be a `201` + an `error` line), and for every format
-    // before the cache, so an entry written under EVER_JOBS_EMPTY_SEARCH=allow
-    // or before Spec 10014 never answers a search that names no source.
+    // before the cache, so an entry written before Spec 10014 (or under
+    // EVER_JOBS_EMPTY_SEARCH=allow, removed by Spec 10026) never answers a
+    // search that names no source.
     this.jobsService.assertSearchable(input);
 
     // ── NDJSON stream (Spec 1721) ─────────

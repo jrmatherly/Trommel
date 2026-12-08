@@ -2,6 +2,10 @@
 
 ### [Unreleased] - 2026-12-08
 
+#### Breaking
+
+- **`EVER_JOBS_EMPTY_SEARCH=allow` is removed** (Spec 10026, Q-154). A search that names no source (Spec 10014) is now always a 400 on every route; no setting turns that off. A server started with `EVER_JOBS_EMPTY_SEARCH=allow` (any case) does not boot: `assertEnv` stops it with `EVER_JOBS_EMPTY_SEARCH=allow was removed in 0.8.0 (Spec 10026)…`, naming the seven default categories. Unset or `refuse` boots as before; any other value still stops the boot, now with `… is not refuse`. A client that wants every default source sends `siteCategories: ["job-board","niche","regional","remote","government","freelance","company"]`, as since Spec 10014; Assay, the MCP server and the CLI already do.
+
 #### Added
 
 - **`expiresAt` on each job** (Spec 10025, plan 9 E5). `POST /api/jobs/search` (JSON and NDJSON) may now carry `expiresAt`, when the posting stops taking applications, as an ISO-8601 UTC instant ending in `Z` (`2027-02-05T23:10:14.000Z`); a date-only expiry or closing date ends at `23:59:59.999Z` of its day. Absent when the source gives none. Set by Himalayas (`expiryDate`), bdjobs (`deadlineDB`, the apply-by date) and, see Changed, varbi, tribepad, hireserve and applied. GraphQL is unchanged. Nothing in the server sorts, filters or deduplicates on it.

@@ -108,6 +108,8 @@
 
 **Resolution (2026-12-08, researched; the owner asked for the research's recommendation to stand as the decision):** A, decoupled from the full sync: remove `allow` in 0.8.0. Production never set it, Assay names its categories in both syncs, the MCP server sends default categories, and a full sync never sends an empty search. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) E6, Phase 5.
 
+**Done (2026-12-08, [Spec 10026](../.specify/specs/10026-remove-empty-search-allow/spec.md)):** `EVER_JOBS_EMPTY_SEARCH=allow` stops the boot with a message saying it was removed in 0.8.0; unset or `refuse` boots, and a search that names no source is always a 400. `search.emptySelection` is gone.
+
 ---
 
 ## Q-153 — Plan 7's six decisions (2026-12-06 audit follow-ups)

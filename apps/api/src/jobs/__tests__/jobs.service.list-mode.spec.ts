@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { BadRequestException } from '@nestjs/common';
 import {
+  DEFAULT_SEARCH_CATEGORIES,
   ERR_SOURCE_CIRCUIT_OPEN,
   IScraper,
   JobPostDto,
@@ -17,6 +18,9 @@ import {
   LIST_MODE_SKIPPED_DETAIL,
 } from '../jobs.service';
 import type { SearchProgress } from '../search-input';
+
+/** Every default source, the way a caller asks for them since Spec 10014 (Spec 10026 removed `allow`). */
+const ALL = { siteCategories: [...DEFAULT_SEARCH_CATEGORIES] };
 
 /**
  * Spec 1720 — list mode (no keyword) and `siteCategories` selection, plus the
@@ -109,7 +113,6 @@ function createService(plugins: FakePlugin[]): JobsService {
       }
       if (key === 'search.concurrency') return 4;
       // These cases test the no-selector default fan-out, kept behind allow (Spec 10014); empty-search.spec.ts covers refuse.
-      if (key === 'search.emptySelection') return 'allow';
       if (key === 'search.deadlineMs') return 0;
       return def;
     },
@@ -140,7 +143,7 @@ describe('JobsService — list mode (Spec 1720)', () => {
     const service = createService(plugins);
 
     const { jobs } = await service.searchJobsWithDiagnostics(
-      new ScraperInputDto(extra as Partial<ScraperInputDto>),
+      new ScraperInputDto({ ...ALL, ...(extra as Partial<ScraperInputDto>) }),
     );
 
     expect(jobs).toHaveLength(2);
@@ -155,7 +158,7 @@ describe('JobsService — list mode (Spec 1720)', () => {
   it('trims a real keyword before dispatch', async () => {
     const plugin = recording(Site.LINKEDIN, 'job-board');
     const service = createService([plugin]);
-    await service.searchJobsWithDiagnostics(new ScraperInputDto({ searchTerm: '  data engineer ' }));
+    await service.searchJobsWithDiagnostics(new ScraperInputDto({ ...ALL, searchTerm: '  data engineer ' }));
     expect(plugin.scraper.calls[0]!.searchTerm).toBe('data engineer');
   });
 
@@ -164,7 +167,7 @@ describe('JobsService — list mode (Spec 1720)', () => {
     const lists = recording(Site.LINKEDIN, 'job-board', { count: 3 });
     const service = createService([needsKeyword, lists]);
 
-    const { jobs, perSource } = await service.searchJobsWithDiagnostics(new ScraperInputDto({}));
+    const { jobs, perSource } = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL));
 
     expect(needsKeyword.scraper.scrape).not.toHaveBeenCalled();
     expect(jobs).toHaveLength(3);
@@ -177,7 +180,7 @@ describe('JobsService — list mode (Spec 1720)', () => {
     const service = createService([needsKeyword]);
 
     const { jobs, perSource } = await service.searchJobsWithDiagnostics(
-      new ScraperInputDto({ searchTerm: 'nurse' }),
+      new ScraperInputDto({ ...ALL, searchTerm: 'nurse' }),
     );
 
     expect(needsKeyword.scraper.scrape).toHaveBeenCalledTimes(1);
@@ -207,7 +210,7 @@ describe('JobsService — list mode (Spec 1720)', () => {
     const service = createService([careless, fine, alsoFine]);
 
     const { jobs, perSource } = await service.searchJobsWithDiagnostics(
-      new ScraperInputDto({ searchTerm: '' }),
+      new ScraperInputDto({ ...ALL, searchTerm: '' }),
     );
 
     // The careless plugin was called with an ABSENT term — so what it
@@ -225,7 +228,7 @@ describe('JobsService — list mode (Spec 1720)', () => {
 
   it('logs term=<none> and [list mode] in the fan-out line', async () => {
     const service = createService([recording(Site.LINKEDIN, 'job-board')]);
-    await service.searchJobsWithDiagnostics(new ScraperInputDto({ searchTerm: ' ' }));
+    await service.searchJobsWithDiagnostics(new ScraperInputDto({ ...ALL, searchTerm: ' ' }));
     const lines = ((service as any).logger.log as jest.Mock).mock.calls.map((c) => String(c[0]));
     const fanOut = lines.find((l) => l.startsWith('Running '))!;
     expect(fanOut).toContain('term=<none> [list mode]');
@@ -234,7 +237,7 @@ describe('JobsService — list mode (Spec 1720)', () => {
 
   it('logs the quoted term outside list mode', async () => {
     const service = createService([recording(Site.LINKEDIN, 'job-board')]);
-    await service.searchJobsWithDiagnostics(new ScraperInputDto({ searchTerm: 'go' }));
+    await service.searchJobsWithDiagnostics(new ScraperInputDto({ ...ALL, searchTerm: 'go' }));
     const lines = ((service as any).logger.log as jest.Mock).mock.calls.map((c) => String(c[0]));
     expect(lines.find((l) => l.startsWith('Running '))).toContain('term="go")');
   });
@@ -257,9 +260,9 @@ describe('JobsService — siteCategories (Spec 1720)', () => {
       .sort();
   }
 
-  it('without siteCategories the default selection is unchanged (every non-ATS plugin)', async () => {
+  it('the default categories select every non-ATS plugin, as the old no-selector default did', async () => {
     const p = catalogue();
-    await createService(Object.values(p)).searchJobsWithDiagnostics(new ScraperInputDto({}));
+    await createService(Object.values(p)).searchJobsWithDiagnostics(new ScraperInputDto(ALL));
     expect(called(p)).toEqual(['board', 'company', 'niche', 'remote']);
   });
 
@@ -271,12 +274,12 @@ describe('JobsService — siteCategories (Spec 1720)', () => {
     expect(called(p)).toEqual(['board', 'remote']);
   });
 
-  it('an empty siteCategories array does not narrow', async () => {
+  it('an empty siteCategories array names no source: a 400 and no plugin runs (Specs 10014, 10026)', async () => {
     const p = catalogue();
-    await createService(Object.values(p)).searchJobsWithDiagnostics(
-      new ScraperInputDto({ siteCategories: [] }),
-    );
-    expect(called(p)).toEqual(['board', 'company', 'niche', 'remote']);
+    await expect(
+      createService(Object.values(p)).searchJobsWithDiagnostics(new ScraperInputDto({ siteCategories: [] })),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(called(p)).toEqual([]);
   });
 
   it('["ats"] without companySlug selects nothing (ATS still needs a slug)', async () => {
@@ -350,7 +353,7 @@ describe('JobsService — progress hook (Spec 1721)', () => {
       throwsOnUndefinedTerm(Site.GOOGLE, 'job-board'),
     ];
     const events: SearchProgress[] = [];
-    await createService(plugins).searchJobsWithDiagnostics(new ScraperInputDto({}), {
+    await createService(plugins).searchJobsWithDiagnostics(new ScraperInputDto(ALL), {
       onProgress: (p) => events.push({ ...p }),
     });
 
@@ -366,7 +369,7 @@ describe('JobsService — progress hook (Spec 1721)', () => {
 
   it('a throwing progress listener never breaks the fan-out', async () => {
     const service = createService([recording(Site.LINKEDIN, 'job-board', { count: 2 })]);
-    const { jobs } = await service.searchJobsWithDiagnostics(new ScraperInputDto({}), {
+    const { jobs } = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL), {
       onProgress: () => {
         throw new Error('listener bug');
       },
@@ -382,7 +385,7 @@ describe('JobsService — progress hook (Spec 1721)', () => {
     await createService([
       recording(Site.BAYT, 'regional', { requiresSearchTerm: true }),
       recording(Site.LINKEDIN, 'job-board'),
-    ]).searchJobsWithDiagnostics(new ScraperInputDto({}), { onProgress: (p) => events.push({ ...p }) });
+    ]).searchJobsWithDiagnostics(new ScraperInputDto(ALL), { onProgress: (p) => events.push({ ...p }) });
     expect(events[0]!.sourcesTotal).toBe(1);
   });
 });
@@ -433,7 +436,7 @@ describe('JobsService.assertSearchable (Spec 1721 / FR-13)', () => {
   });
 
   it.each([
-    ['no companyDomain at all', {}],
+    ['no companyDomain at all', ALL],
     ['an unresolvable domain next to an explicit siteType', { companyDomain: ['nope.example'], siteType: [Site.LINKEDIN] }],
     ['an unresolvable domain with a canonical ATS companyUrl', { companyDomain: ['nope.example'], companyUrl: 'https://boards.greenhouse.io/acme' }],
     ['valid categories', { siteCategories: ['job-board', 'company'] }],
@@ -480,7 +483,7 @@ describe('JobsService — the caller\'s signal stops the fan-out (Spec 1721 / FR
     ];
     const service = sequential(createService([first, ...rest]));
 
-    const result = await service.searchJobsWithDiagnostics(new ScraperInputDto({}), { signal: caller.signal });
+    const result = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL), { signal: caller.signal });
 
     expect(result.cancelled).toBe(true);
     expect(result.jobs).toHaveLength(2); // the in-flight source finished
@@ -497,7 +500,7 @@ describe('JobsService — the caller\'s signal stops the fan-out (Spec 1721 / FR
   it('a caller that stays has no cancelled flag and every source runs', async () => {
     const all = [recording(Site.LINKEDIN, 'job-board'), recording(Site.INDEED, 'job-board')];
     const service = sequential(createService(all));
-    const result = await service.searchJobsWithDiagnostics(new ScraperInputDto({}), {
+    const result = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL), {
       signal: new AbortController().signal,
     });
     expect('cancelled' in result).toBe(false);
@@ -517,7 +520,7 @@ describe('JobsService — result-size bounds (Spec 1720 / FR-12)', () => {
   it('clamps resultsWanted to EVER_JOBS_MAX_RESULTS_WANTED (default 1000) before dispatch', async () => {
     const plugin = recording(Site.LINKEDIN, 'job-board');
     const service = createService([plugin]);
-    await service.searchJobsWithDiagnostics(new ScraperInputDto({ resultsWanted: 50_000 }));
+    await service.searchJobsWithDiagnostics(new ScraperInputDto({ ...ALL, resultsWanted: 50_000 }));
     expect(plugin.scraper.calls[0]!.resultsWanted).toBe(1_000);
     expect((service as any).logger.warn).toHaveBeenCalledWith(
       expect.stringContaining('resultsWanted 50000 clamped to 1000'),
@@ -527,7 +530,7 @@ describe('JobsService — result-size bounds (Spec 1720 / FR-12)', () => {
   it('a configured cap of 0 leaves resultsWanted alone', async () => {
     const plugin = recording(Site.LINKEDIN, 'job-board');
     const service = withConfig(createService([plugin]), { 'search.maxResultsWanted': 0 });
-    await service.searchJobsWithDiagnostics(new ScraperInputDto({ resultsWanted: 50_000 }));
+    await service.searchJobsWithDiagnostics(new ScraperInputDto({ ...ALL, resultsWanted: 50_000 }));
     expect(plugin.scraper.calls[0]!.resultsWanted).toBe(50_000);
   });
 
@@ -543,7 +546,7 @@ describe('JobsService — result-size bounds (Spec 1720 / FR-12)', () => {
       'search.maxJobsPerSearch': 3,
     });
 
-    const { jobs, perSource } = await service.searchJobsWithDiagnostics(new ScraperInputDto({}));
+    const { jobs, perSource } = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL));
 
     // 2 after the first source (< 3), 4 after the second (>= 3): stop there.
     expect(jobs).toHaveLength(4);
@@ -570,7 +573,7 @@ describe('JobsService — result-size bounds (Spec 1720 / FR-12)', () => {
       'search.concurrency': 1,
       'search.maxJobsPerSearch': 0,
     });
-    const { jobs } = await service.searchJobsWithDiagnostics(new ScraperInputDto({}));
+    const { jobs } = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL));
     expect(jobs).toHaveLength(10);
   });
 });
@@ -606,7 +609,7 @@ describe('JobsService — crawl completeness (Spec 1721 / FR-15)', () => {
     ];
     const service = createService(plugins);
 
-    const { completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto({ resultsWanted: 5 }));
+    const { completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto({ ...ALL, resultsWanted: 5 }));
 
     expect(completeness.complete).toBe(true);
     expect(completeness.problemSources).toEqual([{ site: Site.LINKEDIN, reason: 'results_wanted' }]);
@@ -622,7 +625,7 @@ describe('JobsService — crawl completeness (Spec 1721 / FR-15)', () => {
     );
     const service = createService(plugins);
 
-    const { completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto({}));
+    const { completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL));
 
     expect(completeness).toMatchObject({
       complete: true,
@@ -654,7 +657,7 @@ describe('JobsService — crawl completeness (Spec 1721 / FR-15)', () => {
     ];
     const service = createService(plugins);
 
-    const { perSource, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto({}));
+    const { perSource, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL));
 
     const reasons = Object.fromEntries(perSource.map((r) => [r.site, r.reason]));
     expect(reasons).toEqual({
@@ -699,7 +702,7 @@ describe('JobsService — crawl completeness (Spec 1721 / FR-15)', () => {
       'search.maxJobsPerSearch': 3,
     });
 
-    const { perSource, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto({}));
+    const { perSource, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL));
 
     // The two skipped rows classify as `unknown` — they are skipped, not failed.
     expect(perSource.filter((r) => r.detail === JOB_CAP_SKIPPED_DETAIL)).toHaveLength(2);
@@ -731,7 +734,7 @@ describe('JobsService — crawl completeness (Spec 1721 / FR-15)', () => {
       'search.deadlineMs': 25,
     });
 
-    const { perSource, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto({}));
+    const { perSource, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL));
 
     expect(plugins[1]!.scraper.scrape).not.toHaveBeenCalled();
     expect(plugins[2]!.scraper.scrape).not.toHaveBeenCalled();
@@ -762,7 +765,7 @@ describe('JobsService — crawl completeness (Spec 1721 / FR-15)', () => {
       'search.deadlineMs': 25,
     });
 
-    const { jobs, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto({}));
+    const { jobs, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL));
 
     expect(jobs).toHaveLength(2); // the source that finished in time
     expect(completeness).toEqual({
@@ -794,7 +797,7 @@ describe('JobsService — crawl completeness (Spec 1721 / FR-15)', () => {
         'search.deadlineMs': 20,
       });
 
-      const { completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto({}));
+      const { completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL));
 
       expect(plugins[1]!.scraper.scrape).not.toHaveBeenCalled();
       expect(plugins[2]!.scraper.scrape).not.toHaveBeenCalled();
@@ -823,7 +826,7 @@ describe('JobsService — crawl completeness (Spec 1721 / FR-15)', () => {
       'search.deadlineMs': 40,
     });
 
-    const { jobs, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto({}));
+    const { jobs, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL));
 
     expect(jobs).toHaveLength(2);
     expect(plugins[2]!.scraper.scrape).not.toHaveBeenCalled();
@@ -852,7 +855,7 @@ describe('JobsService — crawl completeness (Spec 1721 / FR-15)', () => {
     ];
     const service = withConfig(createService(plugins), { 'search.concurrency': 1, 'search.deadlineMs': 60_000 });
 
-    const { perSource, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto({}));
+    const { perSource, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL));
 
     expect(completeness).toMatchObject({ complete: true, stopReason: null, sourcesSkipped: 0, sourcesFailed: 1 });
     // Listed with the reason its row carries — not as skipped.
@@ -867,7 +870,7 @@ describe('JobsService — crawl completeness (Spec 1721 / FR-15)', () => {
     ];
     const service = createService(plugins);
 
-    const { perSource, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto({}));
+    const { perSource, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL));
 
     expect(perSource.find((r) => r.site === Site.BAYT)!.detail).toBe(LIST_MODE_SKIPPED_DETAIL);
     // Neither skipped nor failed — but its postings must not be expired (FR-20).
@@ -884,7 +887,7 @@ describe('JobsService — crawl completeness (Spec 1721 / FR-15)', () => {
 
   it('nothing selected is a complete (empty) crawl', async () => {
     const service = createService([recording(Site.BAYT, 'regional', { requiresSearchTerm: true })]);
-    const { jobs, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto({}));
+    const { jobs, completeness } = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL));
     expect(jobs).toEqual([]);
     expect(completeness).toMatchObject({ complete: true, stopReason: null, sourcesSkipped: 0, sourcesFailed: 0 });
     expect(completeness.problemSources).toEqual([{ site: Site.BAYT, reason: 'keyword_required' }]);
@@ -899,7 +902,7 @@ describe('JobsService — crawl completeness (Spec 1721 / FR-15)', () => {
     const service = withConfig(createService([first, recording(Site.INDEED, 'job-board')]), {
       'search.concurrency': 1,
     });
-    const result = await service.searchJobsWithDiagnostics(new ScraperInputDto({}), { signal: caller.signal });
+    const result = await service.searchJobsWithDiagnostics(new ScraperInputDto(ALL), { signal: caller.signal });
     expect(result.cancelled).toBe(true);
     expect(result.completeness).toMatchObject({ complete: true, stopReason: null, sourcesSkipped: 0, sourcesFailed: 0 });
   });
