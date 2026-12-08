@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-07 run 4 — Findings register brought up to `d4f5d5880`
+
+A third review of `docs/plans/2026-12-07-description-skills-findings.md` checked it against Specs 10015 to 10017; its main claims were checked against the production log and the code before any edit. The register's header names the later captures; F1's robots claim is labelled inferred; F2, F2c and F7b cite their old lines as at `a86a01b0`; F7b, F8, F13 and F15 record what Specs 10016 and 10017 and Phase J changed (BuiltIn's category filters results; Himalayas' `page=` route is robots-refused; jobstreet fails in production on 25 of 25 runs). A new section 5 adds F24 (BuiltIn has no `datePosted`; odd salaries dropped; new ids), F25 (jobstreet behind Cloudflare), F26 (Dribbble's real problem), F27 (BuiltIn Top Skills sent without a precision measurement) and F28 (Q-157 needs a before-figure taken before 0.7.0), and a table of which spec resolved which finding. Spec 10017 §3.2 now calls production's jobstreet failure measured.
+
 ## 2026-12-07 run 3 — Code review of plan 8 Phases J, 0, B and F
 
 Two reviewers read `a86a01b06..36fae93e4`; each finding was checked against the code before a change. BuiltIn (Spec 10016): a card whose pay does not fit its unit (`36K-37K Hourly`, `50-55 Annually`, 2 of 125 captured cards) now gives no compensation; any term containing `sales engineer` searches the `sales` category, since robots.txt refuses it under `dev-engineering`; accents are stripped from slugs; a test covers the abort signal. Himalayas, jobstreet and Dribbble set no `descriptionComplete` on a whitespace-only description. The `descriptionDepth` description no longer says Dice, Wellfound and SimplifyJobs honour it today, and `API_CHANGELOG.md` names the sources that set `descriptionComplete` and the values Assay will see change. Plan 8 gains a status line, the SmartRecruiters 217/218 count is explained, and Phase I's list names Dribbble and jobstreet. Left as is: BuiltIn's keyword filter can return a few fewer than `resultsWanted` (Spec 10016 §4.3), and its summary is plain text in every `descriptionFormat` (§4.4).

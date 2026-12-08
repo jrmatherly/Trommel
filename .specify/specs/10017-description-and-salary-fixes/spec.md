@@ -49,7 +49,7 @@ Request 8 tested whether the plugin's host is merely stale (SEEK serves Malaysia
 
 ### 3.2 jobstreet (requests 2, 7, 8)
 
-Every jobstreet request answered a Cloudflare managed challenge (`cf-mitigated: challenge`, measured), robots.txt included, on both `www.jobstreet.com` and `my.jobstreet.com`. So the capture could not show whether `description` equals the job page's text, and no job page was requested. Following the plan, `description` is marked `descriptionComplete: false`. The plugin most likely returns `blocked` in production too (inferred: production egress was not tested, and Dice answered a workstation 403 while production got jobs, F23). Production's `respect` mode does not refuse jobstreet: a robots.txt that answers 403 counts as missing, so the challenge is the only barrier.
+Every jobstreet request answered a Cloudflare managed challenge (`cf-mitigated: challenge`, measured), robots.txt included, on both `www.jobstreet.com` and `my.jobstreet.com`. So the capture could not show whether `description` equals the job page's text, and no job page was requested. Following the plan, `description` is marked `descriptionComplete: false`. Production fails too: its log shows 403 and `jobstreet: found 0 jobs` on 25 of 25 runs (measured, findings F25). Production's `respect` mode does not refuse jobstreet: a robots.txt that answers 403 counts as missing, so the challenge is the only barrier.
 
 The plugin's `JobstreetJob` type and its array-or-object response handling (`jobstreet.service.ts:77-83`, read) were never checked against a live response in this fork. The jobstreet tests therefore build their input from that type, not from a capture, and say so; the challenge page is the one captured fixture.
 

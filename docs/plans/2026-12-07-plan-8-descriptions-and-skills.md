@@ -10,7 +10,7 @@ Written 2026-12-07; revised the same evening after a second research round and t
 
 **Tech stack.** NestJS 11, TypeScript, Jest, cheerio, Node 26 (`mise exec node@26 --`); Assay (Next.js, pnpm) for its part, changed by the Assay session.
 
-**Spec.** [`2026-12-07-description-skills-findings.md`](./2026-12-07-description-skills-findings.md); findings F1 to F23 are cited by id. Each phase's spec is written by its first step. Spec numbers are provisional: take each from `npm run --silent spec:next` when it is written.
+**Spec.** [`2026-12-07-description-skills-findings.md`](./2026-12-07-description-skills-findings.md); findings F1 to F28 are cited by id. Each phase's spec is written by its first step. Spec numbers are provisional: take each from `npm run --silent spec:next` when it is written.
 
 ## Decisions the owner makes before the phase they gate
 
@@ -184,4 +184,5 @@ Sent to the Assay session ("Execute skill-matching plan via jstack") on 2026-12-
 
 ## Phase I: release
 
+- [ ] Before 0.7.0 deploys: measure BuiltIn Top Skills precision on the dated captures by F17's method (F27), and take Q-157's two before-snapshots 24 h apart (F28). Record both in the findings register.
 - [ ] After Phases 0 to F, with Assay's item 1 (including `job_level`) deployed: in one commit, bump to 0.7.0 (an additive response field and new environment variables) in every place `docs/CI.md` "To cut a release" step 1 lists (eight; `scripts/__tests__/release-workflow.spec.ts` fails if one differs); list in `docs/API_CHANGELOG.md` the value changes Assay will see (Dice `skills: []`, new `workFromHomeType` from Dice and BuiltIn, Himalayas `interval`, BuiltIn ids `builtin-<n>`, Dribbble returning jobs again with ids `dribbble-<n>`, jobstreet `description` over `teaser`; Phases 0, B and F are already listed under 2026-12-07); add Q-157, "measure plan 8 a week after deploy": rerun the per-site query from the findings register (description p50, share with a description, share with `skills`) for dice, builtin, wellfound, simplifyjobs and jobsbylevel, plus rows rewritten per day, measured as two snapshots 24 h apart of `(external_id, md5(description), md5(skills::text), job_level, work_mode)` for those five sites, counting rows whose tuple changed (not `updated_at`, which Assay's last-seen refresh also moves without a content change, `assay/packages/triggers/src/ingest/job-store.ts:418-423`), and append the numbers to the findings register; tick this step, add the log entry, `git mv` this plan to `docs/plans/completed/` and repoint its links; `npm run lint:docs`; commit `chore(release): 0.7.0, and plan 8 done`. Push when the owner says; once CI is green on that commit, tag `v0.7.0` when the owner says.
