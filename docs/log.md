@@ -11,7 +11,7 @@ On the owner's yes, `develop` was pushed to `73c82ef22` (CI run 48170827874 gree
 - `ghcr.io/jrmatherly/trommel-api:0.10.0@sha256:77cade8039ba9310fa077b410ff70ee0b3fd5a1cce8b0106e360066821a424fc`
 - `ghcr.io/jrmatherly/trommel-mcp:0.10.0@sha256:864a39bb6ff12969201c0aa70d899ed047a6ba5854e66f25e07c558ccdbc4855`
 
-Assay approved its side of Spec 10043 (its plan `2026-12-08-dice-relistings.md`, shipping as Assay v0.3.19). It asked for `DICE_FOLD_COPIES` to stay on at the deploy, and to be told if the kept-copy rule or `datePosted = postedDate ?? modifiedDate` ever changes. The deploy and Assay's notice are the next R1 steps.
+Assay approved its side of Spec 10043 (its plan `2026-12-08-dice-relistings.md`, shipping as Assay v0.3.19). It asked for `DICE_FOLD_COPIES` to stay on at the deploy, and to be told if the kept-copy rule or `datePosted = postedDate ?? modifiedDate` ever changes. The deploy request went to home-cluster (`ses_da890316fffe…`) and the change notice to Assay (`ses_da8c683f3ffe…`) at 22:15 UTC; plan 11 Phase R1 is done.
 
 ## 2026-12-08 run 42 — Final review before the 0.10.0 tag
 
