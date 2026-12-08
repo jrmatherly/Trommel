@@ -10,6 +10,19 @@
 
 ---
 
+## Q-165 — A request-level `markets` field and region aliases (plan 10 M2)
+
+**Context:** `EVER_JOBS_MARKETS` (Q-161) scopes a whole deployment. Plan 10 M2 left open whether a request could name its own markets, with aliases such as `EU`.
+
+**Options:**
+
+- **A. Add a request-level `markets` field** with region aliases: a second check path, about 1 to 1.5 days.
+- **B. Drop it** until a deployment serves several markets.
+
+**Resolution (owner, 2026-12-08, plan 11 decision M1):** **B, dropped.** No client needs it: Assay always sends `country: "USA"` and filters per job, and the MCP server sends no country. Reopen as a new question if one deployment ever serves several markets. Q-163 and Q-164 are reserved for plan 11 Phases 2 and 7.
+
+---
+
 ## Q-162 — Retire boards that have closed
 
 **Context:** drupaljobs, functionalworks, crunchboard and androidjobs fail on every production search. One request each on 2026-12-08 (Spec 10035 §2) found each one gone: a closure page, a redirect to a 404, a Cloudflare 1014, a 404 feed and home page.
@@ -21,6 +34,8 @@
 - **C. Delete them now.**
 
 **Resolution (2026-12-08, plan 10 decision C1, executed under the owner's approval of plan 10):** **A.** Retired in 0.9.0 with this question as their reason and 0.10.0 as their removal target ([Spec 10035](../.specify/specs/10035-retire-closed-boards/spec.md)). Four other boards answered with a broken endpoint while the board itself is alive (nodesk, iosdevjobs, jobsacuk, web3career); they are not retired (plan 10 Phase L).
+
+**Correction (2026-12-08, plan 11 decision B2):** iosdevjobs is not alive: its home page says the board has been "no longer active" since 2026-03-10. It is retired with jobsacuk and web3career under Q-163 in plan 11 Phase 2.
 
 ---
 
@@ -640,7 +655,7 @@ none), and the jobs paid in the other currencies.
 
 **Default:** **A**, proceeding.
 
-**Resolution:** _open — awaiting the owner._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **A**, adopted as shipped. Earlier status: _open — awaiting the owner._
 
 ---
 
@@ -678,7 +693,7 @@ keeps them equal).
 
 **Default:** **A**, proceeding.
 
-**Resolution:** _open — awaiting the owner._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **A**, adopted as shipped: upstream's agreement with Softy's operator. Earlier status: _open — awaiting the owner._
 
 ---
 
@@ -710,7 +725,7 @@ section now explains the UA, but only a contact identifies the installation.
 **Default:** **A**, proceeding (no deployment change from this branch, Q-124). B costs
 nothing in speed and is recommended once a mailbox is chosen.
 
-**Resolution:** _open — awaiting the owner._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **B**, as already done: the contact per Q-145; fleet size 1. Revisit the fleet size only with Q-122. Earlier status: _open — awaiting the owner._
 
 ---
 
@@ -767,7 +782,7 @@ plugin would be written into the search cache and the stored corpus.
 **Default:** **A**, proceeding (`EVER_JOBS_LIVENESS_TRUST_FRESH_FETCH=true`). Softy sets the field
 (Spec 1715); other plugins may adopt it.
 
-**Resolution:** _open — awaiting the owner._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **A**, adopted as shipped (`jobUrlFetchedAt`, additive and optional). Earlier status: _open — awaiting the owner._
 
 ---
 
@@ -789,7 +804,7 @@ proxies are accepted (G29). The code locks from Spec 1714 cover Softy regardless
 Softy on every install, including third-party ones. Which values we would set (a contact, a
 `From` mailbox, `EVER_JOBS_CRAWL_FLEET_SIZE`) is Q-127.
 
-**Resolution:** _open — awaiting the owner._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Moot** for this fork: settled by Q-126, Q-143 E, Q-145 and Spec 10005 §4.4. Earlier status: _open — awaiting the owner._
 
 ---
 
@@ -811,7 +826,7 @@ is gated on the event.
 
 **Default:** **A**, proceeding — weekly, Monday 04:23 UTC.
 
-**Resolution:** _open — awaiting the owner._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **A**, adopted as shipped (weekly cron plus dispatch); Q-130 covers the rest. Earlier status: _open — awaiting the owner._
 
 ---
 
@@ -832,7 +847,7 @@ G24, G27). Three replicas behind one egress IP send three times the per-process 
 
 **Default:** **A**, proceeding. B is the long-term answer and needs its own spec.
 
-**Resolution:** _open — awaiting the owner._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **A**, adopted as shipped (`EVER_JOBS_CRAWL_FLEET_SIZE`, default 1). Shared fleet state is not planned. Earlier status: _open — awaiting the owner._
 
 ---
 
@@ -852,7 +867,7 @@ global `EVER_JOBS_CRAWL_MIN_INTERVAL_MS=2000` does not reach `*.softy.pro` (the 
 
 **Default:** **A**, proceeding.
 
-**Resolution:** _open — awaiting the owner._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **A**, adopted as shipped: builtin host policies beat the preset; the operator's `hosts` still win. Earlier status: _open — awaiting the owner._
 
 ---
 
@@ -874,7 +889,7 @@ the old `stricter` comparators), `EVER_JOBS_CRAWL_PROXY_PIN_SCOPE` (`bucket`),
 
 **Default:** **A**, proceeding.
 
-**Resolution:** _open — awaiting the owner._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **A**, adopted as shipped: the switches stay (off by default; folding them would be a fork change to upstream-owned files). Earlier status: _open — awaiting the owner._
 
 ---
 
@@ -936,6 +951,9 @@ Zwayam is the fifth named exception ("by design, unverified"), expiring like the
 **Default:** **A (default — proceeding)** — behaviour for tenants without a public page is
 unchanged from before Spec 1751; the guard keeps the list from growing. Zwayam: verify its
 preview URL live before deciding whether it joins the list.
+
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
+
 ## Q-109 — Company sources the lane could not cover through a supported public board (Specs 1736, 1737)
 
 **Context:** Specs 1736/1737 only generate plugins for boards verified live on
@@ -988,6 +1006,8 @@ other host families allow the endpoints the adapters call.
 crawlers, while an explicit request still works. Revisit when Spec 1690's
 robots mode lands or if SIG publishes a crawlable board.
 
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
+
 ---
 
 ## Q-108 — Where do company-tier / industry tags live? (Specs 1735–1737)
@@ -1010,6 +1030,8 @@ in parallel, so adding a field here would collide.
 **Default:** B now (segments `workday-enterprise`, `quant-trading`); migrate to
 A once Spec 1690 has landed — every tagged plugin is generated, so the move is
 a re-scaffold (Spec 1735 T8).
+
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
 
 ---
 
@@ -1112,6 +1134,9 @@ Follow-ups and constraints recorded here:
    description raises both limits together with the fan-out deadline and
    selects the boards explicitly. A list-level posting keeps the id an
    enriched one gets (the list row's requisition id).
+
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
+
 ## Q-106 — `careerLevels` filter semantics when classification is switched off; is `unknown` filterable? (Spec 1730)
 
 **Context:** `EVER_JOBS_CLASSIFY_CAREER_LEVEL=false` is the operator kill-switch that removes
@@ -1175,6 +1200,8 @@ breaks the `DE`-style codes GraphQL has always documented.
 `descriptionFormat` now takes `markdown`, `html`, `plain` and the documented alias `text` (mapped
 to `plain` before the cache key); any other value is a `BAD_REQUEST`, as on REST. The lenient
 `country` rule above is unchanged. See Spec 1730 §12.7 and `docs/log.md` (2026-11-16).
+
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
 
 ---
 
@@ -1249,6 +1276,8 @@ implementation. Each choice below changes which jobs an "internship" or "new gra
     `["internship"]`. A caller that needs high precision filters on `confidence` itself; a request
     field such as `careerLevelMinConfidence` is left for the owner to decide.
 
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
+
 ---
 
 ## Q-104 — Should the JSON result order stop being "by site name"? (Specs 1720, 1721)
@@ -1272,7 +1301,7 @@ to keep the JSON order.
 **Default (proceeding):** **A** — the defect was the consumer stopping at page 1, which list mode
 + NDJSON fix without changing what any existing paginated client sees.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -1307,6 +1336,8 @@ never share a `dedupKey`; with `dedup=false` they still share one (Spec 1724 D-0
 Since the 2026-09-26 PR review that `dedup=true` key is `clusterKeyForJob`: class-scoped for any
 engagement other than full-time/unknown in EVERY batch, not only in a batch that holds the
 conflicting twin, so it no longer changes from run to run (Spec 1724 FR-5).
+
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
 
 ---
 
@@ -1392,7 +1423,7 @@ User-Agent, and never requested a disallowed path.
 | `wanted.co.kr` | the listings are only reachable through the site's internal `/api/`, which robots.txt disallows for every user agent and which is not a documented public API. A sitemap-based route is possible but unbuilt. |
 | `goozali.com` | the listings live on a hosted-spreadsheet service whose robots.txt disallows the shared-view endpoints; goozali.com itself has no crawlable copy of the data. |
 
-**Resolution:** _open — awaiting the owner._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Superseded** by Q-145, Q-150 (`respect` in the deployment) and Q-156 (fourdayweek). Earlier status: _open — awaiting the owner._
 
 ---
 
@@ -1441,7 +1472,7 @@ Revisit with production telemetry (`rate_limited` diagnostics and 429 counts per
 replica count. `strict` keeps the builtin limits for now (documented in `docs/CRAWL_POLICY.md`
 §3), so that preset does not by itself push Greenhouse-backed sources past the deadline.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Superseded:** the numbers ship as defaulted (A), refined by Q-147 (Lever's `Crawl-delay`) and Q-148 (fan-out fairness). Earlier status: _pending review._
 
 ---
 
@@ -1479,7 +1510,7 @@ loopback), the remaining question was whether the search should return before th
 
 **Default (proceeding): E** (Spec 1722 D-07).
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -1502,7 +1533,7 @@ requests (`page_size ≤ 100`) but an unpaginated JSON or NDJSON response is the
 **Default (proceeding):** **A.** `EVER_JOBS_LIVENESS_ENABLED=false` additionally lets an operator
 refuse probing outright.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -1561,6 +1592,9 @@ request holds the whole raw fan-out in memory before the first NDJSON job line, 
 
 **Default (proceeding): A.** Clamping (with a warning) rather than a 400 keeps every existing
 request valid. `0` disables either bound.
+
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
+
 ## Q-097 — Default User-Agent mode (`identify` vs `strict`) and which plugins opt into `plugin` mode (Spec 1690)
 
 **Context:** Spec 1690 sends an honest UA naming the project by default. Three modes decide
@@ -1620,7 +1654,7 @@ this opt-in sets `EVER_JOBS_CRAWL_POLICIES={"sites":{"simplyhired":{"userAgentMo
 Follow-ups: repeat the A/B from the production egress; fix the careerbuilder/monster parsers
 and re-test them; address naukri's hang.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Superseded** by Q-143 E (the Trommel User-Agent, `docs/CRAWLER.md`). Earlier status: _pending review._
 
 ---
 
@@ -1652,7 +1686,7 @@ was corrected to say so (Spec 1689); the DTO's own doc comment still says "verba
 
 **Default:** **C** until a spec is written — the outputs above are what the fork shipped.
 
-**Resolution:** _open — awaiting a spec._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Live:** plan 11 decision C2 and Phase 10 fix `Austin - TX` and the ZIP in `New York, NY 10001`. `Sarajevo, Bosnia & Herzegovina` is already fixed. Earlier status: _open — awaiting a spec._
 
 ---
 
@@ -1673,7 +1707,7 @@ emitted the raw label as `city`. The fork turned it on for everyone, so a bare `
 
 **Default:** **A**. `EVER_JOBS_LOCATION_BARE_STATE=false` restores B without a code change.
 
-**Resolution:** _open — owner to confirm._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _open — owner to confirm._
 
 ---
 
@@ -1708,7 +1742,7 @@ remote bucket now reads `isRemote` (dedup-hybrid passes it), and a parsed `Remot
 **Default:** **A** (Spec 1689 fix-up). Flipping to B is one line
 (`envDefaults().emitRemoteCity`) plus the spec rewrites.
 
-**Resolution:** _open — owner to decide._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _open — owner to decide._
 
 ---
 
@@ -1740,7 +1774,7 @@ would silently under-return.
 **Default:** **A** — no ambiguity was decided; the entry exists so the gap is
 tracked until someone writes the spec.
 
-**Resolution:** _open — awaiting spec + implementation._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Live, deferred:** plan 11 Phase L (client-side filtering, about half a day, after an upstream check). Earlier status: _open — awaiting spec + implementation._
 
 ---
 
@@ -1773,7 +1807,7 @@ the fix cannot be a fixed host allowlist any more than it could for Recruitee.
 **Default (proceeding):** **D for now** — Spec 1688 deliberately scoped itself to the plugin the
 fork had just widened, rather than expanding a fork-sync PR into a codebase-wide audit.
 
-**Resolution:** _pending review._ A is cheap and obvious; B is the one that actually scales.
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._ A is cheap and obvious; B is the one that actually scales.
 
 ---
 
@@ -1813,7 +1847,7 @@ Requiring the separator fixes those, but the fork's own RDW fixture asserts the 
 regex alone: the fork authored the behaviour and encoded it in a fixture, so changing it here
 would silently redefine their intent and break their test. Flagged rather than fixed.
 
-**Resolution:** _pending review._ D looks strongest if the fork agrees.
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._ D looks strongest if the fork agrees.
 
 ---
 
@@ -1847,7 +1881,7 @@ out of the first cut to keep prose false positives at zero:
 **Default (proceeding):** **A** — narrowest correct change; B/C tracked here for a
 future spec if real sources demand them.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -1912,6 +1946,8 @@ Two loose ends surfaced while building:
 **Default:** A (proceeding). Revisit only if the site is redesigned and the
 selectors stop matching (symptom: `no roles found on the careers page`).
 
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
+
 ---
 
 ## Q-087 — successfactors-csb: portal base as origin, and custom-domain detection
@@ -1948,6 +1984,8 @@ reader resolves the portal base as the **origin** of `companyUrl`
 `htmlLooksLikeCsb` gives the upstream detector a reusable fingerprint. Revisit B
 if a sub-path-hosted CSB portal appears.
 
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
+
 ---
 
 ## Q-086 — gusto-hosted: board/posting HTML shape unverified live (Cloudflare)
@@ -1979,6 +2017,8 @@ shape are stable enough to ship behind the BrowserPool-stealth path; a live
 capture from an allowed browser should confirm the board/posting selectors and
 promote the plugin beyond best-effort. Whether the Cloudflare challenge reliably
 clears from the production proxy pool is the operational open item.
+
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
 
 ---
 
@@ -2146,6 +2186,8 @@ request per role (250+ requests for a large board).
 jobs at all; snippet-level fields are clean and complete for the board. Detail
 enrichment (B/C) tracked as a follow-up if downstream needs full body/date/pay.
 
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
+
 ---
 
 ## Q-079 — oracle: what host segment should a bare-subdomain colon-slug assume?
@@ -2171,6 +2213,8 @@ assume a `SEGMENT`. Modern SaaS pods use `ocs`; older tenants use a region code
 
 **Default (proceeding): A** — assume `ocs` for the bare form, prefer full-host
 colon slug for region-code tenants; B tracked as the upstream follow-up.
+
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
 
 ---
 
@@ -2201,6 +2245,8 @@ adapter currently returns an empty result (no throw) when nothing resolves.
 **Default (proceeding): A** — heuristic variants + graceful empty, consistent
 with the other ATS adapters and the no-throw batch contract.
 
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
+
 ---
 
 ## Q-077 — paycom: should a tenant with no readable `sessionJWT` / company name degrade silently, or surface an error?
@@ -2229,6 +2275,8 @@ than reverting to the clientkey (the old, wrong behaviour).
 
 **Default (proceeding): A** — graceful empty + null company name on failure,
 consistent with the other ATS adapters and the no-throw batch contract.
+
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
 
 ---
 
@@ -2261,7 +2309,7 @@ convention (Spec 5018 / paylocity / manatal / workatastartup) and is auditable
 via `salarySource`; the single dubious posting is an employer data-entry issue,
 not a parser bug.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -2286,7 +2334,7 @@ for ADP the slug *is* the GUID, so that would surface a GUID as the company name
 **Default (proceeding):** **A.** Leave `companyName: null` and let the caller
 supply the real name; revisit if a reliable name field is found in the payload.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -2316,7 +2364,7 @@ to a vetted synonym set later if the harvested corpus shows boards using other
 names. `offices[]` already provides a second, structured remote signal
 independent of this field.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -2343,7 +2391,8 @@ across every ATS.
 ATS plugins; the 4-state `workFromHomeType` (`On-site`/`Unknown`) is tracked
 separately as a future cross-ATS spec.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
+
 ## Q-OOM-1 — Should the default search fan out to the ENTIRE source catalogue?
 
 **Context:** Spec 5026, production OOMKill triage. `ScraperInputDto`'s constructor sets
@@ -2679,7 +2728,7 @@ suffix.
 structured surface; `companyUrl` records the canonical WaaS board so downstream
 URL semantics stay correct.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -2712,7 +2761,7 @@ it covers the embedded-`ItemList` and per-detail-page cases with zero crawl
 risk, and link-following enumeration belongs in the dedicated upstream discovery
 spec, not the ever-jobs source plugin.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -2739,7 +2788,7 @@ mixes scales: castelion-corporation has both $40–$50 (hourly) and $140k–$180
 keeps Manatal consistent with every other plugin's text path and is correct on
 all captured fixtures; the structured min/max remain exact regardless.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -2767,7 +2816,7 @@ key-free public source and yields the full field set. If Paylocity later exposes
 a keyed feed, the structured-first `resolveCompensation` contract and the typed
 layer make re-adding it incremental.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -2789,7 +2838,7 @@ than a location array. Spec 5004 must preserve every concrete label without chan
 **Default (proceeding):** **A** — deduplicate case-insensitively, keep source order, and join with
 `; `. A future DTO-versioning spec may adopt C across all multi-location sources.
 
-**Resolution.** _(pending human review — default A continues.)_
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _(pending human review — default A continues.)_
 
 ---
 
@@ -2816,7 +2865,7 @@ re-check scheduling. The open question is where the checker should plug into the
 invocation yet**; a later spec owns the maintenance-job consumer (store eviction for `expired`
 verdicts, retry cadence for `uncertain` ones).
 
-**Resolution.** _(pending human review — default A continues.)_
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _(pending human review — default A continues.)_
 
 ---
 
@@ -2841,7 +2890,7 @@ a definitive `active`/`expired` verdict, at a significant dependency and latency
 **Default (proceeding):** **A** — HTTP-only; uncertain verdicts stay non-destructive by contract.
 Revisit B/C only if a real consumer measures a material `bot_challenge` share on stored URLs.
 
-**Resolution.** _(pending human review — default A continues.)_
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _(pending human review — default A continues.)_
 
 ---
 
@@ -2864,7 +2913,7 @@ D-2 scopes the default to `it` only.
 **Default (proceeding):** **A** — `it` only; operators opt into more divisions via the
 `SOLIDJOBS_DIVISIONS` env var.
 
-**Resolution.** _(pending human review — default A continues.)_
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _(pending human review — default A continues.)_
 
 ---
 
@@ -2885,7 +2934,7 @@ FR-6/Q-1 maps `location.city = locations[0]` and leaves `state`/`country` `null`
 **Default (proceeding):** **A** — city only; `country` remains `null` until the wire payload
 provides evidence.
 
-**Resolution.** _(pending human review — default A continues.)_
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _(pending human review — default A continues.)_
 
 ---
 
@@ -2917,7 +2966,7 @@ workflow (Option B) for ATS adapters that require per-platform auth-flow researc
 if a future batch targets less-well-known companies whose sector/HQ the main loop cannot author
 accurately.
 
-**Resolution.** _(pending human review — default A continues.)_
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _(pending human review — default A continues.)_
 
 ---
 
@@ -2952,7 +3001,7 @@ plus three here:
 response is captured — Expr3ss needs a browser-grade fetch to clear the edge challenge; Connexys
 needs the post-migration feed host; HReasily needs a live hiring tenant.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -2980,7 +3029,7 @@ e2e header). Every network test tolerates zero results, so the suite passes whet
 public feed responds anonymously. Re-confirm and flip to verified=true once an anonymous careers
 response is captured against a live tenant.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -3014,7 +3063,7 @@ roles against real tenants until the wire shape is confirmed.
 run; keep them shipped (degrade gracefully) in the meantime. Matches the run-#412 precedent
 for Sage People / Cezanne (flagged for live re-confirmation, kept shipped).
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -3062,7 +3111,7 @@ the budget mismatch for all ~100 adapters at once. Holding off on A/B autonomous
 because it changes core DTO/HTTP behavior for every source (a product decision) and a
 concurrent run was active on shared files.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Superseded** by Q-130 (live e2e opt-in) and Q-133 (default HTTP timeout). Earlier status: _pending review._
 
 ---
 
@@ -3080,7 +3129,7 @@ explicitly; **C** — wait for a stable public API.
 **Default:** **A** — `handle` survives the rebrands; the HTTP client follows
 redirects. Re-evaluate if the host changes again.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -3094,7 +3143,7 @@ simple `?page=n`. The adapter replicates this best-effort, bounded by
 **Default:** **A** — best-effort token-replay pagination, page-1 guaranteed,
 never throws. Revisit if tenants with >480 roles under-collect.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -3107,7 +3156,7 @@ first listing page.
 **Default:** **A** — single listing page + per-job detail fan-out. Add page
 walking if a paginated tenant is observed.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -3120,7 +3169,7 @@ missing enrichment — it degrades to the listing teaser + tenant-derived compan
 
 **Default:** **A** — best-effort JSON-LD enrichment with listing-teaser fallback.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -3133,7 +3182,7 @@ ingests the tenant's default/config locale only to avoid duplicate roles.
 **Default:** **A** — default-locale-only ingestion. Add opt-in multi-locale
 fan-out (with cross-locale de-dup) if demand appears.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -3148,7 +3197,7 @@ slug and otherwise degrades to empty.
 **Default:** **A** — prefer `companyUrl`; best-effort `companySlug` fallback.
 A future seed-list should carry the full career-page URL for Teamdash tenants.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -3161,7 +3210,7 @@ credentialed APIs of both carry a date but are out of scope.
 **Default:** **A** — `datePosted: null` rather than guessing. Downstream
 `hoursOld` filtering simply won't apply to these sources. Acceptable.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -3175,7 +3224,7 @@ is ordinal with graceful absence.
 **Default:** **A** — ordinal chip parse + bilingual remote heuristic, verified
 stable across two tenants (recruitisio, allwyn).
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -3194,7 +3243,7 @@ degrade to empty.
 **Default:** **A** — no-auth, verified live (10 jobs). The REST path can be added
 later as an optional credentialed enrichment if needed.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -3219,7 +3268,7 @@ a known-good key for verification.
 re-verify opportunistically. A live capture would upgrade it to `verified` with
 no code change expected.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -3249,6 +3298,8 @@ non-obvious to a catalogue curator.
 **Default:** **A** — zero model churn, already works and is now documented. Revisit
 as **B** if the count of composite-identifier adapters keeps growing (it is a
 recurring shape: 2 of 10 this run).
+
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
 
 ---
 
@@ -3283,6 +3334,8 @@ adapters keep accumulating (now 8+ across runs #402–#403) — a shared resilie
 parser would cut duplicated selector logic. Track alongside the Q-043 transport
 follow-up.
 
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
+
 ---
 
 ## Q-045 — JobAdder Careerpage multi-page pagination & unlabelled-field classification
@@ -3311,6 +3364,8 @@ so those fields are assigned heuristically.
 throws) and matches every tenant verified live in run #402. Revisit when a
 multi-page or mis-classified JobAdder tenant is reported.
 
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
+
 ---
 
 ## Q-046 — Token-bootstrap ATS sources (Hireology) — refresh cadence & caching
@@ -3335,6 +3390,8 @@ like ClearCompany or path-key feeds like Recooty).
 **Default:** **A** — correctness over micro-optimization for a per-run scrape;
 revisit with **C** (a shared helper) if/when a second token-bootstrap ATS source
 appears, at which point the pattern is worth extracting.
+
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above.
 
 ---
 
@@ -3365,7 +3422,7 @@ Q-043 pluggable-transport follow-up rather than duplicating per-plugin paths.
 Each generic adapter already returns empty-and-logged for WAF-gated tenants
 (graceful), so coverage degrades safely until the shared transport lands.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -3396,7 +3453,7 @@ recorded as a tracked follow-up (Spec 296 Q-EF-1 / Non-Goals). Aligns with the
 constitution's "smallest load-bearing change" preference and avoids a heavy
 optional dependency before a concrete demand signal exists.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -3507,7 +3564,7 @@ health-check sweep; the scoring rubric is "does this signal
 match a noted question / acceptance / regression at this
 project's current state?".
 
-**Resolution:** _pending review._ The default C policy is in
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Moot:** a process question for upstream's hourly run. The fork's process is AGENTS.md §4 and §9 and `docs/runbooks/scheduled-run.md`. Earlier status: _pending review._ The default C policy is in
 effect for runs #84..whenever-a-trigger-fires; if the human
 owner prefers Option A / B / D, the next run's pickup will
 honour the resolution.
@@ -3594,7 +3651,7 @@ stay byte-identical). The Continental-hourly-low-end
 tradeoff is small enough to accept (operators who need it
 can use the symbol/ISO escape hatch).
 
-**Resolution:** _open — agent default = A. Pinned in Spec 019
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _open — agent default = A. Pinned in Spec 019
 / FR-1; revisit if production telemetry shows ≥ 1% of EU
 plugin calls dropping legitimate Continental hourly low-end
 ranges via the bare path._
@@ -4024,7 +4081,7 @@ date desc), and exposes the cost knob to operators who need
 finer control. The 25 number is round + matches the typical
 "first page" UX cap on dashboards.
 
-**Resolution:** _open — agent default = A. Pinned in Spec 013
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _open — agent default = A. Pinned in Spec 013
 / FR-11; revisit in Spec 016 (detail-page enrichment) if
 detail-fetch caching ships._
 
@@ -4075,7 +4132,7 @@ Reasoning:
   `docs/ATS_INTEGRATIONS.md`'s Oracle row (T13) so tenants
   hitting `INVALID_SITE_NUMBER` know where to look.
 
-**Resolution:** _open — agent default = A. Pinned in Spec 013
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _open — agent default = A. Pinned in Spec 013
 / FR-4; revisit if telemetry shows ≥ 5% of Oracle plugin calls
 returning `INVALID_SITE_NUMBER` errors at runtime._
 
@@ -4126,7 +4183,7 @@ Mercor would have to do something different.
   the full-catalogue path (no slug) and the post-filtered
   path (slug supplied).
 
-**Resolution:** _open — agent default = C. Pinned in Spec 013
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _open — agent default = C. Pinned in Spec 013
 / FR-7; revisit if dedup-engine load tests show post-filter
 allocations dominating Mercor's memory footprint (in which
 case Option A's force-slug-required becomes attractive)._
@@ -4199,7 +4256,7 @@ Reasoning:
   attractive — but that decision wants telemetry, not a
   speculative default at scaffold time.
 
-**Resolution:** _open — agent default = A. Pinned in Spec 013
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _open — agent default = A. Pinned in Spec 013
 / FR-9..FR-13; revisit when operational telemetry on the pure-HTTP
 path's Akamai-failure rate is available._
 
@@ -4491,7 +4548,7 @@ Reasons:
   refresh; AC-9 is a one-off Workable diff that doesn't
   warrant a separate spec.
 
-**Resolution:** _pending_ — proceeding with Option B for run
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Moot:** a process question for upstream's hourly run. The fork's process is AGENTS.md §4 and §9 and `docs/runbooks/scheduled-run.md`. Earlier status: _pending_ — proceeding with Option B for run
 #37 (open Spec 012 + extend `extractSalary` golden set + add
 `parseCurrency`). Revisit if operator feedback shows AC-7 is
 not the highest-leverage next step (e.g. a specific customer
@@ -4537,7 +4594,7 @@ current shape; defer Relay reshape to a separate spec when (if)
 upstream ships it. The breaker's per-source health metrics surface
 the regression within ~5 min (NFR-2) so detection is fast.
 
-**Resolution:** pending.
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: pending.
 
 ---
 
@@ -4573,7 +4630,7 @@ overrides. Three options:
 parses `companyUrl` to extract company name (Bloomberg / IBM)
 mirroring the upstream Python's `extract_company_name(url)` helper.
 
-**Resolution:** pending.
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: pending.
 
 ---
 
@@ -4613,7 +4670,7 @@ diverges materially in the future (e.g. Gem ships GraphQL Relay
 reshape per Q-023), it can be lifted into its own spec at that
 point.
 
-**Resolution:** pending.
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Moot:** a process question for upstream's hourly run. The fork's process is AGENTS.md §4 and §9 and `docs/runbooks/scheduled-run.md`. Earlier status: pending.
 
 ---
 
@@ -4725,7 +4782,7 @@ Reasons (scheduler):
   closes the HTTP listener, so no in-flight `store.putAll()` is
   abandoned.
 
-**Resolution:** _pending_ — proceeding with Option A on both axes
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending_ — proceeding with Option A on both axes
 (adopted in run #27). Two in-run refinements lock alongside the
 default:
 1. The interface's primary insert method is named `putBatch`
@@ -4854,7 +4911,7 @@ the backend matching the requested id ("pay-for-what-you-use" mode)?
   `GET /api/storage/backends` lists every available id (not just
   the active one).
 
-**Resolution:** _pending_ — proceeding with Option C. Revisit if the
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending_ — proceeding with Option C. Revisit if the
 "lazy resolve = registry only sees active" trade-off bites a future
 admin / observability feature, at which point an
 `AppStoreModule.forActiveWithRegistry(...)` variant could fan out
@@ -4953,7 +5010,7 @@ weren't called out in `tasks.md`:
   bootstrap-time validation in T12; until then, persistence is a
   no-op rather than a runtime error.
 
-**Resolution:** _pending_ — proceeding with Option A. Revisit if
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending_ — proceeding with Option A. Revisit if
 operator feedback shows the swallow-and-log pattern is hiding real
 production issues, at which point a `STORE_PERSIST_FAILURE_THRESHOLD`
 (consecutive failures → bootstrap-style fail-fast) would be a
@@ -5035,7 +5092,7 @@ latent design choices aren't called out in `tasks.md`:
 - The same controller keeps the DI graph shallow — both routes need
   the breaker that's already injected.
 
-**Resolution:** _pending_ — proceeding with Option A. Revisit if a
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending_ — proceeding with Option A. Revisit if a
 future feature requires multiple admin tiers (e.g. read-only ops vs
 full admin), at which point the Reflector key would graduate from
 `AdminAuth` to a roles-based `RequireRole(...)` decorator.
@@ -5108,7 +5165,7 @@ the bootstrapper into a generic `BootstrapHooks` mechanism if a third
 "discovery + token-based wiring" feature appears, but that abstraction
 is premature with two cases.
 
-**Resolution:** _pending_ — proceeding with Option A. Revisit if a
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending_ — proceeding with Option A. Revisit if a
 future plugin needs synchronous policy application at registration
 (e.g. to override the policy *before* the very first call) — the
 current bootstrap order is "first call may briefly use the default
@@ -5181,7 +5238,7 @@ and degrades cleanly when the bridge isn't wired (the Gauge is simply
 absent from `/metrics`). The encoding is documented in the Gauge's
 HELP text so PromQL authors don't need to read code.
 
-**Resolution:** _pending_ — proceeding with Option A. Revisit if
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending_ — proceeding with Option A. Revisit if
 operators surface friction with the numeric encoding.
 
 ---
@@ -5494,7 +5551,7 @@ the rule, and gives the cleanup a reviewable diff. Spec will be authored
 next run; this run does not touch the legacy comments to keep the
 Spec-003-Phase-1+2 commit focused.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **C**, leave the "Ported from" comments: the fork has no such rule, and edits would add port conflicts. Checked 2026-12-08: `source-company-cursor`'s `StapplyMap/1.0` User-Agent (`cursor.service.ts:30`) goes on the wire only under the `plugin` User-Agent mode; the default `identify` sends the configured one, because the plugin has no manifest opt-in (`http-client.ts:498-504`). Earlier status: _pending review._
 
 ---
 
@@ -5520,7 +5577,7 @@ loop a finer granularity and matches the 1-spec-1-package convention used for
 the existing 160 plugins. Future runs can opt into bulk specs if review fatigue
 shows up.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Moot:** a process question for upstream's hourly run. The fork's process is AGENTS.md §4 and §9 and `docs/runbooks/scheduled-run.md`. Earlier status: _pending review._
 
 ---
 
@@ -5536,7 +5593,7 @@ shows up.
 
 **Default (proceeding):** **A. BullMQ + `@nestjs/bullmq`** — newest stable, fits perf goals.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Moot:** no queue was built, and no `bullmq` or `bull` dependency exists. Reopen with a spec. Earlier status: _pending review._
 
 ---
 
@@ -5553,7 +5610,7 @@ shows up.
 **Default (proceeding):** **A. PostgreSQL via Prisma** for prod, plus a SQLite Drizzle
 adaptor for dev. Both behind the `IJobStore` plugin contract.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Moot:** built as defaulted (A; the Prisma, Drizzle and memory stores exist). Earlier status: _pending review._
 
 ---
 
@@ -5571,7 +5628,7 @@ adaptor for dev. Both behind the `IJobStore` plugin contract.
 
 **Default (proceeding):** **C. Hybrid** with B reserved for pairs with same hash prefix.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Moot:** built as defaulted (C, `packages/plugins/dedup-hybrid`); Q-151 refines it. Earlier status: _pending review._
 
 ---
 
@@ -5587,7 +5644,7 @@ adaptor for dev. Both behind the `IJobStore` plugin contract.
 
 **Default (proceeding):** **A** (matches constitution Article 6 §2).
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** Adopted as shipped: the code follows the default above. Earlier status: _pending review._
 
 ---
 
@@ -5605,6 +5662,6 @@ also asks for everything to be discoverable in `docs/`.
 **Default (proceeding):** **B. Canonical `.specify/specs/`**, indexed from `docs/index.md`.
 Avoids duplication; preserves Spec-Kit conventions.
 
-**Resolution:** _pending review._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Superseded** by AGENTS.md §4: `.specify/specs/` is the only spec location (B). Earlier status: _pending review._
 
 ---

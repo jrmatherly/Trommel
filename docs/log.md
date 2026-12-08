@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-08 run 30 — Plan 11 Phase 1 Step 1: the open questions
+
+Every pre-fork question from Q-002 to Q-129 without a resolution (94) now has one line, written by a script from plan 11's decisions Q1 and Q2:
+- **Named:** Q-120 to Q-129 as Q1 lists them (Q-126 was already resolved).
+- **Superseded:** Q-002, Q-059, Q-097, Q-098 and Q-099, each naming the fork decision that replaced it.
+- **Moot:** Q-004 to Q-007, Q-021, Q-024 and Q-042.
+- **Live:** Q-096 (plan 11 Phase 10) and Q-093 (Phase L).
+- **Q-008:** C, leave the comments. `source-company-cursor`'s `StapplyMap/1.0` User-Agent goes on the wire only under the `plugin` User-Agent mode (`http-client.ts:498-504`).
+- **The rest:** adopted as shipped. Each keeps its earlier status after the new line.
+
+Also added: Q-165 (plan 11 M1, the request-level `markets` field, dropped), and a correction on Q-162: iosdevjobs closed in March 2026.
+
 ## 2026-12-08 run 29 — Plan 11: Dice copies and `postingFingerprint`
 
 Assay asked whether 0.9.0 changed Dice's ids: 10.6% of its Dice rows share company, title and location. It did not. Measured on Assay's standby (read-only, by home-cluster) and on 200 live Dice jobs: the groups are new Dice pages, some exact copies or reposts and most different roles that share a title, and Dice's API has nothing that links a repost. Evidence in [findings §8](./plans/2026-12-08-plan-11-findings.md).
