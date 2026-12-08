@@ -5,7 +5,7 @@ import { isOutsideMarkets, OUTSIDE_MARKETS_DETAIL, readMarkets } from './source-
 /**
  * Sources this release never registers, whatever the environment says, each
  * with the question that retired it and the release that deletes it
- * (Spec 10022, Q-159; Spec 10035, Q-162). Discovery skips them as it skips
+ * (Spec 10022, Q-159; Spec 10035, Q-162; Spec 10038, Q-163). Discovery skips them as it skips
  * {@link DISABLED_SOURCES_ENV_VAR}, and nothing re-enables them. Their packages
  * and `Site` values stay until `removeIn`, so a request that still names one
  * passes validation and gets a `not_registered` row.
@@ -19,6 +19,21 @@ export const RETIREMENTS: Readonly<Partial<Record<Site, { question: string; remo
   [Site.CRUNCHBOARD]: { question: 'Q-162', removeIn: '0.10.0' },
   // The feed and the home page are 404.
   [Site.ANDROIDJOBS]: { question: 'Q-162', removeIn: '0.10.0' },
+  // Spec 10038: boards that cannot return jobs within the crawl policy.
+  // "iOS Dev Jobs is no longer active" on the home page since 2026-03-10.
+  [Site.IOSDEVJOBS]: { question: 'Q-163', removeIn: '0.11.0' },
+  // The feed returns 500; its last RSS was in 2022.
+  [Site.JOBSACUK]: { question: 'Q-163', removeIn: '0.11.0' },
+  // The public token is gone; a new one needs a captcha form.
+  [Site.WEB3CAREER]: { question: 'Q-163', removeIn: '0.11.0' },
+  // A DataDome captcha for our User-Agent; robots.txt disallows the browser fallback's page.
+  [Site.MONSTER]: { question: 'Q-163', removeIn: '0.11.0' },
+  // The same captcha wall as Monster.
+  [Site.CAREERBUILDER]: { question: 'Q-163', removeIn: '0.11.0' },
+  // The API address is a 404 while the site is up.
+  [Site.AUTHENTICJOBS]: { question: 'Q-163', removeIn: '0.11.0' },
+  // No new API registrations, and the plugin's URL and field names are wrong.
+  [Site.CAREERONESTOP]: { question: 'Q-163', removeIn: '0.11.0' },
 });
 
 export const RETIRED_SOURCES: readonly Site[] = Object.freeze(Object.keys(RETIREMENTS) as Site[]);

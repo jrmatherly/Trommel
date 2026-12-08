@@ -4,6 +4,7 @@
 
 #### Changed
 
+- **Seven boards retired** (Spec 10038, Q-163): `iosdevjobs`, `jobsacuk`, `web3career`, `monster`, `careerbuilder`, `authenticjobs` and `careeronestop` are never registered. A search that names one gets a `per_source` row `{ reason: "not_registered", detail: "retired (Q-163)" }`, outside `problemSources` and `sourcesFailed`. They leave the MCP source list; 0.11.0 deletes them.
 - **Jooble needs a keyword** (Spec 10037). Its API requires `keywords`, so a list-mode search (no `searchTerm`) skips Jooble: a `per_source` row `{ reason: "empty", detail: "requires a searchTerm; not queried in list mode (Spec 1720)" }` and a `keyword_required` entry in `problemSources`, as for StepStone and CareerOneStop. A keyword search is unchanged.
 
 ### [0.9.0] - 2026-12-08

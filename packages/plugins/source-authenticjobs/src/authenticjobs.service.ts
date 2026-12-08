@@ -29,6 +29,10 @@ import {
 } from './authenticjobs.constants';
 import { AuthenticJob, AuthenticJobsApiResponse } from './authenticjobs.types';
 
+/**
+ * @deprecated Retired in 0.10.0: its API address is a 404 (Spec 10038, Q-163); never
+ * registered (`RETIREMENTS` in `@ever-jobs/plugin`); removal target 0.11.0.
+ */
 @SourcePlugin({
   site: Site.AUTHENTICJOBS,
   name: 'AuthenticJobs',

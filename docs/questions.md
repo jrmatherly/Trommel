@@ -10,6 +10,20 @@
 
 ---
 
+## Q-163 — Retire boards that cannot return jobs
+
+**Context:** Seven boards fail on every production search, and none can be fixed within the crawl policy: iosdevjobs closed (its home page says "no longer active" since March 2026); jobs.ac.uk's feed returns 500 and was last RSS in 2022; web3career's public token is gone and a new one needs a captcha form; Monster and CareerBuilder answer our User-Agent with a DataDome captcha, and Monster's robots.txt disallows the page its browser fallback opens; Authentic Jobs' API address is a 404 while the site is up; CareerOneStop takes no new API registrations and its plugin is broken. Evidence: plan 11 findings §1, §2 and §6, re-checked on 2026-12-08 ([Spec 10038](../.specify/specs/10038-retire-failing-boards/spec.md)).
+
+**Options:**
+
+- **A. Retire them** (never registered, a `not_registered` row when named) and delete them in the release after, as Q-162 did.
+- **B. Leave them** failing on every search.
+- **C. Delete them now.**
+
+**Resolution (owner, 2026-12-08, plan 11 decisions B2, B3 and B4):** **A.** Retired in 0.10.0 with removal target 0.11.0. A board that comes back before then (web3career with a token) leaves the list instead.
+
+---
+
 ## Q-165 — A request-level `markets` field and region aliases (plan 10 M2)
 
 **Context:** `EVER_JOBS_MARKETS` (Q-161) scopes a whole deployment. Plan 10 M2 left open whether a request could name its own markets, with aliases such as `EU`.

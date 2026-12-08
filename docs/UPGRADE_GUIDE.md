@@ -2,9 +2,13 @@
 
 ## 0.10.0 (unreleased)
 
+**Seven boards retired (Spec 10038).**
+
+- `iosdevjobs`, `jobsacuk`, `web3career`, `monster`, `careerbuilder`, `authenticjobs` and `careeronestop` cannot return jobs within the crawl policy (Q-163). The server logs `Skipping retired plugin: … — retired (Q-163), removal target 0.11.0`. Drop them from `EVER_JOBS_DISABLED_SOURCES` and from any `siteType` list: 0.11.0 deletes them, and naming one then is a 400. The `CAREERONESTOP_*` and `AUTHENTICJOBS_API_KEY` settings do nothing.
+
 **The `Markets:` startup line counts the per-request boards (Spec 10037).**
 
-- With `EVER_JOBS_MARKETS` set, the line reads `Markets: US (33 boards not registered, 4 checked per request)` instead of `Markets: US (33 boards outside)`. The four are indeed, glassdoor, adzuna and careerjet: registered, and run only for a request whose `country` they search inside the markets. Update a log alert that matched the old text.
+- With `EVER_JOBS_MARKETS` set, the line reads `Markets: US (32 boards not registered, 4 checked per request)` instead of `Markets: US (33 boards outside)`. The four are indeed, glassdoor, adzuna and careerjet: registered, and run only for a request whose `country` they search inside the markets. Update a log alert that matched the old text.
 
 **Jooble is skipped in list mode (Spec 10037).**
 

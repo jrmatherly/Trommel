@@ -412,8 +412,6 @@ const SOURCES: SourceInfo[] = [
   { name: 'Google Jobs', id: 'google', type: 'job_board', requires_company_slug: false, description: 'Google job search aggregator' },
   { name: 'Dice', id: 'dice', type: 'job_board', requires_company_slug: false, description: 'Technology-focused job board' },
   { name: 'SimplyHired', id: 'simplyhired', type: 'job_board', requires_company_slug: false, description: 'General job search engine' },
-  { name: 'Monster', id: 'monster', type: 'job_board', requires_company_slug: false, description: 'One of the original job boards' },
-  { name: 'CareerBuilder', id: 'careerbuilder', type: 'job_board', requires_company_slug: false, description: 'Large general job board' },
   { name: 'StepStone', id: 'stepstone', type: 'job_board', requires_company_slug: false, description: 'European job board' },
   { name: 'Wellfound', id: 'wellfound', type: 'job_board', requires_company_slug: false, description: 'Startup and tech company jobs (formerly AngelList Talent)' },
   { name: 'Bayt', id: 'bayt', type: 'job_board', requires_company_slug: false, description: 'Middle East and North Africa job board' },
@@ -502,11 +500,9 @@ const SOURCES: SourceInfo[] = [
   { name: '4 Day Week', id: 'fourdayweek', type: 'remote', requires_company_slug: false, description: '4-day work week job listings' },
   { name: 'Startup.jobs', id: 'startupjobs', type: 'job_board', requires_company_slug: false, description: 'Startup jobs worldwide' },
   { name: 'NoDesk', id: 'nodesk', type: 'remote', requires_company_slug: false, description: 'Remote and flexible jobs' },
-  { name: 'Web3 Career', id: 'web3career', type: 'job_board', requires_company_slug: false, description: 'Web3/crypto/blockchain jobs' },
   { name: 'Jobstreet', id: 'jobstreet', type: 'job_board', requires_company_slug: false, description: 'Major Southeast Asian job board (SEEK)' },
 
   // Phase 10: Government Boards & ATS Expansion
-  { name: 'CareerOneStop', id: 'careeronestop', type: 'job_board', requires_company_slug: false, description: 'US Dept of Labor job search (NLx)' },
   { name: 'Arbeitsagentur', id: 'arbeitsagentur', type: 'job_board', requires_company_slug: false, description: 'German Federal Employment Agency' },
   { name: 'Jobylon', id: 'jobylon', type: 'ats', requires_company_slug: true, description: 'Scandinavian ATS (Nordic companies)' },
   { name: 'Homerun', id: 'homerun', type: 'ats', requires_company_slug: true, description: 'European SMB ATS' },
@@ -516,7 +512,6 @@ const SOURCES: SourceInfo[] = [
   { name: 'FindWork', id: 'findwork', type: 'aggregator', requires_company_slug: false, description: 'Developer/tech jobs aggregator' },
   { name: 'JobDataAPI', id: 'jobdataapi', type: 'aggregator', requires_company_slug: false, description: 'Global jobs aggregator API' },
   // Phase 12: ATS & niche board expansion
-  { name: 'Authentic Jobs', id: 'authenticjobs', type: 'job_board', requires_company_slug: false, description: 'Creative/dev job board' },
   { name: 'JobScore', id: 'jobscore', type: 'ats', requires_company_slug: true, description: 'JobScore ATS (public JSON feed)' },
   { name: 'TalentLyft', id: 'talentlyft', type: 'ats', requires_company_slug: true, description: 'TalentLyft ATS (European)' },
   // Phase 13: RSS niche board expansion
@@ -539,7 +534,6 @@ const SOURCES: SourceInfo[] = [
   { name: 'JobTech Dev', id: 'jobtechdev', type: 'job_board', requires_company_slug: false, description: 'Swedish Employment Service (50-80K jobs)' },
   { name: 'France Travail', id: 'francetravail', type: 'job_board', requires_company_slug: false, description: 'French National Employment Service (800K+ jobs)' },
   { name: 'NAV Arbeidsplassen', id: 'navjobs', type: 'job_board', requires_company_slug: false, description: 'Norwegian Labour and Welfare Administration' },
-  { name: 'jobs.ac.uk', id: 'jobsacuk', type: 'job_board', requires_company_slug: false, description: 'UK academic/higher education jobs' },
   { name: 'Jobindex', id: 'jobindex', type: 'job_board', requires_company_slug: false, description: "Denmark's largest job board" },
   // Phase 16: Global expansion (LatAm, gig, startup, Canada)
   { name: 'Get on Board', id: 'getonboard', type: 'job_board', requires_company_slug: false, description: 'Latin American tech job board (6K+ jobs)' },
@@ -583,7 +577,6 @@ const SOURCES: SourceInfo[] = [
   { name: 'Jobs.ch', id: 'jobsch', type: 'job_board', requires_company_slug: false, description: 'Swiss job board' },
   // Phase 24: UK & mobile dev expansion
   { name: 'Guardian Jobs', id: 'guardianjobs', type: 'job_board', requires_company_slug: false, description: 'UK job board (The Guardian newspaper)' },
-  { name: 'iOS Dev Jobs', id: 'iosdevjobs', type: 'job_board', requires_company_slug: false, description: 'iOS/Swift developer job board' },
   // Phase 25: DevOps, FP, diversity & niche expansion
   { name: 'DevOpsJobs', id: 'devopsjobs', type: 'job_board', requires_company_slug: false, description: 'DevOps & infrastructure job board (875+ jobs)' },
   { name: 'PowerToFly', id: 'powertofly', type: 'job_board', requires_company_slug: false, description: 'Diversity-focused remote job board' },

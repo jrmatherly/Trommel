@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-08 run 33 — Spec 10038: seven boards retired (plan 11 Phase 2)
+
+[Spec 10038](../.specify/specs/10038-retire-failing-boards/spec.md) and Q-163 retire iosdevjobs, jobsacuk, web3career, monster, careerbuilder, authenticjobs and careeronestop, with removal target 0.11.0.
+- **Re-checks (20:11 UTC, Trommel User-Agent, robots.txt first):** iosdevjobs' home page still says "no longer active"; Authentic Jobs' `/api/` is a 404. CareerOneStop's developer page answered 403 to our User-Agent, so its "no new registrations" text was not re-read; the retirement rests on the same-day research and the plugin's broken URL and fields.
+- **Code:** `RETIREMENTS` entries and `@deprecated` notes. They leave the MCP list (144 curated rows), the generated ids (1,947), `tool_manifest.json` and the README tables. `.env.example` marks their settings retired. The README's list-mode example now names Jooble instead of CareerOneStop.
+- **Markets:** the `Markets:` line in `UPGRADE_GUIDE.md` 0.10.0 now says 32 boards not registered (jobsacuk was one of the 33).
+- **Tests:** the retired-list and discovery tests failed first. The old test that kept iosdevjobs, jobsacuk and web3career registered now keeps only nodesk and elixirjobs.
+
+Checks: type check clean; `test:core` 7,474 passed (10 skipped); `test:scripts` 495 passed.
+
 ## 2026-12-08 run 32 — Spec 10037 done (plan 11 Phase 1)
 
 The second commit finishes [Spec 10037](../.specify/specs/10037-small-fixes-after-0-9-0/spec.md). Each test failed first:

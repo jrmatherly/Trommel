@@ -12,6 +12,12 @@ class FakeDrupaljobsService implements IScraper {
   scrape = empty;
 }
 
+@SourcePlugin({ site: Site.MONSTER, name: 'Monster (test)', category: 'job-board' })
+@Injectable()
+class FakeMonsterService implements IScraper {
+  scrape = empty;
+}
+
 @SourcePlugin({ site: Site.NODESK, name: 'NoDesk (test)', category: 'remote' })
 @Injectable()
 class FakeNodeskService implements IScraper {
@@ -38,6 +44,21 @@ describe('PluginDiscoveryService — boards retired by Spec 10035', () => {
     expect(log.mock.calls.map((c) => String(c[0]))).toEqual(
       expect.arrayContaining([
         expect.stringMatching(/Skipping retired plugin: Drupal Jobs \(test\) \(drupaljobs\) — retired \(Q-162\), removal target 0\.10\.0/),
+      ]),
+    );
+  });
+
+  it('skips a board retired by Spec 10038 with Q-163 and removal target 0.11.0', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [PluginModule],
+      providers: [FakeMonsterService, FakeNodeskService],
+    }).compile();
+    await moduleRef.init();
+    const registry = moduleRef.get(PluginRegistry);
+    expect(registry.has(Site.MONSTER)).toBe(false);
+    expect(log.mock.calls.map((c) => String(c[0]))).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/Skipping retired plugin: Monster \(test\) \(monster\) — retired \(Q-163\), removal target 0\.11\.0/),
       ]),
     );
   });

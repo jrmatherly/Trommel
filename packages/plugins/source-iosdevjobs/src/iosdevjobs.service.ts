@@ -21,6 +21,10 @@ import {
 import { IOSDEVJOBS_RSS_URL, IOSDEVJOBS_HEADERS } from './iosdevjobs.constants';
 import { IosdevjobsRssItem } from './iosdevjobs.types';
 
+/**
+ * @deprecated Retired in 0.10.0: the board has closed (Spec 10038, Q-163); never
+ * registered (`RETIREMENTS` in `@ever-jobs/plugin`); removal target 0.11.0.
+ */
 @SourcePlugin({
   site: Site.IOSDEVJOBS,
   name: 'iOSDevJobs',

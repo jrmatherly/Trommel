@@ -21,6 +21,10 @@ import {
 import { JOBSACUK_BASE_URL, JOBSACUK_DEFAULT_CATEGORY, JOBSACUK_HEADERS } from './jobsacuk.constants';
 import { JobsAcUkRssItem } from './jobsacuk.types';
 
+/**
+ * @deprecated Retired in 0.10.0: its feed returns 500 (Spec 10038, Q-163); never
+ * registered (`RETIREMENTS` in `@ever-jobs/plugin`); removal target 0.11.0.
+ */
 @SourcePlugin({
   site: Site.JOBSACUK,
   name: 'Jobs.ac.uk',

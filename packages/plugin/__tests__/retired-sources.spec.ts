@@ -11,10 +11,15 @@ import {
 
 // Spec 10022 — retirement; Spec 10036 deleted the first three (Q-159), Spec 10035 retired four closed boards (Q-162).
 describe('RETIRED_SOURCES (Spec 10022)', () => {
-  it('holds the four closed boards (Spec 10035); naukri, joinrise and echojobs are deleted (Spec 10036)', () => {
+  it('holds the closed boards (Spec 10035) and the boards that cannot return jobs (Spec 10038)', () => {
     expect([...RETIRED_SOURCES].sort()).toEqual(
-      [Site.DRUPALJOBS, Site.FUNCTIONALWORKS, Site.CRUNCHBOARD, Site.ANDROIDJOBS].sort(),
+      [
+        Site.DRUPALJOBS, Site.FUNCTIONALWORKS, Site.CRUNCHBOARD, Site.ANDROIDJOBS,
+        Site.IOSDEVJOBS, Site.JOBSACUK, Site.WEB3CAREER, Site.MONSTER, Site.CAREERBUILDER,
+        Site.AUTHENTICJOBS, Site.CAREERONESTOP,
+      ].sort(),
     );
+    expect(RETIREMENTS[Site.MONSTER]).toEqual({ question: 'Q-163', removeIn: '0.11.0' });
     expect(isRetiredSource('drupaljobs')).toBe(true);
     expect(isRetiredSource('linkedin')).toBe(false);
   });
@@ -57,8 +62,8 @@ describe('RETIREMENTS (Spec 10035)', () => {
     },
   );
 
-  it('leaves the live boards with broken plugins registered', () => {
-    for (const site of [Site.NODESK, Site.IOSDEVJOBS, Site.JOBSACUK, Site.WEB3CAREER, Site.ELIXIRJOBS]) {
+  it('leaves nodesk (fixed by plan 11 Phase 3) and elixirjobs (answers again) registered', () => {
+    for (const site of [Site.NODESK, Site.ELIXIRJOBS]) {
       expect(isRetiredSource(site)).toBe(false);
     }
   });

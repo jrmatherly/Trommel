@@ -17,6 +17,10 @@ import { createHttpClient, extractEmails, htmlToPlainText, markdownConverter, pa
 import { WEB3CAREER_API_URL, WEB3CAREER_HEADERS } from './web3career.constants';
 import { Web3CareerJob, Web3CareerResponse } from './web3career.types';
 
+/**
+ * @deprecated Retired in 0.10.0: its public token is gone (Spec 10038, Q-163); never
+ * registered (`RETIREMENTS` in `@ever-jobs/plugin`); removal target 0.11.0.
+ */
 @SourcePlugin({
   site: Site.WEB3CAREER,
   name: 'Web3Career',
