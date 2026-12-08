@@ -961,12 +961,12 @@ JobPost
 ├── companyLogo                  (Indeed)
 ├── bannerPhotoUrl               (Indeed)
 │
-├── skills[]                     (Naukri, retired in 0.8.0)
+├── skills[]                     (BuiltIn, SimplifyJobs, 4dayweek and others)
 ├── experienceRange              (Naukri, retired in 0.8.0)
 ├── companyRating                (Naukri, retired in 0.8.0)
 ├── companyReviewsCount          (Naukri, retired in 0.8.0)
 ├── vacancyCount                 (Naukri, retired in 0.8.0)
-├── workFromHomeType             (Naukri, retired in 0.8.0)
+├── workFromHomeType             (Dice, BuiltIn, 4dayweek and others)
 │
 └── careerLevel                  (every job; server-computed, Spec 1730)
     ├── level                    internship | new_grad | entry | mid | senior | staff | principal | manager | director | executive | unknown

@@ -772,7 +772,7 @@ export class JobsByLevelService implements IScraper {
     }
     const budget = fetchAllowed ? plan.detailBudget : 0;
     if (budget === 0 || uncached.length === 0) {
-      this.logger.log(`Level details: ${hits} cached, 0 read`);
+      this.logger.log(`Level details: ${hits} cached, 0 read (window 0 ms)`);
       return null;
     }
 

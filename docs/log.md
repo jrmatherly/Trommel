@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-08 run 11 — Plan 9 release review
+
+Two fresh reviewers read plan 9's work before 0.8.0: one the core (`apps/api`, `@ever-jobs/common`, `@ever-jobs/plugin`, models), one the plugins and docs. Phase 7 (Spec 10028) had no review of its own because it only deletes code; this review covers it. 0 critical, 1 important, 9 minor, all fixed here.
+
+- Important: `UPGRADE_GUIDE.md`, plan 9 (Phase 4 Step 3 and Phase R's Assay note) and Spec 10025 said to keep Assay's `JOBS_CLEANUP_MODE` at `dry-run` until Best-for-me's "not expired" filter exists. It already exists: Assay `a6c7945` (`apps/web/lib/best-for-me.ts:31`, `jobNotExpired`), in `v0.3.14`. They now say the filter shipped, `delete` removes rows past their expiry, and the mode is Assay's call.
+- Minor: Phase R's note cited `packages/triggers/src/cleanup.ts:167`, now `packages/triggers/src/work/cleanup.ts:165`; Phase 4 Step 3 said "Unverified" where Assay shows "Date unknown"; JobsByLevel's early `Level details: N cached, 0 read` line gains `(window 0 ms)`, as Spec 10024 says every detail line ends (no window is opened there); the guide said Himalayas and bdjobs send `expiresAt` on every job, now "where the source sends one"; the Spec 10014 index row notes `allow` was removed by Spec 10026; README's field tree no longer credits `skills[]` and `workFromHomeType` to Naukri alone; `search-completeness.ts`'s `problemSources` and `sourcesFailed` comments say a named site that is not registered never runs and is in neither (Spec 10022); the guide's 0.8.0 section adds that a site disabled by env and named in `siteType` is outside `problemSources` like a retired one, that `include_raw` or `deadline_ms` with a retired source is a 400 (`got 0`), and that a shared Redis cache serves 0.7.0's entries until they expire.
+
+Checks at `3f1a2dd8e`, before these fixes: type check exit 0, `test:scripts` 486 passed, `lint:docs` ok, `test:core` 7,321 passed.
+
 ## 2026-12-08 run 10 — Spec 10028 done: BuiltIn's and Dribbble's dead parsers removed
 
 Plan 9 Phase 7 done. Deleted what 0.7.0 marked `@deprecated` with removal target 0.8.0: BuiltIn's `extractFromNextData` and `processJob`, `builtin.types.ts` (`BuiltInJob`, `BuiltInPageData`) and `BUILTIN_JOB_TYPES`, with the imports only they used; Dribbble's `extractFromNextData` and `processApiJob`, so `scrape()` calls `parseHtml` directly (the same output on every page without `__NEXT_DATA__`, which is every live page), and the test that fed them a made-up page. The BuiltIn and Dribbble suites: 2 suites, 29 tests before; 2 suites, 28 tests after, the others unchanged. Records: deviations rows 82 and 85 say removed in 0.8.0; Specs 10016 §4.6 and 10017 §4.3 amended; plan 9 Phase 7 ticked and its status line; index rows; spec done. No operator- or client-visible change.

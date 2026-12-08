@@ -98,7 +98,7 @@ Read 2026-12-08, Assay not changed:
 - `assay/packages/jobs-api/src/types.ts:123` already has `expiresAt?: string`, parsed by `optStr` (`:203`); `descriptionComplete` is at `:120`. `stream.ts` and `ndjson.ts` pass the job object through.
 - `assay/packages/triggers/src/map-job.ts:56` maps `expiresAt: safeDate(dto.expiresAt)`; `safeDate` (`:84-89`) is `new Date(value)` with a `NaN` check, so a `Z` instant parses exactly (`map-job.test.ts:459-462` covers `"...Z"`).
 - **A value that disappears on a later run.** `expires_at` is an ordinary upsert column (`assay/packages/triggers/src/ingest/job-store.ts:200`, in the compared column list), so a run that sends no `expiresAt` writes null over a stored date. Himalayas and bdjobs send one on every row, so their values are stable. Dice is left out for this reason (§3).
-- **Cleanup.** Assay's cleanup counts `expires_at IS NOT NULL AND expires_at < now` as expired (`cleanup.ts:21,161`); `JOBS_CLEANUP_MODE` defaults to `dry-run`. With this spec deployed, `delete` would remove Himalayas and bdjobs rows past their expiry. Plan 9 Phase 4 Step 3: keep `dry-run` until Assay's Best-for-me "not expired" filter exists (Assay's call). The note for the Assay session goes into plan 9 Phase R.
+- **Cleanup.** Assay's cleanup counts `expires_at IS NOT NULL AND expires_at < now` as expired (`cleanup.ts:21,161`); `JOBS_CLEANUP_MODE` defaults to `dry-run`. With this spec deployed, `delete` would remove Himalayas and bdjobs rows past their expiry. Plan 9 Phase 4 Step 3: keep `dry-run` until Assay's Best-for-me "not expired" filter exists (Assay's call). (Release review, 2026-12-08: that filter already shipped in Assay `v0.3.14`, `a6c7945`; the mode is Assay's call.) The note for the Assay session goes into plan 9 Phase R.
 
 ## 3. Non-goals
 
@@ -139,4 +139,4 @@ No live host; fixtures and HTML strings only.
 - `docs/UPGRADE_GUIDE.md` 0.8.0: the same for an operator and a client, with Assay's cleanup note.
 - `docs/upstream-review/deviations.md`: one row for the field, the converter and the six plugins (the ATS four's `datePosted` change differs from upstream).
 - `docs/questions.md` Q-160: "Dice `expiresAt` after Assay keeps a stored expiry when a run sends none".
-- Plan 9 Phase 4 ticked; Phase R's note to the Assay session (values end in `Z`; keep `JOBS_CLEANUP_MODE` at `dry-run` until its "not expired" filter exists).
+- Plan 9 Phase 4 ticked; Phase R's note to the Assay session (values end in `Z`; Best-for-me's "not expired" filter shipped in Assay `v0.3.14`, so `JOBS_CLEANUP_MODE` is Assay's call; corrected by the release review).

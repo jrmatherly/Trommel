@@ -88,6 +88,9 @@ export interface SearchCompleteness {
    * `robots_disallowed`, `robots_unreachable`, `rate_limited`, `fetch_error`, `timeout`, `bad_input`,
    * `browser_unavailable`, `circuit_open`, `not_registered`, `unknown`). A `partial` source returned jobs and is not
    * counted; sources counted in {@link sourcesSkipped} are not counted again.
+   * Here `not_registered` is only the plugin-reported kind (a delegating plugin's
+   * missing backend, Spec 1680): a named site that is not registered never runs
+   * and is not counted (Spec 10022).
    */
   sourcesFailed: number;
   /**
@@ -100,7 +103,9 @@ export interface SearchCompleteness {
    * postings, in fan-out order, at most {@link MAX_PROBLEM_SOURCES}. Every
    * selected source not listed here (when {@link problemSourcesTotal} equals
    * the list's length) ran to the end, did not fail, and returned fewer than
-   * `resultsWanted` jobs.
+   * `resultsWanted` jobs. Since Spec 10022 a named site that is not registered
+   * (retired, or disabled by `EVER_JOBS_DISABLED_SOURCES`) is left out without
+   * having run; its `not_registered` row is only in `perSource`.
    */
   problemSources: ProblemSource[];
   /**
