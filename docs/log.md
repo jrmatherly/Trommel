@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-07 — Spec 10018: Dice detail descriptions (plan 8 Phase A)
+
+### The spec
+
+`.specify/specs/10018-dice-detail-description/` (spec, plan, tasks) and its `docs/index.md` row. Seven requests (User-Agent `Ever Jobs research`, 2026-12-08 00:59 UTC), each URL checked first with `RobotsTxtCache` in `respect`. The search API answered a plain term with the plugin's key (F23's 403s were `OR` queries); one request with a raw `|` in `fields=` met CloudFront's 400 and was resent encoded, as the plugin sends it. `fields=` replaces the 21 default fields rather than adding to them; `workplaceTypes` holds `Remote`, `Hybrid` and `On-Site` (85 `["On-Site"]`, 10 `["Hybrid"]`, 2 `["Remote","On-Site"]`, 2 `["On-Site","Hybrid"]`, 1 `null` of 100); `guid` is the job page's id on 120 of 120 jobs; the JSON-LD `description` is HTML (4,857 to 8,201 characters), JSON-escaped, not entity-escaped. Combined `employmentType` values (`Contract, Third Party`) need `getJobTypesFromString`. No challenge page was served, so the challenge fixture will be synthetic. Plan 8 Phase A now numbers 10018. No code changed.
+
 ## 2026-12-07 run 4 — Findings register brought up to `d4f5d5880`
 
 A third review of `docs/plans/2026-12-07-description-skills-findings.md` checked it against Specs 10015 to 10017; its main claims were checked against the production log and the code before any edit. The register's header names the later captures; F1's robots claim is labelled inferred; F2, F2c and F7b cite their old lines as at `a86a01b0`; F7b, F8, F13 and F15 record what Specs 10016 and 10017 and Phase J changed (BuiltIn's category filters results; Himalayas' `page=` route is robots-refused; jobstreet fails in production on 25 of 25 runs). A new section 5 adds F24 (BuiltIn has no `datePosted`; odd salaries dropped; new ids), F25 (jobstreet behind Cloudflare), F26 (Dribbble's real problem), F27 (BuiltIn Top Skills sent without a precision measurement) and F28 (Q-157 needs a before-figure taken before 0.7.0), and a table of which spec resolved which finding. Spec 10017 §3.2 now calls production's jobstreet failure measured.

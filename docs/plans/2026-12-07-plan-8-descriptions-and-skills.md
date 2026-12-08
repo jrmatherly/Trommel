@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Written 2026-12-07; revised the same evening after a second research round and two reviews (code references, design), then a second review round (findings register, plan consistency, Assay fit). Execution: subagent-driven (owner, 2026-12-07). Status: Phases J, 0 (Spec 10015), B (Spec 10016) and F (Spec 10017) done and reviewed on 2026-12-07; Phases A, C, D and E not started; Phase I waits for Assay's guard.
+Written 2026-12-07; revised the same evening after a second research round and two reviews (code references, design), then a second review round (findings register, plan consistency, Assay fit). Execution: subagent-driven (owner, 2026-12-07). Status: Phases J, 0 (Spec 10015), B (Spec 10016) and F (Spec 10017) done and reviewed on 2026-12-07; Phase A (Spec 10018) in progress; Phases C, D and E not started; Phase I waits for Assay's guard.
 
 **Goal.** Give Assay a full, stable description for the boards that send none or a snippet (Dice, BuiltIn, Wellfound, SimplifyJobs, JobsByLevel), a skills list only where the board's list holds real skills, and correct salary periods for Himalayas.
 
@@ -78,13 +78,13 @@ Written 2026-12-07; revised the same evening after a second research round and t
 - [x] **Step 2:** Write the tests: `new JobPostDto({ description: 'x', descriptionComplete: true })` keeps the flag; `JSON.stringify` of a DTO without it has no `descriptionComplete` key; `normalizeJobPost` (`packages/common/src/utils/job-post-normalize.ts`) keeps `descriptionComplete: false`. Run them, then the type check; expect the jest tests to PASS already (SWC does not type-check; they pin the behaviour) and the type check to FAIL on `descriptionComplete` (excess property).
 - [x] **Step 3:** Add the field with a one-line doc comment and the `API_CHANGELOG.md` entry (additive response field; REST and NDJSON only, GraphQL `JobPostGql` unchanged). Name Dice, Wellfound, SimplifyJobs and JobsByLevel in the `descriptionDepth` description (not BuiltIn, which fetches no job page), where unset means `detail-25`. Contract check (washplant `CLAUDE.md`, "The one contract between them"): Assay `types.ts` gains the field (Assay description-guard Task 1); `stream.ts` and `ndjson.ts` need no change (`parseJobPost`, passthrough). Run the tests and the type check; expect PASS. Add the deviations row for `job-post.dto.ts`, tick, log, spec done; commit `feat(models): say whether a description is the posting's full text`.
 
-## Phase A: Dice (Spec number assigned when written)
+## Phase A: Dice (Spec 10018)
 
 ### Task A1: Spec and fixtures
 
-- [ ] **Step 1:** Write `.specify/specs/<n>-dice-detail-description/` from F1, F1b, F17, F23, D3, D4.
+- [x] **Step 1:** Write `.specify/specs/10018-dice-detail-description/` from F1, F1b, F17, F23, D3, D4.
 - [ ] **Step 2:** Send one plain-term search with the plugin's key (F23). If it is refused, try once from production's egress; if that is refused too, stop and report to the owner. Otherwise capture, trimmed and dated (at most 7 requests, User-Agent `Ever Jobs research`): the `www.dice.com` robots.txt; one search page without `fields=` and one with `fields=` naming `isRemote|workplaceTypes`; three detail pages; a challenge page if served (else the synthetic rule in Global constraints). Record in the spec: whether `fields=` replaces or adds to the 21 default fields; Dice's exact `workplaceTypes` literals; that `guid` equals the path segment of `detailsPageUrl`; whether the JSON-LD `description` is HTML or entity-escaped HTML.
-- [ ] **Step 3:** Index row; `npm run lint:docs`; tick; commit `docs(spec-<n>): Dice detail descriptions`, then the fixtures as `test(plugin/source-dice): dated captures for Spec <n>`.
+- [ ] **Step 3:** Index row; `npm run lint:docs`; tick; commit `docs(spec-10018): Dice detail descriptions`, then the fixtures as `test(plugin/source-dice): dated captures for Spec 10018`.
 
 ### Task A2: Search mapping
 
