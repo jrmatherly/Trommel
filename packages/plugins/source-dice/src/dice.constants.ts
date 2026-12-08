@@ -51,3 +51,18 @@ export const DICE_HEADERS: Record<string, string> = {
 
 /** Page size per request */
 export const DICE_PAGE_SIZE = 20;
+
+/** Job pages fetched per scrape by `descriptionDepth`; unset or unknown means `detail-25` (Spec 10018 §4.2). */
+export const DICE_DETAIL_BUDGET = { board: 0, 'detail-25': 25, 'detail-all': 100 } as const;
+
+/** Operator cap on job pages fetched per scrape, a non-negative integer. */
+export const DICE_MAX_DETAIL_FETCHES_ENV = 'DICE_MAX_DETAIL_FETCHES';
+
+/** The detail phase starts no fetch after this long, well inside the fan-out deadline. */
+export const DICE_DETAIL_TIME_BUDGET_MS = 45_000;
+
+export const DICE_DETAIL_CACHE_MAX = 2000;
+export const DICE_DETAIL_CACHE_TTL_MS = 7 * 24 * 3_600_000;
+
+/** Description HTML kept per cached job; captured pages hold 5,000 to 8,200 characters. */
+export const DICE_DETAIL_HTML_MAX = 50_000;

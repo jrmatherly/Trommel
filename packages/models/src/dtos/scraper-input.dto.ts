@@ -266,7 +266,7 @@ export class ScraperInputDto {
   @ApiPropertyOptional({
     enum: ['board', 'detail-25', 'detail-all'],
     description:
-      'Tesla per-job description fetch budget (Spec 013 / Q-031 / FR-11). `board` skips per-job GETs (descriptions remain empty); `detail-25` (default) caps follow-ups at 25 to honour NFR-2; `detail-all` fetches every job (multi-hour cost — opt-in only). Also honoured by Softy (Spec 1691), where unset means every wanted offer and `board` also selects listing discovery under `crawl.discovery=auto`. JobsByLevel honours it too (Spec 1693). Plan 8 will add Dice, Wellfound and SimplifyJobs, where unset means `detail-25`.',
+      'Tesla per-job description fetch budget (Spec 013 / Q-031 / FR-11). `board` skips per-job GETs (descriptions remain empty); `detail-25` (default) caps follow-ups at 25 to honour NFR-2; `detail-all` fetches every job (multi-hour cost — opt-in only). Also honoured by Softy (Spec 1691), where unset means every wanted offer and `board` also selects listing discovery under `crawl.discovery=auto`. JobsByLevel honours it too (Spec 1693), and Dice (Spec 10018), where unset means `detail-25` and `detail-all` means 100 job pages. Plan 8 will add Wellfound and SimplifyJobs, where unset also means `detail-25`.',
     default: 'detail-25',
   })
   @IsOptional()

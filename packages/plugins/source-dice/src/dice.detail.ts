@@ -1,0 +1,155 @@
+import { Logger } from '@nestjs/common';
+import {
+  BoundedTtlCache,
+  getScrapeContext,
+  htmlToPlainText,
+  markdownConverter,
+  parseJobPostingLd,
+  type HttpClient,
+} from '@ever-jobs/common';
+import {
+  DescriptionFormat,
+  JobPostDto,
+  ScrapeDiagnostics,
+  ScraperInputDto,
+  classifyScrapeError,
+} from '@ever-jobs/models';
+import {
+  DICE_DETAIL_BUDGET,
+  DICE_DETAIL_CACHE_MAX,
+  DICE_DETAIL_CACHE_TTL_MS,
+  DICE_DETAIL_HTML_MAX,
+  DICE_DETAIL_TIME_BUDGET_MS,
+  DICE_MAX_DETAIL_FETCHES_ENV,
+} from './dice.constants';
+
+export interface DiceDetail {
+  descriptionHtml: string;
+}
+
+/** A search job and the key its detail is cached under (`guid`, else the page URL). */
+export interface DiceDetailTarget {
+  job: JobPostDto;
+  key: string;
+}
+
+/** The detail phase's clock; tests replace `now`. */
+export const diceDetailRuntime: { now: () => number } = { now: () => Date.now() };
+
+const logger = new Logger('DiceDetail');
+
+const detailCache = new BoundedTtlCache<DiceDetail>(DICE_DETAIL_CACHE_MAX, DICE_DETAIL_CACHE_TTL_MS, () =>
+  diceDetailRuntime.now(),
+);
+
+export function resetDiceDetailCache(): void {
+  detailCache.clear();
+}
+
+/** The job page's JSON-LD description; `null` for a page without one (a challenge, a login wall, a blank description). */
+export function parseDiceDetail(html: string): DiceDetail | null {
+  for (const posting of parseJobPostingLd(html)) {
+    const description = posting.description?.trim();
+    if (description) return { descriptionHtml: description.slice(0, DICE_DETAIL_HTML_MAX) };
+  }
+  return null;
+}
+
+/** Job pages one scrape may fetch: the depth's budget, capped by `DICE_MAX_DETAIL_FETCHES`. */
+export function diceDetailBudget(depth: string | undefined, env: NodeJS.ProcessEnv = process.env): number {
+  const budget =
+    depth && Object.prototype.hasOwnProperty.call(DICE_DETAIL_BUDGET, depth)
+      ? DICE_DETAIL_BUDGET[depth as keyof typeof DICE_DETAIL_BUDGET]
+      : DICE_DETAIL_BUDGET['detail-25'];
+  const raw = env[DICE_MAX_DETAIL_FETCHES_ENV]?.trim();
+  if (!raw) return budget;
+  if (!/^\d+$/.test(raw)) {
+    logger.warn(`${DICE_MAX_DETAIL_FETCHES_ENV}=${raw} is not a non-negative integer; ignored`);
+    return budget;
+  }
+  return Math.min(budget, Number(raw));
+}
+
+function formatDescription(html: string, format: DescriptionFormat | undefined): string | null {
+  if (format === DescriptionFormat.HTML) return html;
+  if (format === DescriptionFormat.PLAIN) return htmlToPlainText(html) || null;
+  return markdownConverter(html) || htmlToPlainText(html) || null;
+}
+
+function applyDetail(job: JobPostDto, detail: DiceDetail, format: DescriptionFormat | undefined): void {
+  const description = formatDescription(detail.descriptionHtml, format);
+  if (!description) return;
+  job.description = description;
+  job.descriptionComplete = true;
+}
+
+/** Newest `datePosted` first; ties keep board order; undated jobs last, in board order. */
+function newestFirst(targets: DiceDetailTarget[]): DiceDetailTarget[] {
+  const postedAt = (target: DiceDetailTarget): number => {
+    const ms = Date.parse(String(target.job.datePosted ?? ''));
+    return Number.isNaN(ms) ? Number.NEGATIVE_INFINITY : ms;
+  };
+  return targets
+    .map((target) => ({ target, at: postedAt(target) }))
+    .sort((a, b) => (a.at === b.at ? 0 : b.at - a.at))
+    .map(({ target }) => target);
+}
+
+/**
+ * Replace each job's search summary with its page's full description (Spec 10018 §4.2):
+ * cached details first, at no cost, then sequential fetches of uncached pages, newest
+ * first, until the budget, the time budget or the scrape's abort signal runs out. Jobs
+ * not reached keep their list data. Returns a diagnostic only when a fetch failed.
+ */
+export async function enrichDiceJobs(
+  client: Pick<HttpClient, 'get'>,
+  targets: DiceDetailTarget[],
+  input: ScraperInputDto,
+): Promise<ScrapeDiagnostics | undefined> {
+  const format = input.descriptionFormat;
+  const uncached: DiceDetailTarget[] = [];
+  let hits = 0;
+  for (const target of targets) {
+    if (!target.job.jobUrl) continue;
+    const cached = detailCache.get(target.key);
+    if (cached) {
+      hits++;
+      applyDetail(target.job, cached, format);
+    } else {
+      uncached.push(target);
+    }
+  }
+
+  const budget = diceDetailBudget(input.descriptionDepth);
+  const deadline = diceDetailRuntime.now() + DICE_DETAIL_TIME_BUDGET_MS;
+  const signal = getScrapeContext()?.signal;
+  let fetched = 0;
+  let failed = 0;
+  let firstFailure: ScrapeDiagnostics | undefined;
+
+  for (const { job, key } of newestFirst(uncached)) {
+    if (fetched >= budget || diceDetailRuntime.now() >= deadline || signal?.aborted) break;
+    fetched++;
+    try {
+      const response = await client.get<string>(job.jobUrl);
+      const detail = parseDiceDetail(typeof response.data === 'string' ? response.data : '');
+      if (!detail) {
+        failed++;
+        firstFailure ??= new ScrapeDiagnostics('blocked', `${job.jobUrl} has no JobPosting description`);
+        continue;
+      }
+      detailCache.set(key, detail);
+      applyDetail(job, detail, format);
+    } catch (err) {
+      failed++;
+      firstFailure ??= classifyScrapeError(err);
+    }
+  }
+
+  logger.log(`Dice details: ${hits} cached, ${fetched} fetched, ${failed} failed`);
+  if (!firstFailure) return undefined;
+  return new ScrapeDiagnostics(
+    firstFailure.reason,
+    `${failed} of ${fetched} detail fetches failed: ${firstFailure.detail ?? 'unknown error'}`,
+  );
+}

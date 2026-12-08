@@ -35,6 +35,7 @@ import {
   DICE_JOB_DETAIL_URL,
   DICE_SEARCH_FIELDS,
 } from './dice.constants';
+import { enrichDiceJobs, type DiceDetailTarget } from './dice.detail';
 import type { DiceApiJob, DiceApiResponse } from './dice.types';
 
 /** `workplaceTypes` lists with a single meaning (Spec 10018 §4.1); any other list leaves the work mode unset. */
@@ -124,11 +125,21 @@ export class DiceService implements IScraper, OnModuleDestroy {
     // reported solely when every fallback also comes back empty.
     let failure: ScrapeDiagnostics | undefined;
 
-    // Primary: JSON API
+    // Primary: JSON API, then each job's page for its full description
     try {
-      const apiJobs = await this.scrapeWithApi(input, resultsWanted);
-      if (apiJobs.length > 0) {
-        return new JobResponseDto(apiJobs);
+      const targets = await this.scrapeWithApi(input, resultsWanted);
+      if (targets.length > 0) {
+        const detailClient = createHttpClient({
+          proxies: input.proxies,
+          caCert: input.caCert,
+          timeout: input.requestTimeout,
+        });
+        detailClient.setHeaders(DICE_HEADERS);
+        const diagnostics = await enrichDiceJobs(detailClient, targets, input);
+        return new JobResponseDto(
+          targets.map(({ job }) => job),
+          diagnostics,
+        );
       }
       this.logger.log('Dice API returned zero results, trying HTML fallback');
     } catch (err: any) {
@@ -161,7 +172,7 @@ export class DiceService implements IScraper, OnModuleDestroy {
   private async scrapeWithApi(
     input: ScraperInputDto,
     resultsWanted: number,
-  ): Promise<JobPostDto[]> {
+  ): Promise<DiceDetailTarget[]> {
     const client = createHttpClient({
       proxies: input.proxies,
       caCert: input.caCert,
@@ -169,7 +180,7 @@ export class DiceService implements IScraper, OnModuleDestroy {
     });
     client.setHeaders(DICE_API_HEADERS);
 
-    const allJobs: JobPostDto[] = [];
+    const allJobs: DiceDetailTarget[] = [];
     let page = 1;
     const maxPages = Math.ceil(resultsWanted / DICE_PAGE_SIZE) + 1;
 
@@ -190,8 +201,10 @@ export class DiceService implements IScraper, OnModuleDestroy {
 
         if (!data?.data?.length) break;
 
-        const jobs = data.data.map(mapDiceSearchJob).filter((job): job is JobPostDto => job !== null);
-        allJobs.push(...jobs);
+        for (const raw of data.data) {
+          const job = mapDiceSearchJob(raw);
+          if (job) allJobs.push({ job, key: raw.guid ?? job.jobUrl });
+        }
 
         // If we got fewer results than page size, there are no more pages
         if (data.data.length < DICE_PAGE_SIZE) break;

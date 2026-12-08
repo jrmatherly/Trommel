@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10018 |
-| Status       | in progress |
+| Status       | done |
 | Area         | `@ever-jobs/source-dice` |
 | Last updated | 2026-12-07 |
 

@@ -1,16 +1,86 @@
 import 'reflect-metadata';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 
 const mockRequest = jest.fn();
+const mockScrapeContext = jest.fn();
 
 jest.mock('@ever-jobs/common', () => ({
   ...(jest.requireActual('@ever-jobs/common') as object),
   createHttpClient: () => ({ get: mockRequest, post: mockRequest, setHeaders: jest.fn() }),
-  randomSleep: jest.fn().mockResolvedValue(undefined),
+  getScrapeContext: () => mockScrapeContext(),
   BrowserPool: { getPage: jest.fn().mockRejectedValue(new Error('no browser in unit tests')), navigate: jest.fn() },
 }));
 
-import { ScraperInputDto } from '@ever-jobs/models';
+import { DescriptionFormat, JobPostDto, ScraperInputDto } from '@ever-jobs/models';
 import { DiceService } from '../src/dice.service';
+import { DICE_API_URL, DICE_DETAIL_TIME_BUDGET_MS } from '../src/dice.constants';
+import { diceDetailRuntime, resetDiceDetailCache } from '../src/dice.detail';
+import type { DiceApiJob, DiceApiResponse } from '../src/dice.types';
+
+const fixture = (name: string): string => readFileSync(join(__dirname, 'fixtures', name), 'utf8');
+
+const DETAIL = fixture('detail-89a13bad.2026-12-07.html');
+const CHALLENGE = fixture('challenge.synthetic.html');
+const TEMPLATE = (JSON.parse(fixture('search-fields.2026-12-07.json')) as DiceApiResponse).data[0];
+
+const DETAIL_PREFIX = 'https://www.dice.com/job-detail/';
+
+/** `n` search jobs built from a captured one, `g<i>` as guid; `posted(i)` sets each date. */
+const apiJobs = (n: number, posted: (i: number) => string | undefined = (i) => `2026-12-0${1 + (i % 7)}T00:00:00Z`) =>
+  Array.from({ length: n }, (_, i): DiceApiJob => ({
+    ...TEMPLATE,
+    id: `id${i}`,
+    jobId: `id${i}`,
+    guid: `g${i}`,
+    detailsPageUrl: `${DETAIL_PREFIX}g${i}`,
+    postedDate: posted(i),
+    modifiedDate: undefined,
+  }));
+
+let clock = 0;
+let inFlight = 0;
+let maxInFlight = 0;
+let detailFetched: string[] = [];
+
+/** Serve `jobs` from the search API and `page(url)` for each job page. */
+const serve = (jobs: DiceApiJob[], page: (url: string) => Promise<unknown> = async () => ({ data: DETAIL })) => {
+  mockRequest.mockImplementation(async (url: string) => {
+    if (url.startsWith(DICE_API_URL)) {
+      return { data: { data: new URL(url).searchParams.get('page') === '1' ? jobs : [] } };
+    }
+    detailFetched.push(url.slice(DETAIL_PREFIX.length));
+    inFlight++;
+    maxInFlight = Math.max(maxInFlight, inFlight);
+    try {
+      await Promise.resolve();
+      return await page(url);
+    } finally {
+      inFlight--;
+    }
+  });
+};
+
+const scrape = (input: Partial<ScraperInputDto> = {}) =>
+  new DiceService().scrape(new ScraperInputDto({ searchTerm: 'software engineer', resultsWanted: 30, ...input } as never));
+
+const complete = (jobs: JobPostDto[]) => jobs.filter((j) => j.descriptionComplete === true).map((j) => j.id);
+
+beforeEach(() => {
+  mockRequest.mockReset();
+  mockScrapeContext.mockReset();
+  resetDiceDetailCache();
+  clock = 0;
+  diceDetailRuntime.now = () => clock;
+  inFlight = 0;
+  maxInFlight = 0;
+  detailFetched = [];
+  delete process.env.DICE_MAX_DETAIL_FETCHES;
+});
+
+afterAll(() => {
+  diceDetailRuntime.now = () => Date.now();
+});
 
 // SEC-19: a failed request must stay distinguishable from an empty board.
 describe('DiceService failure diagnostics', () => {
@@ -22,5 +92,141 @@ describe('DiceService failure diagnostics', () => {
     expect(result.jobs).toEqual([]);
     expect(result.diagnostics?.reason).toBe('fetch_error');
     expect(result.diagnostics?.detail).toContain('503');
+  });
+});
+
+describe('DiceService detail phase', () => {
+  it('fetches 25 job pages one at a time when descriptionDepth is unset', async () => {
+    serve(apiJobs(30));
+    const result = await scrape();
+
+    expect(result.jobs).toHaveLength(30);
+    expect(detailFetched).toHaveLength(25);
+    expect(maxInFlight).toBe(1);
+    expect(result.diagnostics).toBeUndefined();
+    const full = result.jobs.filter((j) => j.descriptionComplete === true);
+    expect(full).toHaveLength(25);
+    expect(full[0].description?.length).toBeGreaterThan(4000);
+    expect(full[0].description).toContain('Software Engineer II');
+    expect(full[0].description).not.toContain('<div');
+    const rest = result.jobs.filter((j) => j.descriptionComplete !== true);
+    expect(rest).toHaveLength(5);
+    for (const job of rest) {
+      expect(job.descriptionComplete).toBe(false);
+      expect(job.description).toHaveLength(500);
+    }
+    for (const job of result.jobs) expect(job.skills).toEqual([]);
+  });
+
+  it('fetches the 25 newest, undated jobs last', async () => {
+    // Even indexes undated; odd ones dated, older as the index grows.
+    const posted = (i: number) => (i % 2 ? new Date(Date.UTC(2026, 11, 7) - i * 3_600_000).toISOString() : undefined);
+    serve(apiJobs(30, posted));
+    await scrape();
+
+    const dated = Array.from({ length: 15 }, (_, k) => `g${2 * k + 1}`);
+    const undated = Array.from({ length: 10 }, (_, k) => `g${2 * k}`);
+    expect(detailFetched).toEqual([...dated, ...undated]);
+  });
+
+  it('board fetches no page but applies a cached detail', async () => {
+    serve(apiJobs(3));
+    await scrape({ descriptionDepth: 'detail-25', resultsWanted: 3 });
+    expect(detailFetched).toHaveLength(3);
+
+    detailFetched = [];
+    serve(apiJobs(5));
+    const result = await scrape({ descriptionDepth: 'board', resultsWanted: 5 });
+    expect(detailFetched).toEqual([]);
+    expect(complete(result.jobs)).toEqual(['dice-id0', 'dice-id1', 'dice-id2']);
+  });
+
+  it('converts a detail per descriptionFormat', async () => {
+    serve(apiJobs(1));
+    const html = await scrape({ resultsWanted: 1, descriptionFormat: DescriptionFormat.HTML });
+    expect(html.jobs[0].description?.startsWith('<img src=""><br /><br /><div')).toBe(true);
+
+    const plain = await scrape({ resultsWanted: 1, descriptionFormat: DescriptionFormat.PLAIN });
+    expect(plain.jobs[0].description).not.toMatch(/<[a-z]/i);
+    expect(plain.jobs[0].descriptionComplete).toBe(true);
+  });
+
+  it('DICE_MAX_DETAIL_FETCHES=3 caps the fetches at 3', async () => {
+    process.env.DICE_MAX_DETAIL_FETCHES = '3';
+    serve(apiJobs(30));
+    const result = await scrape();
+    expect(detailFetched).toHaveLength(3);
+    expect(complete(result.jobs)).toHaveLength(3);
+  });
+
+  it('a second scrape fetches none of the cached 25 and up to 25 others', async () => {
+    const jobs = apiJobs(60);
+    serve(jobs);
+    await scrape({ resultsWanted: 60 });
+    const first = [...detailFetched];
+    expect(first).toHaveLength(25);
+
+    detailFetched = [];
+    const result = await scrape({ resultsWanted: 60 });
+    expect(detailFetched).toHaveLength(25);
+    expect(detailFetched.filter((g) => first.includes(g))).toEqual([]);
+    expect(complete(result.jobs)).toHaveLength(50);
+  });
+
+  it('stops at the time budget and returns every list job', async () => {
+    serve(apiJobs(30), async () => {
+      clock += 10_000;
+      return { data: DETAIL };
+    });
+    const result = await scrape();
+
+    expect(detailFetched).toHaveLength(Math.ceil(DICE_DETAIL_TIME_BUDGET_MS / 10_000));
+    expect(result.jobs).toHaveLength(30);
+    expect(complete(result.jobs)).toHaveLength(5);
+    expect(result.diagnostics).toBeUndefined();
+  });
+
+  it('stops when the scrape is aborted', async () => {
+    const controller = new AbortController();
+    mockScrapeContext.mockReturnValue({ signal: controller.signal });
+    serve(apiJobs(30), async () => {
+      if (detailFetched.length === 2) controller.abort();
+      return { data: DETAIL };
+    });
+    const result = await scrape();
+
+    expect(detailFetched).toHaveLength(2);
+    expect(result.jobs).toHaveLength(30);
+  });
+
+  it('a 503 job page keeps the summary and reports fetch_error', async () => {
+    serve(apiJobs(3), async (url) => {
+      if (url.endsWith('/g1')) throw new Error('Request failed with status code 503');
+      return { data: DETAIL };
+    });
+    const result = await scrape({ resultsWanted: 3 });
+
+    expect(result.jobs).toHaveLength(3);
+    const failed = result.jobs.find((j) => j.id === 'dice-id1');
+    expect(failed?.description).toHaveLength(500);
+    expect(failed?.descriptionComplete).toBe(false);
+    expect(complete(result.jobs)).toHaveLength(2);
+    expect(result.diagnostics?.reason).toBe('fetch_error');
+    expect(result.diagnostics?.detail).toBe('1 of 3 detail fetches failed: Request failed with status code 503');
+  });
+
+  it('a challenge page reports blocked and is not cached', async () => {
+    serve(apiJobs(2), async (url) => ({ data: url.endsWith('/g0') ? CHALLENGE : DETAIL }));
+    const result = await scrape({ resultsWanted: 2 });
+
+    expect(result.diagnostics?.reason).toBe('blocked');
+    expect(result.diagnostics?.detail).toContain('1 of 2 detail fetches failed');
+    expect(complete(result.jobs)).toEqual(['dice-id1']);
+
+    detailFetched = [];
+    serve(apiJobs(2));
+    const again = await scrape({ resultsWanted: 2 });
+    expect(detailFetched).toEqual(['g0']);
+    expect(complete(again.jobs)).toEqual(['dice-id0', 'dice-id1']);
   });
 });
