@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 Spec 10022 — Retire naukri, joinrise and echojobs (spec)
+
+[Spec 10022](../.specify/specs/10022-retire-dead-sources/spec.md) written for plan 9 Phase 1 (Q-159, E1, E2): a built-in `RETIRED_SOURCES` list in `@ever-jobs/plugin` that discovery skips, the three services `@deprecated` with removal target 0.9.0, and every list that offers them (MCP, CLI, `DEFAULT_SITE_NAMES`, `tool_manifest.json`, README, docs) cleaned; a request that names a site with no registered scraper gets a `not_registered` row (`retired (Q-159)`, `disabled by EVER_JOBS_DISABLED_SOURCES` or `not registered`) on both of the fan-out's returns, outside `problemSources` and `sourcesFailed`. The plan's line references were re-checked at `c800d33d0` and hold.
+
 ## 2026-12-08 run 2 — Plan 9 written
 
 The owner decided Q-159 (retire naukri, joinrise and echojobs) and asked for every other open item to be researched and the recommendations recorded as decisions. Four read-only research passes covered the code, production logs (read-only) and five live requests to 4dayweek.io. [Plan 9](plans/2026-12-08-plan-9-after-0-7-0.md) records ten decisions (E1 to E10) and seven phases for 0.8.0: retire the three sources through a built-in retired list and report a named source that is not registered; cap a robots.txt fetch at 10 s (it costs naukri's every run 60 s today); bound the detail phases by the search's deadline (Q-158 resolved as B, not the default A); `expiresAt` from Himalayas and bdjobs only, plus four plugins that put a closing date into `datePosted`; remove `EVER_JOBS_EMPTY_SEARCH=allow` (Q-154, decoupled from the full sync); move fourdayweek to `/api/v2/jobs` (Q-156); remove the parsers 0.7.0 marked for removal. Operations stay with the owner and the home-cluster session: 0.7.0's 24 h checks, then the full sync on from 2026-12-10, then Q-157. LinkedIn work mode is skipped; ATS "On Site" waits for the full sync's measurement.
