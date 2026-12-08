@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 12 — 0.8.0; plan 9 Phase R done
+
+The version is 0.8.0 in its eight places (`docs/CI.md`), and `v0.8.0` is tagged on this commit once its CI run is green and the owner says. It carries Specs 10022 (naukri, joinrise and echojobs retired; a named site that is not registered gets a `not_registered` row), 10023 (robots.txt fetch cap), 10024 (detail phases end before the search deadline), 10025 (`expiresAt`; closing dates out of `datePosted`), 10026 (`EVER_JOBS_EMPTY_SEARCH=allow` removed, the breaking change), 10027 (fourdayweek on its v2 API, new ids) and 10028 (dead parsers removed). `docs/API_CHANGELOG.md`'s 2026-12-08 entry is now `[0.8.0]`; `docs/UPGRADE_GUIDE.md`'s 0.8.0 section is dated and gains tables of the new and the removed variable. Plan 9 Phase R is ticked; Phases O and L stay open (not part of 0.8.0), so the plan stays in `docs/plans/` instead of moving to `completed/`, which the docs lint refuses with unticked steps. Next: push and tag on the owner's yes, then Phase R's notes to the home-cluster and Assay sessions.
+
 ## 2026-12-08 run 11 — Plan 9 release review
 
 Two fresh reviewers read plan 9's work before 0.8.0: one the core (`apps/api`, `@ever-jobs/common`, `@ever-jobs/plugin`, models), one the plugins and docs. Phase 7 (Spec 10028) had no review of its own because it only deletes code; this review covers it. 0 critical, 1 important, 9 minor, all fixed here.

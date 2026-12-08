@@ -1,6 +1,6 @@
 # Upgrade Guide
 
-## 0.8.0 (unreleased)
+## 0.8.0 (2026-12-08) — retired sources, expiry dates, a robots.txt fetch cap (Specs 10022 to 10028)
 
 - **Breaking: `EVER_JOBS_EMPTY_SEARCH=allow` is removed** (Spec 10026, Q-154). A server with `EVER_JOBS_EMPTY_SEARCH=allow` does not boot; the error says the setting was removed. Unset it (or set `refuse`, still accepted): a search that names no source is always a 400. A caller that relied on `allow` sends `siteCategories: ["job-board","niche","regional","remote","government","freelance","company"]` to search every default source, which any release since Spec 1720 accepts, so update the caller before upgrading. Production never set it, and Assay, the MCP server and the CLI already name their sources.
 - **naukri, joinrise and echojobs are retired** (Spec 10022, Q-159). The server logs `Skipping retired plugin: …` for each at startup and never registers them; no setting re-enables them, and 0.9.0 deletes them. Drop them from `DEFAULT_SITE_NAMES` and `EVER_JOBS_DISABLED_SOURCES` if you set either (a retired id in `EVER_JOBS_DISABLED_SOURCES` is harmless and not reported as a typo). The default `DEFAULT_SITE_NAMES` no longer lists `naukri`.
@@ -11,6 +11,18 @@
 - **Detail phases end before the search's deadline** (Spec 10024, Q-158). Dice, Wellfound, SimplifyJobs and JobsByLevel spend at most 45 s on job pages, and now never past the search deadline minus 5 s; a phase that opens with less than 5 s left fetches nothing and keeps its list jobs and cached details. 0.7.0's advice to set `*_MAX_DETAIL_FETCHES=0` when `EVER_JOBS_FANOUT_DEADLINE_MS` is under about 50 s no longer applies; drop it if you only set it for that. A third location of a multi-location search at the default 120 s deadline now returns its list jobs too.
 - **Expiry dates, and closing dates out of `datePosted`** (Spec 10025). Jobs may carry `expiresAt` (ISO UTC, ending in `Z`): Himalayas and bdjobs where the source sends one, varbi, tribepad, hireserve and applied where the page shows a closing date. Those four now send `datePosted: null`, so within each of those sites the jobs keep the source's order instead of following the closing date, and with `dedup=true` the job kept for a cluster changes only between two jobs of the same one of those sites (across sources the site name decides first, as before); ids are unchanged. The MCP results gain `expires_at` and `description_complete`, and the CLI CSV two trailing columns, `expiresAt` and `descriptionComplete`: a CSV reader that checks the column count sees two more. No setting. **Assay:** its `expires_at` column fills for those sources, and its cleanup counts a row past its expiry as expired, so `JOBS_CLEANUP_MODE=delete` removes rows past their expiry. Best-for-me already leaves expired jobs out (Assay `v0.3.14`); the mode is Assay's call. A run that sends no `expiresAt` writes null over a stored one, which is why Dice does not send it yet (Q-160).
 - **fourdayweek reads its v2 API** (Spec 10027, Q-156). It returns jobs again under `robotsTxt: respect`, one request a second, with ids `4dayweek-<UUID>`, full descriptions, skills, work mode and salaries. No setting. **Assay:** keys a job on its id, so any fourdayweek row stored before the refusal does not match a new one and ages out under its stale cleanup rule; new rows arrive with descriptions and skills.
+
+### New Environment Variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `EVER_JOBS_CRAWL_ROBOTS_FETCH_TIMEOUT_MS` | `10000` (`0` under `legacy`) | Cap on one robots.txt fetch in ms, applied as the smaller of it and the request timeout; `0` = no cap (Spec 10023) |
+
+### Removed Environment Variables
+
+| Variable | Replacement |
+| --- | --- |
+| `EVER_JOBS_EMPTY_SEARCH=allow` | None; the server refuses to boot with it. Name the sources, or send the seven default `siteCategories` (Spec 10026) |
 
 ## 0.7.0 (2026-12-08) — full descriptions from job pages (Specs 10015 to 10021)
 

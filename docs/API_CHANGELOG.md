@@ -1,6 +1,6 @@
 # API Changelog
 
-### [Unreleased] - 2026-12-08
+### [0.8.0] - 2026-12-08
 
 #### Breaking
 
