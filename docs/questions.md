@@ -10,6 +10,20 @@
 
 ---
 
+## Q-161 — How does a deployment leave out boards that do not serve its users' countries?
+
+**Context:** Every deployment searches every board. Assay, a US deployment, receives jobs from boards that list only German, Norwegian or Canadian jobs (40% of the 56,719 jobs it saw in 30 days were outside the US, 2026-12-08). A deployment outside the US cannot leave out US-only boards. `EVER_JOBS_DISABLED_SOURCES` is a hand-kept id list, and Assay selects by `siteCategories`, so it cannot leave out a single board.
+
+**Options:**
+
+- **A. `EVER_JOBS_DISABLED_SOURCES` per deployment:** config only; a hand list that goes stale as plugins are added.
+- **B. A per-request exclude list from each client:** the same hand list, kept by every client.
+- **C. Market tags on each board and a per-deployment `EVER_JOBS_MARKETS`:** boards are classified once; a deployment names its countries.
+
+**Resolution (owner, 2026-12-08):** **C**, researched and adopted point by point: ISO 3166-1 alpha-2 codes plus global, with boards that take a country parameter judged by the country they actually search; the setting per deployment, a request field later; a named out-of-market board left out with a `not_registered` row; an untagged board counts as global and new plugins must carry a tag. The owner decided not to set `EVER_JOBS_DISABLED_SOURCES` in the meantime; production set `EVER_JOBS_MARKETS=US` ahead of the release (Assay R24, gate G15). Built by [Spec 10032](../.specify/specs/10032-markets/spec.md), plan 10 Phase 2.
+
+---
+
 ## Q-160 — Dice `expiresAt` after Assay keeps a stored expiry when a run sends none
 
 **Context:** Spec 10025 (plan 9 E5) adds `JobPostDto.expiresAt` from Himalayas, bdjobs and four ATS plugins. Dice carries an expiry too, but only on jobs whose job page the detail phase fetched (Spec 10018: up to 25 a scrape, cached 7 days in process). Assay writes `expires_at` on every upsert (`assay/packages/triggers/src/ingest/job-store.ts:200`, read 2026-12-08), so a Dice row's expiry would flip between a date and null from run to run. Found by plan 9's research, 2026-12-08.
