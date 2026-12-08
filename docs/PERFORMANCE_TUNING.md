@@ -90,7 +90,7 @@ A search with `locations` runs every selected source once per location, so the w
 
 ## Logging
 
-- Use `LOG_LEVEL=warn` or `LOG_LEVEL=error` in production to reduce I/O
+- Unset, `LOG_LEVEL` prints every level, debug included (Spec 10030). Set `LOG_LEVEL=info` to drop debug lines, or `warn` / `error` to reduce I/O further
 - Use `LOG_LEVEL=debug` only for troubleshooting
 
 ## Rate Limiting

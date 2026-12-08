@@ -1,8 +1,11 @@
 # Upgrade Guide
 
-## Unreleased (2026-12-08) — Dice expiry dates behind a setting (Spec 10029)
+## 0.9.0 (unreleased)
 
-Dice can send `expiresAt` from its job pages. Details: [`API_CHANGELOG.md`](./API_CHANGELOG.md), Unreleased 2026-12-08.
+- **`LOG_LEVEL` now filters the API's log** (Spec 10030). Before, Nest printed every level whatever it said. It takes `error`, `warn`, `info`, `debug` or `verbose` (any case), each printing that level and every more severe one. Unset or blank still prints every level. A deployment that sets `LOG_LEVEL=info` (the upstream Kubernetes example does; `docker-compose.yml` did before this release and is now blank) stops seeing debug lines, including the robots.txt fetch timings and per-source notes; unset it or set `debug` to keep them. Any other value stops the boot: `LOG_LEVEL="<value>" is not error, warn, info, debug or verbose`.
+- **`DEFAULT_SITE_NAMES`, `DEFAULT_RESULTS_WANTED`, `DEFAULT_DISTANCE`, `DEFAULT_DESCRIPTION_FORMAT` and `DEFAULT_COUNTRY` are removed** (Spec 10030). Nothing ever read them: a request's defaults come from the request (`resultsWanted` 15, `distance` 50, `country` USA, `descriptionFormat` markdown) and a search must name its sources (Spec 10014). Nothing changes for a search. The server logs `<name> has no effect and was removed in 0.9.0 (Spec 10030)` once at startup for each one still set; remove them. A bad `DEFAULT_RESULTS_WANTED` or `DEFAULT_DISTANCE` no longer stops the boot.
+
+**Dice expiry dates behind a setting (Spec 10029).** Dice can send `expiresAt` from its job pages. Details: [`API_CHANGELOG.md`](./API_CHANGELOG.md), Unreleased 2026-12-08.
 
 - **Leave `DICE_SEND_EXPIRES_AT` unset (off) until Assay `v0.3.16` is live** (Q-160). Only Dice jobs whose page was fetched or cached carry an expiry, so most runs send none for a given row; Assay before `v0.3.16` writes null over a stored `expires_at` when a run sends none, and its column would flip between a date and null. Turn it on (`true`) once the Assay session reports `v0.3.16` live. Off, Dice sends exactly what it sent in 0.8.0.
 - **No cache flush needed.** The detail cache keeps the expiry whatever the setting, so turning it on applies it to cached pages at once.
@@ -13,10 +16,17 @@ Dice can send `expiresAt` from its job pages. Details: [`API_CHANGELOG.md`](./AP
 | --- | --- | --- |
 | `DICE_SEND_EXPIRES_AT` | unset (`false`) | `true` sends a Dice job page's `validThrough` as `expiresAt`; any value but `true` or `false` is read as `false` with a warning (Spec 10029) |
 
+### Removed Environment Variables
+
+| Variable | Replacement |
+| --- | --- |
+| `DEFAULT_SITE_NAMES` | None; name the sources in each request (`siteType`, `siteCategories`, …) |
+| `DEFAULT_RESULTS_WANTED`, `DEFAULT_DISTANCE`, `DEFAULT_DESCRIPTION_FORMAT`, `DEFAULT_COUNTRY` | None; send `resultsWanted`, `distance`, `descriptionFormat`, `country` in the request |
+
 ## 0.8.0 (2026-12-08) — retired sources, expiry dates, a robots.txt fetch cap (Specs 10022 to 10028)
 
 - **Breaking: `EVER_JOBS_EMPTY_SEARCH=allow` is removed** (Spec 10026, Q-154). A server with `EVER_JOBS_EMPTY_SEARCH=allow` does not boot; the error says the setting was removed. Unset it (or set `refuse`, still accepted): a search that names no source is always a 400. A caller that relied on `allow` sends `siteCategories: ["job-board","niche","regional","remote","government","freelance","company"]` to search every default source, which any release since Spec 1720 accepts, so update the caller before upgrading. Production never set it, and Assay, the MCP server and the CLI already name their sources.
-- **naukri, joinrise and echojobs are retired** (Spec 10022, Q-159). The server logs `Skipping retired plugin: …` for each at startup and never registers them; no setting re-enables them, and 0.9.0 deletes them. Drop them from `DEFAULT_SITE_NAMES` and `EVER_JOBS_DISABLED_SOURCES` if you set either (a retired id in `EVER_JOBS_DISABLED_SOURCES` is harmless and not reported as a typo). The default `DEFAULT_SITE_NAMES` no longer lists `naukri`.
+- **naukri, joinrise and echojobs are retired** (Spec 10022, Q-159). The server logs `Skipping retired plugin: …` for each at startup and never registers them; no setting re-enables them, and 0.9.0 deletes them. You may drop them from `EVER_JOBS_DISABLED_SOURCES` (a retired id there is harmless and not reported as a typo). *Corrected 2026-12-08 (Spec 10030):* this bullet also told you to drop them from `DEFAULT_SITE_NAMES`; nothing reads that setting, so it needs no edit (0.9.0 removes it).
 - **A named site that is not registered gets a row.** A request naming a retired site, one listed in `EVER_JOBS_DISABLED_SOURCES`, or one with no plugin gets a `not_registered` `per_source` row instead of nothing, and the log line `Unknown site: <site>` becomes `<site> not registered: <detail>`. Details: [`API_CHANGELOG.md`](./API_CHANGELOG.md), 2026-12-08. A site disabled by `EVER_JOBS_DISABLED_SOURCES` and named in `siteType` is treated like a retired one: its row is not in `problemSources`, because it never ran, so a client that expires postings for every source missing from `problemSources` would expire that site's postings. Assay sends no `siteType` and sees no new row.
 - **`include_raw` or `deadline_ms` with a retired source is a 400.** Both need exactly one source, and a retired one is not registered, so `siteType: ["naukri"]` with either now gets `… requires exactly one source; got 0`.
 - **A shared Redis cache keeps 0.7.0's entries** until they expire (`CACHE_EXPIRY`). Until then a request naming a retired source may still get its cached jobs, and cached jobs carry no `expiresAt`. Flush the cache at the upgrade if that matters.

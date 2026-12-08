@@ -408,7 +408,7 @@ All settings are configurable via environment variables. Copy `.env.example` to 
 | `CACHE_EXPIRY`         | `3600`      | Cache TTL in seconds           |
 | `CACHE_OP_TIMEOUT_MS`  | `2000`      | Longest one cache read or write may take, in ms; past it a read is a miss |
 | `CORS_ORIGINS`         | `*`         | Allowed CORS origins           |
-| `LOG_LEVEL`            | `info`      | Logging level                  |
+| `LOG_LEVEL`            | (unset): every level | Log levels the API prints: `error`, `warn`, `info`, `debug` or `verbose`, each with every more severe level; any other value stops the boot (Spec 10030) |
 | `ENABLE_SWAGGER`       | `true` (app and `.env.example`); `false` in the image | Enable Swagger UI              |
 | `PORT`                 | `3001`      | Server port                    |
 | `EVER_JOBS_CLASSIFY_CAREER_LEVEL` | `true` | Attach `careerLevel` to every returned job; `false` removes it ([Career level](#career-level)) |

@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-08 run 14 — Spec 10030 done: `LOG_LEVEL` works; the `DEFAULT_*` settings are removed
+
+[Spec 10030](../.specify/specs/10030-dead-settings/spec.md) implemented, for 0.9.0 (no version bump). `main.ts` passes `resolveLogLevels(process.env)` (new `apps/api/src/config/log-level-config.ts`) to `NestFactory.create`: `error`, `warn`, `info`, `debug`, `verbose`, case ignored, each with every more severe level; unset or blank keeps every level; `assertEnv` refuses any other value. The `logLevel` and `defaults` config keys are gone, `assertEnv` no longer checks `DEFAULT_RESULTS_WANTED` or `DEFAULT_DISTANCE`, `warnRemovedSettings` logs one warning per `DEFAULT_*` still set, and `configuration.ts`'s helper is `readNumber`. `.env.example` drops the "Search Defaults" block and leaves `LOG_LEVEL` blank; `docker-compose.yml` drops the five `DEFAULT_*` lines and its `LOG_LEVEL` default becomes blank, so an unedited compose deployment keeps every level. `README.md`, `docs/FAQ.md` and `docs/PERFORMANCE_TUNING.md` say what `LOG_LEVEL` does; `docs/UPGRADE_GUIDE.md` gains `0.9.0 (unreleased)`. The audit's no-selector fan-out row is fixed (Specs 10014 and 10030) and its refuted `parseInt` row notes the rename; `docs/upstream-review/deviations.md` gains a row.
+
+**Correction:** `docs/UPGRADE_GUIDE.md` 0.8.0, the retired-sources bullet, told operators to drop naukri, joinrise and echojobs from `DEFAULT_SITE_NAMES` and said its default no longer listed `naukri`. Nothing reads that setting; the bullet now says so and keeps only the `EVER_JOBS_DISABLED_SOURCES` advice.
+
+A local boot of the built API (no search sent, port 39123, 25 s, `DEFAULT_SITE_NAMES` and `DEFAULT_COUNTRY` set): `LOG_LEVEL=warn` printed 20 lines, all `WARN`, two of them the removal warnings; `LOG_LEVEL=` printed 2,022 `LOG` and 1,957 `DEBUG` lines with the same warnings; `LOG_LEVEL=loud` stopped with `Invalid environment: LOG_LEVEL="loud" is not error, warn, info, debug or verbose.`
+
 ## 2026-12-08 Spec 10030 — `LOG_LEVEL` works; the `DEFAULT_*` settings are removed (spec)
 
 [Spec 10030](../.specify/specs/10030-dead-settings/spec.md) written after the owner approved it, for 0.9.0. Six API settings had no reader: `LOG_LEVEL` (Nest printed every level whatever it said) and `DEFAULT_SITE_NAMES`, `DEFAULT_RESULTS_WANTED`, `DEFAULT_DISTANCE`, `DEFAULT_DESCRIPTION_FORMAT`, `DEFAULT_COUNTRY` (request defaults come from `ScraperInputDto`). The spec wires `LOG_LEVEL` into `NestFactory.create` (unset keeps every level, so nothing an operator reads disappears on upgrade; an unknown value stops the boot), removes the five `DEFAULT_*` keys with a boot warning for each one still set, drops the two `assertEnv` checks that could refuse a boot over a setting that did nothing, and renames `configuration.ts`'s local `parseInt(val, fallback)` to `readNumber`, which a reviewer had misread as a radix bug.

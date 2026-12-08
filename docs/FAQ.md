@@ -6,23 +6,15 @@ Set `ENABLE_SWAGGER=true` (default) in your `.env` file. Swagger UI is at `http:
 
 ## Where are logs stored?
 
-Logs are written to stdout/stderr by default. In Docker, a `./logs` volume is mounted at `/app/logs`. Set `LOG_LEVEL` to `debug`, `info`, `warn`, or `error`.
+Logs are written to stdout/stderr by default. In Docker, a `./logs` volume is mounted at `/app/logs`. Set `LOG_LEVEL` to `error`, `warn`, `info`, `debug` or `verbose`; each prints that level and every more severe one. Unset or blank prints every level, and any other value stops the boot (Spec 10030).
 
 ## How do I customize default search parameters?
 
-Set environment variables in `.env`:
-
-```bash
-DEFAULT_SITE_NAMES=linkedin,indeed
-DEFAULT_RESULTS_WANTED=10
-DEFAULT_DISTANCE=25
-DEFAULT_DESCRIPTION_FORMAT=html
-DEFAULT_COUNTRY=UK
-```
+Send them in each request: `siteType` or `siteCategories`, `resultsWanted` (default 15), `distance` (50), `descriptionFormat` (`markdown`) and `country` (`USA`). There is no server-wide setting for them. `DEFAULT_SITE_NAMES`, `DEFAULT_RESULTS_WANTED`, `DEFAULT_DISTANCE`, `DEFAULT_DESCRIPTION_FORMAT` and `DEFAULT_COUNTRY` were read by nothing and were removed in 0.9.0 (Spec 10030); the server logs a warning for each one still set.
 
 ## How do I debug environment variables?
 
-Check the `/health` endpoint — it returns the current environment name. For full config, start the server with `LOG_LEVEL=debug` and check the startup logs.
+Check the `/health` endpoint — it returns the current environment name. The startup log (`Bootstrap` lines) shows the auth, rate limit, cache, GraphQL, CORS and docs settings in effect.
 
 ## How do I enable API key authentication?
 

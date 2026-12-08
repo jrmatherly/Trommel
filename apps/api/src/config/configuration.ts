@@ -43,7 +43,8 @@ export default () => {
     return val.split(',').map((s) => s.trim()).filter(Boolean);
   };
 
-  const parseInt = (val: string | undefined, fallback: number): number => {
+  /** `fallback` for an unset, blank or non-numeric value; not a radix. Spec 10030 renamed it from `parseInt`. */
+  const readNumber = (val: string | undefined, fallback: number): number => {
     if (val === undefined || val.trim() === '') return fallback;
     const n = Number(val);
     return Number.isNaN(n) ? fallback : n;
@@ -52,7 +53,7 @@ export default () => {
   const fanoutDeadlineMs = resolveFanoutDeadlineMs(process.env);
 
   return {
-    port: parseInt(process.env.PORT, 3001),
+    port: readNumber(process.env.PORT, 3001),
 
     // API Security
     auth: {
@@ -71,8 +72,8 @@ export default () => {
     // Rate Limiting
     rateLimit: {
       enabled: parseBool(process.env.RATE_LIMIT_ENABLED, false),
-      maxRequests: parseInt(process.env.RATE_LIMIT_REQUESTS, 100),
-      timeframeSec: parseInt(process.env.RATE_LIMIT_TIMEFRAME, 3600),
+      maxRequests: readNumber(process.env.RATE_LIMIT_REQUESTS, 100),
+      timeframeSec: readNumber(process.env.RATE_LIMIT_TIMEFRAME, 3600),
     },
 
     // Express `trust proxy` (T-2521): which reverse proxies may set
@@ -90,26 +91,14 @@ export default () => {
       allowCallerInsecureTls: parseBool(process.env.EVER_JOBS_ALLOW_CALLER_INSECURE_TLS, false),
     },
 
-    // Search Defaults
-    defaults: {
-      siteNames: parseList(
-        process.env.DEFAULT_SITE_NAMES ||
-          'linkedin,indeed,zip_recruiter,glassdoor,google,bayt,bdjobs,internshala,exa,upwork',
-      ),
-      resultsWanted: parseInt(process.env.DEFAULT_RESULTS_WANTED, 20),
-      distance: parseInt(process.env.DEFAULT_DISTANCE, 50),
-      descriptionFormat: process.env.DEFAULT_DESCRIPTION_FORMAT || 'markdown',
-      country: process.env.DEFAULT_COUNTRY || 'USA',
-    },
-
     // Caching
     cache: {
       enabled: parseBool(process.env.ENABLE_CACHE, false),
-      expirySec: parseInt(process.env.CACHE_EXPIRY, 3600),
+      expirySec: readNumber(process.env.CACHE_EXPIRY, 3600),
       redisUrl: process.env.REDIS_URL?.trim() || null,
-      maxItems: parseInt(process.env.CACHE_MAX_ITEMS, 500),
+      maxItems: readNumber(process.env.CACHE_MAX_ITEMS, 500),
       /** Spec 10006: the longest one cache read or write may take before it is skipped. */
-      opTimeoutMs: parseInt(process.env.CACHE_OP_TIMEOUT_MS, 2000),
+      opTimeoutMs: readNumber(process.env.CACHE_OP_TIMEOUT_MS, 2000),
       /**
        * Spec 1720 / FR-13 — `EVER_JOBS_CACHE_MAX_JOBS` (default 5000): a raw
        * fan-out larger than this is served but not cached; `0` never caches.
@@ -123,7 +112,7 @@ export default () => {
        * Max sources dispatched simultaneously by `JobsService.searchJobs`.
        * Peak memory is O(concurrency), not O(selected sources).
        */
-      concurrency: parseInt(process.env.EVER_JOBS_SEARCH_CONCURRENCY, 64),
+      concurrency: readNumber(process.env.EVER_JOBS_SEARCH_CONCURRENCY, 64),
       /**
        * Wall-clock budget for one fan-out, ms. Once exceeded, no further
        * sources are STARTED (in-flight ones finish). `0` disables.
@@ -179,8 +168,8 @@ export default () => {
 
     // Retry policies
     retry: {
-      defaultRetries: parseInt(process.env.RETRY_DEFAULT_RETRIES, 3),
-      defaultDelayMs: parseInt(process.env.RETRY_DEFAULT_DELAY_MS, 1000),
+      defaultRetries: readNumber(process.env.RETRY_DEFAULT_RETRIES, 3),
+      defaultDelayMs: readNumber(process.env.RETRY_DEFAULT_DELAY_MS, 1000),
       defaultBackoff: process.env.RETRY_DEFAULT_BACKOFF || 'linear',
       perSource: (() => {
         try {
@@ -294,8 +283,7 @@ export default () => {
       classify: parseBool(process.env.EVER_JOBS_CLASSIFY_CAREER_LEVEL, true),
     },
 
-    // Logging
-    logLevel: process.env.LOG_LEVEL || 'info',
+    // LOG_LEVEL is read in main.ts (`resolveLogLevels`, Spec 10030).
     environment: process.env.NODE_ENV || 'development',
 
     // CORS

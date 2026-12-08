@@ -11,6 +11,8 @@
 import { RAW_CAPTURE_MIN_SECRET_LENGTH } from '@ever-jobs/common';
 import { DEFAULT_SEARCH_CATEGORIES } from '@ever-jobs/models';
 
+import { isLogLevelName, LOG_LEVEL_NAMES } from './log-level-config';
+
 type Env = Readonly<Record<string, string | undefined>>;
 
 /** Every flag `configuration.ts` passes to `parseBool`, plus `ENABLE_GRAPHQL` (graphql-config.ts). */
@@ -99,8 +101,6 @@ export function assertEnv(env: Env): void {
   checkInt('CACHE_OP_TIMEOUT_MS', 60000);
   // Spec 10013 — configuration.ts would otherwise use a typo's default, or a negative value, silently.
   checkInt('PORT', 65535);
-  checkInt('DEFAULT_RESULTS_WANTED', Number.MAX_SAFE_INTEGER);
-  checkInt('DEFAULT_DISTANCE', Number.MAX_SAFE_INTEGER, 0);
   checkInt('CACHE_EXPIRY', Number.MAX_SAFE_INTEGER);
   checkInt('CACHE_MAX_ITEMS', Number.MAX_SAFE_INTEGER);
   checkInt('EVER_JOBS_SEARCH_CONCURRENCY', Number.MAX_SAFE_INTEGER);
@@ -114,6 +114,12 @@ export function assertEnv(env: Env): void {
     );
   } else if (emptySearch && emptySearch !== 'refuse') {
     problems.push(`EVER_JOBS_EMPTY_SEARCH=${JSON.stringify(env.EVER_JOBS_EMPTY_SEARCH)} is not refuse`);
+  }
+
+  // Spec 10030 — main.ts keeps every level for an unknown value, so this error is printed.
+  if (!isBlank(env.LOG_LEVEL) && !isLogLevelName(env.LOG_LEVEL!)) {
+    const names = `${LOG_LEVEL_NAMES.slice(0, -1).join(', ')} or ${LOG_LEVEL_NAMES[LOG_LEVEL_NAMES.length - 1]}`;
+    problems.push(`LOG_LEVEL=${JSON.stringify(env.LOG_LEVEL)} is not ${names}`);
   }
 
   // The key header and `Authorization: Bearer` would be one header, so every Bearer request a conflict.
@@ -133,5 +139,28 @@ export function assertEnv(env: Env): void {
         ? ' Remove quotes and any comment from these lines; a flag that is set needs a bare true or false.'
         : '';
     throw new Error(`Invalid environment: ${problems.join('; ')}.${hint}`);
+  }
+}
+
+/** Settings that were read by nothing and are removed in 0.9.0 (Spec 10030). */
+export const REMOVED_DEFAULT_SETTINGS = [
+  'DEFAULT_SITE_NAMES',
+  'DEFAULT_RESULTS_WANTED',
+  'DEFAULT_DISTANCE',
+  'DEFAULT_DESCRIPTION_FORMAT',
+  'DEFAULT_COUNTRY',
+] as const;
+
+/**
+ * One warning for each removed setting that is still set (Spec 10030). A
+ * warning, not a refusal: the settings never did anything. The value is not printed.
+ */
+export function warnRemovedSettings(env: Env, logger: { warn(message: string): void }): void {
+  for (const name of REMOVED_DEFAULT_SETTINGS) {
+    if (isBlank(env[name])) continue;
+    logger.warn(
+      `${name} has no effect and was removed in 0.9.0 (Spec 10030); remove it. ` +
+        'A request sets its own value; see docs/UPGRADE_GUIDE.md',
+    );
   }
 }

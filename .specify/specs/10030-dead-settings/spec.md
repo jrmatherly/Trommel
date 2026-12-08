@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10030 |
-| Status       | draft |
+| Status       | done |
 | Area         | `apps/api` (`main.ts`, `config/configuration.ts`, `config/env-check.ts`, new `config/log-level-config.ts`), `.env.example`, `docker-compose.yml`, docs |
 | Last updated | 2026-12-08 |
 

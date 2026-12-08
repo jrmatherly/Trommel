@@ -30,18 +30,11 @@ services:
       ENABLE_CACHE: ${ENABLE_CACHE:-false}
       CACHE_EXPIRY: ${CACHE_EXPIRY:-3600}
 
-      # Logging
-      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Logging (Spec 10030): error, warn, info, debug or verbose; blank prints every level
+      LOG_LEVEL: ${LOG_LEVEL:-}
 
       # CORS
       CORS_ORIGINS: ${CORS_ORIGINS:-*}
-
-      # Search Defaults
-      DEFAULT_SITE_NAMES: ${DEFAULT_SITE_NAMES:-linkedin,indeed,zip_recruiter,glassdoor,google}
-      DEFAULT_RESULTS_WANTED: ${DEFAULT_RESULTS_WANTED:-20}
-      DEFAULT_DISTANCE: ${DEFAULT_DISTANCE:-50}
-      DEFAULT_DESCRIPTION_FORMAT: ${DEFAULT_DESCRIPTION_FORMAT:-markdown}
-      DEFAULT_COUNTRY: ${DEFAULT_COUNTRY:-USA}
 
       # Swagger
       ENABLE_SWAGGER: ${ENABLE_SWAGGER:-true}

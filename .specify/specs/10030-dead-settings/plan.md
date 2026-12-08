@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10030 |
-| Status       | draft |
+| Status       | done |
 | Last updated | 2026-12-08 |
 
 The outline of [the spec](spec.md)'s work. Owner-approved 2026-12-08; ships in 0.9.0, no version bump. Commits in this order:

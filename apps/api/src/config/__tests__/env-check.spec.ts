@@ -3,7 +3,7 @@ import * as path from 'path';
 
 import { DEFAULT_SEARCH_CATEGORIES } from '@ever-jobs/models';
 
-import { assertEnv, BOOLEAN_ENV_VARS } from '../env-check';
+import { assertEnv, BOOLEAN_ENV_VARS, REMOVED_DEFAULT_SETTINGS, warnRemovedSettings } from '../env-check';
 import configuration from '../configuration';
 
 /**
@@ -94,8 +94,6 @@ describe('assertEnv', () => {
   // Spec 10013 — integer settings refuse a bad value at boot instead of silently using the default.
   describe.each([
     ['PORT', 1, 65535],
-    ['DEFAULT_RESULTS_WANTED', 1, Number.MAX_SAFE_INTEGER],
-    ['DEFAULT_DISTANCE', 0, Number.MAX_SAFE_INTEGER],
     ['CACHE_EXPIRY', 1, Number.MAX_SAFE_INTEGER],
     ['CACHE_MAX_ITEMS', 1, Number.MAX_SAFE_INTEGER],
     ['EVER_JOBS_SEARCH_CONCURRENCY', 1, Number.MAX_SAFE_INTEGER],
@@ -269,5 +267,69 @@ describe('EVER_JOBS_EMPTY_SEARCH', () => {
 
   it('is not read into the configuration', () => {
     expect(configuration().search).not.toHaveProperty('emptySelection');
+  });
+});
+
+// Spec 10030 §2.1 — LOG_LEVEL filters the API's log levels; an unknown value stops the boot.
+describe('LOG_LEVEL', () => {
+  it.each([undefined, '', 'error', 'warn', 'info', 'debug', 'verbose', ' DEBUG ', 'Warn'])('boots with %p', (value) => {
+    expect(() => assertEnv({ LOG_LEVEL: value })).not.toThrow();
+  });
+
+  it('stops the boot on an unknown value and names the accepted ones', () => {
+    expect(() => assertEnv({ LOG_LEVEL: 'loud' })).toThrow(
+      'LOG_LEVEL="loud" is not error, warn, info, debug or verbose',
+    );
+  });
+
+  it('is not read into the configuration', () => {
+    expect(configuration()).not.toHaveProperty('logLevel');
+  });
+});
+
+// Spec 10030 §2.2 — the five DEFAULT_* settings were read by nothing and are removed.
+describe('removed DEFAULT_* settings', () => {
+  const ALL_SET = {
+    DEFAULT_SITE_NAMES: 'linkedin,indeed',
+    DEFAULT_RESULTS_WANTED: '20',
+    DEFAULT_DISTANCE: '50',
+    DEFAULT_DESCRIPTION_FORMAT: 'markdown',
+    DEFAULT_COUNTRY: 'SECRET-COUNTRY',
+  };
+
+  it('lists the five', () => {
+    expect([...REMOVED_DEFAULT_SETTINGS]).toEqual(Object.keys(ALL_SET));
+  });
+
+  it.each([
+    ['DEFAULT_RESULTS_WANTED', 'abc'],
+    ['DEFAULT_DISTANCE', '-1'],
+  ])('a bad %s no longer stops the boot', (name, value) => {
+    expect(() => assertEnv({ [name]: value })).not.toThrow();
+  });
+
+  it('are not read into the configuration', () => {
+    expect(configuration()).not.toHaveProperty('defaults');
+  });
+
+  it('warns once for each one that is set, without its value', () => {
+    const warn = jest.fn();
+    warnRemovedSettings(ALL_SET, { warn });
+    expect(warn).toHaveBeenCalledTimes(5);
+    expect(warn).toHaveBeenCalledWith(
+      'DEFAULT_COUNTRY has no effect and was removed in 0.9.0 (Spec 10030); remove it. ' +
+        'A request sets its own value; see docs/UPGRADE_GUIDE.md',
+    );
+    for (const [name, value] of Object.entries(ALL_SET)) {
+      expect(warn.mock.calls.some(([message]) => message.startsWith(`${name} has no effect`))).toBe(true);
+      expect(warn.mock.calls.some(([message]) => message.includes(value))).toBe(false);
+    }
+  });
+
+  it('warns for none when they are unset or blank', () => {
+    const warn = jest.fn();
+    warnRemovedSettings({ DEFAULT_COUNTRY: '', DEFAULT_DISTANCE: '  ' }, { warn });
+    warnRemovedSettings({}, { warn });
+    expect(warn).not.toHaveBeenCalled();
   });
 });

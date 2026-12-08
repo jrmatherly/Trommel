@@ -11,11 +11,15 @@ import { requestContextMiddleware } from './middleware/request-context.middlewar
 import { createGlobalValidationPipe } from './pipes/global-validation.pipe';
 import { installGracefulShutdown } from './shutdown/graceful-shutdown';
 import { TrustProxySetting } from './config/trust-proxy-config';
+import { resolveLogLevels } from './config/log-level-config';
+import { warnRemovedSettings } from './config/env-check';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // Spec 10030 — LOG_LEVEL; unset keeps every level. `.env` is already in process.env (ConfigModule.forRoot ran at import).
+  const app = await NestFactory.create(AppModule, { logger: resolveLogLevels(process.env) });
   const config = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
+  warnRemovedSettings(process.env, logger);
 
   // ── Trusted reverse proxy (T-2521) ─────
   // Opt-in via TRUST_PROXY. Unset, Express ignores X-Forwarded-For and req.ip
