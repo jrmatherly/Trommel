@@ -284,9 +284,10 @@ describe('DiceService detail phase', () => {
     expect(complete(again.jobs)).toEqual(['dice-id0', 'dice-id1', 'dice-id2']);
   });
 
+  // A Cloudflare-fronted page loads `/cdn-cgi/challenge-platform/scripts/jsd/` without being a challenge.
   it('a page without a JSON-LD description that is no challenge reports unknown, goes on, and is not cached', async () => {
     serve(sameDay(3), async (url) => ({
-      data: url.endsWith('/g0') ? '<html><body><h1>We are updating this posting</h1></body></html>' : DETAIL,
+      data: url.endsWith('/g0') ? '<html><head><script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script></head><body><h1>We are updating this posting</h1></body></html>' : DETAIL,
     }));
     const result = await scrape({ resultsWanted: 3 });
 

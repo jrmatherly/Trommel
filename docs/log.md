@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-07 run 13 — SimplifyJobs skills measured; a Cloudflare script is no challenge (findings F29)
+
+Plan 8's Phase I asked whether SimplifyJobs' skills, sent since Spec 10020, help Assay. Measured on 20 job pages (18 live, 21 requests in all): lists of 1 or 2 entries are half vague and gave wrong-role profiles 100% in Assay's own scoring; lists of 5 or more are 89% hard skills. SimplifyJobs now sends `skills` only when the page lists at least 5 (`SIMPLIFYJOBS_MIN_SKILLS`). The same run showed every live page loads Cloudflare's `/cdn-cgi/challenge-platform/scripts/jsd/` script, which the Dice and SimplifyJobs challenge checks matched, so a real page with an empty description would have read as `blocked` and stopped the phase; that marker is dropped from both (Wellfound's check already ignored it). Tests use a page carrying the script; four fail on the previous code. Findings F29, Specs 10018 and 10020, the API changelog, the deviations row and plan 8's Phase I record it.
+
 ## 2026-12-07 run 12 — Code review of Spec 10021 (JobsByLevel)
 
 A fresh reviewer read `329b1f5a9..578989222`: no critical or important issue. One minor finding held against the code and is fixed: a 404 or 410 on a `get_job` read counted as a missing listing, but the MCP server answers a missing listing with 200 and a tool error (Spec 10021 §2.2), so a 404 there means `/mcp` itself is gone and up to 25 reads would pass with no diagnostic. The HTTP rule now applies to HTML listing pages only; a new test fails on the previous code. Spec 10021 records two accepted behaviours: the daily mark ends a feed filter loop without its own diagnostic (only on the MCP-to-feed fallback, which already reports), and a listing page without a JSON-LD description is now dropped from a filtered feed result. Left: the "n of m" count can include a read the time budget cut off (cosmetic).

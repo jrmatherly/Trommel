@@ -64,7 +64,8 @@ export function parseDiceDetail(html: string): DiceDetail | null {
   return null;
 }
 
-const CHALLENGE_RE = /_cf_chl_opt|\/cdn-cgi\/challenge-platform\/|<title>\s*(?:just a moment|attention required)/i;
+// Not `/cdn-cgi/challenge-platform/`: Cloudflare loads that script on ordinary pages too.
+const CHALLENGE_RE = /_cf_chl_opt|<title>\s*(?:just a moment|attention required)/i;
 
 /**
  * Whether a page that did not parse is a bot challenge (Cloudflare's markers). It only labels a

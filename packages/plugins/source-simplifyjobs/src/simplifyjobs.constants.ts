@@ -99,6 +99,12 @@ export const SIMPLIFYJOBS_DETAIL_CACHE_MAX = 2000;
 export const SIMPLIFYJOBS_DETAIL_CACHE_TTL_MS = 7 * 24 * 3_600_000;
 /** Characters of description HTML kept per job. */
 export const SIMPLIFYJOBS_DETAIL_HTML_MAX = 50_000;
+
+/**
+ * Fewest skills a job page must list for them to be sent: shorter lists were half vague and
+ * scored wrong-role profiles at 100% in Assay (20 pages measured 2026-12-07, findings F29).
+ */
+export const SIMPLIFYJOBS_MIN_SKILLS = 5;
 /** Longest skill name kept. */
 export const SIMPLIFYJOBS_SKILL_MAX_CHARS = 60;
 

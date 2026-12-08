@@ -24,6 +24,7 @@ import {
   SIMPLIFYJOBS_DETAIL_TIME_BUDGET_MS,
   SIMPLIFYJOBS_ENV,
   SIMPLIFYJOBS_JOB_PAGE_BASE,
+  SIMPLIFYJOBS_MIN_SKILLS,
   SIMPLIFYJOBS_SKILL_MAX_CHARS,
 } from './simplifyjobs.constants';
 
@@ -61,7 +62,8 @@ export function simplifyJobPageUrl(rowId: string): string {
   return `${SIMPLIFYJOBS_JOB_PAGE_BASE}${encodeURIComponent(rowId)}`;
 }
 
-const CHALLENGE_RE = /_cf_chl_opt|\/cdn-cgi\/challenge-platform\/|<title>\s*(?:just a moment|attention required)/i;
+// Not `/cdn-cgi/challenge-platform/`: Cloudflare loads that script on ordinary pages too.
+const CHALLENGE_RE = /_cf_chl_opt|<title>\s*(?:just a moment|attention required)/i;
 
 /**
  * Whether a page that did not parse is a bot challenge (Cloudflare's markers). It only labels a
@@ -140,7 +142,7 @@ function applyDetail(job: JobPostDto, detail: SimplifyDetail, format: Descriptio
   job.emails = extractEmails(description);
   const title = job.title.trim().toLowerCase();
   const skills = detail.skills.filter((skill) => skill.toLowerCase() !== title);
-  job.skills = skills.length > 0 ? skills : null;
+  job.skills = skills.length >= SIMPLIFYJOBS_MIN_SKILLS ? skills : null;
 }
 
 /** The HTTP status of a failed request, from axios' response or its message. */

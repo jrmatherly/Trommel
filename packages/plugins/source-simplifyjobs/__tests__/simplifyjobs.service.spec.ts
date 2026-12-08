@@ -878,7 +878,7 @@ describe('SimplifyJobsService job pages (Spec 10020)', () => {
       'Software Testing', 'Data Visualization', 'Data Structures & Algorithms', 'Machine Learning',
       'Data Engineering', 'iOS/Swift', 'REST APIs', 'Objective-C', 'DevOps',
     ]);
-    expect(ascension.skills).toEqual(['Data Analysis']);
+    expect(ascension.skills).toBeNull(); // one tag, under SIMPLIFYJOBS_MIN_SKILLS
     expect(ascension.jobUrl).toBe('https://jobs.ascension.org/us/en/job/34021');
     expect(result.diagnostics).toBeUndefined();
   });
@@ -1078,9 +1078,22 @@ describe('SimplifyJobsService job pages (Spec 10020)', () => {
     expect(complete(again.jobs)).toEqual(['row-00', 'row-01', 'row-02']);
   });
 
+  it('sends skills only when the page lists at least 5', async () => {
+    const pageWith = (skills: string[]): string =>
+      `<script type="application/ld+json">${JSON.stringify({ '@type': 'JobPosting', title: 'Engineer', description: '<p>Build things.</p>' })}</script>` +
+      `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { jobPosting: { skills: skills.map((name) => ({ name })) } } } })}</script>`;
+    serveFeed(2);
+    servePages((id) => ok(pageWith(id === 'row-00' ? ['Go', 'SQL', 'AWS', 'Docker'] : ['Go', 'SQL', 'AWS', 'Docker', 'Kafka'])));
+    const result = await scrape();
+
+    expect(result.jobs.map((j) => j.skills)).toEqual([null, ['Go', 'SQL', 'AWS', 'Docker', 'Kafka']]);
+    expect(complete(result.jobs)).toEqual(['row-00', 'row-01']);
+  });
+
+  // Every live simplify.jobs page loads Cloudflare's `/cdn-cgi/challenge-platform/scripts/jsd/` script (20 pages, 2026-12-07).
   it('a page without a JSON-LD description that is no challenge reports unknown, goes on, and is not cached', async () => {
     serveFeed(3);
-    servePages((id) => ok(id === 'row-00' ? '<html><body><h1>We are updating this posting</h1></body></html>' : APPLE));
+    servePages((id) => ok(id === 'row-00' ? '<html><head><script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script></head><body><h1>We are updating this posting</h1></body></html>' : APPLE));
     const result = await scrape();
 
     expect(detailFetched).toEqual(['row-00', 'row-01', 'row-02']);
