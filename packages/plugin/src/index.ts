@@ -22,7 +22,6 @@ export {
 export {
   RETIREMENTS,
   RETIRED_SOURCES,
-  RETIRED_SOURCE_DETAIL,
   retiredDetail,
   isNamedUnregisteredRow,
   isRetiredSource,

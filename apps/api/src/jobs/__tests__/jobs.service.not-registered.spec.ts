@@ -91,14 +91,14 @@ describe('JobsService — a named source that is not registered (Spec 10022)', (
     const service = createService([live(Site.LINKEDIN)]);
 
     const out = await service.searchJobsWithDiagnostics(
-      new ScraperInputDto({ siteType: [Site.NAUKRI], searchTerm: 'engineer' }),
+      new ScraperInputDto({ siteType: [Site.DRUPALJOBS], searchTerm: 'engineer' }),
     );
 
     expect(out.jobs).toEqual([]);
     expect(out.perSource).toEqual([
-      expect.objectContaining({ site: Site.NAUKRI, count: 0, reason: 'not_registered', detail: 'retired (Q-159)' }),
+      expect.objectContaining({ site: Site.DRUPALJOBS, count: 0, reason: 'not_registered', detail: 'retired (Q-162)' }),
     ]);
-    expectOutsideCompleteness(out.completeness, Site.NAUKRI);
+    expectOutsideCompleteness(out.completeness, Site.DRUPALJOBS);
   });
 
   it('naming a retired source and a live one returns the live jobs plus the row', async () => {
@@ -107,16 +107,16 @@ describe('JobsService — a named source that is not registered (Spec 10022)', (
     const service = createService([linkedin]);
 
     const out = await service.searchJobsWithDiagnostics(
-      new ScraperInputDto({ siteType: [Site.NAUKRI, Site.LINKEDIN], searchTerm: 'engineer' }),
+      new ScraperInputDto({ siteType: [Site.DRUPALJOBS, Site.LINKEDIN], searchTerm: 'engineer' }),
     );
 
     expect(linkedin.scraper.scrape).toHaveBeenCalledTimes(1);
     expect(out.jobs).toHaveLength(3);
     expect(out.perSource).toEqual([
       expect.objectContaining({ site: Site.LINKEDIN, count: 3, reason: 'ok' }),
-      expect.objectContaining({ site: Site.NAUKRI, count: 0, reason: 'not_registered', detail: 'retired (Q-159)' }),
+      expect.objectContaining({ site: Site.DRUPALJOBS, count: 0, reason: 'not_registered', detail: 'retired (Q-162)' }),
     ]);
-    expectOutsideCompleteness(out.completeness, Site.NAUKRI);
+    expectOutsideCompleteness(out.completeness, Site.DRUPALJOBS);
   });
 
   it('a site disabled by EVER_JOBS_DISABLED_SOURCES gets the row with its own detail', async () => {
@@ -144,11 +144,11 @@ describe('JobsService — a named source that is not registered (Spec 10022)', (
     const service = createService([live(Site.LINKEDIN)]);
 
     const out = await service.searchJobsWithDiagnostics(
-      new ScraperInputDto({ siteType: [Site.NAUKRI, Site.NAUKRI], searchTerm: 'engineer' }),
+      new ScraperInputDto({ siteType: [Site.DRUPALJOBS, Site.DRUPALJOBS], searchTerm: 'engineer' }),
     );
 
     expect(out.perSource).toEqual([
-      expect.objectContaining({ site: Site.NAUKRI, reason: 'not_registered', detail: 'retired (Q-159)' }),
+      expect.objectContaining({ site: Site.DRUPALJOBS, reason: 'not_registered', detail: 'retired (Q-162)' }),
     ]);
   });
 

@@ -28,7 +28,7 @@ export type ScrapeReason =
    * distinct from `empty`. Either a delegating plugin could not resolve its
    * backend scraper from the registry (Spec 1680), or the request named a
    * site this server does not register (Spec 10022): `detail` is
-   * `retired (Q-159)`, `disabled by EVER_JOBS_DISABLED_SOURCES` or
+   * `retired (<question>)`, `disabled by EVER_JOBS_DISABLED_SOURCES` or
    * `not registered`. The second kind is not a source that ran: it is counted
    * in neither `sourcesFailed` nor `problemSources`.
    */

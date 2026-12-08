@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10036 |
-| Status       | draft |
+| Status       | done |
 | Area         | the three plugin packages, the four registration files, `apps/cli`, `apps/mcp`, `packages/plugins/merge-default`, `packages/common` (`exceptions`), `packages/plugin` (`RETIREMENTS`), tests, docs |
 | Last updated | 2026-12-08 |
 

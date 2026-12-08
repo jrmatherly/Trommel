@@ -32,10 +32,10 @@ class FakeGlassdoorService implements IScraper {
   }
 }
 
-// Spec 10022 — a retired source (Q-159): its package is still imported, so discovery sees it.
-@SourcePlugin({ site: Site.NAUKRI, name: 'Naukri (test)', category: 'regional' })
+// Spec 10022 — a retired source (drupaljobs, Q-162 since Spec 10035): its package is still imported, so discovery sees it.
+@SourcePlugin({ site: Site.DRUPALJOBS, name: 'Drupal Jobs (test)', category: 'niche' })
 @Injectable()
-class FakeNaukriService implements IScraper {
+class FakeDrupaljobsService implements IScraper {
   async scrape(_input: ScraperInputDto): Promise<JobResponseDto> {
     return { jobs: [], totalResults: 0, returnedResults: 0 } as unknown as JobResponseDto;
   }
@@ -52,7 +52,7 @@ async function bootstrapWithEnv(envValue: string | undefined): Promise<PluginReg
   try {
     const moduleRef = await Test.createTestingModule({
       imports: [PluginModule],
-      providers: [FakeLinkedinService, FakeIndeedService, FakeGlassdoorService, FakeNaukriService],
+      providers: [FakeLinkedinService, FakeIndeedService, FakeGlassdoorService, FakeDrupaljobsService],
     }).compile();
 
     await moduleRef.init();
@@ -132,19 +132,19 @@ describe('PluginDiscoveryService — retired sources (Spec 10022)', () => {
 
   it('never registers a retired source and says why', async () => {
     const registry = await bootstrapWithEnv(undefined);
-    expect(registry.has(Site.NAUKRI)).toBe(false);
-    expect(registry.listSources().map((m) => m.site)).not.toContain(Site.NAUKRI);
+    expect(registry.has(Site.DRUPALJOBS)).toBe(false);
+    expect(registry.listSources().map((m) => m.site)).not.toContain(Site.DRUPALJOBS);
     expect(registry.has(Site.LINKEDIN)).toBe(true);
     expect(logged(log)).toEqual(
-      expect.arrayContaining([expect.stringMatching(/Skipping retired plugin: Naukri \(test\) \(naukri\).*retired \(Q-159\).*0\.9\.0/)]),
+      expect.arrayContaining([expect.stringMatching(/Skipping retired plugin: Drupal Jobs \(test\) \(drupaljobs\).*retired \(Q-162\).*0\.10\.0/)]),
     );
     expect(logged(log)).toEqual(expect.arrayContaining([expect.stringMatching(/\(0 disabled via env, 1 retired\)/)]));
   });
 
   it('does not call a retired id in EVER_JOBS_DISABLED_SOURCES a typo', async () => {
-    const registry = await bootstrapWithEnv('naukri,joinrise');
-    expect(registry.has(Site.NAUKRI)).toBe(false);
-    // joinrise has no provider in this module, but it is retired, not a typo.
+    const registry = await bootstrapWithEnv('drupaljobs,androidjobs');
+    expect(registry.has(Site.DRUPALJOBS)).toBe(false);
+    // androidjobs has no provider in this module, but it is retired, not a typo.
     expect(logged(warn).filter((m) => /typo/.test(m))).toEqual([]);
   });
 });

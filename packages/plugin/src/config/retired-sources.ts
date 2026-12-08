@@ -11,12 +11,6 @@ import { isOutsideMarkets, OUTSIDE_MARKETS_DETAIL, readMarkets } from './source-
  * passes validation and gets a `not_registered` row.
  */
 export const RETIREMENTS: Readonly<Partial<Record<Site, { question: string; removeIn: string }>>> = Object.freeze({
-  // Akamai drops the honest User-Agent; each keyword run waited 60 s on robots.txt.
-  [Site.NAUKRI]: { question: 'Q-159', removeIn: '0.9.0' },
-  // The API answers Cloudflare 504 from everywhere; the apex has no address.
-  [Site.JOINRISE]: { question: 'Q-159', removeIn: '0.9.0' },
-  // Vercel's bot challenge on every path.
-  [Site.ECHOJOBS]: { question: 'Q-159', removeIn: '0.9.0' },
   // "As of September 2026, jobs.drupal.org is no longer available."
   [Site.DRUPALJOBS]: { question: 'Q-162', removeIn: '0.10.0' },
   // The GraphQL endpoint redirects to a works-hub.com 404.
@@ -28,9 +22,6 @@ export const RETIREMENTS: Readonly<Partial<Record<Site, { question: string; remo
 });
 
 export const RETIRED_SOURCES: readonly Site[] = Object.freeze(Object.keys(RETIREMENTS) as Site[]);
-
-/** The `detail` of a source retired by Q-159 (Spec 10022). */
-export const RETIRED_SOURCE_DETAIL = 'retired (Q-159)';
 
 export function isRetiredSource(site: string): boolean {
   return site in RETIREMENTS;

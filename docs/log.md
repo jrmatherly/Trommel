@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 run 22 — Spec 10036 done: naukri, joinrise and echojobs deleted
+
+[Spec 10036](../.specify/specs/10036-delete-retired-sources/spec.md) implemented, for 0.9.0 (plan 10 Phase 6; plan 9 E1, whose Phase L item is ticked). Deleted: the three packages; `Site.NAUKRI`, `Site.JOINRISE`, `Site.ECHOJOBS`; their lines in `packages/plugins/index.ts` (6), `tsconfig.base.json` (3), `jest.config.js` (3), `apps/cli/src/cli.module.ts` (6), `merge-default` (3), `.env.example` (3); `NaukriException`; the job-post comment; their `RETIREMENTS` entries and `RETIRED_SOURCE_DETAIL`, which now named no source; their baseline lines (pacing 63 to 62, noServiceSpec 235 to 233, noMarketTag 1,878 to 1,875). Tests that used naukri as the retired example now use drupaljobs (Q-162); the list-mode test's keyword-only regional board is stepstone; two tests drop `NaukriService`. The MCP ids are unchanged (retired ids were already left out). Tests shown failing first (the validation test, 3 of 3). Checks: type check; 556 affected tests; `test:core` and `test:scripts` in the ledger. Records: breaking notes in `API_CHANGELOG.md` and `UPGRADE_GUIDE.md`, README, two deviations rows. Assay reported `v0.3.16` live (16:09 UTC): plan 10 Phase O's Dice item now waits only on the 0.9.0 deploy.
+
 ## 2026-12-08 Spec 10036 — delete naukri, joinrise and echojobs (spec)
 
 [Spec 10036](../.specify/specs/10036-delete-retired-sources/spec.md) written for plan 10 Phase 6 (C2), listing every reference outside history at `89584f6a9`.

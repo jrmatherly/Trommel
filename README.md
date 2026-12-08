@@ -1141,7 +1141,7 @@ Searches `searchTerm` in one Bayt market: `country` when it is a Bayt market (UA
 
 ### Retired sources
 
-`naukri`, `joinrise` and `echojobs` are retired in 0.8.0 (Spec 10022, Q-159): none returned a job since 2026-12-05 (Naukri's bot filter refuses an honest User-Agent, JoinRise's API is down, EchoJobs answers a bot challenge). They are never registered; a request that names one gets a `not_registered` `per_source` row with the detail `retired (Q-159)` (absent on a search-cache hit, which carries no `per_source` rows; it counts in `per_source_summary.total` and `.actionable`). Their packages are removed in 0.9.0.
+`naukri`, `joinrise` and `echojobs` were retired in 0.8.0 (Spec 10022, Q-159) and deleted in 0.9.0 (Spec 10036): naming one is now a 400.
 
 `drupaljobs`, `functionalworks`, `crunchboard` and `androidjobs` are retired in 0.9.0 (Spec 10035, Q-162): each board has closed (Drupal Jobs closed in September 2026; Functional Works redirects to a 404; Crunchboard answers Cloudflare error 1014; AndroidJobs' feed is gone). A request that names one gets a `not_registered` row with detail `retired (Q-162)`; 0.10.0 deletes them.
 

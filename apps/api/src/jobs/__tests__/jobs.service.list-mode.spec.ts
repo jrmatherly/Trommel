@@ -188,17 +188,17 @@ describe('JobsService — list mode (Spec 1720)', () => {
   });
 
   it('skips a requiresSearchTerm plugin even when selected explicitly via siteType', async () => {
-    const needsKeyword = recording(Site.NAUKRI, 'regional', { requiresSearchTerm: true });
+    const needsKeyword = recording(Site.STEPSTONE, 'regional', { requiresSearchTerm: true });
     const service = createService([needsKeyword]);
 
     const { jobs, perSource } = await service.searchJobsWithDiagnostics(
-      new ScraperInputDto({ siteType: [Site.NAUKRI] }),
+      new ScraperInputDto({ siteType: [Site.STEPSTONE] }),
     );
 
     expect(needsKeyword.scraper.scrape).not.toHaveBeenCalled();
     expect(jobs).toEqual([]);
     expect(perSource).toEqual([
-      expect.objectContaining({ site: Site.NAUKRI, reason: 'empty', detail: LIST_MODE_SKIPPED_DETAIL }),
+      expect.objectContaining({ site: Site.STEPSTONE, reason: 'empty', detail: LIST_MODE_SKIPPED_DETAIL }),
     ]);
   });
 
@@ -329,7 +329,7 @@ describe('JobsService — siteCategories (Spec 1720)', () => {
 
   it('list mode and categories compose: keyword-only plugins in the category are skipped', async () => {
     const regionalNeedsKeyword = recording(Site.BAYT, 'regional', { requiresSearchTerm: true });
-    const regionalLists = recording(Site.NAUKRI, 'regional');
+    const regionalLists = recording(Site.STEPSTONE, 'regional');
     const board = recording(Site.LINKEDIN, 'job-board');
     const service = createService([regionalNeedsKeyword, regionalLists, board]);
 
@@ -340,7 +340,7 @@ describe('JobsService — siteCategories (Spec 1720)', () => {
     expect(regionalNeedsKeyword.scraper.scrape).not.toHaveBeenCalled();
     expect(regionalLists.scraper.scrape).toHaveBeenCalledTimes(1);
     expect(board.scraper.scrape).not.toHaveBeenCalled();
-    expect(perSource.map((r) => r.site).sort()).toEqual([Site.BAYT, Site.NAUKRI].sort());
+    expect(perSource.map((r) => r.site).sort()).toEqual([Site.BAYT, Site.STEPSTONE].sort());
   });
 });
 

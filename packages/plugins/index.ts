@@ -405,7 +405,6 @@ import { DjinniModule } from './source-djinni';
 import { DribbbleModule } from './source-dribbble';
 import { DrupalJobsModule } from './source-drupaljobs';
 import { DuunitoriModule } from './source-duunitori';
-import { EchoJobsModule } from './source-echojobs';
 import { EcojobsModule } from './source-ecojobs';
 import { ElixirJobsModule } from './source-elixirjobs';
 import { EurojobsModule } from './source-eurojobs';
@@ -444,14 +443,12 @@ import { JobsInJapanModule } from './source-jobsinjapan';
 import { JobspressoModule } from './source-jobspresso';
 import { JobstreetModule } from './source-jobstreet';
 import { JobTechDevModule } from './source-jobtechdev';
-import { JoinRiseModule } from './source-joinrise';
 import { JoobleModule } from './source-jooble';
 import { LandingJobsModule } from './source-landingjobs';
 import { LaraJobsModule } from './source-larajobs';
 import { LinkedInModule } from './source-linkedin';
 import { MonsterModule } from './source-monster';
 import { MycareersfutureModule } from './source-mycareersfuture';
-import { NaukriModule } from './source-naukri';
 import { NavJobsModule } from './source-navjobs';
 import { NoDeskModule } from './source-nodesk';
 import { NoFluffJobsModule } from './source-nofluffjobs';
@@ -2368,7 +2365,6 @@ export const ALL_SOURCE_MODULES = [
   DribbbleModule,
   DrupalJobsModule,
   DuunitoriModule,
-  EchoJobsModule,
   EcojobsModule,
   ElixirJobsModule,
   EurojobsModule,
@@ -2406,14 +2402,12 @@ export const ALL_SOURCE_MODULES = [
   JobspressoModule,
   JobstreetModule,
   JobTechDevModule,
-  JoinRiseModule,
   JoobleModule,
   LandingJobsModule,
   LaraJobsModule,
   LinkedInModule,
   MonsterModule,
   MycareersfutureModule,
-  NaukriModule,
   NavJobsModule,
   NoDeskModule,
   NoFluffJobsModule,

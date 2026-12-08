@@ -1308,7 +1308,7 @@ describe('JobsController', () => {
           jobs: [],
           perSource: [
             new SourceDiagnosticDto('linkedin', 0, 'blocked', 'HTTP 403'),
-            new SourceDiagnosticDto('naukri', 0, 'not_registered', 'retired (Q-159)'),
+            new SourceDiagnosticDto('drupaljobs', 0, 'not_registered', 'retired (Q-162)'),
           ],
           rawBySource: {},
         });

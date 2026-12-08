@@ -315,19 +315,19 @@ describe('search-completeness (Spec 1721 / FR-15, FR-20)', () => {
     describe('a named site with no registered scraper (Spec 10022)', () => {
       const named = (site: string, detail: string) => ({ site, reason: 'not_registered' as ScrapeReason, detail });
 
-      it.each(['retired (Q-159)', 'disabled by EVER_JOBS_DISABLED_SOURCES', 'not registered'])(
+      it.each(['retired (Q-162)', 'disabled by EVER_JOBS_DISABLED_SOURCES', 'not registered'])(
         'its row (%s) plus one blocked source → blocked',
         (detail) => {
-          expect(failedSingleSourceReason([row('linkedin', 'blocked'), named('naukri', detail)])).toBe('blocked');
+          expect(failedSingleSourceReason([row('linkedin', 'blocked'), named('drupaljobs', detail)])).toBe('blocked');
         },
       );
 
       it('its row plus one ok source → null', () => {
-        expect(failedSingleSourceReason([row('linkedin', 'ok'), named('naukri', 'retired (Q-159)')])).toBeNull();
+        expect(failedSingleSourceReason([row('linkedin', 'ok'), named('drupaljobs', 'retired (Q-162)')])).toBeNull();
       });
 
       it('its row alone → not_registered (nothing ran: not cached, as before)', () => {
-        expect(failedSingleSourceReason([named('naukri', 'retired (Q-159)')])).toBe('not_registered');
+        expect(failedSingleSourceReason([named('drupaljobs', 'retired (Q-162)')])).toBe('not_registered');
       });
 
       // Spec 1680 — a delegating plugin that ran and found its backend missing.

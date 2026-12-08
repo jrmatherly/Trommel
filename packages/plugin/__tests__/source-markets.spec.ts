@@ -102,7 +102,7 @@ describe('notRegisteredDetail with markets (Spec 10032)', () => {
         EVER_JOBS_DISABLED_SOURCES: 'arbeitsagentur',
       }),
     ).toBe('disabled by EVER_JOBS_DISABLED_SOURCES');
-    expect(notRegisteredDetail(Site.NAUKRI, { [MARKETS_ENV_VAR]: 'US' })).toBe('retired (Q-159)');
+    expect(notRegisteredDetail(Site.DRUPALJOBS, { [MARKETS_ENV_VAR]: 'US' })).toBe('retired (Q-162)');
     expect(notRegisteredDetail(Site.ARBEITSAGENTUR, {})).toBe('not registered');
   });
 

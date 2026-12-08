@@ -2,6 +2,10 @@
 
 ### [Unreleased] - 2026-12-08
 
+#### Breaking
+
+- **`naukri`, `joinrise` and `echojobs` are deleted** (Spec 10036; retired in 0.8.0 by Spec 10022). They are no longer `Site` values: a REST request naming one is a 400 from validation, and a GraphQL query naming one fails on the `Site` enum, where 0.8.0 answered a `not_registered` row. Remove them from any `siteType` list.
+
 #### Changed
 
 - **Four closed boards retired** (Spec 10035, Q-162): `drupaljobs`, `functionalworks`, `crunchboard` and `androidjobs` are never registered. A search that names one gets a `per_source` row `{ reason: "not_registered", detail: "retired (Q-162)" }`, outside `problemSources` and `sourcesFailed`. They leave the MCP source list; 0.10.0 deletes them.

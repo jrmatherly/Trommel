@@ -44,7 +44,6 @@ jest.mock('@ever-jobs/source-glassdoor', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-ziprecruiter', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-google', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-bayt', () => mockSourceFactory());
-jest.mock('@ever-jobs/source-naukri', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-bdjobs', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-internshala', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-exa', () => mockSourceFactory());
@@ -124,7 +123,6 @@ jest.mock('@ever-jobs/source-4dayweek', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-startupjobs', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-nodesk', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-web3career', () => mockSourceFactory());
-jest.mock('@ever-jobs/source-echojobs', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-jobstreet', () => mockSourceFactory());
 // Phase 10: Government boards & ATS expansion
 jest.mock('@ever-jobs/source-careeronestop', () => mockSourceFactory());
@@ -166,7 +164,6 @@ jest.mock('@ever-jobs/source-jobindex', () => mockSourceFactory());
 // Phase 16: Global expansion (LatAm, gig, startup, Canada)
 jest.mock('@ever-jobs/source-getonboard', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-freelancercom', () => mockSourceFactory());
-jest.mock('@ever-jobs/source-joinrise', () => mockSourceFactory());
 jest.mock('@ever-jobs/source-canadajobbank', () => mockSourceFactory());
 // Phase 17: Niche & international expansion (NGO, UN, IT)
 jest.mock('@ever-jobs/source-reliefweb', () => mockSourceFactory());

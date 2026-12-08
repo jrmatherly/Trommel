@@ -100,7 +100,6 @@ export class JobPostDto {
   // `JOBSBYLEVEL_EMIT_AI_LEVEL=false` leaves it off.
   aiLevel?: number | null;
 
-  // originally for Naukri; may be be used by others
   skills?: string[] | null;
   experienceRange?: string | null;
   companyRating?: number | null;

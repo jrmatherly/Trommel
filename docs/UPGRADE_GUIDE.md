@@ -2,6 +2,10 @@
 
 ## 0.9.0 (unreleased)
 
+**Breaking: naukri, joinrise and echojobs are deleted (Spec 10036).**
+
+- Retired in 0.8.0, they are now gone: their `Site` values too. A request that names one is a 400 (REST) or a `Site` enum error (GraphQL). Remove them from every `siteType` list and from `EVER_JOBS_DISABLED_SOURCES`.
+
 **Four closed boards retired (Spec 10035).**
 
 - `drupaljobs`, `functionalworks`, `crunchboard` and `androidjobs` are retired: each board has closed (checked 2026-12-08). The server logs `Skipping retired plugin: … — retired (Q-162), removal target 0.10.0`; drop them from `EVER_JOBS_DISABLED_SOURCES` if listed there.

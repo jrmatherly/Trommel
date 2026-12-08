@@ -5,7 +5,6 @@ export enum Site {
   GLASSDOOR = 'glassdoor',
   GOOGLE = 'google',
   BAYT = 'bayt',
-  NAUKRI = 'naukri',
   BDJOBS = 'bdjobs',
   INTERNSHALA = 'internshala',
   EXA = 'exa',
@@ -96,7 +95,6 @@ export enum Site {
   STARTUPJOBS = 'startupjobs',
   NODESK = 'nodesk',
   WEB3CAREER = 'web3career',
-  ECHOJOBS = 'echojobs',
   JOBSTREET = 'jobstreet',
   // Phase 10: Government boards & ATS expansion
   CAREERONESTOP = 'careeronestop',
@@ -139,7 +137,6 @@ export enum Site {
   // Phase 16: Global expansion (LatAm, gig, startup, Canada)
   GETONBOARD = 'getonboard',
   FREELANCERCOM = 'freelancercom',
-  JOINRISE = 'joinrise',
   CANADAJOBBANK = 'canadajobbank',
   // Phase 17: Niche & international expansion (NGO, UN, IT)
   RELIEFWEB = 'reliefweb',

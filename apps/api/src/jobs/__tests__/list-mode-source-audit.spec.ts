@@ -4,7 +4,6 @@ import * as path from 'path';
 import { SOURCE_PLUGIN_METADATA, type IPluginMetadata } from '@ever-jobs/plugin';
 import { BaytService } from '@ever-jobs/source-bayt';
 import { CareerOneStopService } from '@ever-jobs/source-careeronestop';
-import { NaukriService } from '@ever-jobs/source-naukri';
 import { StepStoneService } from '@ever-jobs/source-stepstone';
 
 /**
@@ -252,7 +251,7 @@ describe('list-mode source audit (Spec 1720)', () => {
   });
 
   it('the keyword-only plugins declare requiresSearchTerm in their runtime metadata', () => {
-    for (const cls of [NaukriService, StepStoneService, CareerOneStopService]) {
+    for (const cls of [StepStoneService, CareerOneStopService]) {
       const meta = Reflect.getMetadata(SOURCE_PLUGIN_METADATA, cls) as IPluginMetadata | undefined;
       expect({ plugin: cls.name, requiresSearchTerm: meta?.requiresSearchTerm }).toEqual({
         plugin: cls.name,

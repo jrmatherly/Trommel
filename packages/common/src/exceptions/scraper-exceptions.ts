@@ -36,12 +36,6 @@ export class BaytException extends HttpException {
   }
 }
 
-export class NaukriException extends HttpException {
-  constructor(message?: string) {
-    super(message ?? 'An error occurred with Naukri', HttpStatus.BAD_GATEWAY);
-  }
-}
-
 export class BDJobsException extends HttpException {
   constructor(message?: string) {
     super(message ?? 'An error occurred with BDJobs', HttpStatus.BAD_GATEWAY);

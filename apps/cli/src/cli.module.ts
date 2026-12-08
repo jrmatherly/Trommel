@@ -5,7 +5,6 @@ import { GlassdoorModule } from '@ever-jobs/source-glassdoor';
 import { ZipRecruiterModule } from '@ever-jobs/source-ziprecruiter';
 import { GoogleModule } from '@ever-jobs/source-google';
 import { BaytModule } from '@ever-jobs/source-bayt';
-import { NaukriModule } from '@ever-jobs/source-naukri';
 import { BDJobsModule } from '@ever-jobs/source-bdjobs';
 import { InternshalaModule } from '@ever-jobs/source-internshala';
 import { ExaModule } from '@ever-jobs/source-exa';
@@ -84,7 +83,6 @@ import { FourDayWeekModule } from '@ever-jobs/source-4dayweek';
 import { StartupJobsModule } from '@ever-jobs/source-startupjobs';
 import { NoDeskModule } from '@ever-jobs/source-nodesk';
 import { Web3CareerModule } from '@ever-jobs/source-web3career';
-import { EchoJobsModule } from '@ever-jobs/source-echojobs';
 import { JobstreetModule } from '@ever-jobs/source-jobstreet';
 // Phase 10: Government boards & ATS expansion
 import { CareerOneStopModule } from '@ever-jobs/source-careeronestop';
@@ -126,7 +124,6 @@ import { JobindexModule } from '@ever-jobs/source-jobindex';
 // Phase 16: Global expansion (LatAm, gig, startup, Canada)
 import { GetOnBoardModule } from '@ever-jobs/source-getonboard';
 import { FreelancerComModule } from '@ever-jobs/source-freelancercom';
-import { JoinRiseModule } from '@ever-jobs/source-joinrise';
 import { CanadaJobBankModule } from '@ever-jobs/source-canadajobbank';
 // Phase 17: Niche & international expansion (NGO, UN, IT)
 import { ReliefWebModule } from '@ever-jobs/source-reliefweb';
@@ -198,7 +195,6 @@ import { CompareCommand } from './commands/compare.command';
     ZipRecruiterModule,
     GoogleModule,
     BaytModule,
-    NaukriModule,
     BDJobsModule,
     InternshalaModule,
     ExaModule,
@@ -290,7 +286,6 @@ import { CompareCommand } from './commands/compare.command';
     StartupJobsModule,
     NoDeskModule,
     Web3CareerModule,
-    EchoJobsModule,
     JobstreetModule,
     // Phase 10: Government boards & ATS expansion
     CareerOneStopModule,
@@ -332,7 +327,6 @@ import { CompareCommand } from './commands/compare.command';
     // Phase 16: Global expansion (LatAm, gig, startup, Canada)
     GetOnBoardModule,
     FreelancerComModule,
-    JoinRiseModule,
     CanadaJobBankModule,
     // Phase 17: Niche & international expansion (NGO, UN, IT)
     ReliefWebModule,

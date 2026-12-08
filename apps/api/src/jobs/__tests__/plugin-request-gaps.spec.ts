@@ -2,7 +2,6 @@ import 'reflect-metadata';
 import { IPluginMetadata, SOURCE_PLUGIN_METADATA } from '@ever-jobs/plugin';
 import { GlassdoorService } from '@ever-jobs/source-glassdoor';
 import { LinkedInService } from '@ever-jobs/source-linkedin';
-import { NaukriService } from '@ever-jobs/source-naukri';
 import { WellfoundService } from '@ever-jobs/source-wellfound';
 import { ZipRecruiterService } from '@ever-jobs/source-ziprecruiter';
 import { locationPauseMs } from '../jobs.service';
@@ -16,7 +15,6 @@ describe('plugin request gaps (Spec 1700)', () => {
   it.each([
     ['LinkedIn', LinkedInService, 3000],
     ['Wellfound', WellfoundService, 3000],
-    ['Naukri', NaukriService, 3000],
     ['Glassdoor', GlassdoorService, 5000],
     ['ZipRecruiter', ZipRecruiterService, 5000],
   ])('%s declares a %sms gap, and a multi-location search waits at least that long', (_name, cls, gap) => {
