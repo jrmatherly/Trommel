@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-08 Spec 10035 — retire boards that have closed (spec)
+
+[Spec 10035](../.specify/specs/10035-retire-closed-boards/spec.md) written for plan 10 Phase 5, with Q-162. Nine live requests (one GET each to the plugin's endpoint, 2026-12-08 16:07 UTC, User-Agent "Ever Jobs research"): drupaljobs, functionalworks, crunchboard and androidjobs are gone; elixirjobs answers again; nodesk, iosdevjobs, jobsacuk and web3career are live boards whose plugins broke.
+
 ## 2026-12-08 run 20 — Spec 10034 done: decode HTML entities once in short job fields
 
 [Spec 10034](../.specify/specs/10034-decode-entities/spec.md) implemented, for 0.9.0 (plan 10 Phase 4). **Dependency added (AGENTS.md §2.5):** `entities` 9.0.0 (current stable, released 2026-10-29, past Renovate's 7-day age) in the root `dependencies`; `npm install --ignore-scripts` changed 21 lockfile lines; the cheerio-owned 4.5.0, 6.0.1 and 7.0.1 stay nested; `jest.config.js` transforms it beside `uuid`. `decodeHtmlEntities` calls `decodeHTMLStrict` until the text stops changing, at most twice, and its old table is deleted; `normalizeJobPost` decodes the short fields once (its comment now says the decode is the one step a second pass would repeat; it runs once per job). Tests shown failing first (5 of 9; the 4 that passed guard behaviour that must not change). Checks: type check; the common normalize suites 87; every plugin calling `decodeHtmlEntities` (790 plugins, 6 slices) 8,684 passed, none failed; `npx nest build` bundles one external `require("entities")`, which resolves to the root `entities@9.0.0` and decodes under Node 26; `test:core` in the ledger. Records: `API_CHANGELOG.md`, `UPGRADE_GUIDE.md`, the lockfile deviations row and a new row.

@@ -10,6 +10,20 @@
 
 ---
 
+## Q-162 — Retire boards that have closed
+
+**Context:** drupaljobs, functionalworks, crunchboard and androidjobs fail on every production search. One request each on 2026-12-08 (Spec 10035 §2) found each one gone: a closure page, a redirect to a 404, a Cloudflare 1014, a 404 feed and home page.
+
+**Options:**
+
+- **A. Retire them now** (never registered, `not_registered` row when named), delete them in the release after.
+- **B. Leave them** failing on every search.
+- **C. Delete them now.**
+
+**Resolution (2026-12-08, plan 10 decision C1, executed under the owner's approval of plan 10):** **A.** Retired in 0.9.0 with this question as their reason and 0.10.0 as their removal target ([Spec 10035](../.specify/specs/10035-retire-closed-boards/spec.md)). Four other boards answered with a broken endpoint while the board itself is alive (nodesk, iosdevjobs, jobsacuk, web3career); they are not retired (plan 10 Phase L).
+
+---
+
 ## Q-161 — How does a deployment leave out boards that do not serve its users' countries?
 
 **Context:** Every deployment searches every board. Assay, a US deployment, receives jobs from boards that list only German, Norwegian or Canadian jobs (40% of the 56,719 jobs it saw in 30 days were outside the US, 2026-12-08). A deployment outside the US cannot leave out US-only boards. `EVER_JOBS_DISABLED_SOURCES` is a hand-kept id list, and Assay selects by `siteCategories`, so it cannot leave out a single board.
