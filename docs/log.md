@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-09 run 79 — 0.12.0 released
+
+On the owner's yes (push, then tag once CI is green), after a final review of this session's commits (ready, 0 critical; three doc minors fixed in `18569a6e4`): `develop` pushed `bc6dd15c0..18569a6e4`; CI run 48409756199 green on `18569a6e4` (the live and e2e jobs skipped as usual); signed annotated tag `v0.12.0` on `18569a6e4`; release run 48412398722 published both images:
+- `ghcr.io/jrmatherly/trommel-api:0.12.0@sha256:d29eec65c3d88419d0672db6363157f2c298b3c4637dfe9aa9d9486330ba395b`
+- `ghcr.io/jrmatherly/trommel-mcp:0.12.0@sha256:763f44da8a5a76f4f0f05eb4a845aff136639792d72879c0a739268e79f94db4`
+
+Deploy asked of home-cluster (Phase R Step 4).
+
 ## 2026-12-09 run 78 — 0.12.0 release commit
 
 Version 0.12.0 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `API_CHANGELOG.md`'s `[Unreleased]` entries move under `[0.12.0]`, and the upgrade guide's 0.12.0 section is dated. The release holds Specs 10050 to 10055 (plan 12 Phases 1 to 5 and G) and run 77's review fixes. Push and tag wait on the owner's yes.
