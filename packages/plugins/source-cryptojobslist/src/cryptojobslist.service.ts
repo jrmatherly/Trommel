@@ -133,10 +133,13 @@ export class CryptoJobsListService implements IScraper {
 
   /**
    * Extract the URL from a <media:content url="..."> self-closing or open tag.
+   * Only an absolute http(s) URL counts: the feed writes `url="null"` for a
+   * job without a logo.
    */
   private extractMediaContentUrl(xml: string): string | null {
     const match = /<media:content[^>]+url=["']([^"']+)["']/i.exec(xml);
-    return match ? match[1].trim() : null;
+    const url = match?.[1].trim();
+    return url && /^https?:\/\/[^\s/]/i.test(url) ? url : null;
   }
 
   /**

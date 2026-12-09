@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-09 run 62 — cryptojobslist's `companyLogo: "null"`
+
+Assay (`ses_da58f472fffe…`) found 4 rows with `companyLogo` set to the text `null`, still written at its 09:20 UTC sync. The feed writes `<media:content url="null">` for a job without a logo, and `extractMediaContentUrl` kept any `url` value. It now keeps only an absolute http(s) URL; a failing test came first (`cryptojobslist.service.spec.ts`, the plugin's first unit test: `null`, `undefined`, a relative path and a `data:` URL dropped, http and https kept). A generic check in `normalizeJobPost` for every plugin's `companyLogo` and `bannerPhotoUrl` was left out: it changes every plugin's output and needs a spec, and only this plugin is known to send such a value. API changelog: `[Unreleased]`.
+
 ## 2026-12-09 run 61 — Phase O 24 h checks (05:25 UTC, spanning 0.9.0, 0.10.0 and 0.11.0)
 
 Home-cluster ran the standing 24 h checks for 2026-12-08 05:25 to 2026-12-09 05:25 UTC: 0.9.0 until 18:32, 0.10.0 from 22:20, 0.11.0 from 02:50.
