@@ -7,7 +7,7 @@
 | Area         | `packages/plugin/src/config/retired-sources.ts`, `source-startupjobs`, `source-glassdoor`, `apps/mcp`, `tool_manifest.json`, README, docs |
 | Last updated | 2026-12-09 |
 
-Plan 12 Phase 4, decision W2 ([plan](../../../docs/plans/2026-12-09-plan-12-after-0-11-0.md); evidence in [findings](../../../docs/plans/2026-12-09-plan-12-findings.md) §2); Q-167. Line references are **read** at `2a9290114`.
+Plan 12 Phase 4, decision W2 ([plan](../../../docs/plans/completed/2026-12-09-plan-12-after-0-11-0.md); evidence in [findings](../../../docs/plans/2026-12-09-plan-12-findings.md) §2); Q-167. Line references are **read** at `2a9290114`.
 
 ## 1. Problem
 

@@ -7,7 +7,7 @@
 | Area         | `packages/plugin/src/config/retired-sources.ts`, `source-elixirjobs`, `apps/mcp`, README, docs |
 | Last updated | 2026-12-09 |
 
-Plan 12 Phase G, decision R2 ([plan](../../../docs/plans/2026-12-09-plan-12-after-0-11-0.md)); Q-168. Line references are **read** at `bc6dd15c0`.
+Plan 12 Phase G, decision R2 ([plan](../../../docs/plans/completed/2026-12-09-plan-12-after-0-11-0.md)); Q-168. Line references are **read** at `bc6dd15c0`.
 
 ## 1. Problem
 

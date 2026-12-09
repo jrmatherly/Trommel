@@ -7,7 +7,7 @@
 | Area         | `packages/plugin` (manifest, config), `apps/api/src/jobs/jobs.service.ts`, `apps/api/src/jobs/source-log-level.ts`, `source-jsonld`, `source-notion-pages`, `tool_manifest.json` |
 | Last updated | 2026-12-09 |
 
-Plan 12 Phase 2, decision J1 ([plan](../../../docs/plans/2026-12-09-plan-12-after-0-11-0.md); evidence in [findings](../../../docs/plans/2026-12-09-plan-12-findings.md) §1). Line references are **read** at `cfda4593a`.
+Plan 12 Phase 2, decision J1 ([plan](../../../docs/plans/completed/2026-12-09-plan-12-after-0-11-0.md); evidence in [findings](../../../docs/plans/2026-12-09-plan-12-findings.md) §1). Line references are **read** at `cfda4593a`.
 
 ## 1. Problem
 
