@@ -2,6 +2,8 @@
 
 ### [Unreleased]
 
+### [0.11.1] - 2026-12-09
+
 #### Fixed
 
 - **`cryptojobslist` no longer sends `companyLogo: "null"`.** Its RSS feed writes `<media:content url="null">` for a job without a logo, and the plugin passed the text through. Only an absolute http(s) URL is now kept; otherwise `companyLogo` is absent. Reported by Assay (4 stored rows).

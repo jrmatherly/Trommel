@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-09 run 63 — 0.11.1 release commit
+
+On the owner's yes (push and tag now), version 0.11.1 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `UPGRADE_GUIDE.md` gains a 0.11.1 section; `API_CHANGELOG.md` moves run 62's fix under `[0.11.1]`. The release holds only the cryptojobslist fix (run 62). The owner also chose to draft plan 12 now, and to delete the git-ignored ledgers of plans 1, 2, 7, 10 and 11 under `.superpowers/sdd/` (done).
+
 ## 2026-12-09 run 62 — cryptojobslist's `companyLogo: "null"`
 
 Assay (`ses_da58f472fffe…`) found 4 rows with `companyLogo` set to the text `null`, still written at its 09:20 UTC sync. The feed writes `<media:content url="null">` for a job without a logo, and `extractMediaContentUrl` kept any `url` value. It now keeps only an absolute http(s) URL; a failing test came first (`cryptojobslist.service.spec.ts`, the plugin's first unit test: `null`, `undefined`, a relative path and a `data:` URL dropped, http and https kept). A generic check in `normalizeJobPost` for every plugin's `companyLogo` and `bannerPhotoUrl` was left out: it changes every plugin's output and needs a spec, and only this plugin is known to send such a value. API changelog: `[Unreleased]`.

@@ -1,5 +1,9 @@
 # Upgrade Guide
 
+## 0.11.1 (2026-12-09) — cryptojobslist sends no `companyLogo: "null"`
+
+No configuration change. `cryptojobslist` now sends `companyLogo` only when its feed gives an absolute http(s) URL; a job without a logo has no `companyLogo`, where 0.11.0 sent the text `null`. Rows already stored with `null` stay until a client rewrites or cleans them.
+
 ## 0.11.0 (2026-12-08) — one log level per failure reason, wellfound countries, ATS "On Site", one detail loop, the Q-163 boards deleted (Specs 10044 to 10049)
 
 **Breaking: seven retired boards are deleted (Spec 10049).**
