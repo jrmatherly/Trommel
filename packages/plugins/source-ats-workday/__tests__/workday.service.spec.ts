@@ -651,7 +651,7 @@ describe('WorkdayService — Spec 720 / T05', () => {
         else process.env[ENV] = saved;
       });
 
-      it('is ON by default: folds the ISO-2 code into the location via regionNameFromCode', async () => {
+      it('is ON by default: folds the ISO-2 code into the location via countryDisplayFromCode', async () => {
         const job = await scrapeWith(
           detail({ location: 'Rockville, MD', additionalLocations: [] }),
         );

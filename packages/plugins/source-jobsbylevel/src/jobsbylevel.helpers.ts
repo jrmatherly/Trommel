@@ -12,7 +12,7 @@ import {
   jobPostingLdToCompensation,
   parseJobPostingLd,
   parseLocationList,
-  regionNameFromCode,
+  countryDisplayFromCode,
   stripHtmlTags,
 } from '@ever-jobs/common';
 import {
@@ -193,7 +193,7 @@ export function buildLocationLabel(
   countryCode: string | null,
 ): string | null {
   const text = normaliseLocationText(raw);
-  const countryName = countryCode ? regionNameFromCode(countryCode) : null;
+  const countryName = countryCode ? countryDisplayFromCode(countryCode) : null;
   if (!countryName) return text || null;
   if (!text) return countryName;
   if (text.toLowerCase() === countryName.toLowerCase()) return countryName;

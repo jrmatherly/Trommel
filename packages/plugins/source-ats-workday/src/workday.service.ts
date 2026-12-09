@@ -20,7 +20,7 @@ import {
   extractEmails,
   onSiteWorkFromHomeType,
   parseLocationList,
-  regionNameFromCode,
+  countryDisplayFromCode,
   randomSleep,
   salaryToCompensation,
 } from '@ever-jobs/common';
@@ -837,7 +837,7 @@ export class WorkdayService implements IScraper {
   /**
    * Fold the requisition's ISO-2 country code into the parsed location when the
    * parser did not already derive a country. Uses the runtime CLDR table via
-   * `regionNameFromCode`, mirroring the Lever pass; an unresolvable code leaves
+   * `countryDisplayFromCode`, mirroring the Lever pass; an unresolvable code leaves
    * the location untouched. Restored by Spec 1689 after Spec 5118 removed it —
    * gated by `EVER_JOBS_ATS_COUNTRY_OVERLAY`.
    */
@@ -845,7 +845,7 @@ export class WorkdayService implements IScraper {
     location: LocationDto | null,
     countryCode: string | null | undefined,
   ): LocationDto | null {
-    const country = regionNameFromCode(countryCode);
+    const country = countryDisplayFromCode(countryCode);
     if (!country) return location;
     if (!location) return new LocationDto({ country });
     if (location.country) return location;

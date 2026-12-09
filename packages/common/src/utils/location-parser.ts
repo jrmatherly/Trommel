@@ -5,7 +5,7 @@ import {
   Country,
   getIndeedDomain,
 } from '@ever-jobs/models';
-import { regionNameFromCode } from './country-name';
+import { ISO_DISPLAY_OVERRIDES, regionNameFromCode } from './country-name';
 import { ISO_ALPHA2_TO_ALPHA3, ISO_ALPHA3_TO_ALPHA2 } from './iso3166';
 
 const logger = new Logger('LocationParser');
@@ -670,19 +670,6 @@ function foldCountryKey(value: string): string {
 /** Any non-ASCII character — only such input needs the diacritic fold. */
 const NON_ASCII_RE = /[\u0080-\uffff]/;
 
-/**
- * Display names for the few CLDR names that would not survive a re-parse of
- * an emitted label: ' - ' reads as a site suffix ('Congo - Kinshasa'),
- * parentheses as a qualifier ('Myanmar (Burma)') and a comma as a new part
- * (ICU 79's 'St. Helena, Ascension & Tristan da Cunha'). Every other country
- * is emitted exactly as CLDR spells it.
- */
-const ISO_DISPLAY_OVERRIDES: Readonly<Record<string, string>> = {
-  CD: 'DR Congo',
-  CG: 'Republic of the Congo',
-  MM: 'Myanmar',
-  SH: 'St. Helena',
-};
 
 /**
  * Spellings boards use that CLDR does not produce (keys lower-case, dots
@@ -731,6 +718,14 @@ const ISO_NAME_ALIASES: Readonly<Record<string, string>> = {
   'st vincent and the grenadines': 'VC',
   'cocos islands': 'CC',
   bonaire: 'BQ',
+  // Spec 10053 — ICU 79's spellings, so a runtime on ICU 78.3 reads them (and the reverse
+  // through the pinned display names).
+  'heard island & mcdonald islands': 'HM',
+  'heard island and mcdonald islands': 'HM',
+  'french southern and antarctic lands': 'TF',
+  'st helena, ascension & tristan da cunha': 'SH',
+  'st helena, ascension and tristan da cunha': 'SH',
+  'saint helena, ascension and tristan da cunha': 'SH',
 };
 
 /**

@@ -13,7 +13,7 @@ import {
   JobType,
   ScraperInputDto,
 } from '@ever-jobs/models';
-import { ISO_ALPHA2_TO_ALPHA3, parseLocationText, regionNameFromCode } from '@ever-jobs/common';
+import { ISO_ALPHA2_TO_ALPHA3, parseLocationText, countryDisplayFromCode } from '@ever-jobs/common';
 import {
   WTTJ_BOARD_DEFAULT_RESULTS,
   WTTJ_BOARD_MAX_FACET_VALUE_LENGTH,
@@ -91,7 +91,7 @@ function isoCodeForName(name: string): string | null {
   if (!isoNameIndex) {
     isoNameIndex = new Map();
     for (const code of Object.keys(ISO_ALPHA2_TO_ALPHA3)) {
-      const display = regionNameFromCode(code);
+      const display = countryDisplayFromCode(code);
       if (display) isoNameIndex.set(display.toLowerCase(), code);
     }
   }

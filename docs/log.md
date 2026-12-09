@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-09 run 71 — Plan 12 Phase 5: Spec 10053, country names that do not depend on ICU
+
+`ISO_DISPLAY_OVERRIDES` moves to `country-name.ts` (exported) and pins `HM` and `TF` to their ICU 78.3 names beside CD, CG, MM and SH; `ISO_NAME_ALIASES` reads ICU 79's spellings of HM and TF and its long SH name. `countryDisplayFromCode` applies the table; Lever, Rippling, Workday, Inhire, WTTJ and jobsbylevel call it, so they send `DR Congo`, `Republic of the Congo`, `Myanmar` and `St. Helena`. `regionNameFromCode` stays raw for the parser's keys. The new suite loads the module with `Intl.DisplayNames` stubbed to each version's spellings (24 tests, failing first); a Lever test shows `CD` red on the old code. Parser and ISO suites pass on ICU 78.3 (mise 26.14.0, 1,125 tests with Lever and Workday) and ICU 79.1 (Homebrew, 908); the six plugins' suites (808), type check, `test:core` (232 suites, 7,660 tests) and `lint:docs` pass. No plugin test or fixture names a changed spelling; the other plugin slices are left to CI. A new deviations row covers the table, its fork pins and the move.
+
 ## 2026-12-09 run 70 — Plan 12 Phase 4: Spec 10052, StartupJobs retired, Glassdoor's challenge warn at debug
 
 Live check first (19:30 UTC, the Trommel User-Agent, one request at a time): `startup.jobs/robots.txt` 200 and allows both endpoints; `/api/jobs` and `/feed.json` both 403 with `cf-mitigated: challenge`. The plugin has no `crawl` opt-in, so production sends the same User-Agent, and run 61's pattern fits. By plan 12 W2's own rule StartupJobs is retired under Q-167 (removal target 0.13.0) instead of reporting `blocked` on every search; Q-167 resolved. It leaves the MCP list (143), the generated ids and the README; the service is `@deprecated`. Glassdoor's two `not sending the search request` warns are at debug; its `blocked` diagnostic is unchanged. Tests shown failing first (3), then green; type check, `test:core` (231 suites, 7,636 tests), `test:scripts` (497), the startupjobs, glassdoor and MCP suites and `lint:docs` pass. Assay's note (StartupJobs leaves its keyword runs; D27 reads it as `not_listed`) is sent with the rest.

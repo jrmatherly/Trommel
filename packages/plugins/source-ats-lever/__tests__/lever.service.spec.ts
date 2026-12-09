@@ -282,6 +282,11 @@ describe('LeverService field mappings (spec 752)', () => {
       expect(job.countryCode).toBe('NL');
     });
 
+    it('emits the parser’s country name, not CLDR’s, for a code CLDR spells differently (Spec 10053)', async () => {
+      const job = await scrapeOne({ id: 'cd', text: 'Operator', country: 'CD' });
+      expect(job.location?.country).toBe('DR Congo');
+    });
+
     it('fills a location when the parser found none', async () => {
       const job = await scrapeOne({ id: 'no-loc', text: 'Operator', country: 'DE' });
       expect(job.location?.country).toBe('Germany');

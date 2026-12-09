@@ -5,7 +5,7 @@ import {
   parseLocationList,
   pinUrlToHosts,
   PostedTime,
-  regionNameFromCode,
+  countryDisplayFromCode,
 } from '@ever-jobs/common';
 import { getJobTypeFromString, JobType, LocationDto } from '@ever-jobs/models';
 import {
@@ -291,7 +291,7 @@ export function buildLocationLabel(
 
   if (/^[A-Za-z]{2}$/.test(raw)) {
     const code = raw.toUpperCase();
-    const countryName = regionNameFromCode(code);
+    const countryName = countryDisplayFromCode(code);
     if (countryName) {
       const extraParts = extra ? locationParts(extra) : [];
       if (extraParts.length === 0) return { label: code, countryCode: code };

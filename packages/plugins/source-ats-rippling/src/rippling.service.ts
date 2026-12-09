@@ -25,7 +25,7 @@ import {
   onSiteWorkFromHomeType,
   parseLocationList,
   parseLocationText,
-  regionNameFromCode,
+  countryDisplayFromCode,
   salaryToCompensation,
   aggregateCompensation,
 } from "@ever-jobs/common";
@@ -531,7 +531,7 @@ export class RipplingService implements IScraper {
   private wireCountry(loc: RipplingLocation): string | null {
     const code = loc.countryCode ?? loc.country;
     return (
-      (code ? regionNameFromCode(code) ?? undefined : undefined) ??
+      (code ? countryDisplayFromCode(code) ?? undefined : undefined) ??
       loc.country?.trim() ??
       null
     );
