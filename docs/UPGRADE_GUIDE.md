@@ -1,6 +1,6 @@
 # Upgrade Guide
 
-## 0.11.0 (unreleased)
+## 0.11.0 (2026-12-08) — one log level per failure reason, wellfound countries, ATS "On Site", one detail loop, the Q-163 boards deleted (Specs 10044 to 10049)
 
 **Breaking: seven retired boards are deleted (Spec 10049).**
 
