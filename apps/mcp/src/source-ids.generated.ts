@@ -596,7 +596,6 @@ export const ALL_SOURCE_IDS: readonly { id: string; category: string }[] = [
   { id: 'elevenlabs', category: 'company' },
   { id: 'eleventhhourgames', category: 'company' },
   { id: 'elfbeauty', category: 'company' },
-  { id: 'elixirjobs', category: 'niche' },
   { id: 'elmo', category: 'ats' },
   { id: 'emarketer', category: 'company' },
   { id: 'emcocorporation', category: 'company' },

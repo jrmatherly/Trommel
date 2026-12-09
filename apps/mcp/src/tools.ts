@@ -550,7 +550,6 @@ const SOURCES: SourceInfo[] = [
   { name: 'Berlin Startup Jobs', id: 'berlinstartupjobs', type: 'job_board', requires_company_slug: false, description: 'Berlin tech startup jobs' },
   // Phase 19: Tech niche, crypto, regional expansion
   { name: 'Rails Job Board', id: 'railsjobs', type: 'job_board', requires_company_slug: false, description: 'Ruby on Rails developer jobs' },
-  { name: 'Elixir Jobs', id: 'elixirjobs', type: 'job_board', requires_company_slug: false, description: 'Elixir/Phoenix developer jobs' },
   { name: 'Cryptocurrency Jobs', id: 'cryptocurrencyjobs', type: 'job_board', requires_company_slug: false, description: 'Blockchain/Web3/crypto jobs' },
   { name: 'HasJob', id: 'hasjob', type: 'job_board', requires_company_slug: false, description: 'India/South Asia tech job board' },
   // Phase 20: European regional & niche expansion

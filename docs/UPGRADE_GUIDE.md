@@ -2,6 +2,8 @@
 
 ## 0.12.0 (unreleased)
 
+**elixirjobs is retired (Spec 10054, Q-168).** No configuration change. Its hourly `elixirjobs: fetch_error` ERROR line is gone.
+
 **Country names do not depend on ICU (Spec 10053).** No configuration change. `HM` and `TF` keep their ICU 78.3 names on any runtime, both spellings are read, and five ATS plugins send `DR Congo`, `Republic of the Congo`, `Myanmar` and `St. Helena` for those codes instead of CLDR's spellings; WTTJ's location filter now finds those countries' codes. Jobs in those countries get a new `dedupKey` once.
 
 **StartupJobs is retired (Spec 10052, Q-167).** Drop `startupjobs` from `EVER_JOBS_DISABLED_SOURCES` if it is there: 0.12.0 ignores it, and once 0.13.0 deletes the plugin the entry logs an unknown site. Startup logs `Skipping retired plugin: StartupJobs (startupjobs) — retired (Q-167), removal target 0.13.0`. Its two WARN lines per search are gone. Glassdoor's `not sending the search request` line is at debug; its `blocked` row line stays.

@@ -21,6 +21,10 @@ import {
 import { ELIXIRJOBS_RSS_URL, ELIXIRJOBS_DEFAULT_RESULTS, ELIXIRJOBS_HEADERS } from './elixirjobs.constants';
 import { ElixirJobsRssItem } from './elixirjobs.types';
 
+/**
+ * @deprecated Retired in 0.12.0: its feed answered HTTP 500 on every production search of 2026-12-09 (Spec 10054,
+ * Q-168); never registered (`RETIREMENTS` in `@ever-jobs/plugin`); removal target 0.13.0.
+ */
 @SourcePlugin({
   site: Site.ELIXIRJOBS,
   name: 'ElixirJobs',

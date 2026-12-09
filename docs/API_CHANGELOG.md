@@ -4,6 +4,7 @@
 
 #### Deprecated
 
+- **`elixirjobs` is retired** (Spec 10054, Q-168): its feed answered HTTP 500 on every production search of 2026-12-09. A search naming it gets a `not_registered` row `retired (Q-168)`, outside `sourcesFailed` and `problemSources`; a category search no longer runs it (one fewer `perSource` row, and one fewer `fetch_error` in `problemSources`). It leaves the MCP source list. Its package and `Site` value are deleted in 0.13.0.
 - **`startupjobs` is retired** (Spec 10052, Q-167): both of its endpoints answer with a Cloudflare challenge. A search naming it gets a `not_registered` row `retired (Q-167)`, outside `sourcesFailed` and `problemSources`; a category search no longer runs it (one fewer `perSource` row). It leaves the MCP source list. Its package and `Site` value are deleted in 0.13.0, when naming it becomes a 400.
 
 #### Changed

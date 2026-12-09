@@ -10,9 +10,16 @@
 
 ---
 
-## Q-168 — Retire elixirjobs (reserved)
+## Q-168 — Retire elixirjobs
 
-Reserved by plan 12 (decision R2) for retiring elixirjobs, used only if the 0.11.0 24 h report shows its feed failing all day. Its feed answered 5xx in production on 2026-12-08 and 2026-12-09, and 200 with 10 items at 15:43 UTC 2026-12-09 (plan 12 findings §3). Until then it stays registered: it does not meet Q-162's and Q-163's bar (closed, or cannot return jobs).
+**Context:** elixirjobs' feed answered 5xx in production on 2026-12-08 and 2026-12-09, and 200 with 10 items at 15:43 UTC 2026-12-09 (plan 12 findings §3). Plan 12 decision R2 waited for the 0.11.0 window. Home-cluster's logs (log run 74): it failed all 71 searches from 02:50 to 20:31 UTC 2026-12-09, each an HTTP 500 on `/rss`, and answered none. Evidence: [Spec 10054](../.specify/specs/10054-retire-elixirjobs/spec.md) §2.
+
+**Options:**
+
+- **A. Retire it** under Q-168, removal target 0.13.0.
+- **B. Keep it**, reporting `fetch_error` on every search and an ERROR line an hour.
+
+**Resolution (plan 12 R2's own rule, 2026-12-09):** **A** (default — proceeding): it failed all day. A board that answers again leaves the list (Q-163).
 
 ---
 
