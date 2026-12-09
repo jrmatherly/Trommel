@@ -5,6 +5,19 @@
 
 ---
 
+## 2026-12-09 run 61 — Phase O 24 h checks (05:25 UTC, spanning 0.9.0, 0.10.0 and 0.11.0)
+
+Home-cluster ran the standing 24 h checks for 2026-12-08 05:25 to 2026-12-09 05:25 UTC: 0.9.0 until 18:32, 0.10.0 from 22:20, 0.11.0 from 02:50.
+
+- **Healthy:** trommel-api 238 Mi of 2 Gi (3m CPU), trommel-mcp 45 Mi, redis 22 Mi. Detail lines present (Dice 95, Wellfound 50, Simplify 72, Level 96). Builtin found jobs on 92 searches, none on 3. 11 fair-use lines. No source cut at the 300 s deadline.
+- **robots.txt 10 s timeouts:** jobindex.dk 5, and three new hosts once each: jobs.undp.org, pyjobs.com, remotefirstjobs.com. Watch in the next report.
+- **0.11.0, 02:50 to 05:25 (10 searches):** 2 ERROR lines, both `elixirjobs: fetch_error - Request failed with status code 5xx`, which is the right level (a 5xx) and fits the hourly repeat rule. No `not_registered` or `unknown`. 117 WARN lines. Latest outcome: 58 rows (empty 28, ok 12, robots_disallowed 11, blocked 4, bad_input 1, fetch_error 1, partial 1).
+- **Candidates, not acted on:**
+  - `source-jsonld` is `category: 'job-board'` but needs `companyUrl`, so every keyword search from Assay's `job-board` runs logs `No companyUrl provided for JSON-LD scraper` at WARN and returns nothing (10 of the WARN lines). Grouping it with the ATS sources would take it out of keyword fan-outs; that changes which sources a category search runs, so it needs a spec and a note to Assay.
+  - Plugins' own WARN lines during a search still print (StartupJobs "primary API failed" and "empty response" 10 each, Glassdoor's `cf-mitigated` challenge 10); Spec 10045 demotes only `logger.error`.
+  - elixirjobs answered 5xx again (500 on 2026-12-08, answering again at Spec 10035's check). Retire it if the 0.11.0 24 h report shows it failing all day.
+  - The `bad_input` row has no ERROR line in the window although `bad_input` logs at error; it is either a row the fan-out marks stopped (logged at debug) or counted elsewhere. Ask for its site in the 0.11.0 24 h report.
+
 ## 2026-12-09 run 60 — Plan 11 closed
 
 Plan 11 is done: 0.10.0 (Specs 10037 to 10043) and 0.11.0 (Specs 10044 to 10049) are released and deployed. Its 11 open Phase L items, each still on its gate (Jooble's `ResultOnPage`, C3 to C7, Q-093, the Debian browser image, Jooble's quota raise, Adzuna on a paid plan, B5 landingjobs), are ticked as moved to the session handoff, since no plan 12 exists; the 24 h checks after both deploys are tracked there too. The plan moved to `docs/plans/completed/`; the links to it in Specs 10037 to 10049, the findings register, plans 9 and 10, `docs/index.md` and this log point there.
