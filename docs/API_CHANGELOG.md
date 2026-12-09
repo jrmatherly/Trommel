@@ -2,6 +2,8 @@
 
 ### [Unreleased]
 
+### [0.12.0] - 2026-12-09
+
 #### Deprecated
 
 - **`larajobs` is retired** (Spec 10055, Q-169): its RSS feed answers 404, and its replacement, an OAuth MCP server, is for personal use only. A search naming it gets a `not_registered` row `retired (Q-169)`, outside `sourcesFailed` and `problemSources`; a category search no longer runs it (one fewer `perSource` row, and one fewer `bad_input` in `problemSources`). It leaves the MCP source list. Its package and `Site` value are deleted in 0.13.0.

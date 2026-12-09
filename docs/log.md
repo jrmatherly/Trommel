@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-09 run 78 — 0.12.0 release commit
+
+Version 0.12.0 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `API_CHANGELOG.md`'s `[Unreleased]` entries move under `[0.12.0]`, and the upgrade guide's 0.12.0 section is dated. The release holds Specs 10050 to 10055 (plan 12 Phases 1 to 5 and G) and run 77's review fixes. Push and tag wait on the owner's yes.
+
 ## 2026-12-09 run 77 — Plan 12 Phase R Step 1: pre-release reviews of `v0.11.1..f9a5cfe86`
 
 Two fresh reviewers, one on `apps/` and the shared packages, one on the plugins, scripts and docs. Both: ready to release, 0 critical. Checked against the code and fixed:

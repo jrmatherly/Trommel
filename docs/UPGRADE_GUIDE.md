@@ -1,6 +1,6 @@
 # Upgrade Guide
 
-## 0.12.0 (unreleased)
+## 0.12.0 (2026-12-09) — sources that need a company input, a plugin's warn once per window, ICU-independent country names, StartupJobs, elixirjobs and larajobs retired (Specs 10050 to 10055)
 
 **elixirjobs and larajobs are retired (Specs 10054 and 10055, Q-168 and Q-169).** Drop `elixirjobs` and `larajobs` from `EVER_JOBS_DISABLED_SOURCES` if they are there: 0.12.0 ignores them, and once 0.13.0 deletes the plugins the entries log an unknown site. Startup logs a `Skipping retired plugin:` line for each, with `retired (Q-168)` and `retired (Q-169)`. Their hourly `elixirjobs: fetch_error` and `larajobs: bad_input` ERROR lines are gone.
 
