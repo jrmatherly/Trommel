@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { Logger } from '@nestjs/common';
 import { ScraperInputDto, Site } from '@ever-jobs/models';
 
 const mockPost = jest.fn();
@@ -252,11 +253,27 @@ describe('NotionService', () => {
     expect(result.jobs).toHaveLength(0);
   });
 
-  it('returns empty when no Notion page id is present', async () => {
+  it('returns empty with a detail when the input holds no Notion page id (Spec 10050)', async () => {
     const service = new NotionService();
     const result = await service.scrape(inputFrom({ companySlug: 'not-an-id' }));
     expect(result.jobs).toHaveLength(0);
+    expect(result.diagnostics).toEqual(
+      expect.objectContaining({ reason: 'empty', detail: 'no Notion page id in companySlug or companyUrl' }),
+    );
     expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  it('reports bad_input, without a warn of its own, when neither input is sent (Spec 10050)', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const service = new NotionService();
+    const result = await service.scrape(inputFrom({}));
+    expect(result.jobs).toHaveLength(0);
+    expect(result.diagnostics).toEqual(
+      expect.objectContaining({ reason: 'bad_input', detail: 'companySlug or companyUrl required' }),
+    );
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it('applies searchTerm and resultsWanted filters', async () => {

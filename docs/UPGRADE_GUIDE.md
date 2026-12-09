@@ -1,5 +1,9 @@
 # Upgrade Guide
 
+## 0.12.0 (unreleased)
+
+**jsonld and notion-pages run only with a company input (Spec 10050).** No configuration change. A category or default search without `companyUrl` (or, for notion-pages, `companySlug`) no longer runs them, so their WARN line and their `empty` row are gone from such searches. A search naming either without the input gets a `bad_input` row, logged at warn.
+
 ## 0.11.1 (2026-12-09) — cryptojobslist sends no `companyLogo: "null"`
 
 No configuration change. `cryptojobslist` now sends `companyLogo` only when its feed gives an absolute http(s) URL; a job without a logo has no `companyLogo`, where 0.11.0 sent the text `null`. Rows already stored with `null` stay until a client rewrites or cleans them.

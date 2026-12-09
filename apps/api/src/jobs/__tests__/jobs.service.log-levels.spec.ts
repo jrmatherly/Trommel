@@ -97,6 +97,8 @@ const CASES: Array<[string, Outcome, 'debug' | 'warn' | 'error']> = [
   ['browser_unavailable', { diag: new ScrapeDiagnostics('browser_unavailable', 'Browser unavailable') }, 'warn'],
   ['fetch_error 503', { throws: new Error('Request failed with status code 503') }, 'error'],
   ['bad_input', { diag: new ScrapeDiagnostics('bad_input', 'HTTP 404 Not Found') }, 'error'],
+  // Spec 10050 — a caller's missing input is not the operator's to fix.
+  ['bad_input (caller input)', { diag: new ScrapeDiagnostics('bad_input', 'companyUrl required') }, 'warn'],
   ['unknown', { throws: new TypeError("Cannot read properties of undefined (reading 'title')") }, 'error'],
 ];
 

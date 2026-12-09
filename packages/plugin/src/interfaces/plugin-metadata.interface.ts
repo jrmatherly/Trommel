@@ -6,6 +6,9 @@ import { Site, SiteCategory } from '@ever-jobs/models';
  * Attached via the @SourcePlugin() decorator.
  */
 /** One credential a source reads (Spec 10040). */
+/** A request field a source may need (Spec 10050). */
+export type PluginRequiredInput = 'companyUrl' | 'companySlug';
+
 export interface PluginCredential {
   /** The environment variable, e.g. `JOOBLE_API_KEY`. */
   env: string;
@@ -56,6 +59,14 @@ export interface IPluginMetadata {
    * @default false
    */
   requiresSearchTerm?: boolean;
+
+  /**
+   * Request fields the source cannot search without, read as any-of (Spec 10050):
+   * `source-jsonld` reads only `companyUrl`. A category or default search that
+   * sends none of them skips the source; a search that names it runs it, and the
+   * plugin reports `bad_input` with `missingInputDetail(...)`.
+   */
+  requiresInput?: ReadonlyArray<PluginRequiredInput>;
 
   /**
    * The credentials the source cannot search without (Spec 10040): each by its

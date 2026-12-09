@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-09 run 68 — Plan 12 Phase 2: Spec 10050, sources that need a company input
+
+`IPluginMetadata.requiresInput` (any-of `companyUrl`/`companySlug`) and `hasRequiredInput` in `packages/plugin/src/config/required-input.ts`. `JobsService` skips such a source on a category or default selection that sends none of its inputs, right after the credentials check; a named source runs. jsonld (`['companyUrl']`) and notion-pages (`['companySlug', 'companyUrl']`) report `bad_input` (`companyUrl required`, `companySlug or companyUrl required`) for a missing input, with no warn of their own; notion-pages given an input with no page id reads `empty` with a detail. `bad_input`'s level is a function: warn for a caller-input detail (`isCallerInputRow`, exported for plan 12 E1), error otherwise. Both plugins leave the `noDiagnostic` baseline. The MCP pre-check the plan left optional is not done (spec §2). Tests shown failing first (5 failed), then green; type check, `test:core` (231 suites, 7,628 tests), `test:scripts` (497), the `packages/plugin` suites (138) and `lint:docs` pass. Plugin slices left to CI: the manifest change is types only. Deviations row added. Assay's note is sent with the rest of plan 12's notes.
+
 ## 2026-12-09 run 67 — Plan 12 Phase 1: questions and docs
 
 Plan 12 started (executing-plans, inline). `docs/questions.md`: Q-166 (plugins that warn and return an empty list; default B, fix each plugin when a check or Assay names it, no codemod), and Q-167 (StartupJobs) and Q-168 (elixirjobs) reserved for retirements that happen only if their gates say so. `docs/CRAWL_POLICY.md` §12: jobindex is a DK board, not registered under `EVER_JOBS_MARKETS=US` since 0.9.0; its robots.txt has not answered since 2026-12-08, so the "refused only for long queries" line is history. Docs only, no spec.

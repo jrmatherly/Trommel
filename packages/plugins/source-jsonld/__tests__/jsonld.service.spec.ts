@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { Logger } from '@nestjs/common';
 import { DescriptionFormat, JobType, ScraperInputDto, Site } from '@ever-jobs/models';
 
 const mockGet = jest.fn();
@@ -72,10 +73,14 @@ describe('JsonLdService', () => {
     service = new JsonLdService();
   });
 
-  it('returns no jobs when companyUrl is missing', async () => {
+  it('reports bad_input, without a warn of its own, when companyUrl is missing (Spec 10050)', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const res = await service.scrape(new ScraperInputDto({}));
     expect(res.jobs).toHaveLength(0);
+    expect(res.diagnostics).toEqual(expect.objectContaining({ reason: 'bad_input', detail: 'companyUrl required' }));
     expect(mockGet).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it('maps a full JobPosting block into a JobPostDto', async () => {

@@ -91,7 +91,7 @@
       "siteCategories": {
         "type": "array",
         "items": { "type": "string", "enum": ["job-board", "niche", "regional", "remote", "government", "freelance", "company", "ats"] },
-        "description": "Search the plugins of these categories. The seven non-ATS categories select every default source. Ignored when siteType is set. ATS sources still need companySlug. Unknown values return HTTP 400."
+        "description": "Search the plugins of these categories. The seven non-ATS categories select every default source. Ignored when siteType is set. ATS sources still need companySlug. Sources that need a company input (jsonld needs companyUrl; notion-pages companySlug or companyUrl) run only when the request carries one (Spec 10050). Unknown values return HTTP 400."
       },
       "careerLevels": {
         "type": "array",
@@ -231,7 +231,7 @@
       },
       "companyUrl": {
         "type": "string",
-        "description": "Custom-domain career portal URL (e.g., 'https://careers.ibm.com'). When set, ATS scrapers prefer it over the subdomain built from companySlug. Used by the Avature plugin."
+        "description": "Custom-domain career portal URL (e.g., 'https://careers.ibm.com'). When set, ATS scrapers prefer it over the subdomain built from companySlug. Used by the Avature plugin. Also the page jsonld reads, and one of the inputs notion-pages reads: a category or default search without companyUrl or companySlug does not run them, and naming either without one gives a bad_input row (Spec 10050)."
       },
       "maxConcurrentCompanies": {
         "type": "number",

@@ -1,9 +1,10 @@
-import { SourcePlugin } from '@ever-jobs/plugin';
+import { missingInputDetail, SourcePlugin } from '@ever-jobs/plugin';
 
 import { Injectable, Logger } from '@nestjs/common';
 import {
   classifyScrapeError,
   IScraper,
+  ScrapeDiagnostics,
   ScraperInputDto,
   JobResponseDto,
   JobPostDto,
@@ -40,6 +41,8 @@ import { JSONLD_HEADERS } from './jsonld.constants';
   site: Site.JSONLD,
   name: 'JSON-LD',
   category: 'job-board',
+  // Spec 10050 — a category search sends no target, so it does not run this source.
+  requiresInput: ['companyUrl'],
   description:
     'Generic schema.org JobPosting (JSON-LD) harvester for a careers/job page URL.',
 })
@@ -49,9 +52,8 @@ export class JsonLdService implements IScraper {
 
   async scrape(input: ScraperInputDto): Promise<JobResponseDto> {
     const pageUrl = input.companyUrl;
-    if (!pageUrl) {
-      this.logger.warn('No companyUrl provided for JSON-LD scraper');
-      return new JobResponseDto([]);
+    if (!pageUrl?.trim()) {
+      return new JobResponseDto([], new ScrapeDiagnostics('bad_input', missingInputDetail(['companyUrl'])));
     }
 
     const client = createHttpClient({

@@ -1,5 +1,5 @@
 import { isRateLimitText, type ScrapeReason, type SourceDiagnosticDto } from '@ever-jobs/models';
-import { isNamedUnregisteredRow } from '@ever-jobs/plugin';
+import { isCallerInputRow, isNamedUnregisteredRow } from '@ever-jobs/plugin';
 
 /**
  * Spec 10044 (plan 11 G2) — the level a fan-out logs each source's outcome at,
@@ -23,7 +23,8 @@ const LEVEL_BY_REASON: Readonly<Record<ScrapeReason, SourceLogLevel | ((row: Row
   browser_unavailable: 'warn',
   // A 429 arrives as `fetch_error`; only its detail tells it from a 5xx.
   fetch_error: (row) => (isRateLimitText(row.detail) ? 'warn' : 'error'),
-  bad_input: 'error',
+  // Spec 10050 — a caller's missing input is not the operator's to fix.
+  bad_input: (row) => (isCallerInputRow(row) ? 'warn' : 'error'),
   unknown: 'error',
 };
 

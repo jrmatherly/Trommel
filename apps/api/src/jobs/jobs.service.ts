@@ -25,6 +25,7 @@ import {
   CircuitBreakerInterceptor,
   CircuitBreakerService,
   hasAnyCredential,
+  hasRequiredInput,
   IPluginMetadata,
   MISSING_CREDENTIALS_DETAIL,
   notRegisteredDetail,
@@ -865,6 +866,12 @@ export class JobsService implements OnModuleInit {
           this.logger.debug(`${site} not registered: ${MISSING_CREDENTIALS_DETAIL}`);
           notRegisteredRows.push(new SourceDiagnosticDto(site, 0, 'not_registered', MISSING_CREDENTIALS_DETAIL));
         }
+        continue;
+      }
+      // Spec 10050 — a source that needs a company input cannot search without one. A
+      // named source runs anyway and reports `bad_input`, so its caller learns why.
+      if (!effectiveSites.length && !hasRequiredInput(metadataBySite.get(site), input)) {
+        this.logger.debug(`${site}: skipped, needs ${metadataBySite.get(site)?.requiresInput?.join(' or ')}`);
         continue;
       }
       if (listMode && metadataBySite.get(site)?.requiresSearchTerm) {

@@ -11,10 +11,18 @@ export { PluginRegistry } from './registry/plugin-registry.service';
 export { PluginDiscoveryService } from './discovery/plugin-discovery.service';
 
 // Interfaces
-export { IPluginMetadata, PluginCategory, PluginCredential } from './interfaces/plugin-metadata.interface';
+export { IPluginMetadata, PluginCategory, PluginCredential, PluginRequiredInput } from './interfaces/plugin-metadata.interface';
 
 // Spec 10040 — keyed sources without credentials
 export { hasAnyCredential, MISSING_CREDENTIALS_DETAIL } from './config/credentials';
+
+// Spec 10050 — sources that need a company input
+export {
+  CALLER_INPUT_DETAILS,
+  hasRequiredInput,
+  isCallerInputRow,
+  missingInputDetail,
+} from './config/required-input';
 
 // Configuration
 export {

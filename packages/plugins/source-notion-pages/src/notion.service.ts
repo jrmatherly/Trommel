@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { SourcePlugin } from '@ever-jobs/plugin';
+import { missingInputDetail, SourcePlugin } from '@ever-jobs/plugin';
 import { classifyScrapeError,
   CompensationDto,
   DescriptionFormat,
@@ -8,6 +8,7 @@ import { classifyScrapeError,
   JobResponseDto,
   JobType,
   LocationDto,
+  ScrapeDiagnostics,
   ScraperInputDto,
   Site,
 } from '@ever-jobs/models';
@@ -47,6 +48,8 @@ type HttpClient = ReturnType<typeof createHttpClient>;
   site: Site.NOTION_PAGES,
   name: 'Notion',
   category: 'company',
+  // Spec 10050 — a category search sends no page id, so it does not run this source.
+  requiresInput: ['companySlug', 'companyUrl'],
 })
 @Injectable()
 export class NotionService implements IScraper {
@@ -55,10 +58,18 @@ export class NotionService implements IScraper {
   async scrape(input: ScraperInputDto): Promise<JobResponseDto> {
     const pageId = this.resolvePageId(input.companySlug, input.companyUrl);
     if (!pageId) {
-      this.logger.warn(
-        'No Notion page id in companySlug/companyUrl for Notion scraper',
+      // Spec 10050 — no input is the caller's to fix; an input with no page id
+      // (another board's companyUrl on a category search) is not a failure.
+      if (!input.companySlug?.trim() && !input.companyUrl?.trim()) {
+        return new JobResponseDto(
+          [],
+          new ScrapeDiagnostics('bad_input', missingInputDetail(['companySlug', 'companyUrl'])),
+        );
+      }
+      return new JobResponseDto(
+        [],
+        new ScrapeDiagnostics('empty', 'no Notion page id in companySlug or companyUrl'),
       );
-      return new JobResponseDto([]);
     }
 
     const subdomain = this.notionSubdomain(input.companyUrl);
