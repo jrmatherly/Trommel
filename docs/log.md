@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-09 run 59 — 0.11.0 deployed
+
+Home-cluster deployed 0.11.0 at 02:50 UTC (home-cluster `3aa59584`), right after Assay's 02:45 sync. Both pods run the release digests (`trommel-api` `bbdfd37c…`, `trommel-mcp` `bcdce6d1…`, revision label `308776bb2`), Running with 0 restarts; `/health` reports 0.11.0 with markets `["US"]`; the MCP server starts as v0.11.0.
+
+- **Startup lines match:** no retired-board lines and no authenticjobs or careeronestop "not set" warnings; the JobDataAPI and ReliefWeb warnings remain; `Markets: US (32 boards not registered, 4 checked per request)` as in 0.10.0; `Sources without credentials: adzuna, careerjet, exa, findwork, homerun, talroo, upwork, usajobs`.
+- **Config:** none of the deleted boards' keys or `EVER_JOBS_DISABLED_SOURCES` was set, so nothing was removed. `DICE_FOLD_COPIES` unchanged, `EVER_JOBS_LOG_REPEAT_MINUTES` unset, Redis not flushed.
+- **0 ERROR lines** at the report; the first search runs with Assay's 03:00 UTC sync.
+- **Report windows:** 0.10.0 ran only about 4.5 h (22:20 UTC 12-08 to 02:50 UTC 12-09), so the 0.11.0 24 h report (~02:50 UTC 2026-12-10) scales that window for the ERROR comparison, and the 0.10.0 24 h report (~22:20 UTC 2026-12-09) is split at 02:50.
+
 ## 2026-12-09 run 58 — 0.11.0 released (plan 11 Phase R2)
 
 On the owner's yes, `develop` was pushed (`b36511baf..308776bb2`, ten commits) and CI run 48212912817 finished green on `308776bb2`. The signed, annotated tag `v0.11.0` is on that commit; release run 48214690660 published both images:
