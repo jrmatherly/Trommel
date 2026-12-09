@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-09 run 72 — Plan 12 final review
+
+A fresh reviewer (Fable 5.2) read the five commits against the plan and Specs 10050 to 10053: no critical or important finding, six minor ones; ready to merge. Re-graded by effect, three are fixed: the `Search outcome:` summary no longer lists a caller-input `bad_input` row under `act on:` (test failing first, then green); the docs and `tool_manifest.json` no longer say a category search with only `companySlug` runs notion-pages (an unnamed `companySlug` search selects ATS sources); and two `deviations.md` cells are brought up to date. Deferred: an `Error` passed as a warn parameter keys as `{}` (no plugin does it); the warn key map is bounded by count, not bytes; a stray blank line and a doc comment above the wrong symbol. Type check and `test:core` (232 suites, 7,661 tests) pass.
+
 ## 2026-12-09 run 71 — Plan 12 Phase 5: Spec 10053, country names that do not depend on ICU
 
 `ISO_DISPLAY_OVERRIDES` moves to `country-name.ts` (exported) and pins `HM` and `TF` to their ICU 78.3 names beside CD, CG, MM and SH; `ISO_NAME_ALIASES` reads ICU 79's spellings of HM and TF and its long SH name. `countryDisplayFromCode` applies the table; Lever, Rippling, Workday, Inhire, WTTJ and jobsbylevel call it, so they send `DR Congo`, `Republic of the Congo`, `Myanmar` and `St. Helena`. `regionNameFromCode` stays raw for the parser's keys. The new suite loads the module with `Intl.DisplayNames` stubbed to each version's spellings (24 tests, failing first); a Lever test shows `CD` red on the old code. Parser and ISO suites pass on ICU 78.3 (mise 26.14.0, 1,125 tests with Lever and Workday) and ICU 79.1 (Homebrew, 908); the six plugins' suites (808), type check, `test:core` (232 suites, 7,660 tests) and `lint:docs` pass. No plugin test or fixture names a changed spelling; the other plugin slices are left to CI. A new deviations row covers the table, its fork pins and the move.

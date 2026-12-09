@@ -189,6 +189,17 @@ describe('JobsService — one log level per failure reason (Spec 10044)', () => 
     ]);
   });
 
+  it('leaves a caller-input row out of the sites to act on (Spec 10050)', async () => {
+    const service = createService([
+      [Site.DICE, { diag: new ScrapeDiagnostics('bad_input', 'companyUrl required') }],
+      [Site.LINKEDIN, { throws: new Error('Request failed with status code 403') }],
+    ]);
+    await search(service, [Site.DICE, Site.LINKEDIN]);
+    const summary = lines(service.logger, 'log').find((m) => m.startsWith('Search outcome:'))!;
+    expect(summary).toContain(`act on: ${Site.LINKEDIN} (blocked)`);
+    expect(summary).not.toContain(`${Site.DICE} (bad_input)`);
+  });
+
   it('caps the sites to act on at 10', async () => {
     const sites = [
       Site.DICE, Site.LINKEDIN, Site.INDEED, Site.GLASSDOOR, Site.ZIP_RECRUITER, Site.REMOTIVE,

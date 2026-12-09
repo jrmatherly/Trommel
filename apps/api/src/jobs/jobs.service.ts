@@ -26,6 +26,7 @@ import {
   CircuitBreakerService,
   hasAnyCredential,
   hasRequiredInput,
+  isCallerInputRow,
   IPluginMetadata,
   MISSING_CREDENTIALS_DETAIL,
   notRegisteredDetail,
@@ -1317,7 +1318,8 @@ export class JobsService implements OnModuleInit {
         if (sourceLogLevel(row) === 'debug') return;
         const rowStopped = outcomes ? isStoppedOutcome(outcomes[i]) : stopped.has(index);
         this.logger[outcomeLog.levelFor(row, rowStopped)](formatSourceOutcome(row));
-        if (!rowStopped && !actOn.has(row.site)) actOn.set(row.site, row);
+        // Spec 10050 — a caller's missing input is logged, but is not the operator's to act on.
+        if (!rowStopped && !isCallerInputRow(row) && !actOn.has(row.site)) actOn.set(row.site, row);
       });
       if (stopped.has(index)) {
         problems.push({ site, reason: 'skipped' });

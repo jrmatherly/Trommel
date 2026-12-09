@@ -8,7 +8,7 @@
 
 **A plugin's warn prints once per window (Spec 10051).** No configuration change. During a search, a plugin's own warn line prints at warn once per site, logger and exact message within `EVER_JOBS_LOG_REPEAT_MINUTES` (default 60); repeats print at debug. `0` prints every copy, as before. A line with an id or a time in it is never collapsed. Checks that count raw WARN lines will see fewer; the per-reason lines and `Search outcome:` are unchanged.
 
-**jsonld and notion-pages run only with a company input (Spec 10050).** No configuration change. A category or default search without `companyUrl` (or, for notion-pages, `companySlug`) no longer runs them, so their WARN line and their `empty` row are gone from such searches. A search naming either without the input gets a `bad_input` row, logged at warn.
+**jsonld and notion-pages run only with a company input (Spec 10050).** No configuration change. A category or default search without `companyUrl` no longer runs them (a `companySlug`-only search selects ATS sources, so neither ran there before either), so their WARN line and their `empty` row are gone from such searches. A search naming either without the input gets a `bad_input` row, logged at warn.
 
 ## 0.11.1 (2026-12-09) — cryptojobslist sends no `companyLogo: "null"`
 
