@@ -1296,6 +1296,11 @@ describe('every ISO 3166-1 country (Spec 1699)', () => {
     ],
     ['Willemstad, Curacao', { city: 'Willemstad', country: 'Curaçao' }],
     ['Castries, Saint Lucia', { city: 'Castries', country: 'St. Lucia' }],
+    // one spelling on every ICU version (ICU 79's CLDR name has commas)
+    ['Jamestown, St. Helena', { city: 'Jamestown', country: 'St. Helena' }],
+    ['Jamestown, Saint Helena', { city: 'Jamestown', country: 'St. Helena' }],
+    ['Jamestown, SH', { city: 'Jamestown', country: 'St. Helena' }],
+    ['Jamestown, SHN', { city: 'Jamestown', country: 'St. Helena' }],
     ['Hanoi, Viet Nam', { city: 'Hanoi', country: 'Vietnam' }],
     ['Amsterdam, The Netherlands', { city: 'Amsterdam', country: 'Netherlands' }],
     [
@@ -1321,10 +1326,12 @@ describe('every ISO 3166-1 country (Spec 1699)', () => {
       if (!AMBIGUOUS_ALPHA3.includes(alpha3)) {
         expect([alpha3, normalizeCountryOnly(alpha3)]).toEqual([alpha3, display]);
       }
-      // the CLDR name in a label's country slot
-      expectGeo(`Someplace, ${cldr}`, { city: 'Someplace', country: display });
+      // a CLDR name with a comma (ICU 79's SH) cannot fill one comma-separated slot
+      const slot = cldr.includes(',') ? display : cldr;
+      // the name in a label's country slot
+      expectGeo(`Someplace, ${slot}`, { city: 'Someplace', country: display });
       // the emitted label reads back as the same entry
-      const once = parseLocationList([`Someplace, ${cldr}`]).labels;
+      const once = parseLocationList([`Someplace, ${slot}`]).labels;
       expect(once).toEqual([`Someplace, ${display}`]);
       expect(parseLocationList(once).labels).toEqual(once);
     },

@@ -83,7 +83,7 @@ Four root causes:
 | FR-3  | `packages/common/src/utils/iso3166.ts`: frozen `ISO_ALPHA2_TO_ALPHA3` / `ISO_ALPHA3_TO_ALPHA2` (249 official codes + `XK`/`XKX`), plus `isoAlpha3FromAlpha2` / `isoAlpha2FromAlpha3`. No display names stored. | must |
 | FR-4  | The parser resolves every ISO country NAME (CLDR spelling, folded diacritics and apostrophes, `&`/`and`, `St.`/`Saint`, parenthesised variants, board aliases such as `Ivory Coast`, `Burma`, `Macedonia`, `The Netherlands`) after the configured names. | must |
 | FR-5  | Non-configured alpha-3 codes resolve only as an upper-case token and never for the ambiguous list (`AND`, `MAC`, `VAT`, `IOT`, `ETH`, `NAM`, `MCO`, US territories, …). Configured alpha-3 codes stay case-insensitive. | must |
-| FR-6  | Name, alpha-2 and alpha-3 of a country emit the same display name; `CD`/`CG`/`MM` use re-parse-safe overrides (`DR Congo`, `Republic of the Congo`, `Myanmar`). | must |
+| FR-6  | Name, alpha-2 and alpha-3 of a country emit the same display name; `CD`/`CG`/`MM`/`SH` use re-parse-safe overrides (`DR Congo`, `Republic of the Congo`, `Myanmar`, `St. Helena`). | must |
 | FR-7  | US guards: a leftover part after a US-state tail is a town (`Lebanon, PA`) unless the tail code is that country's own code (`India, IN`); US-territory names and `Georgia` never read as countries by name; `Tbilisi, Georgia` is the country only next to a known Georgian place. | must |
 | FR-8  | A `&` / `and` inside a comma part that is a whole country name is not a site connector (`Sarajevo, Bosnia & Herzegovina`). | should |
 | FR-9  | CLDR's own `Congo - Kinshasa` is one name, not `X - site`. | should |
@@ -162,8 +162,10 @@ Follow-ups for the integrator (not decided here):
   `regionNameFromCode` (CLDR), so one country has one spelling in every path.
 - **D-02 — Names only after the configured map.** Configured names keep their existing display;
   the ISO map only answers what used to be a miss.
-- **D-03 — Three display overrides.** `Congo - Kinshasa` (reads as `X - site`) and
+- **D-03 — Display overrides.** `Congo - Kinshasa` (reads as `X - site`) and
   `Myanmar (Burma)` (reads as a qualifier) would not survive a re-parse of an emitted label.
+  *Added 2026-12-08:* `SH` is `St. Helena`, because ICU 79 names it with commas
+  ("St. Helena, Ascension & Tristan da Cunha").
 - **D-04 — Upper-case only for new alpha-3 codes, with an ambiguity list.** A lower-case `and`
   or an upper-case `ETH`, `NAM` or `MCO` is a word, an abbreviation or an airport before it is a
   country. The legacy configured codes keep their case-insensitive reading.

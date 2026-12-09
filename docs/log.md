@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-08 run 57 — Review of the 0.11.0 commits; St. Helena on every ICU
+
+A fresh reviewer read `3f3ed4c8b` and `43e527c0b`: no critical or important issue. Version 0.11.0 is in every place `docs/CI.md` lists (`release-workflow.spec.ts` 45/45), the two upgrade docs cover Specs 10044 to 10049, and 26 sample labels parse as intended.
+
+- **Fixed, with a failing test first:** `SH` joins the display overrides (Spec 1699 D-03) as `St. Helena`. ICU 79 (CLDR 49, Homebrew's Node 26.14.0) names it "St. Helena, Ascension & Tristan da Cunha", and an emitted label with those commas did not re-parse. The name no longer depends on the runtime's ICU, so it stays as 0.10.0 emits it on ICU 78.3 (CI, the `node:26.14.0` image, mise's 26.14.0). The every-ISO test puts the display name in the label when the CLDR name has a comma. ICU 79 also renames `HM` and `TF` ("Heard Island & McDonald Islands", "French Southern and Antarctic Lands"); both re-parse, so they keep the CLDR spelling.
+- **Test widened:** the dash rule's city-region test covers Bogotá, Buenos Aires, Jakarta and Abu Dhabi as well (8 cases fail without `REGION_NAMES_THAT_ARE_CITIES`, pass with it).
+- **Left as is:** `Santander`, `Bolívar`, `Puducherry` and `Quebec` after a dash still read as regions. Each also names a real region (`Bucaramanga - Santander`, `Cartagena - Bolívar`, `Montreal - Quebec`).
+
+Checks: type check clean; `test:core` 7,618 passed; the location-parser suites 575 passed on ICU 78.3 and on ICU 79.1.
+
 ## 2026-12-08 run 56 — 0.11.0 release commit (plan 11 Phase R2)
 
 Version 0.11.0 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `UPGRADE_GUIDE.md` 0.11.0 is dated; `API_CHANGELOG.md` `[Unreleased]` becomes `[0.11.0]`. Phases 8 to 13 are on `develop`, not pushed. The push and the tag wait for the owner's yes, each separately, and the tag waits for green CI on the pushed commit.

@@ -51,7 +51,10 @@ describe('location parser — Q-096 (Spec 10046)', () => {
     expect(loc(text)).toEqual(expect.objectContaining({ city, state, name }));
   });
 
-  it.each(['Mitte - Berlin', 'Gurgaon - Delhi', 'Sales - Dubai', 'Office - Hamburg'])(
+  it.each([
+    'Mitte - Berlin', 'Gurgaon - Delhi', 'Sales - Dubai', 'Office - Hamburg',
+    'Centro - Bogotá', 'Palermo - Buenos Aires', 'Office - Jakarta', 'Sales - Abu Dhabi',
+  ])(
     'does not read a region that is also a city after a dash as a state: %s (release review)',
     (text) => {
       expect(loc(text)).toEqual(

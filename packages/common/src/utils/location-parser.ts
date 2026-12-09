@@ -672,14 +672,16 @@ const NON_ASCII_RE = /[\u0080-\uffff]/;
 
 /**
  * Display names for the few CLDR names that would not survive a re-parse of
- * an emitted label: ' - ' reads as a site suffix ('Congo - Kinshasa') and
- * parentheses as a qualifier ('Myanmar (Burma)'). Every other country is
- * emitted exactly as CLDR spells it.
+ * an emitted label: ' - ' reads as a site suffix ('Congo - Kinshasa'),
+ * parentheses as a qualifier ('Myanmar (Burma)') and a comma as a new part
+ * (ICU 79's 'St. Helena, Ascension & Tristan da Cunha'). Every other country
+ * is emitted exactly as CLDR spells it.
  */
 const ISO_DISPLAY_OVERRIDES: Readonly<Record<string, string>> = {
   CD: 'DR Congo',
   CG: 'Republic of the Congo',
   MM: 'Myanmar',
+  SH: 'St. Helena',
 };
 
 /**
