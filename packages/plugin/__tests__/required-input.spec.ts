@@ -38,6 +38,10 @@ describe('required input (Spec 10050)', () => {
     expect(missingInputDetail(['companySlug', 'companyUrl'])).toBe('companySlug or companyUrl required');
     expect(CALLER_INPUT_DETAILS.has('companyUrl required')).toBe(true);
     expect(CALLER_INPUT_DETAILS.has('companySlug or companyUrl required')).toBe(true);
+    // Every detail a plugin can build from its declaration, in any order (final review).
+    for (const inputs of [['companySlug'], ['companyUrl'], ['companyUrl', 'companySlug'], ['companySlug', 'companyUrl']] as const) {
+      expect(CALLER_INPUT_DETAILS.has(missingInputDetail(inputs))).toBe(true);
+    }
   });
 
   it('reads a bad_input row with a missing-input detail as the caller’s', () => {

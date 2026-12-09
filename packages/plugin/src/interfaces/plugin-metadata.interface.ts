@@ -6,15 +6,15 @@ import { Site, SiteCategory } from '@ever-jobs/models';
  * Attached via the @SourcePlugin() decorator.
  */
 /** One credential a source reads (Spec 10040). */
-/** A request field a source may need (Spec 10050). */
-export type PluginRequiredInput = 'companyUrl' | 'companySlug';
-
 export interface PluginCredential {
   /** The environment variable, e.g. `JOOBLE_API_KEY`. */
   env: string;
   /** The field in the request's `auth.<site>`, e.g. `apiKey`, where the site has one. */
   auth?: string;
 }
+
+/** A request field a source may need (Spec 10050). */
+export type PluginRequiredInput = 'companyUrl' | 'companySlug';
 
 export interface IPluginMetadata {
   /** The Site enum value this plugin handles */

@@ -80,7 +80,6 @@ describe('JsonLdService', () => {
     expect(res.diagnostics).toEqual(expect.objectContaining({ reason: 'bad_input', detail: 'companyUrl required' }));
     expect(mockGet).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
-    warn.mockRestore();
   });
 
   it('maps a full JobPosting block into a JobPostDto', async () => {
@@ -163,3 +162,6 @@ describe('JsonLdService', () => {
     expect(res.jobs[0].jobUrl).toBe('https://acme.example/careers');
   });
 });
+
+// Spec 10050/10052 — the Logger spies above are restored even when an assertion fails.
+afterEach(() => jest.restoreAllMocks());

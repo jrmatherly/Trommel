@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-09 run 73 — Plan 12 second review (core and plugins/docs)
+
+On the owner's request, two more fresh reviewers read the seven unpushed commits: Fable 5.2 on `apps/`, `packages/plugin` and `packages/common`, Opus on the plugins, scripts and docs. Neither found a critical issue; both judged it ready to merge. Fixed, each checked against the code first:
+- **Important:** `docs/index.md` still called plan 12 a draft that would fix StartupJobs; it now gives the phases done and the retirement.
+- WTTJ does not send the country name: it builds a name-to-code index for its location filter. With the parser's names it now finds `DR Congo`, `Myanmar` and `St. Helena`, which returned no code before (new test, red on the pre-Spec 10053 file, then green). The changelog, Spec 10053, the upgrade guide and the deviations row say so.
+- `CALLER_INPUT_DETAILS` is derived from every possible declaration, so a plugin declaring `['companySlug']` logs its missing input at warn too (test red, then green).
+- `ISO_DISPLAY_OVERRIDES` is frozen; the comma forms of SH are documented as serving `canonicalCountryName` only (the parser splits at commas first, as before).
+- The plan's goal and order sections, and the upgrade guide's StartupJobs line (drop it from `EVER_JOBS_DISABLED_SOURCES`; the startup line it logs), match the retirement.
+- The new Logger spies in three plugin tests are restored in `afterEach`; `PluginRequiredInput` sits after `PluginCredential`, leaving that comment where it was; a stray blank line is gone.
+
+Type check, `test:core` (232 suites, 7,661 tests), `test:scripts` (497), the ten touched plugins' suites and `lint:docs` pass. Still deferred: an `Error` passed as a warn parameter keys as `{}`, and the warn key map is bounded by count, not bytes.
+
 ## 2026-12-09 run 72 — Plan 12 final review
 
 A fresh reviewer (Fable 5.2) read the five commits against the plan and Specs 10050 to 10053: no critical or important finding, six minor ones; ready to merge. Re-graded by effect, three are fixed: the `Search outcome:` summary no longer lists a caller-input `bad_input` row under `act on:` (test failing first, then green); the docs and `tool_manifest.json` no longer say a category search with only `companySlug` runs notion-pages (an unnamed `companySlug` search selects ATS sources); and two `deviations.md` cells are brought up to date. Deferred: an `Error` passed as a warn parameter keys as `{}` (no plugin does it); the warn key map is bounded by count, not bytes; a stray blank line and a doc comment above the wrong symbol. Type check and `test:core` (232 suites, 7,661 tests) pass.

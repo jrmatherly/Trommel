@@ -29,10 +29,12 @@ export function missingInputDetail(inputs: ReadonlyArray<PluginRequiredInput>): 
  * Details of `bad_input` rows that report the caller's own input, not a fault
  * an operator can fix. Spec 10044's map logs these at warn, not error.
  */
-export const CALLER_INPUT_DETAILS: ReadonlySet<string> = new Set([
-  missingInputDetail(['companyUrl']),
-  missingInputDetail(['companySlug', 'companyUrl']),
-]);
+export const CALLER_INPUT_DETAILS: ReadonlySet<string> = new Set(
+  // Every declaration a plugin can make, in either order, so a new one needs no edit here.
+  [['companyUrl'], ['companySlug'], ['companySlug', 'companyUrl'], ['companyUrl', 'companySlug']].map((inputs) =>
+    missingInputDetail(inputs as PluginRequiredInput[]),
+  ),
+);
 
 /** Whether a row is a `bad_input` that reports the caller's own input (Spec 10050). */
 export function isCallerInputRow(row: { reason: string; detail?: string | null }): boolean {

@@ -127,8 +127,6 @@ describe('GlassdoorService (Spec 1703)', () => {
         expect.arrayContaining([expect.stringContaining('not sending the search request')]),
       );
       expect(debug.mock.calls.filter((c) => String(c[0]).includes('not sending the search request'))).toHaveLength(2);
-      warn.mockRestore();
-      debug.mockRestore();
     });
 
     it('a challenge page served with 200 is treated the same way', async () => {
@@ -639,3 +637,6 @@ describe('GlassdoorService (Spec 1703)', () => {
     expect(mockPost).not.toHaveBeenCalled();
   });
 });
+
+// Spec 10050/10052 — the Logger spies above are restored even when an assertion fails.
+afterEach(() => jest.restoreAllMocks());

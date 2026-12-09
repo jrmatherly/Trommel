@@ -20,7 +20,8 @@ Plan 12 Phase 5, decision D2 ([plan](../../../docs/plans/2026-12-09-plan-12-afte
 - **Pin HM and TF** in `ISO_DISPLAY_OVERRIDES` to the ICU 78.3 names: `Heard & McDonald Islands`, `French Southern Territories`.
 - **Accept both spellings:** `ISO_NAME_ALIASES` gains the ICU 79 spellings of HM and TF and the long SH name, with `&` and `and`, so each runtime reads the other's. The ICU 78.3 spellings resolve on ICU 79 through the pinned display names.
 - **Move the overrides:** `ISO_DISPLAY_OVERRIDES` moves from `location-parser.ts` to `country-name.ts` (the parser imports that file; the reverse import would be a cycle) and is exported. A new export, `countryDisplayFromCode(code)`, returns the override or `regionNameFromCode(code)`.
-- **The six plugins** call `countryDisplayFromCode` instead of `regionNameFromCode`. Their `country` for CD, CG, MM and SH becomes `DR Congo`, `Republic of the Congo`, `Myanmar` and `St. Helena`, the parser's names; HM and TF are the pinned names.
+- **The six plugins** call `countryDisplayFromCode` instead of `regionNameFromCode`. Lever, Rippling, Workday, Inhire and jobsbylevel send it as `country`: for CD, CG, MM and SH it becomes `DR Congo`, `Republic of the Congo`, `Myanmar` and `St. Helena`, the parser's names; HM and TF are the pinned names. WTTJ builds a name-to-code index from it for its location filter, which reads the parser's names, so those four countries now resolve there (final review; `wttj.query.spec.ts`).
+- **Scope of the comma aliases:** the long SH name resolves through `canonicalCountryName` (the dedup path). `parseLocationText` splits a label at commas first, so `Jamestown, St. Helena, Ascension & Tristan da Cunha` still gets no country; that was so before too (final review).
 - **`regionNameFromCode` stays raw.** The parser builds its name keys from the raw CLDR spelling (`regionNameCached`), so `Congo - Kinshasa` and `Myanmar (Burma)` still resolve.
 
 ### Contract

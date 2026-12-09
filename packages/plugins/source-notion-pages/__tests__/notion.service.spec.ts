@@ -273,7 +273,6 @@ describe('NotionService', () => {
     );
     expect(mockPost).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
-    warn.mockRestore();
   });
 
   it('applies searchTerm and resultsWanted filters', async () => {
@@ -296,3 +295,6 @@ describe('NotionService', () => {
     expect(capped.jobs).toHaveLength(1);
   });
 });
+
+// Spec 10050/10052 — the Logger spies above are restored even when an assertion fails.
+afterEach(() => jest.restoreAllMocks());

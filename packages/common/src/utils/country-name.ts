@@ -8,14 +8,14 @@ const REGION_CODE_RE = /^[A-Za-z]{2}$/;
  * ICU 78.3 names, which ICU 79 changed (Spec 10053), so a country has one name
  * on every runtime. Every other country is emitted exactly as CLDR spells it.
  */
-export const ISO_DISPLAY_OVERRIDES: Readonly<Record<string, string>> = {
+export const ISO_DISPLAY_OVERRIDES: Readonly<Record<string, string>> = Object.freeze({
   CD: 'DR Congo',
   CG: 'Republic of the Congo',
   HM: 'Heard & McDonald Islands',
   MM: 'Myanmar',
   SH: 'St. Helena',
   TF: 'French Southern Territories',
-};
+});
 
 let cachedDisplayNames: Intl.DisplayNames | null | undefined;
 

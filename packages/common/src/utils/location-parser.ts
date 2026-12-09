@@ -670,7 +670,6 @@ function foldCountryKey(value: string): string {
 /** Any non-ASCII character — only such input needs the diacritic fold. */
 const NON_ASCII_RE = /[\u0080-\uffff]/;
 
-
 /**
  * Spellings boards use that CLDR does not produce (keys lower-case, dots
  * removed, diacritics folded) -> alpha-2.
@@ -719,7 +718,8 @@ const ISO_NAME_ALIASES: Readonly<Record<string, string>> = {
   'cocos islands': 'CC',
   bonaire: 'BQ',
   // Spec 10053 — ICU 79's spellings, so a runtime on ICU 78.3 reads them (and the reverse
-  // through the pinned display names).
+  // through the pinned display names). The comma forms of SH serve `canonicalCountryName`
+  // only: `parseLocationText` splits a label at its commas before any name lookup.
   'heard island & mcdonald islands': 'HM',
   'heard island and mcdonald islands': 'HM',
   'french southern and antarctic lands': 'TF',

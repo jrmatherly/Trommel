@@ -182,6 +182,10 @@ describe('WTTJ board query (Spec 1705 A)', () => {
       expect(countryCodeFromName('de')).toBe('DE');
       expect(countryCodeFromName('Luxembourg')).toBe('LU');
       expect(countryCodeFromName('Atlantis')).toBeNull();
+      // Spec 10053 — the parser's names for codes CLDR spells differently resolve too.
+      expect(countryCodeFromName('DR Congo')).toBe('CD');
+      expect(countryCodeFromName('Myanmar')).toBe('MM');
+      expect(countryCodeFromName('St. Helena')).toBe('SH');
       expect(countryCodeFromName('')).toBeNull();
     });
 
