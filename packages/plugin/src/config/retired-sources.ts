@@ -15,15 +15,17 @@ export type Retirements = Readonly<Partial<Record<Site, Retirement>>>;
  * Sources this release never registers, whatever the environment says, each
  * with the question that retired it and the release that deletes it
  * (Spec 10022, Q-159; Spec 10035, Q-162, deleted by Spec 10042; Spec 10038,
- * Q-163, deleted by Spec 10049). Discovery skips them as it skips
+ * Q-163, deleted by Spec 10049; Spec 10052, Q-167). Discovery skips them as it skips
  * {@link DISABLED_SOURCES_ENV_VAR}, and nothing re-enables them. Their packages
  * and `Site` values stay until `removeIn`, so a request that still names one
  * passes validation and gets a `not_registered` row.
  *
- * Empty until the next retirement; the tests exercise the retired path with
- * {@link setRetirementsForTesting}.
+ * The tests exercise the retired path with {@link setRetirementsForTesting}.
  */
-export const RETIREMENTS: Retirements = Object.freeze({});
+export const RETIREMENTS: Retirements = Object.freeze({
+  // Spec 10052: both endpoints answer our User-Agent with a Cloudflare challenge (2026-12-09).
+  [Site.STARTUPJOBS]: { question: 'Q-167', removeIn: '0.13.0' },
+});
 
 export const RETIRED_SOURCES: readonly Site[] = Object.freeze(Object.keys(RETIREMENTS) as Site[]);
 

@@ -78,7 +78,8 @@ export class GlassdoorService implements IScraper {
         : await client.get(baseUrl, { headers: buildHeaders(baseUrl, 'document') });
       if (!legacy.has('challenge') && isChallengePage(homeResp?.data, homeResp?.headers)) {
         const detail = challengeDetail('homepage', homeResp?.status, homeResp?.headers);
-        this.logger.warn(`Glassdoor ${detail}; not sending the search request`);
+        // Spec 10052 — the `blocked` diagnostic carries the same detail, logged by the fan-out.
+        this.logger.debug(`Glassdoor ${detail}; not sending the search request`);
         return new JobResponseDto([], new ScrapeDiagnostics('blocked', detail));
       }
       const token = extractCsrfToken(homeResp?.data);
@@ -92,7 +93,8 @@ export class GlassdoorService implements IScraper {
       const res = err?.response;
       if (!legacy.has('challenge') && res && isChallengePage(res.data, res.headers)) {
         const detail = challengeDetail('homepage', res.status, res.headers);
-        this.logger.warn(`Glassdoor ${detail}; not sending the search request`);
+        // Spec 10052 — the `blocked` diagnostic carries the same detail, logged by the fan-out.
+        this.logger.debug(`Glassdoor ${detail}; not sending the search request`);
         return new JobResponseDto([], new ScrapeDiagnostics('blocked', detail));
       }
       this.logger.warn(`Could not fetch Glassdoor CSRF token: ${err?.message}`);

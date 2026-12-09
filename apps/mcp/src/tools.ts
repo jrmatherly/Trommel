@@ -498,7 +498,6 @@ const SOURCES: SourceInfo[] = [
   { name: 'The Muse', id: 'themuse', type: 'job_board', requires_company_slug: false, description: 'Career advice and curated job listings' },
   { name: 'Working Nomads', id: 'workingnomads', type: 'remote', requires_company_slug: false, description: 'Curated remote jobs worldwide' },
   { name: '4 Day Week', id: 'fourdayweek', type: 'remote', requires_company_slug: false, description: '4-day work week job listings' },
-  { name: 'Startup.jobs', id: 'startupjobs', type: 'job_board', requires_company_slug: false, description: 'Startup jobs worldwide' },
   { name: 'NoDesk', id: 'nodesk', type: 'remote', requires_company_slug: false, description: 'Remote and flexible jobs' },
   { name: 'Jobstreet', id: 'jobstreet', type: 'job_board', requires_company_slug: false, description: 'Major Southeast Asian job board (SEEK)' },
 

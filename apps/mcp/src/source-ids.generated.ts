@@ -1626,7 +1626,6 @@ export const ALL_SOURCE_IDS: readonly { id: string; category: string }[] = [
   { id: 'starburst', category: 'company' },
   { id: 'starfaceworld', category: 'company' },
   { id: 'stargatefoundation', category: 'company' },
-  { id: 'startupjobs', category: 'niche' },
   { id: 'statestreet', category: 'company' },
   { id: 'statkraft', category: 'company' },
   { id: 'staxxer', category: 'company' },

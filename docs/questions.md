@@ -16,9 +16,17 @@ Reserved by plan 12 (decision R2) for retiring elixirjobs, used only if the 0.11
 
 ---
 
-## Q-167 — Retire StartupJobs (reserved)
+## Q-167 — Retire StartupJobs
 
-Reserved by plan 12 (decision W2) for retiring StartupJobs, used only if Phase 4's live check finds both of its endpoints gone for good. Otherwise Phase 4 makes the plugin report its failure instead of an empty list.
+**Context:** StartupJobs warned twice and returned nothing on every production search (run 61). Plan 12 Phase 4's live check (2026-12-09 19:30 UTC, the Trommel User-Agent, robots.txt first): robots.txt allows both endpoints, and both `https://startup.jobs/api/jobs` and `https://startup.jobs/feed.json` answer 403 with a Cloudflare challenge (`cf-mitigated: challenge`). Evidence: [Spec 10052](../.specify/specs/10052-retire-startupjobs-glassdoor-warn/spec.md) §2.
+
+**Options:**
+
+- **A. Retire it** under Q-167, removal target 0.13.0, as Q-163 retired Monster and CareerBuilder for a captcha wall.
+- **B. Report the failure** (`blocked` each search), as plan 12 W2 planned for usable endpoints. Assay's D27 rule would alarm on every full run for a source nobody can fix.
+- **C. Leave it.**
+
+**Resolution (plan 12 W2's own rule, 2026-12-09):** **A** (default — proceeding): the plan retires it when both endpoints are unusable within the crawl policy. A board that answers again leaves the list (Q-163).
 
 ---
 

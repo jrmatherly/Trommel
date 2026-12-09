@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-09 run 70 — Plan 12 Phase 4: Spec 10052, StartupJobs retired, Glassdoor's challenge warn at debug
+
+Live check first (19:30 UTC, the Trommel User-Agent, one request at a time): `startup.jobs/robots.txt` 200 and allows both endpoints; `/api/jobs` and `/feed.json` both 403 with `cf-mitigated: challenge`. The plugin has no `crawl` opt-in, so production sends the same User-Agent, and run 61's pattern fits. By plan 12 W2's own rule StartupJobs is retired under Q-167 (removal target 0.13.0) instead of reporting `blocked` on every search; Q-167 resolved. It leaves the MCP list (143), the generated ids and the README; the service is `@deprecated`. Glassdoor's two `not sending the search request` warns are at debug; its `blocked` diagnostic is unchanged. Tests shown failing first (3), then green; type check, `test:core` (231 suites, 7,636 tests), `test:scripts` (497), the startupjobs, glassdoor and MCP suites and `lint:docs` pass. Assay's note (StartupJobs leaves its keyword runs; D27 reads it as `not_listed`) is sent with the rest.
+
 ## 2026-12-09 run 69 — Plan 12 Phase 3: Spec 10051, a plugin's warn prints once per window
 
 `ScrapeAwareLogger.warn`, inside a scrape with a site, keys each line on (site, logger context, message; a non-string message by its JSON) and prints it at warn once per `EVER_JOBS_LOG_REPEAT_MINUTES` window, repeats at debug; `0` prints every copy, and a warn outside a scrape is unchanged. The logger reads the setting itself (`readLogRepeatMinutes`: 0 to 10080, else 60), since it is built before `ConfigService`. The key map holds at most 2,000 keys: expired keys go first, then the least recently seen, and a collapsed repeat counts as seen (found by its own test: without it, a constant line was evicted before newer one-off lines). Tests shown failing first (8 failed), then green; type check, `test:core` (231 suites, 7,636 tests) and `lint:docs` pass. README, `.env.example`, the washplant `trommel.env.example`, the upgrade guide and the Spec 10045 deviations row updated.

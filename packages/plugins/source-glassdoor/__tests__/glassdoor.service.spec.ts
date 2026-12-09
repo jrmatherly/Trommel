@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { Logger } from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -109,6 +110,25 @@ describe('GlassdoorService (Spec 1703)', () => {
 
       expect(result.jobs).toEqual([]);
       expect(result.diagnostics?.reason).toBe('robots_disallowed');
+    });
+
+    it('logs the challenge at debug, not warn: the blocked diagnostic says it (Spec 10052)', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const debug = jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
+      for (const answer of [
+        () => mockGet.mockRejectedValue(httpError(403, CHALLENGE_HTML, { 'cf-mitigated': 'challenge' })),
+        () => mockGet.mockResolvedValue(ok(CHALLENGE_HTML)),
+      ]) {
+        answer();
+        const result = await new GlassdoorService().scrape(input());
+        expect(result.diagnostics?.reason).toBe('blocked');
+      }
+      expect(warn.mock.calls.map((c) => String(c[0]))).not.toEqual(
+        expect.arrayContaining([expect.stringContaining('not sending the search request')]),
+      );
+      expect(debug.mock.calls.filter((c) => String(c[0]).includes('not sending the search request'))).toHaveLength(2);
+      warn.mockRestore();
+      debug.mockRestore();
     });
 
     it('a challenge page served with 200 is treated the same way', async () => {

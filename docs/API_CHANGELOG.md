@@ -2,6 +2,10 @@
 
 ### [Unreleased]
 
+#### Deprecated
+
+- **`startupjobs` is retired** (Spec 10052, Q-167): both of its endpoints answer with a Cloudflare challenge. A search naming it gets a `not_registered` row `retired (Q-167)`, outside `sourcesFailed` and `problemSources`; a category search no longer runs it (one fewer `perSource` row). It leaves the MCP source list. Its package and `Site` value are deleted in 0.13.0, when naming it becomes a 400.
+
 #### Changed
 
 - **`jsonld` and `notion-pages` run only with a company input** (Spec 10050). A category or default search that sends no `companyUrl` (jsonld) or neither `companySlug` nor `companyUrl` (notion-pages) no longer runs them: they never returned a job there, and their `empty` rows said they had searched. Such a search lists one or two fewer `perSource` rows, and the stream's `sourcesTotal` is one or two lower; `problemSources`, `complete` and `sourcesFailed` are unchanged. A search that names either without the input gets a `bad_input` row (`companyUrl required`, `companySlug or companyUrl required`) where it got `empty`, so the row is in `problemSources` and `sourcesFailed`. notion-pages given an input with no Notion page id reads `empty` with a detail. The server logs a caller's missing input at warn, not error.

@@ -19,6 +19,10 @@ import {
 } from './startupjobs.constants';
 import { StartupJob } from './startupjobs.types';
 
+/**
+ * @deprecated Retired in 0.12.0: both endpoints answer our User-Agent with a Cloudflare challenge (Spec 10052,
+ * Q-167); never registered (`RETIREMENTS` in `@ever-jobs/plugin`); removal target 0.13.0.
+ */
 @SourcePlugin({
   site: Site.STARTUPJOBS,
   name: 'StartupJobs',

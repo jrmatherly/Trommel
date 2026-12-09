@@ -2,6 +2,8 @@
 
 ## 0.12.0 (unreleased)
 
+**StartupJobs is retired (Spec 10052, Q-167).** No configuration change; remove `startupjobs` from any `EVER_JOBS_DISABLED_SOURCES` list if you like, it is ignored. Its two WARN lines per search are gone. Glassdoor's `not sending the search request` line is at debug; its `blocked` row line stays.
+
 **A plugin's warn prints once per window (Spec 10051).** No configuration change. During a search, a plugin's own warn line prints at warn once per site, logger and exact message within `EVER_JOBS_LOG_REPEAT_MINUTES` (default 60); repeats print at debug. `0` prints every copy, as before. A line with an id or a time in it is never collapsed. Checks that count raw WARN lines will see fewer; the per-reason lines and `Search outcome:` are unchanged.
 
 **jsonld and notion-pages run only with a company input (Spec 10050).** No configuration change. A category or default search without `companyUrl` (or, for notion-pages, `companySlug`) no longer runs them, so their WARN line and their `empty` row are gone from such searches. A search naming either without the input gets a `bad_input` row, logged at warn.

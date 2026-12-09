@@ -8,11 +8,12 @@ describe('listSources — query (Spec 10005)', () => {
   it('returns the curated rows, uncut, when there is no query', () => {
     // Spec 10022: naukri, joinrise and echojobs left the curated list (158 before);
     // Spec 10035: drupaljobs, functionalworks, crunchboard and androidjobs (155 before);
-    // Spec 10038: the seven Q-163 boards (151 before); Spec 10049 deleted them, so the count holds.
+    // Spec 10038: the seven Q-163 boards (151 before); Spec 10049 deleted them, so the count holds;
+    // Spec 10052: startupjobs (144 before).
     const result = listSources('all');
-    expect(result.sources).toHaveLength(144);
-    expect(result.total).toBe(144);
-    expect(result.returned).toBe(144);
+    expect(result.sources).toHaveLength(143);
+    expect(result.total).toBe(143);
+    expect(result.returned).toBe(143);
     expect(result.truncated).toBe(false);
     expect(result.note).toMatch(/curated/i);
   });
