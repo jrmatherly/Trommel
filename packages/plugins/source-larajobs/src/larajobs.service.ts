@@ -20,6 +20,11 @@ import {
 import { LARAJOBS_RSS_URL, LARAJOBS_HEADERS } from './larajobs.constants';
 import { LaraJobsRssItem } from './larajobs.types';
 
+/**
+ * @deprecated Retired in 0.12.0: the RSS feed answers 404, and the board's MCP replacement is for personal,
+ * non-commercial use only (Spec 10055, Q-169); never registered (`RETIREMENTS` in `@ever-jobs/plugin`); removal
+ * target 0.13.0.
+ */
 @SourcePlugin({
   site: Site.LARAJOBS,
   name: 'LaraJobs',

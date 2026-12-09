@@ -10,6 +10,20 @@
 
 ---
 
+## Q-169 — Retire larajobs
+
+**Context:** larajobs' feed (`https://larajobs.com/feed`) answered 404 on all 71 production searches of 2026-12-09 (log run 74). Live check on the owner's yes (20:36 to 20:48 UTC): robots.txt allows `/feed`, which is the site's own 404 page, not a challenge; the homepage links no feed. `https://larajobs.com/developers` offers only an OAuth MCP server for "read-only, personal, non-commercial use", with no redistribution, standalone feeds or database reconstruction, 30 calls an hour per account. Evidence: [Spec 10055](../.specify/specs/10055-retire-larajobs/spec.md) §2.
+
+**Options:**
+
+- **A. Retire it** under Q-169, removal target 0.13.0.
+- **B. Use its MCP server.** Its terms exclude a service whose results reach other people (Assay).
+- **C. Read the homepage's HTML.** The same terms forbid database reconstruction.
+
+**Resolution (2026-12-09):** **A** (default — proceeding; the owner pointed to the developers page, and its terms rule out B and C). A board that offers a usable feed again leaves the list.
+
+---
+
 ## Q-168 — Retire elixirjobs
 
 **Context:** elixirjobs' feed answered 5xx in production on 2026-12-08 and 2026-12-09, and 200 with 10 items at 15:43 UTC 2026-12-09 (plan 12 findings §3). Plan 12 decision R2 waited for the 0.11.0 window. Home-cluster's logs (log run 74): it failed all 71 searches from 02:50 to 20:31 UTC 2026-12-09, each an HTTP 500 on `/rss`, and answered none. Evidence: [Spec 10054](../.specify/specs/10054-retire-elixirjobs/spec.md) §2.

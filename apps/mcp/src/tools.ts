@@ -518,7 +518,6 @@ const SOURCES: SourceInfo[] = [
   { name: 'Jobspresso', id: 'jobspresso', type: 'remote', requires_company_slug: false, description: 'Curated remote jobs' },
   { name: 'HigherEdJobs', id: 'higheredjobs', type: 'job_board', requires_company_slug: false, description: 'Higher education jobs' },
   { name: 'FOSS Jobs', id: 'fossjobs', type: 'job_board', requires_company_slug: false, description: 'Free & open source software jobs' },
-  { name: 'LaraJobs', id: 'larajobs', type: 'job_board', requires_company_slug: false, description: 'Laravel/PHP jobs' },
   { name: 'Python.org Jobs', id: 'pythonjobs', type: 'job_board', requires_company_slug: false, description: 'Official Python job board' },
   { name: 'Real Work From Anywhere', id: 'realworkfromanywhere', type: 'remote', requires_company_slug: false, description: 'Remote jobs with category feeds' },
   { name: 'Golang Projects', id: 'golangjobs', type: 'job_board', requires_company_slug: false, description: 'Go/Golang jobs' },

@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-09 run 76 — Plan 12 Phase G: Spec 10055, larajobs retired
+
+The owner pointed to `https://larajobs.com/developers` (read 20:47:53 UTC, the same User-Agent): the feed's replacement is an OAuth MCP server for personal, non-commercial use, with no redistribution, standalone feeds or database reconstruction, 30 calls an hour, no descriptions. Trommel serves Assay, so neither the MCP server nor the homepage's HTML is open to it. larajobs joins `RETIREMENTS` under Q-169 (new), removal target 0.13.0. It leaves the MCP list (141), the generated ids and the README; the service is `@deprecated`. Tests shown failing first (2), then green; type check, `test:core`, `test:scripts` and `lint:docs` pass. The note to Assay goes with the 0.12.0 notes.
+
 ## 2026-12-09 run 75 — Plan 12 Phase G: Spec 10054, elixirjobs retired
 
 By decision R2 and run 74's evidence (71 of 71 searches failed with a 500 on `/rss`), elixirjobs joins `RETIREMENTS` under Q-168, removal target 0.13.0; Q-168 resolved. It leaves the MCP list (142), the generated ids and the README; the service is `@deprecated`. Tests shown failing first (2), then green; type check, `test:core` (232 suites, 7,661 tests), `test:scripts` (497) and `lint:docs` pass. elixirjobs has only a live e2e suite, which CI skips. The note to Assay goes with the 0.12.0 notes. larajobs checked live at 20:36 UTC on the owner's yes (Trommel research User-Agent, one request at a time): robots.txt 200 and allows `/feed`; `/feed` is a 404 HTML page from the origin, not a challenge; the homepage answers 200 with listings and no RSS or Atom link, so the feed is gone, not moved.

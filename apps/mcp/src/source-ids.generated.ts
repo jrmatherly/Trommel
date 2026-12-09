@@ -1007,7 +1007,6 @@ export const ALL_SOURCE_IDS: readonly { id: string; category: string }[] = [
   { id: 'lambda', category: 'company' },
   { id: 'landingjobs', category: 'niche' },
   { id: 'langchain', category: 'company' },
-  { id: 'larajobs', category: 'niche' },
   { id: 'larian', category: 'company' },
   { id: 'lasangroup', category: 'company' },
   { id: 'lattice', category: 'company' },
