@@ -1308,9 +1308,9 @@ export class JobsService implements OnModuleInit {
       const site = selectedScrapers[index]?.site ?? 'unknown';
       rows.forEach((row, i) => {
         if (sourceLogLevel(row) === 'debug') return;
-        const boundStopped = outcomes ? isStoppedOutcome(outcomes[i]) : stopped.has(index);
-        this.logger[outcomeLog.levelFor(row, boundStopped)](formatSourceOutcome(row));
-        if (!boundStopped && !actOn.has(row.site)) actOn.set(row.site, row);
+        const rowStopped = outcomes ? isStoppedOutcome(outcomes[i]) : stopped.has(index);
+        this.logger[outcomeLog.levelFor(row, rowStopped)](formatSourceOutcome(row));
+        if (!rowStopped && !actOn.has(row.site)) actOn.set(row.site, row);
       });
       if (stopped.has(index)) {
         problems.push({ site, reason: 'skipped' });

@@ -36,7 +36,7 @@ Checked read-only on 2026-12-08 with the upstream-review driver (fetched to `678
 
 - **A dash tail that names a subdivision.** In `parseCommaParts`, a label that is one part, `City - X`, is rewritten as `City, X` when X is:
   - a US state code or name (or territory) that is not also a country: `TX`, `WA`, `Texas`;
-  - a name (longer than 3 characters) in the parser's region table, `NON_US_SUBDIVISIONS_BY_TAIL_CODE`, except Israel's list: `Maharashtra`, `Bavaria`, `Ontario`. Israel's district words (`Central`, `Northern`) and cities mean a region only beside an `IL` tail, so `Building 5 - Central` keeps its site name.
+  - a name (longer than 3 characters) in the parser's region table, `NON_US_SUBDIVISIONS_BY_TAIL_CODE`, except Israel's list: `Maharashtra`, `Bavaria`, `Ontario`. Israel's district words (`Central`, `Northern`) and cities mean a region only beside an `IL` tail, so `Building 5 - Central` keeps its site name. Region names that are also city names (Berlin, Hamburg, Delhi, Bogotá, Buenos Aires, Jakarta, Panamá, the Emirates and others) are left out too, so `Mitte - Berlin` and `Sales - Dubai` keep `name` (0.11.0 release review).
 
   Only a one-part label: after a comma the dash names a site, so `Austin, TX - Central`, `Kansas City, MO - Kansas` and `Arlington, VA - Washington` keep city, state and site name (review finding: applying it to the last of several parts lost or replaced the state).
 

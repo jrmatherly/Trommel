@@ -5,6 +5,20 @@
 
 ---
 
+## 2026-12-08 run 55 — Pre-release review of 0.11.0
+
+Two fresh reviewers read `73c82ef22..HEAD` (since v0.10.0), one the core and one the plugins, scripts and docs. They found no critical or important issue. Each finding was checked against the code.
+- **Fixed, with a failing test first:** the dash rule of Spec 10046 read a region name that is also a city as a state with no country, so `Mitte - Berlin` and `Sales - Dubai` lost their site name and changed `dedupKey`. `REGION_NAMES_THAT_ARE_CITIES` (Berlin, Bremen, Hamburg, Delhi, Chandigarh, Bogotá, Buenos Aires, Córdoba, Mendoza, Santa Fe, Tucumán, Jakarta, Yogyakarta, Panamá, Colón and the seven Emirates) leaves them out (4 tests failed before, pass after).
+- **Fixed (small):** a shadowed variable in `JobsService` renamed; a paragraph in `questions.md` Q-163 rendered as a heading over the `---` below it.
+- **Documented:**
+  - Disabling an ATS backend on purpose makes its company boards log `not_registered` at ERROR once an hour each (guide).
+  - `EVER_JOBS_LOG_REPEAT_MINUTES` in the README's settings table.
+  - France Travail and NAV Jobs' `fetch_error` row in the API changelog: before, a failed token was an empty result, which a client could read as a complete one.
+- **Left as is:** the `X details:` lines stay at info (the 24 h checks read them); the CareerOneStop redaction rule stays (Spec 10049); a Workday hybrid job without a fetched description can read `On Site` (the list carries no work-mode text); `San Francisco - CA` keeps its Canada reading (a US code that is also a country, unchanged by Spec 10046).
+- **Found, not fixed:** the `SH` case of the every-ISO-country test fails on a Node built with ICU 79 (Homebrew's 26.14.0, CLDR 49), whose name for SH is "St. Helena, Ascension & Tristan da Cunha" with commas. The official `node:26.14.0` image and CI bundle ICU 78.3 ("St. Helena") and pass. It will fail CI once a Node release bundles ICU 79.
+
+Checks: type check clean; `test:core` 7,609 passed (the `SH` case aside, local ICU); `test:scripts` 497 passed; `packages/common`, the five ATS adapters, iSolved, Jobsoid, Greenhouse, SmartRecruiters, Dice, Wellfound, Simplify, France Travail, NAV Jobs and the two company boards whose fixtures hold a `X - <city region>` label, 5,181 passed; docs lint clean.
+
 ## 2026-12-08 run 54 — Spec 10049: delete the boards Q-163 retired
 
 Plan 11 Phase 13 (X1 for Q-163), for 0.11.0. Added Spec 10049 (spec, plan, tasks; done), its `docs/index.md` row, a `deviations.md` row, a `Breaking` entry in `docs/API_CHANGELOG.md` `[Unreleased]` and one in `docs/UPGRADE_GUIDE.md` 0.11.0; Q-163 is done. Ticked Phase 13 and Phase L's web3career item (settled: no token, deleted) in the plan.

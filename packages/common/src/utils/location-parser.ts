@@ -1365,14 +1365,26 @@ function parseSingleLabel(
 }
 
 /**
- * Every region-table name ('maharashtra', 'bavaria'), without the short codes and
- * without Israel's list: its district words ('central', 'northern') and cities
- * mean a region only beside an 'IL' tail.
+ * Region names that are also city names: after a dash they name the office's city
+ * or a site ('Mitte - Berlin', 'Sales - Dubai'), not a region of a city before it.
+ */
+const REGION_NAMES_THAT_ARE_CITIES: ReadonlySet<string> = new Set([
+  'berlin', 'bremen', 'hamburg', 'delhi', 'new delhi', 'chandigarh',
+  'bogotá', 'bogota', 'bogotá d.c.', 'bogota d.c.', 'bogotá dc', 'bogota dc',
+  'buenos aires', 'córdoba', 'cordoba', 'mendoza', 'santa fe', 'tucumán', 'tucuman',
+  'jakarta', 'yogyakarta', 'panamá', 'panama', 'colón', 'colon',
+  'dubai', 'abu dhabi', 'sharjah', 'ajman', 'fujairah', 'ras al khaimah', 'umm al quwain',
+]);
+
+/**
+ * Every region-table name ('maharashtra', 'bavaria') a dash tail may name, without
+ * the short codes, without Israel's list (its district words and cities mean a
+ * region only beside an 'IL' tail) and without names that are also cities.
  */
 const REGION_TABLE_NAMES: ReadonlySet<string> = new Set(
   Object.entries(NON_US_SUBDIVISIONS_BY_TAIL_CODE)
     .filter(([code]) => code !== 'IL')
-    .flatMap(([, names]) => [...names].filter((n) => n.length > 3)),
+    .flatMap(([, names]) => [...names].filter((n) => n.length > 3 && !REGION_NAMES_THAT_ARE_CITIES.has(n))),
 );
 
 /**

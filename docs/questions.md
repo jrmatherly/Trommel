@@ -37,8 +37,8 @@
 
 **Resolution (owner, 2026-12-08, plan 11 decisions B2, B3 and B4):** **A.** Retired in 0.10.0 with removal target 0.11.0. A board that comes back before then (web3career with a token) leaves the list instead.
 
-
 **Done (2026-12-08, plan 11 Phase 13):** the seven boards are deleted in 0.11.0 ([Spec 10049](../.specify/specs/10049-delete-q163-boards/spec.md)). None came back first: no web3career token was obtained.
+
 ---
 
 ## Q-165 — A request-level `markets` field and region aliases (plan 10 M2)
