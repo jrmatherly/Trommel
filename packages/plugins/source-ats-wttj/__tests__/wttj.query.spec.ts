@@ -1,3 +1,4 @@
+import { regionNameFromCode } from '@ever-jobs/common';
 import { Country, JobType } from '@ever-jobs/models';
 import {
   buildBoardQuery,
@@ -186,6 +187,10 @@ describe('WTTJ board query (Spec 1705 A)', () => {
       expect(countryCodeFromName('DR Congo')).toBe('CD');
       expect(countryCodeFromName('Myanmar')).toBe('MM');
       expect(countryCodeFromName('St. Helena')).toBe('SH');
+      // The runtime's CLDR spellings (`Congo - Kinshasa`, `Myanmar (Burma)`) still resolve.
+      for (const code of ['CD', 'MM', 'SH']) {
+        expect(countryCodeFromName(regionNameFromCode(code)!)).toBe(code);
+      }
       expect(countryCodeFromName('')).toBeNull();
     });
 

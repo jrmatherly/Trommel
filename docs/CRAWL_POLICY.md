@@ -1105,7 +1105,7 @@ deadline, which cuts the rest, so raise the deadline to cover it.
   `builtin` left the list in 0.7.0, Spec 10016, which reads only robots-allowed path search
   pages; `fourdayweek` leaves it in 0.8.0, Spec 10027, which reads the allowed `/api/v2/jobs`):
   linkedin, zip_recruiter, google, snagajob, remotive, reliefweb, nofluffjobs, jobsch,
-  landingjobs, jobdataapi, vuejobs, larajobs, jobspresso, icrunchdata and undpjobs. Jobindex is a DK board, so since 0.9.0 it is not registered under
+  landingjobs, jobdataapi, vuejobs, larajobs (retired in 0.12.0, Spec 10055; its robots.txt allowed `/feed` on 2026-12-09), jobspresso, icrunchdata and undpjobs. Jobindex is a DK board, so since 0.9.0 it is not registered under
   `EVER_JOBS_MARKETS=US` and makes no request there. Elsewhere its robots.txt did not answer
   within 10 s on 2026-12-08 or 2026-12-09 (plan 12 findings §3), so on a cold cache it reads
   `robots_unreachable`; when the file did answer (2026-12-07) it refused only queries of three

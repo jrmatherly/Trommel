@@ -2,7 +2,7 @@
 
 ## 0.12.0 (unreleased)
 
-**elixirjobs and larajobs are retired (Specs 10054 and 10055, Q-168 and Q-169).** No configuration change. Their hourly `elixirjobs: fetch_error` and `larajobs: bad_input` ERROR lines are gone.
+**elixirjobs and larajobs are retired (Specs 10054 and 10055, Q-168 and Q-169).** Drop `elixirjobs` and `larajobs` from `EVER_JOBS_DISABLED_SOURCES` if they are there: 0.12.0 ignores them, and once 0.13.0 deletes the plugins the entries log an unknown site. Startup logs a `Skipping retired plugin:` line for each, with `retired (Q-168)` and `retired (Q-169)`. Their hourly `elixirjobs: fetch_error` and `larajobs: bad_input` ERROR lines are gone.
 
 **Country names do not depend on ICU (Spec 10053).** No configuration change. `HM` and `TF` keep their ICU 78.3 names on any runtime, both spellings are read, and five ATS plugins send `DR Congo`, `Republic of the Congo`, `Myanmar` and `St. Helena` for those codes instead of CLDR's spellings; WTTJ's location filter now finds those countries' codes. Jobs in those countries get a new `dedupKey` once.
 

@@ -279,7 +279,7 @@ export class LeverService implements IScraper {
   /**
    * Fold Lever's ISO-2 `country` code into the parsed location when the parser
    * did not already derive a country (e.g. non-US sites the parser leaves
-   * bare). Uses the runtime CLDR table via `countryDisplayFromCode`; an
+   * bare). Names it with `countryDisplayFromCode` (the parser's name, else CLDR's); an
    * unresolvable code leaves the location untouched. Restored by Spec 1689
    * after Spec 5118 removed it — gated by `EVER_JOBS_ATS_COUNTRY_OVERLAY`.
    */

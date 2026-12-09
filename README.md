@@ -1140,9 +1140,9 @@ Searches `searchTerm` in one Bayt market: `country` when it is a Bayt market (UA
 
 `startupjobs` is retired in 0.12.0 (Spec 10052, Q-167): both of its endpoints answer our User-Agent with a Cloudflare challenge. Naming it gets a `not_registered` row `retired (Q-167)`; the package and `Site` value go in 0.13.0.
 
-`larajobs` is retired in 0.12.0 (Spec 10055, Q-169): its RSS feed is gone (404), and the board's replacement, an OAuth MCP server, is for personal, non-commercial use only. Naming it gets a `not_registered` row `retired (Q-169)`; the package and `Site` value go in 0.13.0.
-
 `elixirjobs` is retired in 0.12.0 (Spec 10054, Q-168): its feed answered HTTP 500 on every production search of 2026-12-09. Naming it gets a `not_registered` row `retired (Q-168)`; the package and `Site` value go in 0.13.0.
+
+`larajobs` is retired in 0.12.0 (Spec 10055, Q-169): its RSS feed is gone (404), and the board's replacement, an OAuth MCP server, is for personal, non-commercial use only. Naming it gets a `not_registered` row `retired (Q-169)`; the package and `Site` value go in 0.13.0.
 
 ### BDJobs
 

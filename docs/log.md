@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-09 run 77 — Plan 12 Phase R Step 1: pre-release reviews of `v0.11.1..f9a5cfe86`
+
+Two fresh reviewers, one on `apps/` and the shared packages, one on the plugins, scripts and docs. Both: ready to release, 0 critical. Checked against the code and fixed:
+- **Important:** `docs/index.md`'s plan 12 row still said Phase G waited on the 24 h reports and named only StartupJobs as retired.
+- WTTJ's country-name index held only the parser's names after Spec 10053, so a caller's CLDR spelling (`Congo - Kinshasa`, `Myanmar (Burma)`) no longer mapped to a code; it now holds both (test red first, then green).
+- Phase R Step 5's Assay notes now include Phase G's two retirements; the upgrade guide gives elixirjobs and larajobs the same `EVER_JOBS_DISABLED_SOURCES` and startup-line notes as StartupJobs; `CRAWL_POLICY.md`'s robots list marks larajobs retired; the README's retirement paragraphs and the spec rows are in order; the Lever and Workday comments say `countryDisplayFromCode` prefers the parser's name.
+
+Not changed (minors): an MCP caller naming a retired id gets the MCP's own error, not the API's `retired` row, until 0.13.0 deletes them; the warn window stores a key when warn output is off (bounded at 2,000); the retired sources keep their market tags until 0.13.0; `apps/cli/src/cli.module.ts` still imports the retired modules, as for Q-163 (discovery skips them). Checks: type check, `lint:docs`, the WTTJ, Lever and Workday suites (349 tests); the reviewers ran `test:scripts` (497), the touched plugin suites (1,079), the core suites the diff touches (1,030) and the country specs on ICU 78.3 and 79.1. `test:core` had seven timing suites fail under load average 10 to 11 in one reviewer's run, all passing alone; nothing in the diff touches them.
+
 ## 2026-12-09 run 76 — Plan 12 Phase G: Spec 10055, larajobs retired
 
 The owner pointed to `https://larajobs.com/developers` (read 20:47:53 UTC, the same User-Agent): the feed's replacement is an OAuth MCP server for personal, non-commercial use, with no redistribution, standalone feeds or database reconstruction, 30 calls an hour, no descriptions. Trommel serves Assay, so neither the MCP server nor the homepage's HTML is open to it. larajobs joins `RETIREMENTS` under Q-169 (new), removal target 0.13.0. It leaves the MCP list (141), the generated ids and the README; the service is `@deprecated`. Tests shown failing first (2), then green; type check, `test:core`, `test:scripts` and `lint:docs` pass. The note to Assay goes with the 0.12.0 notes.

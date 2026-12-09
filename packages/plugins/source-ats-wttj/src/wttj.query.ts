@@ -13,7 +13,7 @@ import {
   JobType,
   ScraperInputDto,
 } from '@ever-jobs/models';
-import { ISO_ALPHA2_TO_ALPHA3, parseLocationText, countryDisplayFromCode } from '@ever-jobs/common';
+import { ISO_ALPHA2_TO_ALPHA3, parseLocationText, countryDisplayFromCode, regionNameFromCode } from '@ever-jobs/common';
 import {
   WTTJ_BOARD_DEFAULT_RESULTS,
   WTTJ_BOARD_MAX_FACET_VALUE_LENGTH,
@@ -86,13 +86,17 @@ export function sanitiseFacetValue(value: unknown): string | null {
 
 let isoNameIndex: Map<string, string> | null = null;
 
-/** Lower-cased English country name → ISO alpha-2, built once from the ISO table. */
+/**
+ * Lower-cased English country name → ISO alpha-2, built once from the ISO table.
+ * Holds both the parser's name and the runtime's CLDR name, which differ for a few codes.
+ */
 function isoCodeForName(name: string): string | null {
   if (!isoNameIndex) {
     isoNameIndex = new Map();
     for (const code of Object.keys(ISO_ALPHA2_TO_ALPHA3)) {
-      const display = countryDisplayFromCode(code);
-      if (display) isoNameIndex.set(display.toLowerCase(), code);
+      for (const display of [countryDisplayFromCode(code), regionNameFromCode(code)]) {
+        if (display) isoNameIndex.set(display.toLowerCase(), code);
+      }
     }
   }
   return isoNameIndex.get(name.toLowerCase()) ?? null;
