@@ -18,6 +18,7 @@ import {
   htmlToPlainText,
   markdownConverter,
   extractEmails,
+  onSiteWorkFromHomeType,
   parseLocationList,
   regionNameFromCode,
   randomSleep,
@@ -740,9 +741,20 @@ export class WorkdayService implements IScraper {
       remoteType.includes('remote') || parsedLocations.remoteMentioned;
 
     // workFromHomeType: prefer Workday's structured remoteType, else parsed labels.
-    const workFromHomeType =
-      this.workFromHomeTypeFromRemoteType(info?.remoteType ?? listing.remoteType) ??
-      parsedLocations.workFromHomeType;
+    const rawRemoteType = info?.remoteType ?? listing.remoteType;
+    const structuredWorkFromHomeType = this.workFromHomeTypeFromRemoteType(rawRemoteType);
+    // Spec 10047: hybrid and remote are read first, in both values; only a whole on-site value counts.
+    const explicitOnSite =
+      structuredWorkFromHomeType === null &&
+      !/hybrid|remote/.test(remoteType) &&
+      /^\s*(on[\s-]?site|in[\s-]?office|office[\s-]based)\s*$/i.test(rawRemoteType ?? '');
+    const workFromHomeType = onSiteWorkFromHomeType(explicitOnSite, {
+      workFromHomeType: structuredWorkFromHomeType ?? parsedLocations.workFromHomeType,
+      isRemote,
+      title,
+      locationText: locationLabels.filter((label): label is string => !!label).join('; '),
+      description,
+    });
 
     // Date: prefer the absolute startDate (drift-free), fall back to the
     // relative postedOn label. Both go through the validated ISO/relative parser,

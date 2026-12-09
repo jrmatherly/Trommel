@@ -560,6 +560,69 @@ describe('WorkdayService — Spec 720 / T05', () => {
       expect(job.workFromHomeType == null).toBe(true);
     });
 
+    describe('on-site remoteType (Spec 10047)', () => {
+      const SINGLE_SITE = { location: 'Rockville, MD', additionalLocations: [] };
+
+      async function scrapeTitled(title: string, detailPayload: object) {
+        const page = clone(PAGE);
+        page.jobPostings[0].title = title;
+        mockPost.mockResolvedValueOnce({ data: page });
+        mockGet.mockResolvedValueOnce({ data: detailPayload });
+        const result = await new WorkdayService().scrape({
+          siteType: [Site.WORKDAY],
+          companySlug: 'xenergy:5:X-energyUS',
+        } as ScraperInputDto);
+        return result.jobs[0];
+      }
+
+      it('maps On-site to On Site with no remote or hybrid signal', async () => {
+        const job = await scrapeWith(detail({ remoteType: 'On-site', ...SINGLE_SITE }));
+        expect(job.workFromHomeType).toBe('On Site');
+        expect(job.isRemote).toBe(false);
+      });
+
+      it('does not give On Site when the location text says Remote', async () => {
+        const job = await scrapeWith(
+          detail({ remoteType: 'On-site', location: 'Remote - USA', additionalLocations: [] }),
+        );
+        expect(job.workFromHomeType).toBe('Remote');
+      });
+
+      it('does not give On Site when the title says Remote', async () => {
+        const job = await scrapeTitled(
+          'Remote Reactor Engineer',
+          detail({ remoteType: 'On-site', ...SINGLE_SITE }),
+        );
+        expect(job.workFromHomeType).toBeUndefined();
+      });
+
+      it('does not give On Site when the listing says Hybrid and the detail says On-site', async () => {
+        const page = clone(PAGE);
+        (page.jobPostings[0] as { remoteType?: string }).remoteType = 'Hybrid';
+        mockPost.mockResolvedValueOnce({ data: page });
+        mockGet.mockResolvedValueOnce({ data: detail({ remoteType: 'On-site', ...SINGLE_SITE }) });
+        const [job] = (
+          await new WorkdayService().scrape({ siteType: [Site.WORKDAY], companySlug: 'xenergy:5:X-energyUS' } as ScraperInputDto)
+        ).jobs;
+        expect(job.workFromHomeType).toBeUndefined();
+      });
+
+      it.each(['Onsite Flexible', 'On-site / Field'])('does not read %j as on-site', async (remoteType) => {
+        const job = await scrapeWith(detail({ remoteType, ...SINGLE_SITE }));
+        expect(job.workFromHomeType).toBeUndefined();
+      });
+
+      it('does not give On Site without a remoteType', async () => {
+        const job = await scrapeWith(detail({ remoteType: undefined, ...SINGLE_SITE }));
+        expect(job.workFromHomeType == null).toBe(true);
+      });
+
+      it('keeps Field/Customer Site null', async () => {
+        const job = await scrapeWith(detail({ remoteType: 'Field/Customer Site', ...SINGLE_SITE }));
+        expect(job.workFromHomeType == null).toBe(true);
+      });
+    });
+
     it('splits multiple locations through the shared parser', async () => {
       const job = await scrapeWith(detail());
       expect(job.location?.city).toBe('Rockville, MD; Oak Ridge, TN');

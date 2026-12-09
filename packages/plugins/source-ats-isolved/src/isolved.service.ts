@@ -18,6 +18,8 @@ import {
   htmlToPlainText,
   markdownConverter,
   extractEmails,
+  isOnSiteValue,
+  onSiteWorkFromHomeType,
   toDateOnly,
 } from '@ever-jobs/common';
 import {
@@ -242,6 +244,13 @@ export class IsolvedService implements IScraper {
 
     const datePosted = detail?.datePosted ?? null;
     const description = this.formatDescription(detail?.descriptionHtml ?? null, format);
+    const workFromHomeType = onSiteWorkFromHomeType(isOnSiteValue(apiJob.workplaceType), {
+      workFromHomeType: null,
+      isRemote,
+      title,
+      locationText,
+      description,
+    });
     const location = this.buildLocation(city, state, country, isRemote);
 
     return new JobPostDto({
@@ -254,6 +263,7 @@ export class IsolvedService implements IScraper {
       description,
       datePosted,
       isRemote,
+      ...(workFromHomeType ? { workFromHomeType } : {}),
       emails: extractEmails(description ?? ''),
       site: Site.ISOLVED,
       atsId,

@@ -195,6 +195,53 @@ describe('IsolvedService', () => {
     expect(result.jobs[0].isRemote).toBe(false);
   });
 
+  describe('Onsite workFromHomeType (Spec 10047)', () => {
+    async function scrapeApiJob(overrides: Record<string, any>) {
+      setupMockGet({
+        '/jobs/': BOARD_HTML,
+        '/core/jobs/8543': makeApiResponse([makeApiJob(overrides)]),
+        '/jobs/1734294.html': DETAIL_HTML,
+      });
+      const result = await service.scrape(new ScraperInputDto({
+        siteType: [Site.ISOLVED], companySlug: 'electra', resultsWanted: 5,
+      }));
+      return result.jobs[0];
+    }
+
+    it('maps Onsite with no remote or hybrid signal to On Site', async () => {
+      const job = await scrapeApiJob({ workplaceType: 'Onsite' });
+      expect(job.workFromHomeType).toBe('On Site');
+      expect(job.isRemote).toBe(false);
+    });
+
+    it('does not give On Site when the location text says Remote', async () => {
+      const job = await scrapeApiJob({ workplaceType: 'Onsite', city: 'Remote' });
+      expect(job.workFromHomeType).toBeUndefined();
+    });
+
+    it('does not give On Site when the location text says Hybrid', async () => {
+      const job = await scrapeApiJob({ workplaceType: 'Onsite', city: 'Manassas (Hybrid)' });
+      expect(job.workFromHomeType).toBeUndefined();
+    });
+
+    it('does not give On Site when the title says Hybrid', async () => {
+      // iSolved's own remote check does not read "hybrid", so this reaches the helper's title rule.
+      const job = await scrapeApiJob({ workplaceType: 'Onsite', title: 'Hybrid Wiring Lead' });
+      expect(job.isRemote).toBe(false);
+      expect(job.workFromHomeType).toBeUndefined();
+    });
+
+    it('emits no workFromHomeType without a workplaceType', async () => {
+      const job = await scrapeApiJob({ workplaceType: null });
+      expect(job).not.toHaveProperty('workFromHomeType');
+    });
+
+    it('emits no workFromHomeType for a remote workplaceType', async () => {
+      const job = await scrapeApiJob({ workplaceType: 'Remote' });
+      expect(job).not.toHaveProperty('workFromHomeType');
+    });
+  });
+
   it('compensation is null when min/max salary are empty', async () => {
     setupMockGet({
       '/jobs/': BOARD_HTML,

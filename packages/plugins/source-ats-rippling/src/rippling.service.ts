@@ -19,8 +19,10 @@ import {
   createHttpClient,
   extractEmails,
   htmlToPlainText,
+  isOnSiteValue,
   markdownConverter,
   normalizeUsState,
+  onSiteWorkFromHomeType,
   parseLocationList,
   parseLocationText,
   regionNameFromCode,
@@ -353,8 +355,23 @@ export class RipplingService implements IScraper {
 
     const isRemote = this.hasRemoteWorkplaceType(job) || remoteMentioned;
 
-    const workFromHomeType =
-      this.workFromHomeTypeFromWorkplaceType(job) ?? parsedWorkFromHomeType;
+    const locationText = [
+      ...(job.locations ?? []).flatMap((loc) => [loc.name, loc.city, loc.state].map((v) => v?.trim())),
+      ...this.fallbackLocationLabels(job),
+    ]
+      .filter((label): label is string => !!label)
+      .join("; ");
+    const workFromHomeType = onSiteWorkFromHomeType(
+      this.allWorkplaceTypesOnSite(job),
+      {
+        workFromHomeType:
+          this.workFromHomeTypeFromWorkplaceType(job) ?? parsedWorkFromHomeType,
+        isRemote,
+        title,
+        locationText,
+        description,
+      },
+    );
 
     // Compensation: prefer the structured payRangeDetails, fall back to
     // parsing the description free text (pay-transparency ranges in the body).
@@ -602,6 +619,14 @@ export class RipplingService implements IScraper {
     if (hybrid) return "Hybrid";
     if (remote) return "Remote";
     return null;
+  }
+
+  /** Spec 10047: at least one location carries a workplaceType and every one that does is on-site. */
+  private allWorkplaceTypesOnSite(job: RipplingJob): boolean {
+    const types = (job.locations ?? [])
+      .map((loc) => loc.workplaceType)
+      .filter((value): value is string => !!value);
+    return types.length > 0 && types.every((value) => isOnSiteValue(value));
   }
 
   /**

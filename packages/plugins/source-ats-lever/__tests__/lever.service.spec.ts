@@ -190,6 +190,52 @@ describe('LeverService field mappings (spec 752)', () => {
     expect(job.isRemote).toBe(true);
   });
 
+  describe('onsite workplaceType (Spec 10047)', () => {
+    it('should set On Site from onsite with no remote or hybrid signal', async () => {
+      const job = await scrapeOne({
+        id: 'onsite',
+        text: 'Machinist',
+        categories: { location: 'Nashua, NH' },
+        workplaceType: 'onsite',
+      });
+      expect(job.workFromHomeType).toBe('On Site');
+      expect(job.isRemote).toBe(false);
+    });
+
+    it('should not set On Site when the location text says Remote', async () => {
+      const job = await scrapeOne({
+        id: 'onsite-remote-loc',
+        text: 'Machinist',
+        categories: { location: 'Remote - US' },
+        workplaceType: 'onsite',
+      });
+      expect(job.workFromHomeType).toBe('Remote');
+    });
+
+    it('should not set On Site when the title says Remote', async () => {
+      const job = await scrapeOne({
+        id: 'onsite-remote-title',
+        text: 'Remote Support Engineer',
+        categories: { location: 'Nashua, NH' },
+        workplaceType: 'onsite',
+      });
+      expect(job.workFromHomeType).toBeNull();
+    });
+
+    it.each([['unspecified'], [undefined]])(
+      'should not set On Site for workplaceType %s',
+      async (workplaceType) => {
+        const job = await scrapeOne({
+          id: 'onsite-none',
+          text: 'Machinist',
+          categories: { location: 'Nashua, NH' },
+          ...(workplaceType ? { workplaceType } : {}),
+        });
+        expect(job.workFromHomeType).toBeNull();
+      },
+    );
+  });
+
   it('should pass an unresolvable country code through verbatim', async () => {
     const job = await scrapeOne({
       id: 'bad-country',

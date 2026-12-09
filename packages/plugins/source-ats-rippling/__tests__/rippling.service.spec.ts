@@ -794,6 +794,105 @@ describe("RipplingService compensation and work mode", () => {
     expect(post.isRemote).toBe(true);
   });
 
+  describe("ON_SITE workplaceType (Spec 10047)", () => {
+    it("gives On Site when every location is ON_SITE", async () => {
+      const listed = job("on-site", "Machinist");
+      listed.locations = [
+        { city: "Centennial", state: "CO", country: "US", workplaceType: "ON_SITE" },
+        { city: "Denver", state: "CO", country: "US", workplaceType: "ON_SITE" },
+      ];
+
+      const post = await scrapeOne(listed);
+
+      expect(post.workFromHomeType).toBe("On Site");
+      expect(post.isRemote).toBe(false);
+    });
+
+    it("keeps Remote for ON_SITE plus REMOTE", async () => {
+      const listed = job("on-site-remote", "Machinist");
+      listed.locations = [
+        { city: "Centennial", state: "CO", country: "US", workplaceType: "ON_SITE" },
+        { name: "Remote", country: "US", workplaceType: "REMOTE" },
+      ];
+
+      const post = await scrapeOne(listed);
+
+      expect(post.workFromHomeType).toBe("Remote");
+    });
+
+    it("keeps Hybrid for ON_SITE plus HYBRID", async () => {
+      const listed = job("on-site-hybrid", "Machinist");
+      listed.locations = [
+        { city: "Centennial", state: "CO", country: "US", workplaceType: "ON_SITE" },
+        { city: "Denver", state: "CO", country: "US", workplaceType: "HYBRID" },
+      ];
+
+      const post = await scrapeOne(listed);
+
+      expect(post.workFromHomeType).toBe("Hybrid");
+    });
+
+    it("does not give On Site when the location text says Remote", async () => {
+      const listed = job("on-site-remote-text", "Machinist");
+      listed.locations = [
+        { name: "Remote Office", city: "Centennial", state: "CO", country: "US", workplaceType: "ON_SITE" },
+      ];
+
+      const post = await scrapeOne(listed);
+
+      expect(post.workFromHomeType).toBeUndefined();
+    });
+
+    it("does not give On Site when a location's city says Remote (review finding)", async () => {
+      const listed = job("on-site-remote-city", "Machinist");
+      listed.locations = [{ city: "Remote", country: "US", workplaceType: "ON_SITE" }];
+
+      const post = await scrapeOne(listed);
+
+      expect(post.workFromHomeType).toBeUndefined();
+    });
+
+    it("does not give On Site when the description names a hybrid role", async () => {
+      const listed = job("on-site-hybrid-description", "Machinist");
+      listed.locations = [{ city: "Centennial", state: "CO", country: "US", workplaceType: "ON_SITE" }];
+      listed.description = { role: "<p>This is a hybrid role, 3 days a week in the office.</p>" };
+
+      const post = await scrapeOne(listed);
+
+      expect(post.workFromHomeType).toBeUndefined();
+    });
+
+    it("does not give On Site when a location name says Hybrid", async () => {
+      const listed = job("on-site-hybrid-text", "Machinist");
+      listed.locations = [
+        { name: "Denver (Hybrid)", city: "Denver", state: "CO", country: "US", workplaceType: "ON_SITE" },
+      ];
+
+      const post = await scrapeOne(listed);
+
+      expect(post.workFromHomeType).toBeUndefined();
+    });
+
+    it("does not give On Site when the title says Remote", async () => {
+      const listed = job("on-site-remote-title", "Remote Support Engineer");
+      listed.locations = [
+        { city: "Centennial", state: "CO", country: "US", workplaceType: "ON_SITE" },
+      ];
+
+      const post = await scrapeOne(listed);
+
+      expect(post.workFromHomeType).toBeUndefined();
+    });
+
+    it("does not give On Site when no location carries a workplaceType", async () => {
+      const listed = job("no-workplace", "Machinist");
+
+      const post = await scrapeOne(listed);
+
+      expect(post).not.toHaveProperty("workFromHomeType");
+    });
+  });
+
   it("joins multiple structured locations through the shared parser", async () => {
     const listed = job("multi-location");
     listed.locations = [

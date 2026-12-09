@@ -17,6 +17,10 @@
 - `LOG_LEVEL` now filters every logger, including one that logged while the modules loaded; before, such a logger kept printing every level.
 - France Travail and NAV Jobs report a failed token fetch as `fetch_error` (`no access token`) instead of an empty result.
 
+**ATS boards send "On Site" (Spec 10047).**
+
+- Jobs from Ashby, Lever, Rippling, Workday and iSolved boards, and the 456 company boards that use them, carry `workFromHomeType: "On Site"` when the ATS marks them on-site and nothing on the job says remote or hybrid. Before, they had no work mode.
+
 **Location fixes: Wellfound's remote countries and two parser mis-splits (Spec 10046).**
 
 - A remote Wellfound job lists where a remote hire may live in `locations`, so most now carry the United States; before, they carried only bare city names and no country.

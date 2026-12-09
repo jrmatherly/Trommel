@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-08 run 52 — Spec 10047: ATS "On Site"
+
+Plan 11 Phase 11 (W1), for 0.11.0. Added Spec 10047 (spec, plan, tasks; done) and its `docs/index.md` row, a `deviations.md` row, an `[Unreleased]` entry in `docs/API_CHANGELOG.md` and a 0.11.0 entry in `docs/UPGRADE_GUIDE.md`. Ticked Phase 11 in the plan.
+
+- `isOnSiteValue` and `onSiteWorkFromHomeType` in `@ever-jobs/common` (`utils/work-mode.ts`): `On Site` only for an explicit on-site value when no derived work mode, `isRemote`, title, location text or description phrase says remote or hybrid. Assay reads `On Site` before every other rule, so the guard mirrors what Assay would otherwise read.
+- Ashby, Lever, Rippling (every location `ON_SITE`), Workday (a whole on-site `remoteType`, neither value hybrid or remote) and iSolved pass their final work mode through it; implemented by a fresh agent, failing tests first.
+- A fresh review (2 important: Rippling's "Remote" city, and description phrases Assay reads) was checked and applied, with its minors; each fix's test shown failing with the fix undone.
+- Checks: type check clean; `test:core` 7,588 passed; `test:scripts` 497 passed; `packages/common` 4,261 passed; the five adapters and the helper 319 passed; delegating boards a to c 4,560 passed. The remaining plugin suites are left to CI (`@ever-jobs/common` gains an export).
+
 ## 2026-12-08 run 51 — Spec 10046: Wellfound's remote countries and the location parser
 
 Plan 11 Phase 10 (C1, C2), for 0.11.0. Added Spec 10046 (spec, plan, tasks; done) and its `docs/index.md` row, a `deviations.md` row, an `[Unreleased]` entry in `docs/API_CHANGELOG.md` and a 0.11.0 entry in `docs/UPGRADE_GUIDE.md`; Q-096 is done. Ticked Phase 10 in the plan.

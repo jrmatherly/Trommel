@@ -16,6 +16,8 @@ import {
   createHttpClient,
   htmlToPlainText,
   extractEmails,
+  isOnSiteValue,
+  onSiteWorkFromHomeType,
   parseLocationList,
   regionNameFromCode,
   randomSleep,
@@ -194,7 +196,8 @@ export class LeverService implements IScraper {
     // Location: prefer the multi-entry `allLocations`, fall back to the single
     // `categories.location`, and normalize through the shared parser (handles
     // `City, ST` splitting, multi-site `; `-joining, and remote/hybrid hints).
-    const parsedLocations = parseLocationList(this.locationLabels(job));
+    const locationLabels = this.locationLabels(job);
+    const parsedLocations = parseLocationList(locationLabels);
     // Spec 1689 — fold Lever's posting-level ISO-2 `country` into a parsed
     // location that has none (the pre-5118 behaviour, default ON; opt out
     // with EVER_JOBS_ATS_COUNTRY_OVERLAY=false). `countryCode` below always
@@ -216,10 +219,16 @@ export class LeverService implements IScraper {
 
     // workFromHomeType: merge the workplaceType flag (e.g. hybrid) with anything
     // inferred from the location text.
-    const workFromHomeType = this.mergeWorkFromHomeType(
-      parsedLocations.workFromHomeType,
-      this.workFromHomeTypeFromWorkplace(job.workplaceType),
-    );
+    const workFromHomeType = onSiteWorkFromHomeType(isOnSiteValue(job.workplaceType), {
+      workFromHomeType: this.mergeWorkFromHomeType(
+        parsedLocations.workFromHomeType,
+        this.workFromHomeTypeFromWorkplace(job.workplaceType),
+      ),
+      isRemote,
+      title,
+      locationText: locationLabels.join('; '),
+      description,
+    });
 
     return new JobPostDto({
       id: `lever-${job.id}`,

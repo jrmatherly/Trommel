@@ -223,6 +223,66 @@ describe('AshbyService — Spec 719', () => {
     });
   });
 
+  // Spec 10047 — an explicit OnSite becomes `On Site` only with no remote or hybrid signal.
+  describe('OnSite workplaceType (Spec 10047)', () => {
+    async function mapFirstJob(mutate: (job: any) => void) {
+      const raw = clone(BOARD_RAW) as any;
+      const target = raw.jobs[0];
+      target.title = 'Software Engineer';
+      target.location = 'Austin, TX';
+      target.address = null;
+      target.secondaryLocations = null;
+      target.isRemote = false;
+      mutate(target);
+      mockGet.mockResolvedValueOnce({ data: raw });
+
+      const result = await new AshbyService().scrape({
+        siteType: [Site.ASHBY],
+        companySlug: SLUG,
+      } as ScraperInputDto);
+      return result.jobs.find((j) => j.id === `ashby-${target.id}`);
+    }
+
+    it('maps OnSite with no remote or hybrid signal to On Site', async () => {
+      const job = await mapFirstJob((j) => {
+        j.workplaceType = 'OnSite';
+      });
+      expect(job?.workFromHomeType).toBe('On Site');
+      expect(job?.isRemote).toBe(false);
+    });
+
+    it('does not give On Site when the location text says Remote', async () => {
+      const job = await mapFirstJob((j) => {
+        j.workplaceType = 'OnSite';
+        j.location = 'Remote - US';
+      });
+      expect(job?.workFromHomeType).toBe('Remote');
+    });
+
+    it('does not give On Site when the description describes a hybrid work model', async () => {
+      const job = await mapFirstJob((j) => {
+        j.workplaceType = 'OnSite';
+        j.descriptionPlain = 'We follow a hybrid work model with 3 days a week in the office.';
+      });
+      expect(job?.workFromHomeType).toBeNull();
+    });
+
+    it('does not give On Site when the title says Remote', async () => {
+      const job = await mapFirstJob((j) => {
+        j.workplaceType = 'OnSite';
+        j.title = 'Software Engineer (Remote)';
+      });
+      expect(job?.workFromHomeType).toBeNull();
+    });
+
+    it('does not give On Site when workplaceType is absent', async () => {
+      const job = await mapFirstJob((j) => {
+        delete j.workplaceType;
+      });
+      expect(job?.workFromHomeType).toBeNull();
+    });
+  });
+
   describe('compensation mapping', () => {
     it('maps the tiered shape (compensationComponents[].tiers[]) into CompensationDto', async () => {
       mockGet.mockResolvedValueOnce({ data: clone(BOARD_RAW) });

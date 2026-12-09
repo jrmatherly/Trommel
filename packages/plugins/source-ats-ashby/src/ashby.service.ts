@@ -17,8 +17,10 @@ import {
   HttpClient,
   htmlToPlainText,
   extractEmails,
+  isOnSiteValue,
   normalizeCountryOnly,
   normalizeUsState,
+  onSiteWorkFromHomeType,
   parseLocationList,
   parseLocationText,
   resolveCompensation,
@@ -237,7 +239,8 @@ export class AshbyService implements IScraper {
       description = htmlToPlainText(job.descriptionHtml);
     }
 
-    const parsedLocations = parseLocationList(this.locationLabels(job));
+    const locationLabels = this.locationLabels(job);
+    const parsedLocations = parseLocationList(locationLabels);
     const locations = this.siteLocations(job);
 
     // Remote status: Ashby's structured `workplaceType` is authoritative
@@ -251,10 +254,16 @@ export class AshbyService implements IScraper {
 
     // workFromHomeType: prefer the structured `workplaceType` (Hybrid/Remote),
     // merged with anything inferred from the location text.
-    const workFromHomeType = this.mergeWorkFromHomeType(
-      parsedLocations.workFromHomeType,
-      this.workFromHomeTypeFromWorkplace(job.workplaceType),
-    );
+    const workFromHomeType = onSiteWorkFromHomeType(isOnSiteValue(job.workplaceType), {
+      workFromHomeType: this.mergeWorkFromHomeType(
+        parsedLocations.workFromHomeType,
+        this.workFromHomeTypeFromWorkplace(job.workplaceType),
+      ),
+      isRemote,
+      title,
+      locationText: locationLabels.join('; '),
+      description,
+    });
 
     // Compensation - structured tiers first, then fall back to parsing the
     // job description (Spec 5018). Always parse a plain-text body so HTML mode
