@@ -32,6 +32,19 @@ async function logos(...mediaUrls: string[]): Promise<Array<string | null | unde
   return response.jobs.map((job) => job.companyLogo);
 }
 
+describe('CryptoJobsListService failures', () => {
+  it('reports a failed feed request as fetch_error, not an empty result', async () => {
+    mockGet.mockRejectedValueOnce(Object.assign(new Error('Request failed with status code 503'), {
+      response: { status: 503 },
+    }));
+    const response = await new CryptoJobsListService().scrape(
+      new ScraperInputDto({ siteType: [Site.CRYPTOJOBSLIST], resultsWanted: 10 }),
+    );
+    expect(response.jobs).toEqual([]);
+    expect(response.diagnostics?.reason).toBe('fetch_error');
+  });
+});
+
 describe('CryptoJobsListService companyLogo', () => {
   it('keeps an absolute http(s) logo URL', async () => {
     expect(await logos('https://cdn.example.com/a.png', 'http://cdn.example.com/b.png')).toEqual([

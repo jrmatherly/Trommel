@@ -7,7 +7,7 @@
 
 ## 2026-12-09 run 63 — 0.11.1 release commit
 
-On the owner's yes (push and tag now), version 0.11.1 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `UPGRADE_GUIDE.md` gains a 0.11.1 section; `API_CHANGELOG.md` moves run 62's fix under `[0.11.1]`. The release holds only the cryptojobslist fix (run 62). The owner also chose to draft plan 12 now, and to delete the git-ignored ledgers of plans 1, 2, 7, 10 and 11 under `.superpowers/sdd/` (done).
+On the owner's yes (push and tag now), version 0.11.1 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `UPGRADE_GUIDE.md` gains a 0.11.1 section; `API_CHANGELOG.md` moves run 62's fix under `[0.11.1]`. The release holds only the cryptojobslist fix (run 62). CI run 48339477715 failed on the release commit (`a3f2b64b3`), in the scripts tests' plugin-rule baseline: run 62 gave cryptojobslist its first service spec without removing it from `noServiceSpec`, and the spec asserted no diagnostic. A follow-up commit removes the baseline line and adds a test that a failed feed request gives `fetch_error`; `test:scripts` 497 passed. No tag was on `a3f2b64b3`, so `v0.11.1` goes on the follow-up commit once CI is green. The owner also chose to draft plan 12 now, and to delete the git-ignored ledgers of plans 1, 2, 7, 10 and 11 under `.superpowers/sdd/` (done).
 
 ## 2026-12-09 run 62 — cryptojobslist's `companyLogo: "null"`
 
