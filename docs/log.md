@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-09 run 58 — 0.11.0 released (plan 11 Phase R2)
+
+On the owner's yes, `develop` was pushed (`b36511baf..308776bb2`, ten commits) and CI run 48212912817 finished green on `308776bb2`. The signed, annotated tag `v0.11.0` is on that commit; release run 48214690660 published both images:
+
+- `ghcr.io/jrmatherly/trommel-api:0.11.0@sha256:bbdfd37cedbe271cce04b98a74f252115569017fa12d6b30cb06183573c18d83`
+- `ghcr.io/jrmatherly/trommel-mcp:0.11.0@sha256:bcdce6d1d49372eb34377e10fe32bacc6f6bd92b2e87a2a928d8432ae722f044`
+
+Home-cluster's newest session was asked to deploy (no crawl-policy change; remove the deleted boards' keys and any `EVER_JOBS_DISABLED_SOURCES` entry naming them), told that `found N jobs` is debug and the 24 h checks read the `Search outcome:` line, and asked for the 24 h ERROR-line count against 0.10.0. Assay's newest session has the change notes (`On Site` from ATS boards, Wellfound countries, `dedupKey` changes, the deleted boards, the log levels).
+
 ## 2026-12-08 run 57 — Review of the 0.11.0 commits; St. Helena on every ICU
 
 A fresh reviewer read `3f3ed4c8b` and `43e527c0b`: no critical or important issue. Version 0.11.0 is in every place `docs/CI.md` lists (`release-workflow.spec.ts` 45/45), the two upgrade docs cover Specs 10044 to 10049, and 26 sample labels parse as intended.
