@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-09 run 67 — Plan 12 Phase 1: questions and docs
+
+Plan 12 started (executing-plans, inline). `docs/questions.md`: Q-166 (plugins that warn and return an empty list; default B, fix each plugin when a check or Assay names it, no codemod), and Q-167 (StartupJobs) and Q-168 (elixirjobs) reserved for retirements that happen only if their gates say so. `docs/CRAWL_POLICY.md` §12: jobindex is a DK board, not registered under `EVER_JOBS_MARKETS=US` since 0.9.0; its robots.txt has not answered since 2026-12-08, so the "refused only for long queries" line is history. Docs only, no spec.
+
 ## 2026-12-09 run 66 — Plan 12 second review
 
 The owner asked for a second review of plan 12 and its findings before committing them. Each code claim was checked against `37596cec1` and Assay's code. Corrected: StartupJobs is tagged `GLOBAL` (`source-markets.ts:154`), not untagged; the plan's claim that Assay stops expiring a failed source's rows has no support (Assay's cleanup deletes by age, and a failed source leaves the crawl complete), so it is replaced by what the code shows. Added: W2 treats both endpoints answering in an unreadable shape as `fetch_error` and drops StartupJobs' own empty-response warn; J1 drops jsonld's and notion-pages' own warn and puts the caller-input test in one exported helper that E1 can extend; W1 names `MAX_LOG_REPEAT_MINUTES` and the fallback of 60; D2 adds a `deviations.md` row, since the upstream `ISO_DISPLAY_OVERRIDES` and the fork's `SH` pin have none. The findings register gains a note that the plan's question numbers supersede its §3. Coordinators changed: Assay `ses_da3e248e9ffehHERNfnE38TbaJ`, home-cluster `ses_da3e10875ffey4A2dERR9M83IV`. Plan 12 is committed, not started.

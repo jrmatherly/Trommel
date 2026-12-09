@@ -10,6 +10,32 @@
 
 ---
 
+## Q-168 — Retire elixirjobs (reserved)
+
+Reserved by plan 12 (decision R2) for retiring elixirjobs, used only if the 0.11.0 24 h report shows its feed failing all day. Its feed answered 5xx in production on 2026-12-08 and 2026-12-09, and 200 with 10 items at 15:43 UTC 2026-12-09 (plan 12 findings §3). Until then it stays registered: it does not meet Q-162's and Q-163's bar (closed, or cannot return jobs).
+
+---
+
+## Q-167 — Retire StartupJobs (reserved)
+
+Reserved by plan 12 (decision W2) for retiring StartupJobs, used only if Phase 4's live check finds both of its endpoints gone for good. Otherwise Phase 4 makes the plugin report its failure instead of an empty list.
+
+---
+
+## Q-166 — Plugins that warn and return an empty list
+
+**Context:** 447 places in the plugins log a warn and return `new JobResponseDto([])` with no diagnostic, so a failure reaches the fan-out as `empty` (logged at debug) and the warn is its only trace. In a random sample of 30 plugin warns, 9 were failures reported this way (plan 12 findings §2).
+
+**Options:**
+
+- **A. A codemod** that turns each into a diagnostic. Spec 10045 rejected one over ~1,948 upstream files because every later port would conflict, and the same holds here; many of the 447 are also a caller's missing input, not a failure.
+- **B. Fix each plugin when a 24 h check or Assay names it**, returning the diagnostic its failure calls for, as plan 12 Phase 4 does for StartupJobs.
+- **C. Do nothing.** The repeat window of plan 12 Phase 3 keeps each warn visible once an hour.
+
+**Default (plan 12 decision W3):** **B** (default — proceeding).
+
+---
+
 ## Q-164 — Dice lists one posting under several ids
 
 **Context:** Assay saw 10.6% of its Dice rows in groups with the same company, title and location (280 groups, 2026-12-08). Dice's ids do not change: the groups are new Dice pages. Some are exact copies or reposts; most are different roles that share a title. Dice's API has nothing that links a repost to its original. Evidence: plan 11 findings §8.
