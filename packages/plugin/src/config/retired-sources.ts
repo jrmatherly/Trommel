@@ -3,50 +3,65 @@ import { DISABLED_SOURCES_ENV_VAR, readDisabledSources } from './disabled-source
 import { MISSING_CREDENTIALS_DETAIL } from './credentials';
 import { isOutsideMarkets, OUTSIDE_MARKETS_DETAIL, readMarkets } from './source-markets';
 
+/** Why a source is retired, and the release that deletes it. */
+export interface Retirement {
+  question: string;
+  removeIn: string;
+}
+
+export type Retirements = Readonly<Partial<Record<Site, Retirement>>>;
+
 /**
  * Sources this release never registers, whatever the environment says, each
  * with the question that retired it and the release that deletes it
- * (Spec 10022, Q-159; Spec 10035, Q-162, deleted by Spec 10042; Spec 10038, Q-163). Discovery skips them as it skips
+ * (Spec 10022, Q-159; Spec 10035, Q-162, deleted by Spec 10042; Spec 10038,
+ * Q-163, deleted by Spec 10049). Discovery skips them as it skips
  * {@link DISABLED_SOURCES_ENV_VAR}, and nothing re-enables them. Their packages
  * and `Site` values stay until `removeIn`, so a request that still names one
  * passes validation and gets a `not_registered` row.
+ *
+ * Empty until the next retirement; the tests exercise the retired path with
+ * {@link setRetirementsForTesting}.
  */
-export const RETIREMENTS: Readonly<Partial<Record<Site, { question: string; removeIn: string }>>> = Object.freeze({
-  // Spec 10038: boards that cannot return jobs within the crawl policy.
-  // "iOS Dev Jobs is no longer active" on the home page since 2026-03-10.
-  [Site.IOSDEVJOBS]: { question: 'Q-163', removeIn: '0.11.0' },
-  // The feed returns 500; its last RSS was in 2022.
-  [Site.JOBSACUK]: { question: 'Q-163', removeIn: '0.11.0' },
-  // The public token is gone; a new one needs a captcha form.
-  [Site.WEB3CAREER]: { question: 'Q-163', removeIn: '0.11.0' },
-  // A DataDome captcha for our User-Agent; robots.txt disallows the browser fallback's page.
-  [Site.MONSTER]: { question: 'Q-163', removeIn: '0.11.0' },
-  // The same captcha wall as Monster.
-  [Site.CAREERBUILDER]: { question: 'Q-163', removeIn: '0.11.0' },
-  // The API address is a 404 while the site is up.
-  [Site.AUTHENTICJOBS]: { question: 'Q-163', removeIn: '0.11.0' },
-  // No new API registrations, and the plugin's URL and field names are wrong.
-  [Site.CAREERONESTOP]: { question: 'Q-163', removeIn: '0.11.0' },
-});
+export const RETIREMENTS: Retirements = Object.freeze({});
 
 export const RETIRED_SOURCES: readonly Site[] = Object.freeze(Object.keys(RETIREMENTS) as Site[]);
 
+let activeRetirements: Retirements = RETIREMENTS;
+
+/**
+ * Test seam (Spec 10049): the functions below read `retirements` instead of
+ * {@link RETIREMENTS}; no argument restores it. Production never calls this.
+ * Exported from the package only so `apps/api` tests reach the same module.
+ *
+ * @internal
+ */
+export function setRetirementsForTesting(retirements?: Retirements): void {
+  activeRetirements = retirements ?? RETIREMENTS;
+}
+
+/** The site's retirement, or `undefined` when it is not retired. */
+export function retirementOf(site: string): Retirement | undefined {
+  return Object.prototype.hasOwnProperty.call(activeRetirements, site)
+    ? activeRetirements[site as Site]
+    : undefined;
+}
+
 export function isRetiredSource(site: string): boolean {
-  return site in RETIREMENTS;
+  return retirementOf(site) !== undefined;
 }
 
 /** The `detail` of a retired source's `not_registered` row: `retired (<question>)`. */
 export function retiredDetail(site: string): string | undefined {
-  const retirement = RETIREMENTS[site as Site];
+  const retirement = retirementOf(site);
   return retirement ? `retired (${retirement.question})` : undefined;
 }
 
 const DISABLED_SOURCE_DETAIL = `disabled by ${DISABLED_SOURCES_ENV_VAR}`;
 const UNREGISTERED_SOURCE_DETAIL = 'not registered';
 
-/** Every `detail` {@link notRegisteredDetail} can return. */
+/** Every `detail` {@link notRegisteredDetail} can return, besides a retired source's. */
 const NAMED_UNREGISTERED_DETAILS: ReadonlySet<string> = new Set([
-  ...RETIRED_SOURCES.map((site) => retiredDetail(site) as string),
   DISABLED_SOURCE_DETAIL,
   OUTSIDE_MARKETS_DETAIL,
   MISSING_CREDENTIALS_DETAIL,
@@ -73,5 +88,7 @@ export function notRegisteredDetail(site: string, env: NodeJS.ProcessEnv = proce
  * so it is not one of these.
  */
 export function isNamedUnregisteredRow(row: { reason: string; detail?: string | null }): boolean {
-  return row.reason === 'not_registered' && row.detail != null && NAMED_UNREGISTERED_DETAILS.has(row.detail);
+  if (row.reason !== 'not_registered' || row.detail == null) return false;
+  if (NAMED_UNREGISTERED_DETAILS.has(row.detail)) return true;
+  return Object.keys(activeRetirements).some((site) => retiredDetail(site) === row.detail);
 }

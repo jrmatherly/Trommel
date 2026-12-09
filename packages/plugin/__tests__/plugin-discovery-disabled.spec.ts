@@ -5,8 +5,13 @@ import {
   DISABLED_SOURCES_ENV_VAR,
   PluginModule,
   PluginRegistry,
+  setRetirementsForTesting,
   SourcePlugin,
 } from '@ever-jobs/plugin';
+
+// Spec 10049 — no board is retired now, so the whole file runs with a fixture retirement.
+beforeEach(() => setRetirementsForTesting({ [Site.HIMALAYAS]: { question: 'Q-999', removeIn: '99.0.0' } }));
+afterEach(() => setRetirementsForTesting());
 
 @SourcePlugin({ site: Site.LINKEDIN, name: 'LinkedIn (test)', category: 'job-board' })
 @Injectable()
@@ -32,10 +37,10 @@ class FakeGlassdoorService implements IScraper {
   }
 }
 
-// Spec 10022 — a retired source (monster, Q-163 since Spec 10038): its package is still imported, so discovery sees it.
-@SourcePlugin({ site: Site.MONSTER, name: 'Monster (test)', category: 'niche' })
+// Spec 10022 — a retired source (the fixture's himalayas): its package is still imported, so discovery sees it.
+@SourcePlugin({ site: Site.HIMALAYAS, name: 'Himalayas (test)', category: 'niche' })
 @Injectable()
-class FakeMonsterService implements IScraper {
+class FakeHimalayasService implements IScraper {
   async scrape(_input: ScraperInputDto): Promise<JobResponseDto> {
     return { jobs: [], totalResults: 0, returnedResults: 0 } as unknown as JobResponseDto;
   }
@@ -52,7 +57,7 @@ async function bootstrapWithEnv(envValue: string | undefined): Promise<PluginReg
   try {
     const moduleRef = await Test.createTestingModule({
       imports: [PluginModule],
-      providers: [FakeLinkedinService, FakeIndeedService, FakeGlassdoorService, FakeMonsterService],
+      providers: [FakeLinkedinService, FakeIndeedService, FakeGlassdoorService, FakeHimalayasService],
     }).compile();
 
     await moduleRef.init();
@@ -132,19 +137,23 @@ describe('PluginDiscoveryService — retired sources (Spec 10022)', () => {
 
   it('never registers a retired source and says why', async () => {
     const registry = await bootstrapWithEnv(undefined);
-    expect(registry.has(Site.MONSTER)).toBe(false);
-    expect(registry.listSources().map((m) => m.site)).not.toContain(Site.MONSTER);
+    expect(registry.has(Site.HIMALAYAS)).toBe(false);
+    expect(registry.listSources().map((m) => m.site)).not.toContain(Site.HIMALAYAS);
     expect(registry.has(Site.LINKEDIN)).toBe(true);
     expect(logged(log)).toEqual(
-      expect.arrayContaining([expect.stringMatching(/Skipping retired plugin: Monster \(test\) \(monster\).*retired \(Q-163\).*0\.11\.0/)]),
+      expect.arrayContaining([expect.stringMatching(/Skipping retired plugin: Himalayas \(test\) \(himalayas\).*retired \(Q-999\).*99\.0\.0/)]),
     );
     expect(logged(log)).toEqual(expect.arrayContaining([expect.stringMatching(/\(0 disabled via env, 1 retired\)/)]));
   });
 
   it('does not call a retired id in EVER_JOBS_DISABLED_SOURCES a typo', async () => {
-    const registry = await bootstrapWithEnv('monster,careerbuilder');
-    expect(registry.has(Site.MONSTER)).toBe(false);
-    // careerbuilder has no provider in this module, but it is retired, not a typo.
+    setRetirementsForTesting({
+      [Site.HIMALAYAS]: { question: 'Q-999', removeIn: '99.0.0' },
+      [Site.REMOTEOK]: { question: 'Q-999', removeIn: '99.0.0' },
+    });
+    const registry = await bootstrapWithEnv('himalayas,remoteok');
+    expect(registry.has(Site.HIMALAYAS)).toBe(false);
+    // remoteok has no provider in this module, but it is retired, not a typo.
     expect(logged(warn).filter((m) => /typo/.test(m))).toEqual([]);
   });
 });

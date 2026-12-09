@@ -204,7 +204,7 @@ An in-cluster client that calls `http://<service-name>:3002/mcp` gets 403 until
 
 ## Source Coverage
 
-- Job Boards (LinkedIn, Indeed, Glassdoor, Dice, Monster, Upwork, Exa, BuiltIn, Snagajob, Dribbble, ...)
+- Job Boards (LinkedIn, Indeed, Glassdoor, Dice, ZipRecruiter, Upwork, Exa, BuiltIn, Snagajob, Dribbble, ...)
 - Remote Job Boards (RemoteOK, Remotive, We Work Remotely, Jobicy, Himalayas, Arbeitnow, 4 Day Week, ...)
 - Aggregator APIs (Adzuna, Reed, Jooble, CareerJet)
 - ATS Platforms (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Rippling, Workday, ...)

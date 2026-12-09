@@ -1138,7 +1138,7 @@ Searches `searchTerm` in one Bayt market: `country` when it is a Bayt market (UA
 
 `drupaljobs`, `functionalworks`, `crunchboard` and `androidjobs` were retired in 0.9.0 (Spec 10035, Q-162), because each board had closed, and deleted in 0.10.0 (Spec 10042): naming one is now a 400.
 
-`iosdevjobs`, `jobsacuk`, `web3career`, `monster`, `careerbuilder`, `authenticjobs` and `careeronestop` are retired in 0.10.0 (Spec 10038, Q-163): none can return jobs within the crawl policy (iOS Dev Jobs has closed; the jobs.ac.uk feed returns 500; Web3 Career's public token is gone; Monster and CareerBuilder answer with a captcha; Authentic Jobs' API is a 404; CareerOneStop takes no new API registrations). A request that names one gets a `not_registered` row with detail `retired (Q-163)`; 0.11.0 deletes them.
+`iosdevjobs`, `jobsacuk`, `web3career`, `monster`, `careerbuilder`, `authenticjobs` and `careeronestop` were retired in 0.10.0 (Spec 10038, Q-163), because none could return jobs within the crawl policy, and deleted in 0.11.0 (Spec 10049): naming one is now a 400. No source is retired in 0.11.0.
 
 ### BDJobs
 

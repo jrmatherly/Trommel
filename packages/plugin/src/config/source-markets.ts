@@ -49,7 +49,6 @@ const servedOrUs = (served: ReadonlySet<Country>) => (country: Country): Iso2 | 
 export const SOURCE_MARKETS: Readonly<Partial<Record<Site, SourceMarket>>> = Object.freeze({
   // Non-US only.
   [Site.REED]: countries('GB'),
-  [Site.JOBSACUK]: countries('GB'),
   [Site.ARBEITSAGENTUR]: countries('DE'),
   [Site.FRANCETRAVAIL]: countries('FR'),
   [Site.JOBTECHDEV]: countries('SE'),
@@ -90,12 +89,9 @@ export const SOURCE_MARKETS: Readonly<Partial<Record<Site, SourceMarket>>> = Obj
   [Site.SWISSDEVJOBS]: countries('CH'),
 
   // US.
-  [Site.MONSTER]: US,
   [Site.DICE]: US,
-  [Site.CAREERONESTOP]: US,
   [Site.USAJOBS]: US,
   [Site.SNAGAJOB]: US,
-  [Site.CAREERBUILDER]: US,
   [Site.SIMPLYHIRED]: US,
   [Site.TALROO]: US,
   [Site.VIRTUALVOCATIONS]: US,
@@ -155,13 +151,11 @@ export const SOURCE_MARKETS: Readonly<Partial<Record<Site, SourceMarket>>> = Obj
   [Site.WELLFOUND]: GLOBAL,
   [Site.JOBSBYLEVEL]: GLOBAL,
   [Site.RELIEFWEB]: GLOBAL,
-  [Site.WEB3CAREER]: GLOBAL,
   [Site.STARTUPJOBS]: GLOBAL,
   // Undetermined (2026-12-08 research): global until shown otherwise.
   [Site.UNDPJOBS]: GLOBAL,
   [Site.DEVITJOBS]: GLOBAL,
   [Site.GREENJOBSBOARD]: GLOBAL,
-  [Site.IOSDEVJOBS]: GLOBAL,
 });
 
 export function sourceMarket(site: string): SourceMarket {

@@ -2,6 +2,11 @@
 
 ## 0.11.0 (unreleased)
 
+**Breaking: seven retired boards are deleted (Spec 10049).**
+
+- `iosdevjobs`, `jobsacuk`, `web3career`, `monster`, `careerbuilder`, `authenticjobs` and `careeronestop`, retired in 0.10.0, are gone with their `Site` values. A request that names one is a 400 (REST) or a `Site` enum error (GraphQL). Remove them from every `siteType` list. An `EVER_JOBS_DISABLED_SOURCES` entry naming one now warns at startup as an unknown site; remove it.
+- `AUTHENTICJOBS_API_KEY`, `CAREERONESTOP_API_KEY` and `CAREERONESTOP_USER_ID` do nothing; remove them. The two "not set" startup warnings 0.10.0 still printed for these plugins are gone.
+
 **One log level per failure reason (Spec 10044).**
 
 - Each source that needs action logs one line, `<site>: <reason> - <detail>` (with ` @ <location>` after the reason in a multi-location search), at its reason's level: warn for a site refusing or pacing us (robots.txt, 401/403/captcha, 429, `rate_limited`), timeouts, partial results and a missing browser; error for 5xx and network failures, a dead board's 404 (`bad_input`), `unknown` (a parser bug) and a wiring bug. `ok`, `empty`, `circuit_open`, retired, outside-markets and missing-credentials sources log nothing above debug. A 403 used to log at error.

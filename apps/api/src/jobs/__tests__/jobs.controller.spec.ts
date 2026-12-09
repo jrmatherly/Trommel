@@ -13,8 +13,10 @@ import {
   ScraperInputDto,
   JobPostDto,
   JobAnalysisDto,
+  Site,
   SourceDiagnosticDto,
 } from '@ever-jobs/models';
+import { setRetirementsForTesting } from '@ever-jobs/plugin';
 import { DedupHybridService } from '@ever-jobs/dedup-hybrid';
 import { JobsAggregator } from '../jobs.aggregator';
 import { JobsController } from '../jobs.controller';
@@ -1303,17 +1305,23 @@ describe('JobsController', () => {
       // Spec 10022 — a retired site named next to one blocked source leaves a
       // single source that failed: the empty result must not be cached.
       it('a blocked source named with a retired one is not written to cache (Spec 10022)', async () => {
-        const { controller, jobsService, cacheService } = createController({ jobs: [] });
-        jobsService.searchJobsWithDiagnostics.mockResolvedValue({
-          jobs: [],
-          perSource: [
-            new SourceDiagnosticDto('linkedin', 0, 'blocked', 'HTTP 403'),
-            new SourceDiagnosticDto('monster', 0, 'not_registered', 'retired (Q-163)'),
-          ],
-          rawBySource: {},
-        });
-        await search(controller);
-        expect(cacheService.set).not.toHaveBeenCalled();
+        // Spec 10049 — no board is retired now, so the retirement is a fixture.
+        setRetirementsForTesting({ [Site.HIMALAYAS]: { question: 'Q-999', removeIn: '99.0.0' } });
+        try {
+          const { controller, jobsService, cacheService } = createController({ jobs: [] });
+          jobsService.searchJobsWithDiagnostics.mockResolvedValue({
+            jobs: [],
+            perSource: [
+              new SourceDiagnosticDto('linkedin', 0, 'blocked', 'HTTP 403'),
+              new SourceDiagnosticDto('himalayas', 0, 'not_registered', 'retired (Q-999)'),
+            ],
+            rawBySource: {},
+          });
+          await search(controller);
+          expect(cacheService.set).not.toHaveBeenCalled();
+        } finally {
+          setRetirementsForTesting();
+        }
       });
 
       it('a clean single-source result over two locations is still cached (T-2982)', async () => {

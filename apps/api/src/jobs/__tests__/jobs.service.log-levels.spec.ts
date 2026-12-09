@@ -8,7 +8,7 @@ import {
   ScraperInputDto,
   Site,
 } from '@ever-jobs/models';
-import type { IPluginMetadata } from '@ever-jobs/plugin';
+import { setRetirementsForTesting, type IPluginMetadata } from '@ever-jobs/plugin';
 import { JobsService } from '../jobs.service';
 import { SourceOutcomeLog } from '../source-log-level';
 
@@ -83,7 +83,7 @@ const CASES: Array<[string, Outcome, 'debug' | 'warn' | 'error']> = [
   ['ok', { jobs: 2 }, 'debug'],
   ['empty', { jobs: 0 }, 'debug'],
   ['circuit_open (thrown)', { throws: Object.assign(new Error('circuit open'), { code: ERR_SOURCE_CIRCUIT_OPEN }) }, 'debug'],
-  ['not_registered (named)', { diag: new ScrapeDiagnostics('not_registered', 'retired (Q-163)') }, 'debug'],
+  ['not_registered (named)', { diag: new ScrapeDiagnostics('not_registered', 'retired (Q-999)') }, 'debug'],
   ['not_registered (wiring)', { diag: new ScrapeDiagnostics('not_registered', 'backend lever not registered') }, 'error'],
   ['robots_disallowed', { diag: new ScrapeDiagnostics('robots_disallowed', 'robots.txt disallows /jobs') }, 'warn'],
   ['robots_unreachable', { diag: new ScrapeDiagnostics('robots_unreachable', 'robots.txt 503') }, 'warn'],
@@ -101,6 +101,10 @@ const CASES: Array<[string, Outcome, 'debug' | 'warn' | 'error']> = [
 ];
 
 describe('JobsService — one log level per failure reason (Spec 10044)', () => {
+  // Spec 10049 — no board is retired now, so the named detail is a fixture retirement's.
+  beforeEach(() => setRetirementsForTesting({ [Site.HIMALAYAS]: { question: 'Q-999', removeIn: '99.0.0' } }));
+  afterEach(() => setRetirementsForTesting());
+
   it.each(CASES)('%s logs its row line at %s', async (_name, outcome, level) => {
     const service = createService([[Site.DICE, outcome]], { logRepeatMinutes: 0 });
     const out = await search(service, [Site.DICE]);

@@ -56,7 +56,7 @@ function createServer(): Server {
           'Google Careers, Meta, Netflix, Stripe, OpenAI, IBM, Boeing, Zoom, BuiltIn, ' +
           'HeadHunter (Russia/CIS), Djinni (Ukraine), Habr Career, MyCareersFuture (Singapore), ' +
           'Duunitori (Finland), Jobs.ch (Switzerland), Jobs in Japan, ' +
-          'Guardian Jobs (UK), iOS Dev Jobs, ' +
+          'Guardian Jobs (UK), ' +
           'DevOpsJobs, PowerToFly, Clojure Jobs, EcoJobs, ' +
           'TechCareers, JobsDB (Asia-Pacific), ' +
           'remote job boards, and ATS platforms (Greenhouse, Lever, Workday, Manatal, ' +

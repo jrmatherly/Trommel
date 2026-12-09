@@ -8,6 +8,7 @@ import {
   parseMarkets,
   readMarkets,
   searchesOutsideMarkets,
+  setRetirementsForTesting,
   sourceMarket,
 } from '../src';
 
@@ -102,8 +103,16 @@ describe('notRegisteredDetail with markets (Spec 10032)', () => {
         EVER_JOBS_DISABLED_SOURCES: 'arbeitsagentur',
       }),
     ).toBe('disabled by EVER_JOBS_DISABLED_SOURCES');
-    expect(notRegisteredDetail(Site.MONSTER, { [MARKETS_ENV_VAR]: 'US' })).toBe('retired (Q-163)');
     expect(notRegisteredDetail(Site.ARBEITSAGENTUR, {})).toBe('not registered');
+  });
+
+  it('names a retired board retired, outside the markets or not (Spec 10049 fixture)', () => {
+    setRetirementsForTesting({ [Site.ARBEITSAGENTUR]: { question: 'Q-999', removeIn: '99.0.0' } });
+    try {
+      expect(notRegisteredDetail(Site.ARBEITSAGENTUR, { [MARKETS_ENV_VAR]: 'US' })).toBe('retired (Q-999)');
+    } finally {
+      setRetirementsForTesting();
+    }
   });
 
   it('keeps the row out of the sources that ran', () => {

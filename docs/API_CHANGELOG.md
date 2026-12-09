@@ -2,6 +2,10 @@
 
 ### [Unreleased] - 2026-12-08
 
+#### Breaking
+
+- **`iosdevjobs`, `jobsacuk`, `web3career`, `monster`, `careerbuilder`, `authenticjobs` and `careeronestop` are deleted** (Spec 10049; retired in 0.10.0 by Spec 10038, Q-163). They are no longer `Site` values: a REST request naming one is a 400 from validation, and a GraphQL query naming one fails on the `Site` enum, where 0.10.0 answered with a `not_registered` row.
+
 #### Changed
 
 - **Location values from the shared parser** (Spec 10046, Q-096). A label `City - <US state>` or `City - <region>` now gives the state (`Austin - TX` → state `TX`; `Pune - Maharashtra` → state `Maharashtra`), where it gave `name`. A US ZIP after a state goes to `postalCode` (`New York, NY 10001`), not `name`. A code that is also a country keeps its country reading after a dash (`Toronto - CA` is Canada). No field is added or removed; `dedupKey` changes once for jobs whose state changes.

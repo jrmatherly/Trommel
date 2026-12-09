@@ -1,5 +1,6 @@
 import { Site } from '@ever-jobs/models';
 import type { ScrapeReason } from '@ever-jobs/models';
+import { setRetirementsForTesting } from '@ever-jobs/plugin';
 import {
   COMPLETE_SEARCH,
   MAX_PROBLEM_SOURCES,
@@ -314,20 +315,23 @@ describe('search-completeness (Spec 1721 / FR-15, FR-20)', () => {
     // row does not make a single-source search a fan-out.
     describe('a named site with no registered scraper (Spec 10022)', () => {
       const named = (site: string, detail: string) => ({ site, reason: 'not_registered' as ScrapeReason, detail });
+      // Spec 10049 — no board is retired now, so the retirement is a fixture.
+      beforeEach(() => setRetirementsForTesting({ [Site.HIMALAYAS]: { question: 'Q-999', removeIn: '99.0.0' } }));
+      afterEach(() => setRetirementsForTesting());
 
-      it.each(['retired (Q-163)', 'disabled by EVER_JOBS_DISABLED_SOURCES', 'not registered'])(
+      it.each(['retired (Q-999)', 'disabled by EVER_JOBS_DISABLED_SOURCES', 'not registered'])(
         'its row (%s) plus one blocked source → blocked',
         (detail) => {
-          expect(failedSingleSourceReason([row('linkedin', 'blocked'), named('monster', detail)])).toBe('blocked');
+          expect(failedSingleSourceReason([row('linkedin', 'blocked'), named('himalayas', detail)])).toBe('blocked');
         },
       );
 
       it('its row plus one ok source → null', () => {
-        expect(failedSingleSourceReason([row('linkedin', 'ok'), named('monster', 'retired (Q-163)')])).toBeNull();
+        expect(failedSingleSourceReason([row('linkedin', 'ok'), named('himalayas', 'retired (Q-999)')])).toBeNull();
       });
 
       it('its row alone → not_registered (nothing ran: not cached, as before)', () => {
-        expect(failedSingleSourceReason([named('monster', 'retired (Q-163)')])).toBe('not_registered');
+        expect(failedSingleSourceReason([named('himalayas', 'retired (Q-999)')])).toBe('not_registered');
       });
 
       // Spec 1680 — a delegating plugin that ran and found its backend missing.

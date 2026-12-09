@@ -24,6 +24,10 @@ export {
 } from './config/disabled-sources';
 export {
   RETIREMENTS,
+  type Retirement,
+  type Retirements,
+  retirementOf,
+  setRetirementsForTesting,
   RETIRED_SOURCES,
   retiredDetail,
   isNamedUnregisteredRow,

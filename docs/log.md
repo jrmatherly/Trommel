@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-08 run 54 — Spec 10049: delete the boards Q-163 retired
+
+Plan 11 Phase 13 (X1 for Q-163), for 0.11.0. Added Spec 10049 (spec, plan, tasks; done), its `docs/index.md` row, a `deviations.md` row, a `Breaking` entry in `docs/API_CHANGELOG.md` `[Unreleased]` and one in `docs/UPGRADE_GUIDE.md` 0.11.0; Q-163 is done. Ticked Phase 13 and Phase L's web3career item (settled: no token, deleted) in the plan.
+
+- The seven packages (57 files), their `Site` values, five registration places, market tags, CLI imports, category defaults, baseline lines, `jest.mock` lines, `.env.example` keys and the list-mode audit's entries; washplant's `trommel.env.example` keys too. Written by a fresh agent from the spec.
+- `RETIREMENTS` is empty. Its tests run on a fixture through `setRetirementsForTesting` (`@internal`); lookups check own properties only, fixing `constructor` and `toString` reading as retired.
+- `deleted-sources.spec.ts` adds the seven (7 of 14 failed before, 14 pass after).
+- A fresh review (1 important: the MCP `search_jobs` description still named "iOS Dev Jobs", a display name the id-based guard cannot see) was checked and applied, with its minors.
+- The `Markets:` startup count stays 32: discovery checked retirement before markets, so jobsacuk was not counted in 0.10.0 either.
+- Checks: type check clean; `test:core` 7,606 passed; `test:scripts` 497 passed; the reviewer's 33 suites (760 tests: changed `apps/api` suites, `packages/plugin`, `apps/mcp`, `merge-default`, seven scripts suites) passed.
+
 ## 2026-12-08 run 53 — Spec 10048: one detail loop for Dice, Wellfound and Simplify
 
 Plan 11 Phase 12 (D1), for 0.11.0. Added Spec 10048 (spec, plan, tasks; done), its `docs/index.md` row and a `deviations.md` row. Ticked Phase 12 in the plan. No API or operator change, so no changelog or upgrade-guide entry.

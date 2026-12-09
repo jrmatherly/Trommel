@@ -3,7 +3,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { SOURCE_PLUGIN_METADATA, type IPluginMetadata } from '@ever-jobs/plugin';
 import { BaytService } from '@ever-jobs/source-bayt';
-import { CareerOneStopService } from '@ever-jobs/source-careeronestop';
 import { JoobleService } from '@ever-jobs/source-jooble';
 import { StepStoneService } from '@ever-jobs/source-stepstone';
 
@@ -25,7 +24,7 @@ import { StepStoneService } from '@ever-jobs/source-stepstone';
  *     into a silent keyword search (found in `source-stepstone`);
  *   - the term as a URL PATH SEGMENT — `/${userId}/${keyword}/${location}`
  *     becomes `//` without a term, a malformed request rather than a listing
- *     (found in `source-careeronestop`).
+ *     (found in `source-careeronestop`, deleted by Spec 10049).
  *
  * Both are only offences in plugins that list mode actually calls, i.e. not
  * flagged `requiresSearchTerm: true`; a default keyword inside a log call is
@@ -247,13 +246,13 @@ describe('list-mode source audit (Spec 1720)', () => {
     // The exemption is doing real work: the known keyword-only plugins trip
     // the detector and are excused only by their flag.
     expect(exempt).toEqual(
-      expect.arrayContaining(['source-careeronestop', 'source-stepstone']),
+      expect.arrayContaining(['source-stepstone']),
     );
   });
 
   it('the keyword-only plugins declare requiresSearchTerm in their runtime metadata', () => {
     // Jooble's API requires `keywords` (Spec 10037).
-    for (const cls of [StepStoneService, CareerOneStopService, JoobleService]) {
+    for (const cls of [StepStoneService, JoobleService]) {
       const meta = Reflect.getMetadata(SOURCE_PLUGIN_METADATA, cls) as IPluginMetadata | undefined;
       expect({ plugin: cls.name, requiresSearchTerm: meta?.requiresSearchTerm }).toEqual({
         plugin: cls.name,

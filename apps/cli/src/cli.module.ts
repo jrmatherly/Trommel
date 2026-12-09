@@ -43,8 +43,6 @@ import { DiceModule } from '@ever-jobs/source-dice';
 import { SimplyHiredModule } from '@ever-jobs/source-simplyhired';
 import { WellfoundModule } from '@ever-jobs/source-wellfound';
 import { StepStoneModule } from '@ever-jobs/source-stepstone';
-import { MonsterModule } from '@ever-jobs/source-monster';
-import { CareerBuilderModule } from '@ever-jobs/source-careerbuilder';
 import { IcimsModule } from '@ever-jobs/source-ats-icims';
 import { TaleoModule } from '@ever-jobs/source-ats-taleo';
 import { SuccessFactorsModule } from '@ever-jobs/source-ats-successfactors';
@@ -82,10 +80,8 @@ import { WorkingNomadsModule } from '@ever-jobs/source-workingnomads';
 import { FourDayWeekModule } from '@ever-jobs/source-4dayweek';
 import { StartupJobsModule } from '@ever-jobs/source-startupjobs';
 import { NoDeskModule } from '@ever-jobs/source-nodesk';
-import { Web3CareerModule } from '@ever-jobs/source-web3career';
 import { JobstreetModule } from '@ever-jobs/source-jobstreet';
 // Phase 10: Government boards & ATS expansion
-import { CareerOneStopModule } from '@ever-jobs/source-careeronestop';
 import { ArbeitsagenturModule } from '@ever-jobs/source-arbeitsagentur';
 import { JobylonModule } from '@ever-jobs/source-ats-jobylon';
 import { HomerunModule } from '@ever-jobs/source-ats-homerun';
@@ -95,7 +91,6 @@ import { LandingJobsModule } from '@ever-jobs/source-landingjobs';
 import { FindWorkModule } from '@ever-jobs/source-findwork';
 import { JobDataApiModule } from '@ever-jobs/source-jobdataapi';
 // Phase 12: ATS & niche board expansion
-import { AuthenticJobsModule } from '@ever-jobs/source-authenticjobs';
 import { JobScoreModule } from '@ever-jobs/source-ats-jobscore';
 import { TalentLyftModule } from '@ever-jobs/source-ats-talentlyft';
 // Phase 13: RSS niche board expansion
@@ -118,7 +113,6 @@ import { RecruiterflowModule } from '@ever-jobs/source-ats-recruiterflow';
 import { JobTechDevModule } from '@ever-jobs/source-jobtechdev';
 import { FranceTravailModule } from '@ever-jobs/source-francetravail';
 import { NavJobsModule } from '@ever-jobs/source-navjobs';
-import { JobsAcUkModule } from '@ever-jobs/source-jobsacuk';
 import { JobindexModule } from '@ever-jobs/source-jobindex';
 // Phase 16: Global expansion (LatAm, gig, startup, Canada)
 import { GetOnBoardModule } from '@ever-jobs/source-getonboard';
@@ -162,7 +156,6 @@ import { DuunitoriModule } from '@ever-jobs/source-duunitori';
 import { JobsChModule } from '@ever-jobs/source-jobsch';
 // Phase 24: UK & mobile dev expansion
 import { GuardianjobsModule } from '@ever-jobs/source-guardianjobs';
-import { IosdevjobsModule } from '@ever-jobs/source-iosdevjobs';
 // Phase 25: DevOps niche expansion
 import { DevopsjobsModule } from '@ever-jobs/source-devopsjobs';
 // Phase 25: FP, diversity & niche expansion
@@ -236,8 +229,6 @@ import { CompareCommand } from './commands/compare.command';
     SimplyHiredModule,
     WellfoundModule,
     StepStoneModule,
-    MonsterModule,
-    CareerBuilderModule,
     // Phase 4 Tier 3 ATS sources
     IcimsModule,
     TaleoModule,
@@ -281,10 +272,8 @@ import { CompareCommand } from './commands/compare.command';
     FourDayWeekModule,
     StartupJobsModule,
     NoDeskModule,
-    Web3CareerModule,
     JobstreetModule,
     // Phase 10: Government boards & ATS expansion
-    CareerOneStopModule,
     ArbeitsagenturModule,
     JobylonModule,
     HomerunModule,
@@ -294,7 +283,6 @@ import { CompareCommand } from './commands/compare.command';
     FindWorkModule,
     JobDataApiModule,
     // Phase 12: ATS & niche board expansion
-    AuthenticJobsModule,
     JobScoreModule,
     TalentLyftModule,
     // Phase 13: RSS niche board expansion
@@ -317,7 +305,6 @@ import { CompareCommand } from './commands/compare.command';
     JobTechDevModule,
     FranceTravailModule,
     NavJobsModule,
-    JobsAcUkModule,
     JobindexModule,
     // Phase 16: Global expansion (LatAm, gig, startup, Canada)
     GetOnBoardModule,
@@ -361,7 +348,6 @@ import { CompareCommand } from './commands/compare.command';
     JobsChModule,
     // Phase 24: UK & mobile dev expansion
     GuardianjobsModule,
-    IosdevjobsModule,
     // Phase 25: DevOps niche expansion
     DevopsjobsModule,
     // Phase 25: FP, diversity & niche expansion

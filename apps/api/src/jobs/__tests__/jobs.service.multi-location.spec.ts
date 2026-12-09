@@ -256,7 +256,7 @@ describe('JobsService — multi-location search (Spec 1700)', () => {
           global--;
           return new JobResponseDto([]);
         });
-      const sites = [Site.THEMUSE, Site.DICE, Site.MONSTER];
+      const sites = [Site.THEMUSE, Site.DICE, Site.HIMALAYAS];
       const { service } = createService(sites.map((s) => [s, tracking(s)] as [Site, IScraper]));
 
       await service.searchJobsWithDiagnostics(

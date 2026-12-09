@@ -194,15 +194,12 @@ import { TrakstarModule } from './source-ats-trakstar';
 import { UkgModule } from './source-ats-ukg';
 import { WorkableModule } from './source-ats-workable';
 import { WorkdayModule } from './source-ats-workday';
-import { AuthenticJobsModule } from './source-authenticjobs';
 import { BaytModule } from './source-bayt';
 import { BDJobsModule } from './source-bdjobs';
 import { BerlinStartupJobsModule } from './source-berlinstartupjobs';
 import { BuiltInModule } from './source-builtin';
 import { CanadaJobBankModule } from './source-canadajobbank';
-import { CareerBuilderModule } from './source-careerbuilder';
 import { CareerJetModule } from './source-careerjet';
-import { CareerOneStopModule } from './source-careeronestop';
 import { ClojurejobsModule } from './source-clojurejobs';
 import { AccuWeatherModule } from './source-company-accuweather';
 import { AciLearningModule } from './source-company-acilearning';
@@ -427,12 +424,10 @@ import { IcrunchdataModule } from './source-icrunchdata';
 import { IndeedModule } from './source-indeed';
 import { InfoJobsModule } from './source-infojobs';
 import { InternshalaModule } from './source-internshala';
-import { IosdevjobsModule } from './source-iosdevjobs';
 import { JobDataApiModule } from './source-jobdataapi';
 import { JsonLdModule } from './source-jsonld';
 import { JobicyModule } from './source-jobicy';
 import { JobindexModule } from './source-jobindex';
-import { JobsAcUkModule } from './source-jobsacuk';
 import { JobsChModule } from './source-jobsch';
 import { JobsdbModule } from './source-jobsdb';
 import { JobsInJapanModule } from './source-jobsinjapan';
@@ -443,7 +438,6 @@ import { JoobleModule } from './source-jooble';
 import { LandingJobsModule } from './source-landingjobs';
 import { LaraJobsModule } from './source-larajobs';
 import { LinkedInModule } from './source-linkedin';
-import { MonsterModule } from './source-monster';
 import { MycareersfutureModule } from './source-mycareersfuture';
 import { NavJobsModule } from './source-navjobs';
 import { NoDeskModule } from './source-nodesk';
@@ -473,7 +467,6 @@ import { UpworkModule } from './source-upwork';
 import { UsajobsModule } from './source-usajobs';
 import { VirtualVocationsModule } from './source-virtualvocations';
 import { VueJobsModule } from './source-vuejobs';
-import { Web3CareerModule } from './source-web3career';
 import { WellfoundModule } from './source-wellfound';
 import { WeWorkRemotelyModule } from './source-weworkremotely';
 import { WordPressJobsModule } from './source-wordpressjobs';
@@ -2150,15 +2143,12 @@ export const ALL_SOURCE_MODULES = [
   UkgModule,
   WorkableModule,
   WorkdayModule,
-  AuthenticJobsModule,
   BaytModule,
   BDJobsModule,
   BerlinStartupJobsModule,
   BuiltInModule,
   CanadaJobBankModule,
-  CareerBuilderModule,
   CareerJetModule,
-  CareerOneStopModule,
   ClojurejobsModule,
   AccuWeatherModule,
   AciLearningModule,
@@ -2383,11 +2373,9 @@ export const ALL_SOURCE_MODULES = [
   IndeedModule,
   InfoJobsModule,
   InternshalaModule,
-  IosdevjobsModule,
   JobDataApiModule,
   JobicyModule,
   JobindexModule,
-  JobsAcUkModule,
   JobsChModule,
   JobsdbModule,
   JobsInJapanModule,
@@ -2398,7 +2386,6 @@ export const ALL_SOURCE_MODULES = [
   LandingJobsModule,
   LaraJobsModule,
   LinkedInModule,
-  MonsterModule,
   MycareersfutureModule,
   NavJobsModule,
   NoDeskModule,
@@ -2428,7 +2415,6 @@ export const ALL_SOURCE_MODULES = [
   UsajobsModule,
   VirtualVocationsModule,
   VueJobsModule,
-  Web3CareerModule,
   WellfoundModule,
   WeWorkRemotelyModule,
   WordPressJobsModule,

@@ -44,8 +44,6 @@ export enum Site {
   WELLFOUND = 'wellfound',
   WELLFOUND_ATS = 'wellfound_ats',
   STEPSTONE = 'stepstone',
-  MONSTER = 'monster',
-  CAREERBUILDER = 'careerbuilder',
   ICIMS = 'icims',
   JIBE = 'jibe',
   TALEO = 'taleo',
@@ -94,10 +92,8 @@ export enum Site {
   FOURDAYWEEK = 'fourdayweek',
   STARTUPJOBS = 'startupjobs',
   NODESK = 'nodesk',
-  WEB3CAREER = 'web3career',
   JOBSTREET = 'jobstreet',
   // Phase 10: Government boards & ATS expansion
-  CAREERONESTOP = 'careeronestop',
   ARBEITSAGENTUR = 'arbeitsagentur',
   JOBYLON = 'jobylon',
   HOMERUN = 'homerun',
@@ -107,7 +103,6 @@ export enum Site {
   FINDWORK = 'findwork',
   JOBDATAAPI = 'jobdataapi',
   // Phase 12: ATS & niche board expansion
-  AUTHENTICJOBS = 'authenticjobs',
   JOBSCORE = 'jobscore',
   TALENTLYFT = 'talentlyft',
   KULA_AI = 'kula_ai',
@@ -131,7 +126,6 @@ export enum Site {
   JOBTECHDEV = 'jobtechdev',
   FRANCETRAVAIL = 'francetravail',
   NAVJOBS = 'navjobs',
-  JOBSACUK = 'jobsacuk',
   JOBINDEX = 'jobindex',
   // Phase 16: Global expansion (LatAm, gig, startup, Canada)
   GETONBOARD = 'getonboard',
@@ -175,7 +169,6 @@ export enum Site {
   JOBSCH = 'jobsch',
   // Phase 24: UK & mobile dev expansion
   GUARDIANJOBS = 'guardianjobs',
-  IOSDEVJOBS = 'iosdevjobs',
   // Phase 25: DevOps, FP, diversity & niche expansion
   DEVOPSJOBS = 'devopsjobs',
   POWERTOFLY = 'powertofly',

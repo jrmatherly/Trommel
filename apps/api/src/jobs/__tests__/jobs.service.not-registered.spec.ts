@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { IScraper, JobPostDto, JobResponseDto, ScraperInputDto, Site } from '@ever-jobs/models';
-import type { IPluginMetadata, PluginCategory } from '@ever-jobs/plugin';
+import { setRetirementsForTesting, type IPluginMetadata, type PluginCategory } from '@ever-jobs/plugin';
 import { JobsService } from '../jobs.service';
 
 /**
@@ -73,7 +73,15 @@ const DISABLED_ENV = 'EVER_JOBS_DISABLED_SOURCES';
 
 describe('JobsService — a named source that is not registered (Spec 10022)', () => {
   const original = process.env[DISABLED_ENV];
+  // Spec 10049 — no board is retired now, so the retirements are a fixture.
+  beforeEach(() =>
+    setRetirementsForTesting({
+      [Site.HIMALAYAS]: { question: 'Q-999', removeIn: '99.0.0' },
+      [Site.REMOTEOK]: { question: 'Q-998', removeIn: '99.0.0' },
+    }),
+  );
   afterEach(() => {
+    setRetirementsForTesting();
     if (original === undefined) delete process.env[DISABLED_ENV];
     else process.env[DISABLED_ENV] = original;
   });
@@ -91,14 +99,14 @@ describe('JobsService — a named source that is not registered (Spec 10022)', (
     const service = createService([live(Site.LINKEDIN)]);
 
     const out = await service.searchJobsWithDiagnostics(
-      new ScraperInputDto({ siteType: [Site.MONSTER], searchTerm: 'engineer' }),
+      new ScraperInputDto({ siteType: [Site.HIMALAYAS], searchTerm: 'engineer' }),
     );
 
     expect(out.jobs).toEqual([]);
     expect(out.perSource).toEqual([
-      expect.objectContaining({ site: Site.MONSTER, count: 0, reason: 'not_registered', detail: 'retired (Q-163)' }),
+      expect.objectContaining({ site: Site.HIMALAYAS, count: 0, reason: 'not_registered', detail: 'retired (Q-999)' }),
     ]);
-    expectOutsideCompleteness(out.completeness, Site.MONSTER);
+    expectOutsideCompleteness(out.completeness, Site.HIMALAYAS);
   });
 
   it('naming a retired source and a live one returns the live jobs plus the row', async () => {
@@ -107,16 +115,16 @@ describe('JobsService — a named source that is not registered (Spec 10022)', (
     const service = createService([linkedin]);
 
     const out = await service.searchJobsWithDiagnostics(
-      new ScraperInputDto({ siteType: [Site.MONSTER, Site.LINKEDIN], searchTerm: 'engineer' }),
+      new ScraperInputDto({ siteType: [Site.HIMALAYAS, Site.LINKEDIN], searchTerm: 'engineer' }),
     );
 
     expect(linkedin.scraper.scrape).toHaveBeenCalledTimes(1);
     expect(out.jobs).toHaveLength(3);
     expect(out.perSource).toEqual([
       expect.objectContaining({ site: Site.LINKEDIN, count: 3, reason: 'ok' }),
-      expect.objectContaining({ site: Site.MONSTER, count: 0, reason: 'not_registered', detail: 'retired (Q-163)' }),
+      expect.objectContaining({ site: Site.HIMALAYAS, count: 0, reason: 'not_registered', detail: 'retired (Q-999)' }),
     ]);
-    expectOutsideCompleteness(out.completeness, Site.MONSTER);
+    expectOutsideCompleteness(out.completeness, Site.HIMALAYAS);
   });
 
   it('a site disabled by EVER_JOBS_DISABLED_SOURCES gets the row with its own detail', async () => {
@@ -144,26 +152,26 @@ describe('JobsService — a named source that is not registered (Spec 10022)', (
     const service = createService([live(Site.LINKEDIN)]);
 
     const out = await service.searchJobsWithDiagnostics(
-      new ScraperInputDto({ siteType: [Site.MONSTER, Site.MONSTER], searchTerm: 'engineer' }),
+      new ScraperInputDto({ siteType: [Site.HIMALAYAS, Site.HIMALAYAS], searchTerm: 'engineer' }),
     );
 
     expect(out.perSource).toEqual([
-      expect.objectContaining({ site: Site.MONSTER, reason: 'not_registered', detail: 'retired (Q-163)' }),
+      expect.objectContaining({ site: Site.HIMALAYAS, reason: 'not_registered', detail: 'retired (Q-999)' }),
     ]);
   });
 
-  it('a board closed and retired by Spec 10035 gets its own detail', async () => {
+  it('each retired board gets its own detail (Spec 10035)', async () => {
     delete process.env[DISABLED_ENV];
     const service = createService([live(Site.LINKEDIN)]);
 
     const out = await service.searchJobsWithDiagnostics(
-      new ScraperInputDto({ siteType: [Site.MONSTER], searchTerm: 'engineer' }),
+      new ScraperInputDto({ siteType: [Site.REMOTEOK], searchTerm: 'engineer' }),
     );
 
     expect(out.perSource).toEqual([
-      expect.objectContaining({ site: Site.MONSTER, reason: 'not_registered', detail: 'retired (Q-163)' }),
+      expect.objectContaining({ site: Site.REMOTEOK, reason: 'not_registered', detail: 'retired (Q-998)' }),
     ]);
-    expectOutsideCompleteness(out.completeness, Site.MONSTER);
+    expectOutsideCompleteness(out.completeness, Site.REMOTEOK);
   });
 
   it('a site neither retired nor disabled reads "not registered"', async () => {
