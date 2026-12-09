@@ -11,7 +11,7 @@ Plan 12 Phase G, decision R2 ([plan](../../../docs/plans/2026-12-09-plan-12-afte
 
 ## 1. Problem
 
-elixirjobs' feed answered 5xx in production on 2026-12-08 and 2026-12-09 (log run 61), and 200 with 10 items in one check at 15:43 UTC 2026-12-09. Decision R2 waited for the 0.11.0 window: if it failed all day, retire it under Q-168 in 0.12.0.
+elixirjobs' feed answered 5xx in production on 2026-12-08 and 2026-12-09 (log run 61), and 200 with 10 items in one check at 15:43 UTC 2026-12-09. Decision R2 waited for the 0.11.0 window: if it failed all day, retire it under Q-168 in 0.12.0. The 15:43 check (from this workstation, the research User-Agent) falls inside the window in which every production search got a 500, so the feed may still answer some networks or clients; production cannot use it either way. If it answers production again before 0.13.0, it leaves `RETIREMENTS` (Q-163's rule).
 
 ## 2. Evidence (home-cluster, read-only VictoriaLogs, 2026-12-09 20:35 to 20:50 UTC; log run 74)
 
