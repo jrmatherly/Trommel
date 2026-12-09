@@ -5,6 +5,25 @@
 
 ---
 
+## 2026-12-09 run 66 — Plan 12 second review
+
+The owner asked for a second review of plan 12 and its findings before committing them. Each code claim was checked against `37596cec1` and Assay's code. Corrected: StartupJobs is tagged `GLOBAL` (`source-markets.ts:154`), not untagged; the plan's claim that Assay stops expiring a failed source's rows has no support (Assay's cleanup deletes by age, and a failed source leaves the crawl complete), so it is replaced by what the code shows. Added: W2 treats both endpoints answering in an unreadable shape as `fetch_error` and drops StartupJobs' own empty-response warn; J1 drops jsonld's and notion-pages' own warn and puts the caller-input test in one exported helper that E1 can extend; W1 names `MAX_LOG_REPEAT_MINUTES` and the fallback of 60; D2 adds a `deviations.md` row, since the upstream `ISO_DISPLAY_OVERRIDES` and the fork's `SH` pin have none. The findings register gains a note that the plan's question numbers supersede its §3. Coordinators changed: Assay `ses_da3e248e9ffehHERNfnE38TbaJ`, home-cluster `ses_da3e10875ffey4A2dERR9M83IV`. Plan 12 is committed, not started.
+
+## 2026-12-09 run 65 — 0.11.1 released
+
+CI run 48342478915 finished green on `37596cec1`. The signed, annotated tag `v0.11.1` is on that commit; release run 48345254834 published both images:
+
+- `ghcr.io/jrmatherly/trommel-api:0.11.1@sha256:7f02e10edd2144876d5b5c3a0017bd2a84cb95ad3b03077284d305c9e72e619a`
+- `ghcr.io/jrmatherly/trommel-mcp:0.11.1@sha256:71871d13e2f48b043c41c4a72c6b42af7f5df0bf512f82e3b2f7071449ad3680`
+
+Home-cluster was asked to deploy (no configuration change), and Assay was sent the release notice for the cryptojobslist logo fix.
+
+**Deployed 16:20:22 UTC** (home-cluster `5f70c1cb`, pushed at 16:20:12 right after Assay's 16:15 sync). Both pods run the release digests (revision label `37596cec1`). `/health` reports 0.11.1 with markets `["US"]`, and the MCP server starts as v0.11.1. The startup lines are identical to 0.11.0's, with the same JobDataAPI and ReliefWeb warnings. 0 ERROR lines and 0 restarts at 16:22. The 0.11.0 24 h report (~02:50 UTC 2026-12-10) splits at 16:20:22 and carries plan 12 Phase G's questions. Assay has the deploy time, and was asked for plan 12 D1's counts: stored `<x> - <code>` labels for the 27 codes, US against foreign cities.
+
+## 2026-12-09 run 64 — Plan 12 drafted
+
+On the owner's request, plan 12 (`docs/plans/2026-12-09-plan-12-after-0-11-0.md`, for 0.12.0) and its findings register (`docs/plans/2026-12-09-plan-12-findings.md`) are written from four read-only research passes on run 61's candidates and the 0.11.0 review leftovers. One live pass: one GET per robots.txt (jobindex.dk, jobs.undp.org, pyjobs.com, remotefirstjobs.com, elixirjobs.net) and elixirjobs' feed, 15:43 UTC; jobindex.dk did not answer within 15 s, the rest answered 200 in under 0.7 s. A fresh reviewer found no critical issue and seven important ones, each checked against the code and applied: notion-pages with a non-Notion URL stays `empty`; a caller-input `bad_input` logs at warn; D1 (the dash rule) waits on Assay's label counts, since foreign `<City> - <code>` jobs would lose their country; D2 adds `countryDisplayFromCode` instead of changing `regionNameFromCode` (import cycle, parser keys); StartupJobs' failure reaches Assay's end line, so Assay gets a note; the `deviations.md` steps are corrected. Assay's counts (home-cluster, read-only on Assay's database, 16:35 to 16:45 UTC) closed D1's gate: 7 stored ` - XX` labels, all jobsbylevel and already US, and 0 Canada rows with a California city or a US state code; D1 moved to Phase L, and Phase 5 ships only the ICU names. Assay's G13 is still dry-run. Plan rows in `docs/index.md`. Not started.
+
 ## 2026-12-09 run 63 — 0.11.1 release commit
 
 On the owner's yes (push and tag now), version 0.11.1 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `UPGRADE_GUIDE.md` gains a 0.11.1 section; `API_CHANGELOG.md` moves run 62's fix under `[0.11.1]`. The release holds only the cryptojobslist fix (run 62). CI run 48339477715 failed on the release commit (`a3f2b64b3`), in the scripts tests' plugin-rule baseline: run 62 gave cryptojobslist its first service spec without removing it from `noServiceSpec`, and the spec asserted no diagnostic. A follow-up commit removes the baseline line and adds a test that a failed feed request gives `fetch_error`; `test:scripts` 497 passed. No tag was on `a3f2b64b3`, so `v0.11.1` goes on the follow-up commit once CI is green. The owner also chose to draft plan 12 now, and to delete the git-ignored ledgers of plans 1, 2, 7, 10 and 11 under `.superpowers/sdd/` (done).
