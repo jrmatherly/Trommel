@@ -11,3 +11,5 @@ export * from './robots';
 export * from './egress-guard';
 export * from './sitemap';
 export * from './ttl-cache';
+// `newestFirst` and `statusOf` stay module-level: only the detail phase uses them.
+export { runDetailPhase, type DetailPhaseOptions, type DetailPhaseRuntime, type DetailPhaseTarget } from './detail-phase';

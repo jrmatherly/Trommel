@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-08 run 53 — Spec 10048: one detail loop for Dice, Wellfound and Simplify
+
+Plan 11 Phase 12 (D1), for 0.11.0. Added Spec 10048 (spec, plan, tasks; done), its `docs/index.md` row and a `deviations.md` row. Ticked Phase 12 in the plan. No API or operator change, so no changelog or upgrade-guide entry.
+
+- `runDetailPhase` in `@ever-jobs/common` (`http/crawl/detail-phase.ts`) replaces the three identical loops; each plugin passes its parser, challenge check, cache, budget, runtime hooks and the scrape's abort signal. The plugins lose 274 lines and gain 58; common gains 141. Written by a fresh agent from the spec.
+- The `X details:` lines are pinned (9 tests, green before and after, fail-first waived for a pure refactor) and now also pin the logger names. The three plugins' existing suites pass unedited.
+- A fresh review compared each old loop line by line and found no behaviour change; its minors were applied (logger-name pins; `newestFirst` and `statusOf` not exported).
+- Checks: type check clean; `test:core` 7,604 passed; `test:scripts` 497 passed; `packages/common` 4,277 passed; the three plugins and the common spec 668 passed. The wide plugin suites are left to CI.
+
 ## 2026-12-08 run 52 — Spec 10047: ATS "On Site"
 
 Plan 11 Phase 11 (W1), for 0.11.0. Added Spec 10047 (spec, plan, tasks; done) and its `docs/index.md` row, a `deviations.md` row, an `[Unreleased]` entry in `docs/API_CHANGELOG.md` and a 0.11.0 entry in `docs/UPGRADE_GUIDE.md`. Ticked Phase 11 in the plan.

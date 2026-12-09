@@ -1,22 +1,15 @@
 import { Logger } from '@nestjs/common';
 import {
   BoundedTtlCache,
-  detailTimeBudgetMs,
   extractEmails,
   getScrapeContext,
   htmlToPlainText,
   markdownConverter,
   parseJobPostingLd,
+  runDetailPhase,
   type HttpClient,
 } from '@ever-jobs/common';
-import {
-  DescriptionFormat,
-  JobPostDto,
-  ScrapeDiagnostics,
-  ScraperInputDto,
-  classifyScrapeError,
-  refusalFromScrapeError,
-} from '@ever-jobs/models';
+import { DescriptionFormat, JobPostDto, ScrapeDiagnostics, ScraperInputDto } from '@ever-jobs/models';
 import {
   SIMPLIFYJOBS_DETAIL_BUDGET,
   SIMPLIFYJOBS_DETAIL_CACHE_MAX,
@@ -146,20 +139,13 @@ function applyDetail(job: JobPostDto, detail: SimplifyDetail, format: Descriptio
   job.skills = skills.length >= SIMPLIFYJOBS_MIN_SKILLS ? skills : null;
 }
 
-/** The HTTP status of a failed request, from axios' response or its message. */
-function statusOf(err: unknown): number | undefined {
-  const status = (err as { response?: { status?: unknown } })?.response?.status;
-  if (typeof status === 'number') return status;
-  const match = /status code (\d{3})/.exec((err as Error)?.message ?? '');
-  return match ? Number(match[1]) : undefined;
-}
-
 /**
  * Give each job its page's full description and skills (Spec 10020 §4.1): cached
  * details first, at no cost, then sequential fetches of uncached pages in board
  * order (already newest first), until the budget, the time budget, the scrape's
  * abort signal or the host's first refusal ends it. Jobs not reached keep their
- * feed data. Returns a diagnostic only when a fetch failed.
+ * feed data. Returns a diagnostic only when a fetch failed. The loop is
+ * `runDetailPhase` (Spec 10048).
  */
 export async function enrichSimplifyJobs(
   client: Pick<HttpClient, 'get'>,
@@ -168,69 +154,21 @@ export async function enrichSimplifyJobs(
   fetchAllowed = true,
 ): Promise<ScrapeDiagnostics | undefined> {
   const format = input.descriptionFormat;
-  const uncached: SimplifyDetailTarget[] = [];
-  let hits = 0;
-  for (const target of targets) {
-    const cached = detailCache.get(target.key);
-    if (cached) {
-      hits++;
-      applyDetail(target.job, cached, format);
-    } else {
-      uncached.push(target);
-    }
-  }
-
-  const budget = fetchAllowed ? simplifyDetailBudget(input.descriptionDepth) : 0;
-  // Spec 10024: 45 s at most, and over before the search's deadline.
-  const timeBudget = detailTimeBudgetMs(SIMPLIFYJOBS_DETAIL_TIME_BUDGET_MS, undefined, simplifyDetailRuntime.now());
-  const deadline = simplifyDetailRuntime.now() + timeBudget;
-  const signal = getScrapeContext()?.signal;
-  // Cancels a fetch still running when the time budget ends, so a slow page cannot carry the scrape past the fan-out deadline.
-  const budgetSignal = simplifyDetailRuntime.budgetSignal(timeBudget);
-  const stopped = (): boolean => budgetSignal.aborted || Boolean(signal?.aborted);
-  let fetched = 0;
-  let failed = 0;
-  let firstFailure: ScrapeDiagnostics | undefined;
-
-  for (const { job, key, url } of uncached) {
-    if (fetched >= budget || simplifyDetailRuntime.now() >= deadline || stopped()) break;
-    fetched++;
-    try {
-      const response = await client.get<string>(url, { responseType: 'text', signal: budgetSignal });
-      const html = typeof response.data === 'string' ? response.data : '';
-      const detail = parseSimplifyDetail(html);
-      if (!detail) {
-        failed++;
-        if (looksLikeSimplifyChallenge(html)) {
-          firstFailure ??= new ScrapeDiagnostics('blocked', `${url} answered a challenge page`);
-          break;
-        }
-        // Not `blocked`: the fan-out reads that as a refusal and stops a search's remaining locations.
-        firstFailure ??= new ScrapeDiagnostics('unknown', `${url} has no JobPosting description`);
-        continue;
-      }
-      detailCache.set(key, detail);
-      applyDetail(job, detail, format);
-    } catch (err) {
-      if (stopped()) break;
-      const refusal = refusalFromScrapeError(err);
-      if (refusal) {
-        // The host said stop: the rest of the budget is not spent on it.
-        failed++;
-        firstFailure ??= refusal;
-        break;
-      }
-      const status = statusOf(err);
-      if (status === 404 || status === 410) continue; // the posting was taken down after the feed was read; keep its feed data
-      failed++;
-      firstFailure ??= classifyScrapeError(err);
-    }
-  }
-
-  logger.log(`Simplify details: ${hits} cached, ${fetched} fetched, ${failed} failed (window ${timeBudget} ms)`);
-  if (!firstFailure) return undefined;
-  return new ScrapeDiagnostics(
-    firstFailure.reason,
-    `${failed} of ${fetched} detail fetches failed: ${firstFailure.detail ?? 'unknown error'}`,
-  );
+  return runDetailPhase({
+    label: 'Simplify',
+    logger,
+    client,
+    targets,
+    urlOf: (target) => target.url,
+    cache: detailCache,
+    parse: parseSimplifyDetail,
+    looksLikeChallenge: looksLikeSimplifyChallenge,
+    apply: (job, detail) => applyDetail(job, detail, format),
+    budget: () => simplifyDetailBudget(input.descriptionDepth),
+    fetchAllowed,
+    maxTimeMs: SIMPLIFYJOBS_DETAIL_TIME_BUDGET_MS,
+    order: 'as-given',
+    signal: getScrapeContext()?.signal,
+    runtime: simplifyDetailRuntime,
+  });
 }
