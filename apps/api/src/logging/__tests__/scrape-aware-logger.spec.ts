@@ -1,6 +1,6 @@
 import { Logger, LogLevel } from '@nestjs/common';
 import { runWithScrapeContext } from '@ever-jobs/common';
-import { ScrapeAwareLogger } from '../scrape-aware-logger';
+import { readLogRepeatMinutes, ScrapeAwareLogger } from '../scrape-aware-logger';
 
 /**
  * Spec 10045 (plan 11 G3) — a plugin's `logger.error` during a scrape prints at
@@ -115,5 +115,111 @@ describe('ScrapeAwareLogger (Spec 10045)', () => {
     const printed = install();
     runWithScrapeContext({}, () => plugin.error('no site'));
     expect(linesWith(printed, 'no site').map((p) => levelOf(p.text))).toEqual(['ERROR']);
+  });
+});
+
+/**
+ * Spec 10051 (plan 12 W1) — a plugin's warn during a scrape prints at warn once
+ * per (site, context, message) and window; repeats inside the window at debug.
+ */
+describe('ScrapeAwareLogger warn repeat window (Spec 10051)', () => {
+  const plugin = new Logger('StartupJobsService');
+  const other = new Logger('GlassdoorService');
+  let clock = 0;
+
+  function installWindow(minutes: number, maxKeys?: number): Printed[] {
+    const printed: Printed[] = [];
+    for (const stream of ['stdout', 'stderr'] as const) {
+      jest.spyOn(process[stream], 'write').mockImplementation((chunk: unknown) => {
+        printed.push({ stream, text: String(chunk) });
+        return true;
+      });
+    }
+    Logger.overrideLogger(new ScrapeAwareLogger({ colors: false }, { repeatMinutes: minutes, now: () => clock, maxKeys }));
+    return printed;
+  }
+  const levels = (printed: Printed[], needle: string) => linesWith(printed, needle).map((p) => levelOf(p.text));
+  const inScrape = (site: string, fn: () => void) => runWithScrapeContext({ site }, fn);
+
+  beforeEach(() => (clock = 0));
+  afterEach(() => {
+    jest.restoreAllMocks();
+    Logger.overrideLogger(new Logger());
+  });
+
+  it('prints the first copy at warn and a repeat within the window at debug', () => {
+    const printed = installWindow(60);
+    inScrape('startupjobs', () => plugin.warn('Primary API failed'));
+    clock += 59 * 60_000;
+    inScrape('startupjobs', () => plugin.warn('Primary API failed'));
+    expect(levels(printed, 'Primary API failed')).toEqual(['WARN', 'DEBUG']);
+  });
+
+  it('prints at warn again once the window has passed', () => {
+    const printed = installWindow(60);
+    inScrape('startupjobs', () => plugin.warn('Primary API failed'));
+    clock += 60 * 60_000;
+    inScrape('startupjobs', () => plugin.warn('Primary API failed'));
+    expect(levels(printed, 'Primary API failed')).toEqual(['WARN', 'WARN']);
+  });
+
+  it('keys on the site, the context and the message', () => {
+    const printed = installWindow(60);
+    inScrape('startupjobs', () => plugin.warn('same text'));
+    inScrape('glassdoor', () => plugin.warn('same text'));
+    inScrape('startupjobs', () => other.warn('same text'));
+    inScrape('startupjobs', () => plugin.warn('other text'));
+    expect(levels(printed, 'same text')).toEqual(['WARN', 'WARN', 'WARN']);
+    expect(levels(printed, 'other text')).toEqual(['WARN']);
+  });
+
+  it('prints every copy at warn when the window is 0', () => {
+    const printed = installWindow(0);
+    inScrape('startupjobs', () => plugin.warn('every time'));
+    inScrape('startupjobs', () => plugin.warn('every time'));
+    expect(levels(printed, 'every time')).toEqual(['WARN', 'WARN']);
+  });
+
+  it('leaves a warn outside a scrape untouched', () => {
+    const printed = installWindow(60);
+    plugin.warn('boot warning');
+    plugin.warn('boot warning');
+    expect(levels(printed, 'boot warning')).toEqual(['WARN', 'WARN']);
+  });
+
+  it('keys a non-string message by its serialised text', () => {
+    const printed = installWindow(60);
+    inScrape('startupjobs', () => plugin.warn({ status: 503 }));
+    inScrape('startupjobs', () => plugin.warn({ status: 503 }));
+    inScrape('startupjobs', () => plugin.warn({ status: 404 }));
+    // Nest prints an object on lines of its own after the level's header.
+    const headers = printed.map((p) => levelOf(p.text)).filter((l) => l !== undefined);
+    expect(headers).toEqual(['WARN', 'DEBUG', 'WARN']);
+  });
+
+  it('evicts expired keys first at the bound, so a recent constant line stays collapsed', () => {
+    const printed = installWindow(60, 3);
+    inScrape('a', () => plugin.warn('old 1'));
+    inScrape('a', () => plugin.warn('old 2'));
+    clock += 61 * 60_000;
+    inScrape('a', () => plugin.warn('constant'));
+    // Full: the two expired keys go, not the constant line.
+    inScrape('a', () => plugin.warn('new 1'));
+    inScrape('a', () => plugin.warn('new 2'));
+    inScrape('a', () => plugin.warn('constant'));
+    expect(levels(printed, 'constant')).toEqual(['WARN', 'DEBUG']);
+    // Full again with nothing expired: the oldest goes, which is 'new 1', since the hit moved 'constant' last.
+    inScrape('a', () => plugin.warn('new 3'));
+    inScrape('a', () => plugin.warn('constant'));
+    expect(levels(printed, 'constant')).toEqual(['WARN', 'DEBUG', 'DEBUG']);
+  });
+
+  it('reads EVER_JOBS_LOG_REPEAT_MINUTES with Spec 10044 bounds', () => {
+    expect(readLogRepeatMinutes({})).toBe(60);
+    expect(readLogRepeatMinutes({ EVER_JOBS_LOG_REPEAT_MINUTES: '0' })).toBe(0);
+    expect(readLogRepeatMinutes({ EVER_JOBS_LOG_REPEAT_MINUTES: '15' })).toBe(15);
+    expect(readLogRepeatMinutes({ EVER_JOBS_LOG_REPEAT_MINUTES: '10081' })).toBe(60);
+    expect(readLogRepeatMinutes({ EVER_JOBS_LOG_REPEAT_MINUTES: '-1' })).toBe(60);
+    expect(readLogRepeatMinutes({ EVER_JOBS_LOG_REPEAT_MINUTES: 'soon' })).toBe(60);
   });
 });
