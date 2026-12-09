@@ -7,7 +7,7 @@
 | Area         | the seven plugin packages, the registration files, `apps/cli`, `apps/mcp` tests, `packages/plugins/merge-default`, `packages/plugin` (`RETIREMENTS`, `SOURCE_MARKETS`), tests, `.env.example`, README |
 | Last updated | 2026-12-08 |
 
-Plan 11 Phase 13 ([plan](../../../docs/plans/2026-12-08-plan-11-after-0-9-0.md)), decisions B2, B3 and B4; Q-163. It follows [Spec 10042](../10042-delete-q162-boards/spec.md), which deleted the four Q-162 boards the same way. Line references are **read** at `fd62882e1`.
+Plan 11 Phase 13 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md)), decisions B2, B3 and B4; Q-163. It follows [Spec 10042](../10042-delete-q162-boards/spec.md), which deleted the four Q-162 boards the same way. Line references are **read** at `fd62882e1`.
 
 ## 1. Problem
 

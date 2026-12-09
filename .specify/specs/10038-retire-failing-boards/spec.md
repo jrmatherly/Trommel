@@ -7,7 +7,7 @@
 | Area         | `packages/plugin` (`config/retired-sources.ts`), the seven plugins' `@deprecated` notes, `apps/mcp`, `tool_manifest.json`, `.env.example`, README, docs |
 | Last updated | 2026-12-08 |
 
-Plan 11 Phase 2, decisions B2, B3 and B4 ([plan](../../../docs/plans/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/2026-12-08-plan-11-findings.md) §1, §2 and §6); Q-163. Line references are **read** at `ac713e2b3`. Ships in 0.10.0. It follows [Spec 10035](../10035-retire-closed-boards/spec.md).
+Plan 11 Phase 2, decisions B2, B3 and B4 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/2026-12-08-plan-11-findings.md) §1, §2 and §6); Q-163. Line references are **read** at `ac713e2b3`. Ships in 0.10.0. It follows [Spec 10035](../10035-retire-closed-boards/spec.md).
 
 ## 1. Problem
 

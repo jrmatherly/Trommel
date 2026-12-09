@@ -7,7 +7,7 @@
 | Area         | `source-wellfound` (`wellfound.parser.ts`), `@ever-jobs/common` (`utils/location-parser.ts`) |
 | Last updated | 2026-12-08 |
 
-Plan 11 Phase 10, decisions C1 and C2 ([plan](../../../docs/plans/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/2026-12-08-plan-11-findings.md) §4 item 2 and §7 A.2, Q-096). Line references are **read** at `32205b53e`.
+Plan 11 Phase 10, decisions C1 and C2 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/2026-12-08-plan-11-findings.md) §4 item 2 and §7 A.2, Q-096). Line references are **read** at `32205b53e`.
 
 ## 1. Problem
 

@@ -7,7 +7,7 @@
 | Area         | `scripts/wire-company-source-tail.ts`, `scripts/__tests__/plugin-registration.spec.ts`, `packages/plugin` (discovery, `SOURCE_MARKETS`), `source-dice`, `source-jooble`, docs |
 | Last updated | 2026-12-08 |
 
-Plan 11 Phase 1, decision S1 ([plan](../../../docs/plans/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings §7 Part B](../../../docs/plans/2026-12-08-plan-11-findings.md)). Line references are **read** at `5ba9d5383`. Item numbers are S1's.
+Plan 11 Phase 1, decision S1 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings §7 Part B](../../../docs/plans/2026-12-08-plan-11-findings.md)). Line references are **read** at `5ba9d5383`. Item numbers are S1's.
 
 ## 1. Problem
 

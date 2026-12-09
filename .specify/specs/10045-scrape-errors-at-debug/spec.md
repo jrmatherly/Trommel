@@ -7,7 +7,7 @@
 | Area         | `apps/api` (`logging/`, `main.ts`), `source-francetravail`, `source-navjobs`, `scripts/__tests__/plugin-registration.spec.ts` |
 | Last updated | 2026-12-08 |
 
-Plan 11 Phase 9, decision G3 ([plan](../../../docs/plans/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/2026-12-08-plan-11-findings.md) §3). Line references are **read** at `b36511baf`.
+Plan 11 Phase 9, decision G3 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/2026-12-08-plan-11-findings.md) §3). Line references are **read** at `b36511baf`.
 
 ## 1. Problem
 

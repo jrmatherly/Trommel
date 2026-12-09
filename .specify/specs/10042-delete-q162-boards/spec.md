@@ -7,7 +7,7 @@
 | Area         | the four plugin packages, the registration files, `apps/cli`, `packages/plugins/merge-default`, `packages/plugin` (`RETIREMENTS`), tests, docs |
 | Last updated | 2026-12-08 |
 
-Plan 11 Phase 6, decision X1 ([plan](../../../docs/plans/2026-12-08-plan-11-after-0-9-0.md)); Q-162. It follows [Spec 10036](../10036-delete-retired-sources/spec.md), which deleted three boards the same way. Line references are **read** at `c43215dc7`.
+Plan 11 Phase 6, decision X1 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md)); Q-162. It follows [Spec 10036](../10036-delete-retired-sources/spec.md), which deleted three boards the same way. Line references are **read** at `c43215dc7`.
 
 ## 1. Problem
 

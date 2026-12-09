@@ -7,7 +7,7 @@
 | Area         | `source-jooble`, `packages/models` (`classifyScrapeError`), `packages/plugin` (circuit breaker), `packages/common` (robots.txt fetch), `docs/CRAWL_POLICY.md` |
 | Last updated | 2026-12-08 |
 
-Plan 11 Phase 5, decisions K2 and K3 ([plan](../../../docs/plans/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/2026-12-08-plan-11-findings.md) §6). Line references are **read** at `82071a49e`.
+Plan 11 Phase 5, decisions K2 and K3 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/2026-12-08-plan-11-findings.md) §6). Line references are **read** at `82071a49e`.
 
 ## 1. Problem
 
