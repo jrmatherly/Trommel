@@ -53,7 +53,9 @@ describe('JobsoidService location heuristics (JOBSOID_LOCATION_HEURISTICS)', () 
 
   it.each(['false', '0', 'off', 'no'])('=%s returns the shared-parser output only', (value) => {
     process.env.JOBSOID_LOCATION_HEURISTICS = value;
-    expect(fromTitle('Pune - Maharashtra')?.state).toBeUndefined();
+    // Since Spec 10046 the shared parser reads 'Pune - Maharashtra' itself; a region it
+    // does not know shows the heuristic is off.
+    expect(fromTitle('Milan - Milan')?.state).toBeUndefined();
   });
 
   it('jobsoidLocationHeuristicsEnabled defaults to on', () => {

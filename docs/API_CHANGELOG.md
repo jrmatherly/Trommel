@@ -1,5 +1,12 @@
 # API Changelog
 
+### [Unreleased] - 2026-12-08
+
+#### Changed
+
+- **Location values from the shared parser** (Spec 10046, Q-096). A label `City - <US state>` or `City - <region>` now gives the state (`Austin - TX` → state `TX`; `Pune - Maharashtra` → state `Maharashtra`), where it gave `name`. A US ZIP after a state goes to `postalCode` (`New York, NY 10001`), not `name`. A code that is also a country keeps its country reading after a dash (`Toronto - CA` is Canada). No field is added or removed; `dedupKey` changes once for jobs whose state changes.
+- **Wellfound's remote jobs carry their countries** (Spec 10046). A remote listing's accepted remote locations join `locations` (for example `{ country: 'United States' }`); `location` is unchanged. `dedupKey` changes once for those jobs.
+
 ### [0.10.0] - 2026-12-08
 
 #### Added

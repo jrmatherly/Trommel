@@ -833,6 +833,16 @@ export function mapListing(pair: WellfoundListingPair, options: WellfoundMapOpti
   else if (kind === 'ONSITE_OR_REMOTE') workFromHomeType = 'Hybrid or Remote';
   else if (kind === 'ONSITE' && remoteConfig?.wfhFlexible === true) workFromHomeType = 'Hybrid';
 
+  // Spec 10046 (plan 11 C1) — where a remote hire may live is the only country a
+  // remote listing has ("Austin" alone has none), so those names join `locations`.
+  // A region ("Eastern Europe") gives neither a country nor a state and would read as a city.
+  const remoteNames = isRemote
+    ? stringList(listing.acceptedRemoteLocationNames).filter((name) =>
+        parseLocationList([name]).locations.some((l) => l.country || l.state),
+      )
+    : [];
+  const locations = remoteNames.length ? parseLocationList([...labels, ...remoteNames]).locations : parsed.locations;
+
   const compensation =
     typeof listing.compensation === 'string'
       ? parseWellfoundCompensation(listing.compensation)
@@ -860,7 +870,7 @@ export function mapListing(pair: WellfoundListingPair, options: WellfoundMapOpti
     companyNumEmployees: sizeToEmployees(startup?.companySize ?? legacyCompany?.companySize),
     jobUrl: jobUrlFor(id, text(listing.slug), options.jobUrlStyle),
     location: labels.length ? parsed.location : null,
-    ...(parsed.locations.length > 0 ? { locations: parsed.locations } : {}),
+    ...(locations.length > 0 ? { locations } : {}),
     description,
     compensation,
     ...posted,

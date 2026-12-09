@@ -1350,8 +1350,44 @@ function parseSingleLabel(
     return { location: new LocationDto({ city: only }), firm: false };
   }
 
-  return parseCommaParts(parts, opts);
+  // Spec 10046 (Q-096) — 'New York, NY 10001': the ZIP after a state is the
+  // postal code, not the site name
+  let postalCode: string | undefined;
+  const withoutZip = parts.map((part) => {
+    const zip = postalCode ? null : US_STATE_ZIP_RE.exec(part);
+    if (!zip || !usSubdivision(zip[1])) return part;
+    postalCode = zip[2];
+    return zip[1].trim();
+  });
+  const parsed = parseCommaParts(withoutZip, opts);
+  if (parsed && postalCode) parsed.location.postalCode = postalCode;
+  return parsed;
 }
+
+/**
+ * Every region-table name ('maharashtra', 'bavaria'), without the short codes and
+ * without Israel's list: its district words ('central', 'northern') and cities
+ * mean a region only beside an 'IL' tail.
+ */
+const REGION_TABLE_NAMES: ReadonlySet<string> = new Set(
+  Object.entries(NON_US_SUBDIVISIONS_BY_TAIL_CODE)
+    .filter(([code]) => code !== 'IL')
+    .flatMap(([, names]) => [...names].filter((n) => n.length > 3)),
+);
+
+/**
+ * A ' - X' tail that names a subdivision and nothing else: a US state code or
+ * name that is not also a country ('TX', 'Texas'; 'CA' and 'IN' keep their
+ * country reading after a dash), or a region-table name.
+ */
+function isSubdivisionTail(tail: string, opts: ResolvedParseLocationOptions): boolean {
+  const t = tail.trim();
+  if (usSubdivision(t)) return !countryIn(t, opts);
+  return REGION_TABLE_NAMES.has(t.toLowerCase());
+}
+
+/** 'NY 10001', 'MA 02110-1234': a US state, then a ZIP or ZIP+4. */
+const US_STATE_ZIP_RE = /^(.+?)\s+(\d{5}(?:-\d{4})?)$/;
 
 /**
  * Consume comma-separated parts right-to-left:
@@ -1439,6 +1475,14 @@ function parseCommaParts(
       country = country ?? prefixCountry;
       parts[i] = d[2].trim();
       i--; // reprocess the rewritten part ('US - GA - Remote' -> 'GA')
+      continue;
+    }
+    // Spec 10046 (Q-096) — a whole label 'City - <US state | region name>' is the
+    // subdivision, as after a comma: 'Austin - TX', 'Pune - Maharashtra'. After a
+    // comma the dash names a site ('Austin, TX - Central'), so only a lone part.
+    if (parts.length === 1 && isSubdivisionTail(d[2], opts)) {
+      parts.splice(i, 1, d[1].trim(), d[2].trim());
+      i--;
       continue;
     }
     const suffixCountry = countryIn(d[2], opts);

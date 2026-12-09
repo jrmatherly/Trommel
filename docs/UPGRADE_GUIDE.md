@@ -17,6 +17,11 @@
 - `LOG_LEVEL` now filters every logger, including one that logged while the modules loaded; before, such a logger kept printing every level.
 - France Travail and NAV Jobs report a failed token fetch as `fetch_error` (`no access token`) instead of an empty result.
 
+**Location fixes: Wellfound's remote countries and two parser mis-splits (Spec 10046).**
+
+- A remote Wellfound job lists where a remote hire may live in `locations`, so most now carry the United States; before, they carried only bare city names and no country.
+- `City - TX`, `City - Texas` and `City - Maharashtra` give the state, and the ZIP of `New York, NY 10001` is in `postalCode`. A client that stores `dedupKey` sees it change once for these jobs.
+
 ## 0.10.0 (2026-12-08) — keys and browser checked first, Jooble paced, Dice copies folded, boards retired and deleted (Specs 10037 to 10043)
 
 **Dice folds exact copies and sends `postingFingerprint` (Spec 10043).**

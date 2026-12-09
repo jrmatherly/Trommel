@@ -189,7 +189,8 @@ describe('mapListing', () => {
     expect(none.location).toBeNull();
     expect(none.locations).toBeUndefined();
     const multi = mapListing(pairById(dataOf(roleRemote()), '5139920'))!;
-    expect(multi.locations).toEqual([{ city: 'San Jose' }, { city: 'Draper' }]);
+    // Spec 10046 — a remote listing's accepted remote names follow its location names.
+    expect(multi.locations).toEqual([{ city: 'San Jose' }, { city: 'Draper' }, { country: 'United States' }]);
     expect(multi.location).not.toBeNull();
   });
 

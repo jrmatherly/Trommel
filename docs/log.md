@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-08 run 51 — Spec 10046: Wellfound's remote countries and the location parser
+
+Plan 11 Phase 10 (C1, C2), for 0.11.0. Added Spec 10046 (spec, plan, tasks; done) and its `docs/index.md` row, a `deviations.md` row, an `[Unreleased]` entry in `docs/API_CHANGELOG.md` and a 0.11.0 entry in `docs/UPGRADE_GUIDE.md`; Q-096 is done. Ticked Phase 10 in the plan.
+
+- Upstream checked read-only with the upstream-review driver (to `6782fc666`): no commit since `6702b0bb5` touches the parser.
+- Parser: a one-part `City - X`, X a US state (not also a country) or a region-table name outside Israel's list, gives the state; a ZIP after a state goes to `postalCode`. `Toronto - CA` and `Pune - IN` keep their country reading.
+- Wellfound: a remote listing's `acceptedRemoteLocationNames` join `locations`. Of the 22 recorded listings, 6 gain the United States (one also Vietnam), 2 state-only ones gain no country, none loses one.
+- The 1,004 plugin packages that call the parser, 7 slices: one Jobsoid test assumed the Q-096 bug and was retargeted; nothing else changed.
+- A fresh review (1 important) was checked against the code and applied: the first version also rewrote the last of several parts, so `Austin, TX - Central` lost its state and `Kansas City, MO - Kansas` got KS. Now only a one-part label is rewritten, Israel's district words are left out, and Wellfound drops accepted names that give no country or state ("Eastern Europe"). Guards fail on the first version and pass after. The plugin slices were run again.
+
 ## 2026-12-08 run 50 — Spec 10045: review of the committed range
 
 On the owner's request, a fresh review of `b36511baf..c4730b355` (0 critical, 0 important) was checked against the code and its minors applied:

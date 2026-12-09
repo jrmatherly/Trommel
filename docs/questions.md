@@ -1717,7 +1717,7 @@ was corrected to say so (Spec 1689); the DTO's own doc comment still says "verba
 
 **Default:** **C** until a spec is written — the outputs above are what the fork shipped.
 
-**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Live:** plan 11 decision C2 and Phase 10 fix `Austin - TX` and the ZIP in `New York, NY 10001`. `Sarajevo, Bosnia & Herzegovina` is already fixed. Earlier status: _open — awaiting a spec._
+**Resolution (owner, 2026-12-08, plan 11 Q1/Q2):** **Done (A, in part)** by Spec 10046 (plan 11 Phase 10): `Austin - TX`, `Pune - Maharashtra` and the ZIP in `New York, NY 10001` are fixed. `Sarajevo, Bosnia & Herzegovina` was already fixed. The `text` rule is left as it is (plan 11 C2). Earlier status: _open — awaiting a spec._
 
 ---
 
