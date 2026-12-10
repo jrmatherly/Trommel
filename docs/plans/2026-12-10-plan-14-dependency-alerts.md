@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status: draft, reviewed, not started.** Written 2026-12-10 from `f76964dcc`. Its scope is Spec 10058 only. The session handoff's other follow-ups and open items stay there.
+**Status: Tasks 1 to 4 done 2026-12-10 (log run 95); Phase R (0.13.1) open.** Written 2026-12-10 from `f76964dcc`. Rulings made during the work: no worktree (the repo commits directly on `develop`); an extra `atLeast` unit case in the floors test; smoke host ports 13001 and 23102, since a local service held 13002. Its scope is Spec 10058 only. The session handoff's other follow-ups and open items stay there.
 
 A fresh reviewer (`jstack:j-agent`, Fable) read the draft the same day. Verdict: adopt with fixes, with five important and seven minor findings, each checked against the code before it was applied:
 - The schema cases now pin zod 4's real change: two timestamp forms that zod 3 accepted are rejected. Both versions were run.
@@ -48,7 +48,7 @@ A fresh reviewer (`jstack:j-agent`, Fable) read the draft the same day. Verdict:
 **Interfaces:**
 - Produces: `FLOORS: Record<string, string>` (package name → lowest fixed version), used only by this test.
 
-- [ ] **Step 1: Write the test**
+- [x] **Step 1: Write the test**
 
 Read `package-lock.json` the way `scripts/__tests__/prisma-versions.spec.ts` does. For each name in `FLOORS`, collect every `packages` key equal to `node_modules/<name>` or ending in `/node_modules/<name>`. Assert that at least one copy exists, and that every copy's `version` is at or above the floor. `atLeast` compares the three numeric parts and ignores a `-prerelease` suffix. The failure must name the lock key and the version. The file's top comment says, in two lines, why the floors exist: Spec 10058 and the production paths.
 
@@ -65,7 +65,7 @@ it.each(Object.entries(FLOORS))('every %s copy is at least %s', (name, floor) =>
 });
 ```
 
-- [ ] **Step 2: Run it and see two failures**
+- [x] **Step 2: Run it and see two failures**
 
 Run: `mise exec node@26 -- npx jest scripts/__tests__/security-floors.spec.ts`
 Expected: 2 failed, listing `["node_modules/zod","3.25.76"]` and `["node_modules/@graphql-tools/utils","12.0.0"]`.
@@ -81,7 +81,7 @@ Expected: 2 failed, listing `["node_modules/zod","3.25.76"]` and `["node_modules
 **Interfaces:**
 - Consumes: `security-floors.spec.ts` from Task 1.
 
-- [ ] **Step 1: Pin zod 4's timestamp behaviour in the schema spec (red)**
+- [x] **Step 1: Pin zod 4's timestamp behaviour in the schema spec (red)**
 
 Add two cases, building on the spec's existing `fixture` (a valid `CanonicalJob`):
 - `CanonicalJobSchema.safeParse({ ...fixture, mergedAt: '2026-12-10T12:00:00+0200' }).success` is `false`.
@@ -90,19 +90,19 @@ Add two cases, building on the spec's existing `fixture` (a valid `CanonicalJob`
 Run: `mise exec node@26 -- npx jest packages/models/__tests__/canonical-job.schema.spec.ts`
 Expected, on zod 3: 1 failed. The `+0200` case passes validation there.
 
-- [ ] **Step 2: Edit the three `package.json` values** given in Global Constraints.
+- [x] **Step 2: Edit the three `package.json` values** given in Global Constraints.
 
-- [ ] **Step 3: Regenerate the lockfile and install**
+- [x] **Step 3: Regenerate the lockfile and install**
 
 Run: `mise exec node@26 -- npm install --package-lock-only --ignore-scripts && mise exec node@26 -- npm update protobufjs --package-lock-only --ignore-scripts && mise exec node@26 -- npm ci`
 Expected: in `git diff package-lock.json`, the six `node_modules/` entries in spec §2 move. So do the `zod` range in the root and `apps/mcp` entries, utils' `@whatwg-node/promise-helpers` range, and promise-helpers' `engines`. If any other `node_modules/` version moves, stop and report it.
 
-- [ ] **Step 4: Run the floors test and the suites that parse with the schemas**
+- [x] **Step 4: Run the floors test and the suites that parse with the schemas**
 
 Run: `mise exec node@26 -- npx jest scripts/__tests__/security-floors.spec.ts packages/models/__tests__/canonical-job.schema.spec.ts && mise exec node@26 -- npx jest --testPathPatterns 'packages/plugins/dedup-hybrid/' --testPathIgnorePatterns e2e-spec`
 Expected: all passing, including 13 in the schema spec.
 
-- [ ] **Step 5: Run the repository checks**
+- [x] **Step 5: Run the repository checks**
 
 Run, in turn:
 - `NODE_OPTIONS=--max-old-space-size=4096 mise exec node@26 -- npx tsc --project tsconfig.typecheck.json --noEmit` (expect exit 0)
@@ -114,7 +114,7 @@ Run, in turn:
 
 **Files:** none. This is verification only.
 
-- [ ] **Step 1: Build both images from the working tree**
+- [x] **Step 1: Build both images from the working tree**
 
 ```bash
 docker build -t trommel-api:spec-10058 --target runtime -f Dockerfile .
@@ -123,7 +123,7 @@ docker build -t trommel-mcp:spec-10058 --target runtime -f .deploy/mcp/Dockerfil
 
 Expected: both build.
 
-- [ ] **Step 2: API smoke, with GraphQL on**
+- [x] **Step 2: API smoke, with GraphQL on**
 
 ```bash
 KEY=$(openssl rand -hex 24)
@@ -135,7 +135,7 @@ docker logs t10058-api 2>&1 | grep -c ERROR
 
 Expected: `/health` answers 200 with `"version":"0.13.0"`, and `/graphql` gives `{"data":{"__typename":"Query"}}`. The ERROR count is 0. No Redis is needed, since the cache falls back to memory when `REDIS_URL` is unset.
 
-- [ ] **Step 3: MCP smoke**
+- [x] **Step 3: MCP smoke**
 
 The image already sets `MCP_TRANSPORT=http` and `MCP_HTTP_HOST=0.0.0.0` (`.deploy/mcp/Dockerfile:27-30`). The guard accepts only the Hosts `localhost`, `127.0.0.1` and `[::1]` (`http-guard.ts:9,55`), so curl `localhost`.
 
@@ -150,7 +150,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:3002/mcp -H 'content-
 
 Expected: `/health` answers 200. `initialize` returns a `result` with `serverInfo`; it may arrive framed as an SSE `data:` line. The request without a token gets `401`.
 
-- [ ] **Step 4: Stop and remove both containers:** `docker rm -f t10058-api t10058-mcp`.
+- [x] **Step 4: Stop and remove both containers:** `docker rm -f t10058-api t10058-mcp`.
 
 ### Task 4: Records and the commit
 
@@ -161,7 +161,7 @@ Expected: `/health` answers 200. `initialize` returns a `result` with `serverInf
 - Modify: `.specify/specs/10058-dependency-alert-fixes/{spec,plan,tasks}.md` (status `done`, ticks)
 - Modify: this plan (ticks, status line)
 
-- [ ] **Step 1: Write the log entry.** It covers:
+- [x] **Step 1: Write the log entry.** It covers:
   - the alert numbers closed
   - the lockfile entries that moved
   - `npm audit` before (37: 9 high, 28 moderate at 19:35 UTC 2026-12-10) and after, as measured
@@ -170,9 +170,9 @@ Expected: `/health` answers 200. `initialize` returns a `result` with `serverInf
   - the Task 3 smoke results
   - that the plugin suites are left to CI
 
-- [ ] **Step 2: Run** `mise exec node@26 -- npm run lint:docs`. Expected: no errors.
+- [x] **Step 2: Run** `mise exec node@26 -- npm run lint:docs`. Expected: no errors.
 
-- [ ] **Step 3: Review and commit**
+- [x] **Step 3: Review and commit**
 
 Run `/simplify`, then `/code-review` on the staged diff, and apply the findings you can confirm. Then:
 

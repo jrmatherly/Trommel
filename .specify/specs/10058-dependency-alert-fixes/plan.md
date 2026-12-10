@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10058 |
-| Status       | draft |
+| Status       | done |
 | Last updated | 2026-12-10 |
 
 The step-by-step plan is [plan 14](../../../docs/plans/2026-12-10-plan-14-dependency-alerts.md). It lands in one commit: the floors test (red), the three `package.json` values and the regenerated lockfile (green), the schema cases, and the records. Both images are smoke-tested before the commit.

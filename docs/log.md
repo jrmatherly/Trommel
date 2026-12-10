@@ -5,6 +5,36 @@
 
 ---
 
+## 2026-12-10 run 95 — Spec 10058: Dependabot alerts on zod and @graphql-tools/utils
+
+[Plan 14](./plans/2026-12-10-plan-14-dependency-alerts.md), [Spec 10058](../.specify/specs/10058-dependency-alert-fixes/spec.md). It closes the Dependabot alerts whose code runs in production, plus one dev alert that had a fix inside its range. There is no API, GraphQL or MCP tool change.
+
+- **Changed.**
+  - `zod` moves from `^3.23.0` to `^4.6.6` in the root and `apps/mcp` (alerts #1 and #9, GHSA-mrhx-c7xc-m3w5). The MCP SDK loaded `zod/v4` from zod 3.25.76, so the advisory's array check ran in the MCP server.
+  - A root `overrides` entry pins `@graphql-tools/utils` at 12.0.2 (alerts #4 and #8). `@nestjs/graphql` 13.4.5 pins 12.0.0 exactly.
+  - `protobufjs` moves within its range to 7.6.6 (alert #15, dev only).
+- **Lockfile.** Exactly these `node_modules/` entries moved:
+  - `zod` 3.25.76 → 4.6.7, and the nested copy under `@scalar/types` is deduplicated.
+  - `@graphql-tools/utils` 12.0.0 → 12.0.2.
+  - `@whatwg-node/promise-helpers` 1.3.2 → 2.0.2, with a nested `tslib` 2.9.1.
+  - `protobufjs` 7.6.5 → 7.6.6.
+- **npm audit.** 37 before (9 high, 28 moderate, at 19:35 UTC) and 32 after (5 high, 27 moderate). The remaining high ones are `prisma`, `@prisma/config`, `effect`, `deepmerge-ts` and `nx`. No entry is left for zod, `@graphql-tools/utils`, `@nestjs/graphql`, `@nestjs/apollo` or `protobufjs`.
+- **zod 4 behaviour.** `datetime({ offset: true })` now rejects `+0200` and `HH:mmZ`, which zod 3 accepted. Only tests parse with the canonical-job schemas. Two new cases in `canonical-job.schema.spec.ts` pin the change, and the `+0200` one failed on zod 3.
+- **Guard.** `scripts/__tests__/security-floors.spec.ts` fails when any lockfile copy of `zod` is below 4.6.6 or of `@graphql-tools/utils` is below 12.0.2. It failed on both before the move.
+- **Checked:**
+  - type check: exit 0
+  - `test:core`: 233 suites and 7,679 tests
+  - `test:scripts`: 35 suites and 500 tests
+  - `dedup-hybrid`: 128 tests
+  - `lint:docs`
+  - Both images built from the tree. The API, with GraphQL and auth on, answered `/health` 200 (0.13.0) and `{ __typename }` with `Query`, with no ERROR line. The MCP server answered `/health` 200 and a JSON-RPC `initialize` with `serverInfo`, and 401 without its token.
+  - The plugin suites are left to CI.
+- **Accepted residue**, each alert still open on GitHub (spec §3.3):
+  - `css-what` #17 to #19. It's reached through cheerio, and Trommel only parses selectors written in its own plugin code. The fix, 8.1.0, is outside `css-select`'s `^6` and is still inside the 7-day wait.
+  - `nx` #2 and #5 to #7.
+  - `glob` #12 and #14, and `minimatch` #10 and #13. These are dev only, and the fix needs major upgrades plus changes to our own `overrides`.
+- **Reviewed.** A fresh reviewer read the plan before the work and returned adopt with fixes, applied in `f7aac1854`.
+
 ## 2026-12-10 run 94 — 0.13.0 first two hours
 
 Home-cluster's report on 0.13.0's first two hours ([plan 13](./plans/completed/2026-12-10-plan-13-after-0-12-0.md) Phase R Step 4), read-only from VictoriaLogs. It covers 14:49:41 to 16:49:41 UTC 2026-12-10 and 7 searches, one every 15 minutes from 15:01 to 16:31. The api pod ran the whole window, and api and mcp had 0 restarts at 18:05 UTC.

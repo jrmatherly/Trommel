@@ -1,5 +1,9 @@
 # Upgrade Guide
 
+## 0.13.1 (unreleased) — dependency security fixes (Spec 10058)
+
+No configuration change and no API change. The MCP server runs on `zod` 4.6 and the API's GraphQL module on `@graphql-tools/utils` 12.0.2, closing Dependabot alerts on both. A code that imports `@ever-jobs/models`' zod schemas sees one stricter rule: a timestamp offset needs a colon (`+02:00`, not `+0200`) and a time needs seconds.
+
 ## 0.13.0 (2026-12-10) — startupjobs, elixirjobs and larajobs deleted, a failed breaker probe once per window (Specs 10056 and 10057)
 
 **Breaking: three retired boards are deleted (Spec 10056).**

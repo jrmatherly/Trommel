@@ -63,6 +63,15 @@ describe('CanonicalJobSchema (Spec 003 / T03)', () => {
     expect(result.success).toBe(false);
   });
 
+  // zod 4 (Spec 10058) requires a colon in the offset; zod 3 accepted +0200.
+  it('rejects a mergedAt offset without a colon', () => {
+    expect(CanonicalJobSchema.safeParse({ ...fixture, mergedAt: '2026-12-10T12:00:00+0200' }).success).toBe(false);
+  });
+
+  it('accepts a mergedAt offset with a colon', () => {
+    expect(CanonicalJobSchema.safeParse({ ...fixture, mergedAt: '2026-12-10T12:00:00+02:00' }).success).toBe(true);
+  });
+
   it('round-trips via parse → no field mutation', () => {
     const parsed = CanonicalJobSchema.parse(fixture);
     expect(parsed).toEqual(fixture);

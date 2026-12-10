@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10058 |
-| Status       | draft |
+| Status       | done |
 | Area         | `package.json`, `apps/mcp/package.json`, `package-lock.json`; a test in `scripts/__tests__` |
 | Last updated | 2026-12-10 |
 
@@ -36,7 +36,7 @@ One dev-only alert also has a fix inside its range: #15 (low), `protobufjs` 7.6.
   | `node_modules/protobufjs` | 7.6.5 | 7.6.6 |
 
   The diff also moves the `zod` range in the lockfile's root and `apps/mcp` entries, utils' `@whatwg-node/promise-helpers` range, and promise-helpers' `engines` (`node >=22.15.0`; the images run 26.14.0). Every moved version is older than Renovate's 7 days. `npm audit` after the change, measured at 19:20 UTC: 32 (5 high, 27 moderate). The 5 high are `prisma`, `@prisma/config`, `effect`, `deepmerge-ts` and `nx`. The moderate count moves with new advisories, so the acceptance is the high set and the absence of the fixed packages, not a total.
-- A new test, `scripts/__tests__/security-floors.spec.ts`, fails when any copy of `zod` or `@graphql-tools/utils` in the lockfile is below its fixed version, or when neither is present. `protobufjs` moves but gets no floor: it is a low, dev-only alert, and a test pinning it would fail if `testcontainers` dropped it. It works like `prisma-versions.spec.ts`, which reads the lockfile.
+- A new test, `scripts/__tests__/security-floors.spec.ts`, fails when any copy of `zod` or `@graphql-tools/utils` in the lockfile is below its fixed version, or when either is absent. `protobufjs` moves but gets no floor: it is a low, dev-only alert, and a test pinning it would fail if `testcontainers` dropped it. It works like `prisma-versions.spec.ts`, which reads the lockfile.
 - Records: this spec, its plan and tasks, the `docs/log.md` entry, `docs/index.md` rows, and the two `deviations.md` rows for `package-lock.json` and `overrides`.
 
 ## 3. Decisions
