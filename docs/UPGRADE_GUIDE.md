@@ -1,5 +1,13 @@
 # Upgrade Guide
 
+## 0.13.0 (unreleased) — startupjobs, elixirjobs and larajobs deleted (Spec 10056)
+
+**Breaking: three retired boards are deleted (Spec 10056).**
+
+- `startupjobs`, `elixirjobs` and `larajobs`, retired in 0.12.0, are gone with their `Site` values. A request that names one is a 400 (REST) or a `Site` enum error (GraphQL). Remove them from every `siteType` list. An `EVER_JOBS_DISABLED_SOURCES` entry naming one now warns at startup as an unknown site, as the 0.12.0 notes said; remove it.
+- Startup no longer logs a `Skipping retired plugin:` line.
+- An MCP `search_jobs` or `search_remote_jobs` call that names one as `source` now fails with `Search failed: Request failed with status code 400`, where 0.12.0 returned no jobs and no error.
+
 ## 0.12.0 (2026-12-09) — sources that need a company input, a plugin's warn once per window, ICU-independent country names, StartupJobs, elixirjobs and larajobs retired (Specs 10050 to 10055)
 
 **elixirjobs and larajobs are retired (Specs 10054 and 10055, Q-168 and Q-169).** Drop `elixirjobs` and `larajobs` from `EVER_JOBS_DISABLED_SOURCES` if they are there: 0.12.0 ignores them, and once 0.13.0 deletes the plugins the entries log an unknown site. Startup logs a `Skipping retired plugin:` line for each, with `retired (Q-168)` and `retired (Q-169)`. Their hourly `elixirjobs: fetch_error` and `larajobs: bad_input` ERROR lines are gone.

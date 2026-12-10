@@ -151,7 +151,6 @@ export const SOURCE_MARKETS: Readonly<Partial<Record<Site, SourceMarket>>> = Obj
   [Site.WELLFOUND]: GLOBAL,
   [Site.JOBSBYLEVEL]: GLOBAL,
   [Site.RELIEFWEB]: GLOBAL,
-  [Site.STARTUPJOBS]: GLOBAL,
   // Undetermined (2026-12-08 research): global until shown otherwise.
   [Site.UNDPJOBS]: GLOBAL,
   [Site.DEVITJOBS]: GLOBAL,

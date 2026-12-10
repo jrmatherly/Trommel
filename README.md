@@ -1138,11 +1138,7 @@ Searches `searchTerm` in one Bayt market: `country` when it is a Bayt market (UA
 
 `iosdevjobs`, `jobsacuk`, `web3career`, `monster`, `careerbuilder`, `authenticjobs` and `careeronestop` were retired in 0.10.0 (Spec 10038, Q-163), because none could return jobs within the crawl policy, and deleted in 0.11.0 (Spec 10049): naming one is now a 400. No source is retired in 0.11.0.
 
-`startupjobs` is retired in 0.12.0 (Spec 10052, Q-167): both of its endpoints answer our User-Agent with a Cloudflare challenge. Naming it gets a `not_registered` row `retired (Q-167)`; the package and `Site` value go in 0.13.0.
-
-`elixirjobs` is retired in 0.12.0 (Spec 10054, Q-168): its feed answered HTTP 500 on every production search of 2026-12-09. Naming it gets a `not_registered` row `retired (Q-168)`; the package and `Site` value go in 0.13.0.
-
-`larajobs` is retired in 0.12.0 (Spec 10055, Q-169): its RSS feed is gone (404), and the board's replacement, an OAuth MCP server, is for personal, non-commercial use only. Naming it gets a `not_registered` row `retired (Q-169)`; the package and `Site` value go in 0.13.0.
+`startupjobs` (Spec 10052, Q-167: both of its endpoints answered our User-Agent with a Cloudflare challenge), `elixirjobs` (Spec 10054, Q-168: its feed answered HTTP 500 on every production search of 2026-12-09) and `larajobs` (Spec 10055, Q-169: its RSS feed was gone, and its replacement, an OAuth MCP server, is for personal, non-commercial use only) were retired in 0.12.0 and deleted in 0.13.0 (Spec 10056): naming one is now a 400. No source is retired in 0.13.0.
 
 ### BDJobs
 

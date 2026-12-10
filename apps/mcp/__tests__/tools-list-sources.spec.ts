@@ -9,7 +9,8 @@ describe('listSources — query (Spec 10005)', () => {
     // Spec 10022: naukri, joinrise and echojobs left the curated list (158 before);
     // Spec 10035: drupaljobs, functionalworks, crunchboard and androidjobs (155 before);
     // Spec 10038: the seven Q-163 boards (151 before); Spec 10049 deleted them, so the count holds;
-    // Spec 10052: startupjobs (144 before); Spec 10054: elixirjobs (143 before); Spec 10055: larajobs (142 before).
+    // Spec 10052: startupjobs (144 before); Spec 10054: elixirjobs (143 before); Spec 10055: larajobs (142 before);
+    // Spec 10056 deleted those three, so the count holds.
     const result = listSources('all');
     expect(result.sources).toHaveLength(141);
     expect(result.total).toBe(141);

@@ -123,7 +123,7 @@ describe('ScrapeAwareLogger (Spec 10045)', () => {
  * per (site, context, message) and window; repeats inside the window at debug.
  */
 describe('ScrapeAwareLogger warn repeat window (Spec 10051)', () => {
-  const plugin = new Logger('StartupJobsService');
+  const plugin = new Logger('HimalayasService');
   const other = new Logger('GlassdoorService');
   let clock = 0;
 
@@ -149,34 +149,34 @@ describe('ScrapeAwareLogger warn repeat window (Spec 10051)', () => {
 
   it('prints the first copy at warn and a repeat within the window at debug', () => {
     const printed = installWindow(60);
-    inScrape('startupjobs', () => plugin.warn('Primary API failed'));
+    inScrape('himalayas', () => plugin.warn('Primary API failed'));
     clock += 59 * 60_000;
-    inScrape('startupjobs', () => plugin.warn('Primary API failed'));
+    inScrape('himalayas', () => plugin.warn('Primary API failed'));
     expect(levels(printed, 'Primary API failed')).toEqual(['WARN', 'DEBUG']);
   });
 
   it('prints at warn again once the window has passed', () => {
     const printed = installWindow(60);
-    inScrape('startupjobs', () => plugin.warn('Primary API failed'));
+    inScrape('himalayas', () => plugin.warn('Primary API failed'));
     clock += 60 * 60_000;
-    inScrape('startupjobs', () => plugin.warn('Primary API failed'));
+    inScrape('himalayas', () => plugin.warn('Primary API failed'));
     expect(levels(printed, 'Primary API failed')).toEqual(['WARN', 'WARN']);
   });
 
   it('keys on the site, the context and the message', () => {
     const printed = installWindow(60);
-    inScrape('startupjobs', () => plugin.warn('same text'));
+    inScrape('himalayas', () => plugin.warn('same text'));
     inScrape('glassdoor', () => plugin.warn('same text'));
-    inScrape('startupjobs', () => other.warn('same text'));
-    inScrape('startupjobs', () => plugin.warn('other text'));
+    inScrape('himalayas', () => other.warn('same text'));
+    inScrape('himalayas', () => plugin.warn('other text'));
     expect(levels(printed, 'same text')).toEqual(['WARN', 'WARN', 'WARN']);
     expect(levels(printed, 'other text')).toEqual(['WARN']);
   });
 
   it('prints every copy at warn when the window is 0', () => {
     const printed = installWindow(0);
-    inScrape('startupjobs', () => plugin.warn('every time'));
-    inScrape('startupjobs', () => plugin.warn('every time'));
+    inScrape('himalayas', () => plugin.warn('every time'));
+    inScrape('himalayas', () => plugin.warn('every time'));
     expect(levels(printed, 'every time')).toEqual(['WARN', 'WARN']);
   });
 
@@ -189,9 +189,9 @@ describe('ScrapeAwareLogger warn repeat window (Spec 10051)', () => {
 
   it('keys a non-string message by its serialised text', () => {
     const printed = installWindow(60);
-    inScrape('startupjobs', () => plugin.warn({ status: 503 }));
-    inScrape('startupjobs', () => plugin.warn({ status: 503 }));
-    inScrape('startupjobs', () => plugin.warn({ status: 404 }));
+    inScrape('himalayas', () => plugin.warn({ status: 503 }));
+    inScrape('himalayas', () => plugin.warn({ status: 503 }));
+    inScrape('himalayas', () => plugin.warn({ status: 404 }));
     // Nest prints an object on lines of its own after the level's header.
     const headers = printed.map((p) => levelOf(p.text)).filter((l) => l !== undefined);
     expect(headers).toEqual(['WARN', 'DEBUG', 'WARN']);

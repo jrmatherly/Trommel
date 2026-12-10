@@ -400,7 +400,6 @@ import { DjinniModule } from './source-djinni';
 import { DribbbleModule } from './source-dribbble';
 import { DuunitoriModule } from './source-duunitori';
 import { EcojobsModule } from './source-ecojobs';
-import { ElixirJobsModule } from './source-elixirjobs';
 import { EurojobsModule } from './source-eurojobs';
 import { ExaModule } from './source-exa';
 import { FindWorkModule } from './source-findwork';
@@ -436,7 +435,6 @@ import { JobstreetModule } from './source-jobstreet';
 import { JobTechDevModule } from './source-jobtechdev';
 import { JoobleModule } from './source-jooble';
 import { LandingJobsModule } from './source-landingjobs';
-import { LaraJobsModule } from './source-larajobs';
 import { LinkedInModule } from './source-linkedin';
 import { MycareersfutureModule } from './source-mycareersfuture';
 import { NavJobsModule } from './source-navjobs';
@@ -455,7 +453,6 @@ import { RemoteOkModule } from './source-remoteok';
 import { RemotiveModule } from './source-remotive';
 import { SimplyHiredModule } from './source-simplyhired';
 import { SnagajobModule } from './source-snagajob';
-import { StartupJobsModule } from './source-startupjobs';
 import { StepStoneModule } from './source-stepstone';
 import { SwissdevjobsModule } from './source-swissdevjobs';
 import { TalrooModule } from './source-talroo';
@@ -2349,7 +2346,6 @@ export const ALL_SOURCE_MODULES = [
   DribbbleModule,
   DuunitoriModule,
   EcojobsModule,
-  ElixirJobsModule,
   EurojobsModule,
   ExaModule,
   FindWorkModule,
@@ -2384,7 +2380,6 @@ export const ALL_SOURCE_MODULES = [
   JobTechDevModule,
   JoobleModule,
   LandingJobsModule,
-  LaraJobsModule,
   LinkedInModule,
   MycareersfutureModule,
   NavJobsModule,
@@ -2403,7 +2398,6 @@ export const ALL_SOURCE_MODULES = [
   RemotiveModule,
   SimplyHiredModule,
   SnagajobModule,
-  StartupJobsModule,
   StepStoneModule,
   SwissdevjobsModule,
   TalrooModule,

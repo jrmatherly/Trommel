@@ -12,15 +12,12 @@ import {
 } from '@ever-jobs/plugin';
 
 // Spec 10022 — retirement; Spec 10036 deleted the first three (Q-159); Spec 10035 retired four closed boards (Q-162),
-// deleted by Spec 10042; Spec 10038 retired seven more (Q-163), deleted by Spec 10049.
+// deleted by Spec 10042; Spec 10038 retired seven more (Q-163), deleted by Spec 10049; Specs 10052, 10054 and 10055
+// retired three (Q-167 to Q-169), deleted by Spec 10056.
 describe('RETIREMENTS (Spec 10049)', () => {
-  it('retires StartupJobs (Spec 10052, Q-167), elixirjobs (Spec 10054, Q-168) and larajobs (Spec 10055, Q-169) until 0.13.0', () => {
-    expect(RETIREMENTS).toEqual({
-      [Site.STARTUPJOBS]: { question: 'Q-167', removeIn: '0.13.0' },
-      [Site.ELIXIRJOBS]: { question: 'Q-168', removeIn: '0.13.0' },
-      [Site.LARAJOBS]: { question: 'Q-169', removeIn: '0.13.0' },
-    });
-    expect(RETIRED_SOURCES).toEqual([Site.STARTUPJOBS, Site.ELIXIRJOBS, Site.LARAJOBS]);
+  it('is empty until the next retirement', () => {
+    expect(RETIREMENTS).toEqual({});
+    expect(RETIRED_SOURCES).toEqual([]);
     expect(isRetiredSource(Site.HIMALAYAS)).toBe(false);
   });
 

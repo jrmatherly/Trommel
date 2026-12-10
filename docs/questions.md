@@ -22,6 +22,8 @@
 
 **Resolution (2026-12-09):** **A** (default — proceeding; the owner pointed to the developers page, and its terms rule out B and C). A board that offers a usable feed again leaves the list.
 
+**Done (2026-12-10, plan 13 Phase 1):** deleted in 0.13.0 ([Spec 10056](../.specify/specs/10056-delete-q167-q169-boards/spec.md)). It did not come back first.
+
 ---
 
 ## Q-168 — Retire elixirjobs
@@ -34,6 +36,8 @@
 - **B. Keep it**, reporting `fetch_error` on every search and an ERROR line an hour.
 
 **Resolution (plan 12 R2's own rule, 2026-12-09):** **A** (default — proceeding): it failed all day. A board that answers again leaves the list (Q-163).
+
+**Done (2026-12-10, plan 13 Phase 1):** deleted in 0.13.0 ([Spec 10056](../.specify/specs/10056-delete-q167-q169-boards/spec.md)). It did not come back first.
 
 ---
 
@@ -48,6 +52,8 @@
 - **C. Leave it.**
 
 **Resolution (plan 12 W2's own rule, 2026-12-09):** **A** (default — proceeding): the plan retires it when both endpoints are unusable within the crawl policy. A board that answers again leaves the list (Q-163).
+
+**Done (2026-12-10, plan 13 Phase 1):** deleted in 0.13.0 ([Spec 10056](../.specify/specs/10056-delete-q167-q169-boards/spec.md)). It did not come back first.
 
 ---
 

@@ -78,7 +78,6 @@ import { ZoomModule } from '@ever-jobs/source-company-zoom';
 import { TheMuseModule } from '@ever-jobs/source-themuse';
 import { WorkingNomadsModule } from '@ever-jobs/source-workingnomads';
 import { FourDayWeekModule } from '@ever-jobs/source-4dayweek';
-import { StartupJobsModule } from '@ever-jobs/source-startupjobs';
 import { NoDeskModule } from '@ever-jobs/source-nodesk';
 import { JobstreetModule } from '@ever-jobs/source-jobstreet';
 // Phase 10: Government boards & ATS expansion
@@ -98,7 +97,6 @@ import { CryptoJobsListModule } from '@ever-jobs/source-cryptojobslist';
 import { JobspressoModule } from '@ever-jobs/source-jobspresso';
 import { HigherEdJobsModule } from '@ever-jobs/source-higheredjobs';
 import { FossJobsModule } from '@ever-jobs/source-fossjobs';
-import { LaraJobsModule } from '@ever-jobs/source-larajobs';
 import { PythonJobsModule } from '@ever-jobs/source-pythonjobs';
 import { RealWorkFromAnywhereModule } from '@ever-jobs/source-realworkfromanywhere';
 import { GolangJobsModule } from '@ever-jobs/source-golangjobs';
@@ -130,7 +128,6 @@ import { CoroflotModule } from '@ever-jobs/source-coroflot';
 import { BerlinStartupJobsModule } from '@ever-jobs/source-berlinstartupjobs';
 // Phase 19: Tech niche, crypto, regional expansion
 import { RailsJobsModule } from '@ever-jobs/source-railsjobs';
-import { ElixirJobsModule } from '@ever-jobs/source-elixirjobs';
 import { CryptocurrencyJobsModule } from '@ever-jobs/source-cryptocurrencyjobs';
 import { HasJobModule } from '@ever-jobs/source-hasjob';
 // Phase 20: European regional & niche expansion
@@ -270,7 +267,6 @@ import { CompareCommand } from './commands/compare.command';
     TheMuseModule,
     WorkingNomadsModule,
     FourDayWeekModule,
-    StartupJobsModule,
     NoDeskModule,
     JobstreetModule,
     // Phase 10: Government boards & ATS expansion
@@ -290,7 +286,6 @@ import { CompareCommand } from './commands/compare.command';
     JobspressoModule,
     HigherEdJobsModule,
     FossJobsModule,
-    LaraJobsModule,
     PythonJobsModule,
     RealWorkFromAnywhereModule,
     GolangJobsModule,
@@ -322,7 +317,6 @@ import { CompareCommand } from './commands/compare.command';
     BerlinStartupJobsModule,
     // Phase 19: Tech niche, crypto, regional expansion
     RailsJobsModule,
-    ElixirJobsModule,
     CryptocurrencyJobsModule,
     HasJobModule,
     // Phase 20: European regional & niche expansion

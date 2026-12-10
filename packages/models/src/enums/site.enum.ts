@@ -90,7 +90,6 @@ export enum Site {
   THEMUSE = 'themuse',
   WORKINGNOMADS = 'workingnomads',
   FOURDAYWEEK = 'fourdayweek',
-  STARTUPJOBS = 'startupjobs',
   NODESK = 'nodesk',
   JOBSTREET = 'jobstreet',
   // Phase 10: Government boards & ATS expansion
@@ -111,7 +110,6 @@ export enum Site {
   JOBSPRESSO = 'jobspresso',
   HIGHEREDJOBS = 'higheredjobs',
   FOSSJOBS = 'fossjobs',
-  LARAJOBS = 'larajobs',
   PYTHONJOBS = 'pythonjobs',
   REALWORKFROMANYWHERE = 'realworkfromanywhere',
   GOLANGJOBS = 'golangjobs',
@@ -143,7 +141,6 @@ export enum Site {
   BERLINSTARTUPJOBS = 'berlinstartupjobs',
   // Phase 19: Tech niche, crypto, regional expansion
   RAILSJOBS = 'railsjobs',
-  ELIXIRJOBS = 'elixirjobs',
   CRYPTOCURRENCYJOBS = 'cryptocurrencyjobs',
   HASJOB = 'hasjob',
   // Phase 20: European regional & niche expansion
