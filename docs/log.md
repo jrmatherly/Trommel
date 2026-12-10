@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-10 run 94 — 0.13.0 first two hours
+
+Home-cluster's report on 0.13.0's first two hours ([plan 13](./plans/completed/2026-12-10-plan-13-after-0-12-0.md) Phase R Step 4), read-only from VictoriaLogs. It covers 14:49:41 to 16:49:41 UTC 2026-12-10 and 7 searches, one every 15 minutes from 15:01 to 16:31. The api pod ran the whole window, and api and mcp had 0 restarts at 18:05 UTC.
+
+- **Breaker, as Step 4 predicted:** pass. Glassdoor, greenjobsboard, indeed and themuse each printed one `closed → open (5 consecutive failures)` at 16:00:01. That is the fifth failed search, about 70 minutes after the restart, with no probe line before it. Each printed one `half-open → open (probe failure)` WARN at 16:15:01. The 16:30 and 16:45 probe failures logged at debug, so Spec 10057's fold works. That makes 4 probe WARN over 7 searches, 0.6 per search, against 3.7 on 0.12.0 (run 93).
+- **WARN per search:** 49 WARN from 0.13.0 over 7 searches is 7.0, against 7.9 on 0.12.0. A 50th WARN in the window is the old pod's SIGTERM drain at 14:49:52. The 15h hour averaged 5.5 and the 16h hour 8.3. The 16h hour holds all 8 breaker lines, which are a one-off cost after each restart. Without the trips, the rate is the per-source set (17 lines, printed once per 60-minute window, twice in the window) plus about one folded probe line an hour per tripped site. That is close to the 5 per search that run 93 predicted. This is inferred, and the 24 h report measures it.
+- **Other WARN:** 2 start-up lines (`JOBDATAAPI_API_KEY`, `RELIEFWEB_APPNAME`). The per-source set: 11 `robots_disallowed` (10 on 0.12.0), 4 `blocked`, jooble partial and ZipRecruiter session init. Also dice partial once, dribbble timeout once, snagajob robots twice (two terms) and jobsbylevel 3.
+- **ERROR:** 0. **`Skipping retired plugin:`:** 0 lines.
+- **Watch-only lines (G2):** railsjobs printed no `fetch_error`, and every run found 0 jobs. Jobsbylevel hit Level's daily fair-use limit at 15:00:17. It printed the limit line, a `partial - 1 of 1 detail fetches failed` at 15:01:29 and one `refused detail … (fetch_error); stopping detail reads`, then nothing more, and its listings kept returning jobs. Neither repeats, so both stay watch-only.
+
+Home-cluster did not check the 16:45 search, the `EVER_JOBS_LOG_REPEAT_MINUTES` value or pod memory. The 24 h figures are due about 14:50 UTC 2026-12-11. Nothing here opens a spec.
+
 ## 2026-12-10 run 93 — 0.12.0 partial report
 
 Home-cluster's 0.12.0 report ([plan 13](./plans/completed/2026-12-10-plan-13-after-0-12-0.md) G1 and G2, follow-ups since run 92), read-only from VictoriaLogs. It covers 22:33:41 UTC 2026-12-09 to 14:49:41 UTC 2026-12-10, about 16.3 h and 65 searches; it is partial because 0.13.0 replaced 0.12.0 early (run 91). Every G1 mark passes:
