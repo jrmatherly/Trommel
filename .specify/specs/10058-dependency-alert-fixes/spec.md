@@ -7,7 +7,7 @@
 | Area         | `package.json`, `apps/mcp/package.json`, `package-lock.json`; a test in `scripts/__tests__` |
 | Last updated | 2026-12-10 |
 
-Plan 14 ([plan](../../../docs/plans/2026-12-10-plan-14-dependency-alerts.md)). Every claim below was read or measured at `f76964dcc` on 2026-12-10.
+Plan 14 ([plan](../../../docs/plans/completed/2026-12-10-plan-14-dependency-alerts.md)). Every claim below was read or measured at `f76964dcc` on 2026-12-10.
 
 ## 1. Problem
 

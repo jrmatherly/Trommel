@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-10 |
 
-The step-by-step plan is [plan 14](../../../docs/plans/2026-12-10-plan-14-dependency-alerts.md). It lands in one commit: the floors test (red), the three `package.json` values and the regenerated lockfile (green), the schema cases, and the records. Both images are smoke-tested before the commit.
+The step-by-step plan is [plan 14](../../../docs/plans/completed/2026-12-10-plan-14-dependency-alerts.md). It lands in one commit: the floors test (red), the three `package.json` values and the regenerated lockfile (green), the schema cases, and the records. Both images are smoke-tested before the commit.
 
 Packages touched: the root and `apps/mcp` manifests, `package-lock.json`, `scripts/__tests__`, and a test in `packages/models`. No source file changes.
 

@@ -5,6 +5,21 @@
 
 ---
 
+## 2026-12-10 run 98 — 0.13.1 deployed; plan 14 closed
+
+Home-cluster deployed 0.13.1. Its commit `9dc8e146` was pushed at 20:20:01 UTC 2026-12-10, after Assay's `jobs-sync-29948895` finished, and the pods were up at 20:20:21 UTC. Every check below was measured by home-cluster:
+
+- **Images.** Before the push, `crane` showed both index digests match run 97's, each has a linux/amd64 build, and both carry the revision label `a0466e26`.
+- **Startup.** API `/health` reports 0.13.1, healthy, markets `["US"]`. MCP `/health` reports 0.13.1, healthy.
+- **Logs since boot.** api and mcp have 0 ERROR lines and 0 `Skipping retired plugin:` lines. The api boot WARNs are the usual two, `JOBDATAAPI_API_KEY` and `RELIEFWEB_APPNAME`.
+- **Pods.** api and mcp are 1/1 with 0 restarts. redis-0 has been Running since 19:44:40 UTC (redis 8.12.2 from that day's update batch).
+
+Assay acknowledged 0.13.1 with nothing to change on the jobs-api contract. Its `pnpm-lock.yaml` holds only zod 4.6.7 and no `@graphql-tools/utils`, so the three advisories do not apply there.
+
+The 0.13.0 24 h report, due around 14:50 UTC on 2026-12-11, will split its window: 0.13.0 from 14:50 to 20:20 UTC on 2026-12-10, then 0.13.1 from 20:20 UTC onward. 0.13.1 changes nothing in logging, so the 7.9 WARN per search baseline (run 93) still applies.
+
+Plan 14 is closed, moved to [`completed/`](./plans/completed/2026-12-10-plan-14-dependency-alerts.md).
+
 ## 2026-12-10 run 97 — 0.13.1 released
 
 The signed, annotated tag `v0.13.1` is on `a0466e261`, after CI run 48633665383 passed on that commit. Release run 48636353405 passed and pushed both images, tagged `0.13.1` and with the commit sha:
@@ -12,15 +27,15 @@ The signed, annotated tag `v0.13.1` is on `a0466e261`, after CI run 48633665383 
 - `ghcr.io/jrmatherly/trommel-api:0.13.1@sha256:2051f822b87b1366809bd2cb043f2a6abdf501dd1fd8984725eed95b098ed4bb`
 - `ghcr.io/jrmatherly/trommel-mcp:0.13.1@sha256:815e578c9d1d92f27c630a656e56d304314cd81c23647b1c01d20245de576e01`
 
-The home-cluster coordinator has the digests to deploy. Assay was told that nothing changes for it. Dependabot closed #1, #4, #8, #9 and #15 after the push, and the 11 still open are the accepted residue in spec §3.3 (#2, #5 to #7, #10, #12 to #14, #17 to #19). The deploy is the open step of [plan 14](./plans/2026-12-10-plan-14-dependency-alerts.md) Phase R.
+The home-cluster coordinator has the digests to deploy. Assay was told that nothing changes for it. Dependabot closed #1, #4, #8, #9 and #15 after the push, and the 11 still open are the accepted residue in spec §3.3 (#2, #5 to #7, #10, #12 to #14, #17 to #19). The deploy is the open step of [plan 14](./plans/completed/2026-12-10-plan-14-dependency-alerts.md) Phase R.
 
 ## 2026-12-10 run 96 — 0.13.1 release commit
 
-Version 0.13.1 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `API_CHANGELOG.md` gets `[0.13.1]` below an empty `[Unreleased]`, and the upgrade guide's 0.13.1 section is dated. The release holds Spec 10058 ([plan 14](./plans/2026-12-10-plan-14-dependency-alerts.md) Tasks 1 to 4, run 95): `zod` 4.6 and `@graphql-tools/utils` 12.0.2 for the Dependabot alerts, with no API change. The tag follows a green CI run on this commit.
+Version 0.13.1 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `API_CHANGELOG.md` gets `[0.13.1]` below an empty `[Unreleased]`, and the upgrade guide's 0.13.1 section is dated. The release holds Spec 10058 ([plan 14](./plans/completed/2026-12-10-plan-14-dependency-alerts.md) Tasks 1 to 4, run 95): `zod` 4.6 and `@graphql-tools/utils` 12.0.2 for the Dependabot alerts, with no API change. The tag follows a green CI run on this commit.
 
 ## 2026-12-10 run 95 — Spec 10058: Dependabot alerts on zod and @graphql-tools/utils
 
-[Plan 14](./plans/2026-12-10-plan-14-dependency-alerts.md), [Spec 10058](../.specify/specs/10058-dependency-alert-fixes/spec.md). It closes the Dependabot alerts whose code runs in production, plus one dev alert that had a fix inside its range. There is no API, GraphQL or MCP tool change.
+[Plan 14](./plans/completed/2026-12-10-plan-14-dependency-alerts.md), [Spec 10058](../.specify/specs/10058-dependency-alert-fixes/spec.md). It closes the Dependabot alerts whose code runs in production, plus one dev alert that had a fix inside its range. There is no API, GraphQL or MCP tool change.
 
 - **Changed.**
   - `zod` moves from `^3.23.0` to `^4.6.6` in the root and `apps/mcp` (alerts #1 and #9, GHSA-mrhx-c7xc-m3w5). The MCP SDK loaded `zod/v4` from zod 3.25.76, so the advisory's array check ran in the MCP server.
