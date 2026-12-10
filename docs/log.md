@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-10 run 90 — 0.13.0 released
+
+On the owner's yes (push after a fresh review of the release commit, which found nothing to fix; tag once CI is green): `develop` pushed `c139fcff7..826a50077`. CI run 48567888854 was green on `826a50077` (push event). Signed annotated tag `v0.13.0` on `826a50077`. Release run 48570504546 published both images:
+- `ghcr.io/jrmatherly/trommel-api:0.13.0@sha256:29d325f933509a1e1f76752e003e23ddb12665037b660cf3fe85da812ec69460`
+- `ghcr.io/jrmatherly/trommel-mcp:0.13.0@sha256:a76409b86aa61ea1612eb28d1024eeb02d0c4b16ef08483ee3485bfbeaecc202`
+
+Deploy asked of home-cluster (Phase R Step 4); change notes sent to Assay (Step 5). 0.12.0's 24 h report (Phase G) had not arrived and did not gate the release (run 87).
+
 ## 2026-12-10 run 89 — 0.13.0 release commit
 
 Version 0.13.0 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `API_CHANGELOG.md` gets `[0.13.0]` below an empty `[Unreleased]`, and the upgrade guide's 0.13.0 section is dated. The release holds Specs 10056 and 10057 (plan 13 Phases 1 and 2) and run 88's review fixes. Push and tag wait on the owner's yes. 0.12.0's 24 h report (Phase G) has not arrived and does not gate the release (run 87).
