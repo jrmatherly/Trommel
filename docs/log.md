@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-10 run 91 — 0.13.0 deployed
+
+Home-cluster's report (follow-up 1 of 3, plan 13 Phase R Step 4). Pushed 14:49:41 UTC 2026-12-10 (home-cluster `90e45534`), after Assay's 14:45 sync had finished; both pods Running by 14:50 UTC. The running digests match run 90, are `linux/amd64` and carry revision `826a50077`. Pre-check passed: no `siteType` list or `EVER_JOBS_DISABLED_SOURCES` entry in home-cluster names a deleted board (neither setting is set anywhere, templates or pod env). `/health` reports healthy, 0.13.0, markets `["US"]`, RSS 290 MB. At startup (14:50:06 UTC) the `Markets: US (32 boards not registered, 4 checked per request)` and `Sources without credentials: adzuna, careerjet, exa, findwork, homerun, talroo, upwork, usajobs` lines match 0.12.0's (22:33:55 UTC 2026-12-09), there is no `Skipping retired plugin:` line (0.12.0 printed three), the only WARNs are the usual `JOBDATAAPI_API_KEY` and `RELIEFWEB_APPNAME` ones, and there is no ERROR. All of the plan's startup marks pass. 0.12.0 ran about 16 h (22:33:41 UTC 2026-12-09 to 14:49:41 UTC 2026-12-10); the owner chose to deploy before its 24 h were up, so its report covers that window and is marked partial. Still to come, as follow-ups: 0.13.0's first two hours (~16:50 UTC), its 24 h figures (~14:50 UTC 2026-12-11) and 0.12.0's partial report.
+
 ## 2026-12-10 run 90 — 0.13.0 released
 
 On the owner's yes (push after a fresh review of the release commit, which found nothing to fix; tag once CI is green): `develop` pushed `c139fcff7..826a50077`. CI run 48567888854 was green on `826a50077` (push event). Signed annotated tag `v0.13.0` on `826a50077`. Release run 48570504546 published both images:
