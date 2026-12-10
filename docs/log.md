@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-10 run 93 — 0.12.0 partial report
+
+Home-cluster's 0.12.0 report ([plan 13](./plans/completed/2026-12-10-plan-13-after-0-12-0.md) G1 and G2, follow-ups since run 92), read-only from VictoriaLogs. It covers 22:33:41 UTC 2026-12-09 to 14:49:41 UTC 2026-12-10, about 16.3 h and 65 searches; it is partial because 0.13.0 replaced 0.12.0 early (run 91). Every G1 mark passes:
+
+- **WARN per search, at most about 8:** pass, at the limit. 514 WARN over 65 searches is 7.9; the first hour had 23, all in the first search, and the 61 searches after it averaged 8.0. Most hours ran 8.2 to 10.0 per search, four ran 4.2 to 5.2. The floor is the breaker's `half-open → open (probe failure)` line for glassdoor, greenjobsboard, indeed and themuse: 60 lines each, 3.7 per search, never folded on 0.12.0. The per-source set (10 `robots_disallowed`, 4 `blocked`, jooble partial, ZipRecruiter session init; 16 lines) printed 14 times in 16 h, about once per 60-minute `EVER_JOBS_LOG_REPEAT_MINUTES` window.
+- **No startupjobs, elixirjobs or larajobs row:** pass. They appear only in the startup `Skipping retired plugin:` lines.
+- **No jsonld or notion-pages row:** pass. jsonld logs `skipped, needs companyUrl` at debug once per search and is not a row (every search outcome sums to 54); notion and notion-pages appear only in the startup plugin list.
+- **No `larajobs: bad_input` or `elixirjobs: fetch_error` ERROR:** pass. The window's only ERROR was `railsjobs: fetch_error` (500) at 02:01:24 UTC, the one already seen in run 83.
+
+G2: railsjobs did not repeat, and jobsbylevel printed 5 fair-use and rate-limit WARN lines in 16 h. Neither repeats all day, so neither gets a decision; both stay watch-only. The 3.7 breaker lines per search are what Spec 10057 (0.13.0) folds to one per tripped site per window. At about 4 searches an hour that predicts roughly 5 WARN per search on 0.13.0 (inferred, not measured); the 0.13.0 24 h report checks it against this report's 7.9. Nothing here opens a spec.
+
 ## 2026-12-10 run 92 — Plan 13 closed
 
 [Plan 13](./plans/completed/2026-12-10-plan-13-after-0-12-0.md) is done: 0.13.0 (Specs 10056 and 10057) is released (run 90) and deployed (run 91), and Assay has its change notes and the deploy time. Phase R Step 6 is ticked, and the plan moves to `docs/plans/completed/` with every link to it updated (Specs 10056 and 10057, `docs/index.md`, this log). Phase G's G1 and G2 become plain bullets: they are follow-ups, not steps, under run 87's rule. They moved to the session handoff with 0.13.0's 2 h and 24 h figures and the Phase L items, each still on its gate. No plan is open now; the next one starts from what those follow-ups name.
