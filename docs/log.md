@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-10 run 97 — 0.13.1 released
+
+The signed, annotated tag `v0.13.1` is on `a0466e261`, after CI run 48633665383 passed on that commit. Release run 48636353405 passed and pushed both images, tagged `0.13.1` and with the commit sha:
+
+- `ghcr.io/jrmatherly/trommel-api:0.13.1@sha256:2051f822b87b1366809bd2cb043f2a6abdf501dd1fd8984725eed95b098ed4bb`
+- `ghcr.io/jrmatherly/trommel-mcp:0.13.1@sha256:815e578c9d1d92f27c630a656e56d304314cd81c23647b1c01d20245de576e01`
+
+The home-cluster coordinator has the digests to deploy. Assay was told that nothing changes for it. Dependabot closed #1, #4, #8, #9 and #15 after the push, and the 11 still open are the accepted residue in spec §3.3 (#2, #5 to #7, #10, #12 to #14, #17 to #19). The deploy is the open step of [plan 14](./plans/2026-12-10-plan-14-dependency-alerts.md) Phase R.
+
 ## 2026-12-10 run 96 — 0.13.1 release commit
 
 Version 0.13.1 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `API_CHANGELOG.md` gets `[0.13.1]` below an empty `[Unreleased]`, and the upgrade guide's 0.13.1 section is dated. The release holds Spec 10058 ([plan 14](./plans/2026-12-10-plan-14-dependency-alerts.md) Tasks 1 to 4, run 95): `zod` 4.6 and `@graphql-tools/utils` 12.0.2 for the Dependabot alerts, with no API change. The tag follows a green CI run on this commit.

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status: Tasks 1 to 4 done 2026-12-10 (log run 95); Phase R (0.13.1) open.** Written 2026-12-10 from `f76964dcc`. Rulings made during the work: no worktree (the repo commits directly on `develop`); an extra `atLeast` unit case in the floors test; smoke host ports 13001 and 23102, since a local service held 13002. Its scope is Spec 10058 only. The session handoff's other follow-ups and open items stay there.
+**Status: Tasks 1 to 4 done 2026-12-10 (log run 95); 0.13.1 released on `a0466e261` (runs 96 and 97); alerts #1, #4, #8, #9 and #15 closed; Phase R's deploy report and close remain.** Written 2026-12-10 from `f76964dcc`. Rulings made during the work: no worktree (the repo commits directly on `develop`); an extra `atLeast` unit case in the floors test; smoke host ports 13001 and 23102, since a local service held 13002. Its scope is Spec 10058 only. The session handoff's other follow-ups and open items stay there.
 
 A fresh reviewer (`jstack:j-agent`, Fable) read the draft the same day. Verdict: adopt with fixes, with five important and seven minor findings, each checked against the code before it was applied:
 - The schema cases now pin zod 4's real change: two timestamp forms that zod 3 accepted are rejected. Both versions were run.
@@ -185,7 +185,7 @@ Expected: a signed commit. Then ask the owner whether to push.
 
 ### Phase R: 0.13.1 (only on the owner's yes)
 
-- [ ] After the push and a green CI run on it, follow `docs/CI.md` "To cut a release" for 0.13.1. Push and tag are each asked for separately.
-- [ ] Check that Dependabot closes #1, #4, #8, #9 and #15, with `gh api 'repos/jrmatherly/Trommel/dependabot/alerts?state=open'`. 11 should stay open, the residue in spec §3.3, plus any alert raised since.
+- [x] After the push and a green CI run on it, follow `docs/CI.md` "To cut a release" for 0.13.1. Push and tag are each asked for separately.
+- [x] Check that Dependabot closes #1, #4, #8, #9 and #15, with `gh api 'repos/jrmatherly/Trommel/dependabot/alerts?state=open'`. 11 should stay open, the residue in spec §3.3, plus any alert raised since.
 - [ ] Send the release digests to the home-cluster coordinator, and send Assay a note that nothing changes for it.
 - [ ] Close: `git mv` this plan to `docs/plans/completed/` and repoint its links.
