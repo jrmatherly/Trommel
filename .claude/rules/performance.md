@@ -29,4 +29,4 @@ paths:
   `Retry-After` capped at 30 s rather than given up on.
 - **Parsing.** Stream HTML through Cheerio when possible; reuse `Turndown` instance.
 - **JSON.** Request DTOs are validated with `class-validator`. `zod` is used for the canonical job schema (`packages/models/src/schemas/`). Parse an external payload defensively before reading fields.
-- **Memory.** Bound result-set size per source (`maxResults`), enforce it in the plugin.
+- **Memory.** Bound the result set per source to the request's `resultsWanted`, and enforce it in the plugin.

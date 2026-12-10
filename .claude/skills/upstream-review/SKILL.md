@@ -78,7 +78,7 @@ Tags on a listed commit: `[merge]` (classify its parents, not the merge) and `[r
 
 ### Source plugins are the bulk of the volume
 
-Most upstream commits add or fix one `packages/plugins/source-*` package. A new source plugin touches the plugin's own directory plus four shared registration files (`site.enum.ts`, `packages/plugins/index.ts`, `tsconfig.base.json`, `jest.config.js`). Those four files change in almost every upstream commit, so they read `<` or `~` and a cherry-pick conflicts in them once an earlier plugin was skipped. Port the plugin directory with `--port <sha> | git apply --include='packages/plugins/<id>/*'`, add the four registration lines by hand, and let `scripts/__tests__/plugin-registration.spec.ts` confirm nothing was missed.
+Most upstream commits add or fix one `packages/plugins/source-*` package. A new source plugin touches the plugin's own directory plus four shared registration files (`site.enum.ts`, `packages/plugins/index.ts`, `tsconfig.base.json`, `jest.config.js`). Those four files change in almost every upstream commit, so they read `<` or `~` and a cherry-pick conflicts in them once an earlier plugin was skipped. Port the plugin directory with `--port <sha> | git apply --include='packages/plugins/<id>/*'`, add the four registration lines and a `SOURCE_MARKETS` tag (`.claude/rules/plugins.md`, Registration) by hand, and let `scripts/__tests__/plugin-registration.spec.ts` confirm nothing was missed.
 
 ### Validating a port
 

@@ -24,6 +24,9 @@ export interface IPluginMetadata {
   category: PluginCategory;
   isAts?: boolean;
   companyDomains?: string[]; // company domains this plugin serves
+  credentials?: ReadonlyArray<PluginCredential>; // env names a keyed source needs; undeclared = never skipped (Spec 10040)
+  requiresInput?: ReadonlyArray<PluginRequiredInput>; // 'companyUrl' | 'companySlug'; a search that does not name the source skips it without one (Spec 10050)
+  // more optional fields: see the file
   description?: string;
 }
 ```
@@ -71,16 +74,16 @@ plugin invisible, or untagged):
 5. `packages/plugin/src/config/source-markets.ts` — a `SOURCE_MARKETS` tag (Spec 10032; the company wiring script writes `GLOBAL`, Spec 10033): `countries('US')`, `countries('DE')`…, `GLOBAL`, or a `request-country` resolver for a board that takes the request's country. Untagged counts as global at runtime, but `plugin-registration.spec.ts` refuses a new untagged plugin.
 
 For **feature plugins** (e.g. `dedup-hybrid`, `merge-default`, `store-postgres-prisma`,
-`career-level-classifier`) only the **last two** apply — feature plugins bind under a
+`career-level-classifier`) only **items 3 and 4** apply (the `tsconfig.base.json` alias and the `jest.config.js` mapping) — feature plugins bind under a
 dedicated DI token (e.g. `DEDUP_ENGINE_TOKEN`) rather than the `Site` enum,
 and they are imported by the consumer module directly, not via
 `ALL_SOURCE_MODULES`.
 
 ## Registration
 
-- A source plugin is wired in four shared files: `packages/models/src/enums/site.enum.ts`, `packages/plugins/index.ts`, `tsconfig.base.json` (`paths`) and `jest.config.js` (`moduleNameMapper`), and tagged in a fifth, `packages/plugin/src/config/source-markets.ts` (Spec 10032). For a company plugin the tail wiring script writes `GLOBAL` (Spec 10033); for any other plugin add the tag by hand. `scripts/propose-source-markets.ts` reports, from fixtures, which untagged boards might deserve a country tag; it changes nothing. A feature plugin (dedup, merge, store, liveness, legitimacy, career level) needs only the last two.
+- A source plugin is wired in four shared files: `packages/models/src/enums/site.enum.ts`, `packages/plugins/index.ts`, `tsconfig.base.json` (`paths`) and `jest.config.js` (`moduleNameMapper`), and tagged in a fifth, `packages/plugin/src/config/source-markets.ts` (Spec 10032). For a company plugin the tail wiring script writes `GLOBAL` (Spec 10033); for any other plugin add the tag by hand. `scripts/propose-source-markets.ts` reports, from fixtures, which untagged boards might deserve a country tag; it changes nothing. A feature plugin (dedup, merge, store, liveness, legitimacy, career level) needs only the alias and the jest mapping.
 - For a company plugin (`source-company-*`), `scripts/wire-company-source-tail.ts` adds the four lines at the tail of each block and a `GLOBAL` market tag at the tail of `SOURCE_MARKETS`. Use it instead of editing by hand, so parallel branches rebase as keep-both. For any other source plugin, add the lines by hand at the tail.
-- `scripts/__tests__/plugin-registration.spec.ts` fails when a plugin directory is missing a line. It also fails on an incomplete package layout, on two plugins claiming one `companyDomains` host, and on a new plugin with no `SOURCE_MARKETS` tag (the `noMarketTag` baseline lists the plugins untagged when Spec 10032 landed; `UPDATE_PLUGIN_RULES_BASELINE=1` drops tagged ones from it). Run `npm run test:scripts` after adding a plugin. It does not look for stale lines left behind by a removed plugin; the type check catches a stale import in `index.ts`, and the alias and mapping lines must be removed by hand.
+- `scripts/__tests__/plugin-registration.spec.ts` fails when a plugin directory is missing a line. It also fails on an incomplete package layout, on two plugins claiming one `companyDomains` host, and on a new plugin with no `SOURCE_MARKETS` tag (the `noMarketTag` baseline lists the plugins untagged when Spec 10032 landed; `UPDATE_PLUGIN_RULES_BASELINE=1` drops tagged ones from it). Run `npm run test:scripts` after adding a plugin. After deleting a plugin it fails on a leftover `SOURCE_MARKETS` tag or baseline line, and on a plugin that still delegates to it or to a retired source (`packages/plugin/src/config/retired-sources.ts`); the type check catches a stale import in `index.ts`; the alias and mapping lines must be removed by hand.
 - When a company plugin's `Site` token is not what its domain derives to (strip `www.`, strip a trailing `.com`, dots to underscores), declare `companyDomains` in `@SourcePlugin`.
 
 ## Boundaries

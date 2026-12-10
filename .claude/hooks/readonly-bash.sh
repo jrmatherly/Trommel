@@ -101,7 +101,7 @@ check() {
             esac
           done
           [ -z "$prev" ] || block "$prev needs a value."
-          [ "$n" -eq 1 ] || block "npx jest needs exactly one --testPathPatterns packages/plugins/<plugin-id>/: the whole suite is about 1,960 files." ;;
+          [ "$n" -eq 1 ] || block "npx jest needs exactly one --testPathPatterns packages/plugins/<plugin-id>/: the whole suite is about 1,840 files." ;;
         tsc)
           shift
           for a in "$@"; do

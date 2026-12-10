@@ -48,7 +48,7 @@ The scaffolders only create files. They never touch the four shared files.
 $TS scripts/wire-company-source-tail.ts <seeds.json> [key,...]
 ```
 
-This script is for company plugins. It appends the `Site` member, the `index.ts` import and module entry, the `tsconfig.base.json` alias and the `jest.config.js` mapping at the tail of each block, skips what is already there, and fails before writing if an enum key or value is taken. For a hand-built plugin, add the same four lines at the tail of each block.
+This script is for company plugins. It appends the `Site` member, the `index.ts` import and module entry, the `tsconfig.base.json` alias, the `jest.config.js` mapping and a `GLOBAL` market tag at the tail of each block, skips what is already there, and fails before writing if an enum key or value is taken. For a hand-built plugin, add the same four lines at the tail of each block and a market tag by hand.
 
 If the `Site` token is not what the company's domain derives to, add `companyDomains` to `@SourcePlugin` (`.claude/rules/plugins.md`, Contract).
 
