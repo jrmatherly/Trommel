@@ -7,7 +7,7 @@
 | Area         | `packages/plugin/src/circuit-breaker/circuit-breaker.service.ts`; tests in `packages/plugin` and `apps/api/src/logging` |
 | Last updated | 2026-12-10 |
 
-Plan 13 Phase 2, decision W4 ([plan](../../../docs/plans/2026-12-10-plan-13-after-0-12-0.md)). It extends [Spec 10051](../10051-plugin-warns-once-per-window/spec.md)'s warn window to one line of the circuit breaker. Line references are **read** at `3a7378782`.
+Plan 13 Phase 2, decision W4 ([plan](../../../docs/plans/completed/2026-12-10-plan-13-after-0-12-0.md)). It extends [Spec 10051](../10051-plugin-warns-once-per-window/spec.md)'s warn window to one line of the circuit breaker. Line references are **read** at `3a7378782`.
 
 ## 1. Problem
 
