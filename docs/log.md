@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-10 run 84 — Plan 13 drafted
+
+[Plan 13](./plans/2026-12-10-plan-13-after-0-12-0.md), for 0.13.0, on the owner's request, from the items the 0.12.0 reviews deferred (run 77) and run 83. Phase 1 deletes startupjobs, elixirjobs and larajobs as Spec 10049 deleted the Q-163 boards; that also closes the MCP retired-id item. Phase 2 folds the circuit breaker's `half-open → open (probe failure)` warn through Spec 10051's window; `closed → open` keeps printing every trip. Phase G reads 0.12.0's 24 h report. Two fresh reviewers (Opus, then Fable for judgment and contracts) each said adopt with fixes, 0 critical (four important and six minor; one important and eight minor); each finding was checked against the code and applied. The second narrowed Phase 2 to the probe-failure line, since folding `closed → open` would hide a re-trip inside the window. Not changed, with evidence in the plan: the warn window's three minors (no plugin passes an error object to `warn`; the map is bounded at 2,000 keys) and powertofly (2 jobs in 96, run 83). Draft: no spec written, nothing built.
+
 ## 2026-12-10 run 83 — 0.11.0 24 h report (home-cluster)
 
 Home-cluster's report on 02:50 UTC 2026-12-09 to 02:50 UTC 2026-12-10, read-only from VictoriaLogs (its `.remember/trommel-phaseg-20261209/report-24h-0.11.0.md`). It arrived at 04:45 UTC, late because the coordinator it was meant for had been archived. The window spans 0.11.0 (13.5 h, 54 searches), 0.11.1 (6.2 h, 25) and the first 4.3 h of 0.12.0 (17). It overlaps run 82's window by 19.5 h, so the 0.11.x figures repeat. It gates nothing; 0.12.0's own 24 h report is due ~22:35 UTC 2026-12-10.
