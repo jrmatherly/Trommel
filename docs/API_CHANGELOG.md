@@ -2,6 +2,8 @@
 
 ### [Unreleased]
 
+### [0.13.1] - 2026-12-10
+
 #### Security
 
 - **Dependency fixes, no API change** (Spec 10058). `zod` 4.6 in the MCP server (Dependabot GHSA-mrhx-c7xc-m3w5) and `@graphql-tools/utils` 12.0.2 under the GraphQL module (GHSA-7mx3-vvmw-hjmv, GHSA-c4qx-w738-7hr3). REST, GraphQL and MCP requests and responses are unchanged.

@@ -1,6 +1,6 @@
 {
   "name": "@ever-jobs/root",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "private": true,
   "description": "Ever Jobs — NestJS monorepo for multi-source job scraping",
   "license": "MIT",

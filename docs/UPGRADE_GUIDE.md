@@ -1,6 +1,6 @@
 # Upgrade Guide
 
-## 0.13.1 (unreleased) — dependency security fixes (Spec 10058)
+## 0.13.1 (2026-12-10) — dependency security fixes (Spec 10058)
 
 No configuration change and no API change. The MCP server runs on `zod` 4.6 and the API's GraphQL module on `@graphql-tools/utils` 12.0.2, closing Dependabot alerts on both. A code that imports `@ever-jobs/models`' zod schemas sees one stricter rule: a timestamp offset needs a colon (`+02:00`, not `+0200`) and a time needs seconds.
 

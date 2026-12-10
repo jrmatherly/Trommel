@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-10 run 96 — 0.13.1 release commit
+
+Version 0.13.1 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `API_CHANGELOG.md` gets `[0.13.1]` below an empty `[Unreleased]`, and the upgrade guide's 0.13.1 section is dated. The release holds Spec 10058 ([plan 14](./plans/2026-12-10-plan-14-dependency-alerts.md) Tasks 1 to 4, run 95): `zod` 4.6 and `@graphql-tools/utils` 12.0.2 for the Dependabot alerts, with no API change. The tag follows a green CI run on this commit.
+
 ## 2026-12-10 run 95 — Spec 10058: Dependabot alerts on zod and @graphql-tools/utils
 
 [Plan 14](./plans/2026-12-10-plan-14-dependency-alerts.md), [Spec 10058](../.specify/specs/10058-dependency-alert-fixes/spec.md). It closes the Dependabot alerts whose code runs in production, plus one dev alert that had a fix inside its range. There is no API, GraphQL or MCP tool change.
