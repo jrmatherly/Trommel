@@ -1,6 +1,6 @@
 # Upgrade Guide
 
-## 0.13.0 (unreleased) — startupjobs, elixirjobs and larajobs deleted, a failed breaker probe once per window (Specs 10056 and 10057)
+## 0.13.0 (2026-12-10) — startupjobs, elixirjobs and larajobs deleted, a failed breaker probe once per window (Specs 10056 and 10057)
 
 **Breaking: three retired boards are deleted (Spec 10056).**
 

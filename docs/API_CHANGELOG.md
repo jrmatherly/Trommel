@@ -2,6 +2,8 @@
 
 ### [Unreleased]
 
+### [0.13.0] - 2026-12-10
+
 #### Breaking
 
 - **`startupjobs`, `elixirjobs` and `larajobs` are deleted** (Spec 10056; retired in 0.12.0 by Specs 10052, 10054 and 10055, Q-167 to Q-169). They are no longer `Site` values: a REST request naming one is a 400 from validation, and a GraphQL query naming one fails on the `Site` enum, where 0.12.0 answered with a `not_registered` row `retired (Q-…)`. An MCP `search_jobs` call naming one (its `source` goes to the API as `siteType`) now fails with `Search failed: Request failed with status code 400`, where 0.12.0 returned no jobs and no error; `list_sources` has not listed them since 0.12.0. `search_remote_jobs` ignores a `source` that is not a remote board and searches every remote board, so it is unchanged.
