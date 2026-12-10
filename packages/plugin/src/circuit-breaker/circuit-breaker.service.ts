@@ -12,7 +12,7 @@ import {
   classifyScrapeError,
   isCrawlQueueTimeoutDiagnostic,
 } from '@ever-jobs/models';
-import { readCrawlPolicyEnv } from '@ever-jobs/common';
+import { readCrawlPolicyEnv, runWithScrapeContext } from '@ever-jobs/common';
 
 /**
  * Per-site state held by {@link CircuitBreakerService}. One record is created
@@ -562,7 +562,8 @@ export class CircuitBreakerService implements ICircuitBreakerService {
       entry.halfOpenInFlight = Math.max(0, entry.halfOpenInFlight - 1);
       entry.state = 'open';
       entry.openedAt = now;
-      this.logger.warn(`circuit ${site}: half-open → open (probe failure)`);
+      // In a scrape context so the API logger's warn window (Spec 10051) folds the repeats.
+      runWithScrapeContext({ site }, () => this.logger.warn(`circuit ${site}: half-open → open (probe failure)`));
     } else if (
       entry.state === 'closed' &&
       entry.consecutiveFailures >= entry.policy.failureThreshold

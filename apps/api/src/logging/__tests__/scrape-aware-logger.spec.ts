@@ -1,5 +1,7 @@
 import { Logger, LogLevel } from '@nestjs/common';
 import { runWithScrapeContext } from '@ever-jobs/common';
+import { DEFAULT_CIRCUIT_POLICY, Site } from '@ever-jobs/models';
+import { CircuitBreakerService } from '@ever-jobs/plugin';
 import { readLogRepeatMinutes, ScrapeAwareLogger } from '../scrape-aware-logger';
 
 /**
@@ -221,5 +223,100 @@ describe('ScrapeAwareLogger warn repeat window (Spec 10051)', () => {
     expect(readLogRepeatMinutes({ EVER_JOBS_LOG_REPEAT_MINUTES: '10081' })).toBe(60);
     expect(readLogRepeatMinutes({ EVER_JOBS_LOG_REPEAT_MINUTES: '-1' })).toBe(60);
     expect(readLogRepeatMinutes({ EVER_JOBS_LOG_REPEAT_MINUTES: 'soon' })).toBe(60);
+  });
+});
+
+/**
+ * Spec 10057 (plan 13 W4) — the circuit breaker's `half-open → open (probe failure)`
+ * warn goes through the warn window; a trip (`closed → open`), `forceOpen` and the
+ * `MAX_SITES` error print every time.
+ */
+describe('ScrapeAwareLogger and the circuit breaker (Spec 10057)', () => {
+  let clock = 0;
+  let breakerClock = 0;
+  let breaker: CircuitBreakerService;
+
+  function installWindow(minutes: number): Printed[] {
+    const printed: Printed[] = [];
+    for (const stream of ['stdout', 'stderr'] as const) {
+      jest.spyOn(process[stream], 'write').mockImplementation((chunk: unknown) => {
+        printed.push({ stream, text: String(chunk) });
+        return true;
+      });
+    }
+    Logger.overrideLogger(new ScrapeAwareLogger({ colors: false }, { repeatMinutes: minutes, now: () => clock }));
+    return printed;
+  }
+  const levels = (printed: Printed[], needle: string) => linesWith(printed, needle).map((p) => levelOf(p.text));
+  const ok = async () => 'ok';
+  const fail = async () => {
+    throw new Error('boom');
+  };
+
+  async function trip(site: Site): Promise<void> {
+    for (let i = 0; i < DEFAULT_CIRCUIT_POLICY.failureThreshold; i++) {
+      await expect(breaker.exec(site, fail)).rejects.toThrow('boom');
+    }
+  }
+  async function failProbe(site: Site): Promise<void> {
+    breakerClock += DEFAULT_CIRCUIT_POLICY.cooldownMs;
+    await expect(breaker.exec(site, fail)).rejects.toThrow('boom');
+  }
+
+  beforeEach(() => {
+    clock = 0;
+    breakerClock = 1_000_000;
+    breaker = new CircuitBreakerService();
+    breaker.setClock(() => breakerClock);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    Logger.overrideLogger(new Logger());
+  });
+
+  it('prints a repeated failed probe on one site once at warn, then at debug', async () => {
+    const printed = installWindow(60);
+    await trip(Site.GLASSDOOR);
+    await failProbe(Site.GLASSDOOR);
+    clock += 15 * 60_000;
+    await failProbe(Site.GLASSDOOR);
+    expect(levels(printed, 'half-open → open (probe failure)')).toEqual(['WARN', 'DEBUG']);
+  });
+
+  it('prints a failed probe on a different site at warn', async () => {
+    const printed = installWindow(60);
+    await trip(Site.GLASSDOOR);
+    await trip(Site.INDEED);
+    await failProbe(Site.GLASSDOOR);
+    await failProbe(Site.INDEED);
+    expect(levels(printed, 'half-open → open (probe failure)')).toEqual(['WARN', 'WARN']);
+  });
+
+  it('prints every failed probe at warn when the window is 0', async () => {
+    const printed = installWindow(0);
+    await trip(Site.GLASSDOOR);
+    await failProbe(Site.GLASSDOOR);
+    await failProbe(Site.GLASSDOOR);
+    expect(levels(printed, 'half-open → open (probe failure)')).toEqual(['WARN', 'WARN']);
+  });
+
+  it('prints a second trip inside the window at warn', async () => {
+    const printed = installWindow(60);
+    await trip(Site.GLASSDOOR);
+    breakerClock += DEFAULT_CIRCUIT_POLICY.cooldownMs;
+    await breaker.exec(Site.GLASSDOOR, ok);
+    await trip(Site.GLASSDOOR);
+    expect(levels(printed, 'closed → open')).toEqual(['WARN', 'WARN']);
+  });
+
+  it('prints forceOpen and the MAX_SITES error every time', () => {
+    const printed = installWindow(60);
+    breaker.forceOpen(Site.GLASSDOOR);
+    breaker.forceOpen(Site.GLASSDOOR);
+    breaker.setMaxSites(1);
+    breaker.state(Site.INDEED);
+    breaker.state(Site.INDEED);
+    expect(levels(printed, 'forceOpen')).toEqual(['WARN', 'WARN']);
+    expect(levels(printed, 'MAX_SITES')).toEqual(['ERROR', 'ERROR']);
   });
 });

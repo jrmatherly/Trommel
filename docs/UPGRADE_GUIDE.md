@@ -1,12 +1,14 @@
 # Upgrade Guide
 
-## 0.13.0 (unreleased) — startupjobs, elixirjobs and larajobs deleted (Spec 10056)
+## 0.13.0 (unreleased) — startupjobs, elixirjobs and larajobs deleted, a failed breaker probe once per window (Specs 10056 and 10057)
 
 **Breaking: three retired boards are deleted (Spec 10056).**
 
 - `startupjobs`, `elixirjobs` and `larajobs`, retired in 0.12.0, are gone with their `Site` values. A request that names one is a 400 (REST) or a `Site` enum error (GraphQL). Remove them from every `siteType` list. An `EVER_JOBS_DISABLED_SOURCES` entry naming one now warns at startup as an unknown site, as the 0.12.0 notes said; remove it.
 - Startup no longer logs a `Skipping retired plugin:` line.
 - An MCP `search_jobs` or `search_remote_jobs` call that names one as `source` now fails with `Search failed: Request failed with status code 400`, where 0.12.0 returned no jobs and no error.
+
+**A failed breaker probe prints once per window (Spec 10057).** `circuit <site>: half-open → open (probe failure)` prints at warn once per site and `EVER_JOBS_LOG_REPEAT_MINUTES` window (default 60) and repeats within it at debug, so a site that stays down no longer adds a WARN line to every search. A trip (`closed → open`), `forceOpen` and the `MAX_SITES` error print every time. `EVER_JOBS_LOG_REPEAT_MINUTES=0` prints every probe failure at warn, as before. Nothing to change.
 
 ## 0.12.0 (2026-12-09) — sources that need a company input, a plugin's warn once per window, ICU-independent country names, StartupJobs, elixirjobs and larajobs retired (Specs 10050 to 10055)
 
