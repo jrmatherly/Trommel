@@ -29,3 +29,5 @@ tmp/
 private/
 .remember/
 .opencode/
+opencode.json
+opencode.jsonc
