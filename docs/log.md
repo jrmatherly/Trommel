@@ -5,6 +5,27 @@
 
 ---
 
+## 2026-12-11 run 103 — 0.13.x 24 h report; jobindex is out of market in production
+
+Home-cluster measured both items from VictoriaLogs (`app` containers, 2026-12-10 14:49:41 to 2026-12-11 15:55 UTC) and from Assay's database (assay-db-2), read-only.
+
+| | 0.13.0 (14:50 to 20:20 UTC 12-10) | 0.13.1 (20:20 UTC 12-10 to 12:36:09 12-11) | 0.13.2 (12:36:09 to 15:55 UTC 12-11) |
+| --- | --- | --- | --- |
+| Searches (`Search outcome`) | 22 | 65 | 13 |
+| WARN | 119 (5.4 per search) | 338 (5.2 per search) | 87 (6.7 per search; 83, or 6.4, without the 3 boot lines) |
+| ERROR | 1 | 0 | 0 |
+| `half-open → open (probe failure)` at WARN | 16 (0.73 per search) | 54 (0.83 per search) | 8 (0.62 per search) |
+| `closed → open` | 4 | 4 | 4 |
+
+- **WARN per search.** It fell from 7.9 (run 93, 0.12.0) to about 5.3 on 0.13.0 and 0.13.1, which matches the expected effect of the Spec 10057 probe fold. The 0.13.2 window is 3 h 19 m and caught the per-source repeat set 4 times in 13 searches (0.13.1: 15 in 65), so its higher figure is not yet a signal. Compare it with 0.13.1 again after a full day.
+- **Breakers.** The same four sites throughout: glassdoor, greenjobsboard, indeed and themuse. Probe failures print at WARN about every 75 minutes (4 lines) and at DEBUG in between, so the fold works on 0.13.2. Per hour with a WARN cycle that is one probe-failure WARN per site (4); an hour between cycles has 3 or 1.
+- **Per-source repeat set.** 15 sites robots_disallowed or blocked (google, icrunchdata, jobdataapi, jobspresso, linkedin, reliefweb, remotive, snagajob, undpjobs, vuejobs, zip_recruiter; blocked glassdoor, greenjobsboard, indeed, themuse), jooble partial, dice partial, and ZipRecruiter session init failed (robots). All known.
+- **Watch-only sites (plan 13).** railsjobs: one ERROR (`fetch_error`, status 500) at 18:01:26 UTC 12-10 on 0.13.0, none since. jobsbylevel: the daily fair-use limit once per UTC day with 1 to 2 partial lines, no repeat after the limit line. Neither repeats all day, so no decision. SimplyHired detail fetch failed twice on 0.13.1.
+- **Outage.** The 08:04 to 08:07 UTC cluster outage left 3 WARN on 0.13.1, all from AppCacheModule (`Cache store error: read ETIMEDOUT`, `Connection timeout`). No ERROR, no restart. Without them 0.13.1 is 335 WARN over 65 searches, still 5.2 per search.
+- **Not measured.** Pod memory, the `EVER_JOBS_LOG_REPEAT_MINUTES` value, searches after 15:55 UTC.
+
+**Correction to run 102.** Production runs with `EVER_JOBS_MARKETS=US` (Assay G15), and jobindex is tagged `DK` in `source-markets.ts`, so the API has skipped it since 2026-12-08 (`Skipping out-of-market plugin: Jobindex`). Assay's 15:45 to 15:50 UTC sync wrote rows from 18 other sites, but the 455 jobindex rows are unchanged: `description_complete` NULL on all, 455 of 455 hold HTML tags, newest `updated_at` 2026-12-08 10:49:59. They are leftovers from before the market filter and will never be re-synced, so run 102's "replaced on next sync" does not happen. Specs 10059 and 10060 stand on their tests (the jobindex service spec reproduces row 5788 from a captured feed); production cannot show them for jobindex while the market is US. Assay answered that its decision R23 (count, then drop) already covers them: gate G14's out-of-country purge deletes stored rows whose country is outside the US once the G13 dry-run ends. jobindex has sent `location.country` `Denmark` since its first commit (`8b114e45f`, 2026-02-25), so the rows should carry a country the purge recognises; G14's dry-run count will confirm it. The jobindex-counts follow-up is closed.
+
 ## 2026-12-11 run 102 — 0.13.2 deployed; plan 15 closed
 
 Home-cluster deployed 0.13.2. It held its commit `5a56435a` (written 05:23 UTC) for the owner's go and pushed it at about 12:35:50 UTC 2026-12-11, together with Assay's `8d0e253d` (v0.3.33 step 1); both pods started at 12:36:09 UTC. Until then 0.13.1 ran (16 h, 0 restarts). Every check below was measured by home-cluster:
