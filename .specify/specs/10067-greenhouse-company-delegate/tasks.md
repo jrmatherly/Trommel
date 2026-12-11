@@ -8,7 +8,7 @@
 
 - [x] T1 — Trims: red, fix, the shared plugin and the 26 delegating suites green; commit.
 - [x] T2 — Stripe fixture and spec; snapshot script and seed (806 keys, 2,265 rows: every fixture job; each plugin's one board URL); identity spec green on the old code, run time logged; commit before any rewrite.
-- [ ] T3a — Old scaffolder and what only it serves removed; skill points at the delegating generator; deviations row; commit.
+- [x] T3a — Old scaffolder and what only it serves removed; skill points at the delegating generator; deviations row; commit.
 - [ ] T3b — Generator converted mode, tests first, unconverted output byte-identical; commit.
 - [ ] T3c — Codemod and shape list, tests first; dry run counts as expected; `--write`; identity spec, `test:scripts`, type check, slice and the 26 green; reviews; docs; commit.
 - [ ] T4 — Host: red, one scripted replace, checks; own commit.

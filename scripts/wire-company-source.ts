@@ -4,7 +4,7 @@
  * Idempotent registration helper for the four shared wiring files (the fifth
  * place, a `SOURCE_MARKETS` tag in packages/plugin/src/config/source-markets.ts,
  * Spec 10032, is added by hand) that the
- * pure file-emitting `scaffold-company-source.ts` deliberately never touches:
+ * pure file-emitting `scaffold-*-company-source.ts` scripts deliberately never touch:
  *
  *   1. packages/models/src/enums/site.enum.ts   — Site enum members
  *   2. packages/plugins/index.ts                — barrel imports + ALL_SOURCE_MODULES

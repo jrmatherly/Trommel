@@ -5,6 +5,11 @@
 
 ---
 
+## 2026-12-11 run 113 — plan 16 P7 Task 3 Step 8: the hand-rolled Greenhouse scaffolder removed (Spec 10067)
+
+- **F22.** `scripts/scaffold-company-source.ts` and `scripts/assemble-company-batch.ts`, with their specs, are removed: they generated hand-rolled Greenhouse company plugins and served only that pipeline. The `new-source-plugin` skill names the delegating generator for Greenhouse too, and `wire-company-source.ts`'s header no longer names the removed script. Deviations row added.
+- **Checks.** No `.ts` file refers to either script; type check, `test:scripts` and `lint:docs` green.
+
 ## 2026-12-11 run 112 — plan 16 P7 Task 2: Greenhouse identity snapshot (Spec 10067)
 
 - **Stripe** gets a synthetic fixture and a service spec, and leaves `noServiceSpec`.

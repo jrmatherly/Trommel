@@ -34,8 +34,7 @@ TS="npx ts-node --project tsconfig.base.json -r tsconfig-paths/register"
 $TS scripts/probe-company-source.ts ...            # Greenhouse
 $TS scripts/probe-ats-delegate-company-source.ts ...  # other ATS back ends
 
-# Scaffold the package (and, for the Greenhouse scaffolder, the per-plugin spec)
-$TS scripts/scaffold-company-source.ts <batch.json>
+# Scaffold the package and its spec; a Greenhouse company delegates to the shared plugin too (Spec 10067)
 $TS scripts/scaffold-ats-delegate-company-source.ts scripts/seeds/ats-delegate-companies.json scripts/seeds/ats-delegate-company-verification.json [key,...]
 # also: scaffold-ashby-, scaffold-lever-, scaffold-recruitee-, scaffold-smartrecruiters-, scaffold-workable-company-source.ts
 ```
