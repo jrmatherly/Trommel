@@ -3,6 +3,8 @@
  */
 import { decodeHTMLStrict } from 'entities';
 
+import { NON_CONTENT_ELEMENTS } from './non-content-elements';
+
 /** One decoding pass; `&nbsp;` stays a plain space, as before 0.9.0, so descriptions keep their bytes. */
 const decodePass = (text: string): string => decodeHTMLStrict(text.replace(/&nbsp;/gi, ' '));
 
@@ -18,10 +20,59 @@ export function decodeHtmlEntities(html: string): string {
 }
 
 /**
- * Strip all HTML tags from a string, returning raw text.
+ * Decode HTML entities exactly once, for text escaped by one known layer, such
+ * as HTML inside an RSS `<description>` (Spec 10060). Entities the page itself
+ * escaped (`&lt;T&gt;`) stay escaped for the HTML converters to read as text.
+ */
+export function decodeHtmlEntitiesOnce(text: string): string {
+  return decodePass(text);
+}
+
+/** An opening tag of a non-content element; the lookahead keeps `<svg-icon>` out. */
+const NON_CONTENT_OPENER = new RegExp(`<(${NON_CONTENT_ELEMENTS.join('|')})(?=[\\s/>])[^>]*>`, 'gi');
+
+/** Index of the `</name` that closes an element, or -1. `lower` is the lower-cased text. */
+function findCloser(lower: string, name: string, from: number): number {
+  for (let at = lower.indexOf(`</${name}`, from); at !== -1; at = lower.indexOf(`</${name}`, at + 1)) {
+    if (/[\s>]/.test(lower.charAt(at + name.length + 2))) return at;
+  }
+  return -1;
+}
+
+/**
+ * Remove each non-content element with its contents (Spec 10059). One pass:
+ * once a name has no closer left, its later openers are not searched again,
+ * and they fall to the plain tag strip with the text after them kept.
+ * shortcut: the first closer ends an element, so the tail of a same-name
+ * nested element (`<svg><svg></svg>x</svg>`) stays; nest-count if one turns up.
+ */
+function removeNonContentElements(html: string): string {
+  // ASCII only: a full toLowerCase() can change the length ('İ' becomes two code units) and shift every index.
+  const lower = html.replace(/[A-Z]+/g, (run) => run.toLowerCase());
+  const unclosed = new Set<string>();
+  let out = '';
+  let from = 0;
+  for (const match of html.matchAll(NON_CONTENT_OPENER)) {
+    const name = match[1].toLowerCase();
+    if (match.index < from || match[0].endsWith('/>') || unclosed.has(name)) continue;
+    const closer = findCloser(lower, name, match.index + match[0].length);
+    const closerEnd = closer === -1 ? -1 : lower.indexOf('>', closer);
+    if (closerEnd === -1) {
+      unclosed.add(name);
+      continue;
+    }
+    out += html.slice(from, match.index);
+    from = closerEnd + 1;
+  }
+  return out + html.slice(from);
+}
+
+/**
+ * Strip all HTML tags from a string, returning raw text. Script, style, svg,
+ * noscript and template elements go with their contents (Spec 10059).
  */
 export function stripHtmlTags(html: string): string {
-  return html.replace(/<[^>]*>/g, '');
+  return removeNonContentElements(html).replace(/<[^>]*>/g, '');
 }
 
 /**

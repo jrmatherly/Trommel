@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-11 run 99 — Specs 10059 and 10060: clean description text (plan 15 Tasks 1 to 5)
+
+Assay (v0.3.31) reported that an inline logo's SVG `<title>` and paths would show as text in a job card, from a synthetic reproduction (`<svg><title>Company logo</title><path d="M12 0"/></svg> ACME hires.`, no production row). Every helper that turns description HTML into text kept the contents of `script`, `style`, `svg`, `noscript` and `template`.
+
+- **Spec 10059.** `markdownConverter` (both turndown services), `plainConverter`, `stripHtmlTags` and `htmlToPlainText` drop the five elements with their contents. On the spec's sample, before and after: `Hi\n\nLogo.a{}x=1\n\nnojs\n\nEnd` → `Hi\n\nEnd` (Markdown), `HiLogo.a{}x=1nojstEnd` → `HiEnd` (plain and `stripHtmlTags`). Plugin files calling each helper: `stripHtmlTags` 821, `htmlToPlainText` 260, `markdownConverter` 277, `plainConverter` 8. `stripHtmlTags` removes them in one linear pass (100,000 unclosed openers under a second).
+- **Spec 10060.** Home-cluster counted Assay's standby read-only (~04:21 and ~04:23 UTC): 3 of 71,039 rows hold a raw `svg`/`style`/`script` tag, all jobindex, and all 455 jobindex rows hold raw HTML. One live request, after robots.txt allowed `/jobsoegning?format=rss&q=udvikler` for `*`: 200, `application/rss+xml`, 20 items, every `<description>` escaped with hex entities. jobindex now decodes once (`decodeHtmlEntitiesOnce`) before converting; its new service spec reproduced row 5788 exactly before the fix (`target="\_blank"`). The fixture's second item carries a real salary icon, `<svg><title>Løn:</title>…</svg>`, which Spec 10059 now drops. jobindex left `noServiceSpec` in the plugin-rules baseline.
+- **Checks.** The 72 plugin suites whose fixtures hold these tags: 3,076 tests pass, no expectation changed. Type check exit 0; `test:core` 7,692 passed (5 skipped); `test:scripts` 500. The other plugin suites are left to CI.
+- **Reviews.** The draft review (adopt with fixes) brought the regex helpers into scope. The final review (fresh `jstack:j-agent`, Fable) found two important bugs, each fixed with a test watched fail first: an index shift in `stripHtmlTags` when the text holds `İ` (a full `toLowerCase()` doubles it; now ASCII only), and jobindex's double decode turning escaped posting text (`&lt;T&gt;`) into a tag. A closer without `>` deleted the rest of the text; re-graded important and fixed.
+- **Rulings.** No worktree (commits go on `develop`). The list lives in `utils/non-content-elements.ts`, outside the utils barrel. The converter casts it once to turndown's `TagName[]` (TS2345 under `tsconfig.typecheck.json`; the first reviewer's "no cast" was wrong). Openers need whitespace, `/` or `>` after the name, so `<svg-icon>` stays an ordinary tag. A same-name nested element ends at its first closer (marked `shortcut:`).
+- **Deferred minors.** `'<svg '` repeated with no `>` costs about twice the old tag regex (both quadratic; the base regex is). Opener text inside an attribute value is read as an opener (the old output was also wrong). No test pins `</script >`, a closer with attributes, or a mixed-case closer (all correct when probed).
+
 ## 2026-12-10 run 98 — 0.13.1 deployed; plan 14 closed
 
 Home-cluster deployed 0.13.1. Its commit `9dc8e146` was pushed at 20:20:01 UTC 2026-12-10, after Assay's `jobs-sync-29948895` finished, and the pods were up at 20:20:21 UTC. Every check below was measured by home-cluster:

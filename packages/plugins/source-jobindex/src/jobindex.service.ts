@@ -13,6 +13,7 @@ import {
 } from '@ever-jobs/models';
 import {
   createHttpClient,
+  decodeHtmlEntitiesOnce,
   htmlToPlainText,
   markdownConverter,
   extractEmails,
@@ -125,7 +126,8 @@ export class JobindexService implements IScraper {
   private mapJob(item: JobindexRssItem, descriptionFormat?: DescriptionFormat): JobPostDto | null {
     if (!item.title || !item.link) return null;
 
-    let description: string | undefined = item.description ?? undefined;
+    // The feed escapes the HTML in <description> once, as XML (Spec 10060).
+    let description: string | undefined = item.description ? decodeHtmlEntitiesOnce(item.description) : undefined;
     if (description) {
       if (descriptionFormat === DescriptionFormat.PLAIN) {
         description = htmlToPlainText(description);

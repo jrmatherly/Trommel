@@ -2,6 +2,11 @@
 
 ### [Unreleased]
 
+#### Fixed
+
+- **Description text no longer carries script, style, svg, noscript or template contents** (Spec 10059). `markdownConverter`, `plainConverter`, `stripHtmlTags` and `htmlToPlainText` in `@ever-jobs/common` drop these elements with their contents, so an inline icon's SVG title (`Løn:`), CSS or script text no longer reaches `description`. The `html` format is unchanged. No shape change.
+- **jobindex descriptions are Markdown or plain text as requested** (Spec 10060). The plugin decodes its entity-escaped RSS `<description>` once before converting it; before, every jobindex description reached callers as HTML-as-text. No shape change.
+
 ### [0.13.1] - 2026-12-10
 
 #### Security

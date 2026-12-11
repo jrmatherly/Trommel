@@ -1,6 +1,7 @@
 import {
   MARKDOWN_EDGE_SAFE_ENV,
   markdownConverter,
+  plainConverter,
   wrapInlineEmphasis,
 } from '../src/converters/description-converter';
 
@@ -223,5 +224,32 @@ describe('wrapInlineEmphasis (Spec 1698)', () => {
     expect(wrapInlineEmphasis('  \n', '**')).toBe('  \n');
     expect(wrapInlineEmphasis('   ', '**')).toBe('');
     expect(wrapInlineEmphasis('', '**')).toBe('');
+  });
+});
+
+// Spec 10059 — elements that hold code, markup or a fallback, never posting text.
+const NON_CONTENT_SAMPLE =
+  '<p>Hi</p><svg><title>Logo</title><path d="M0"/></svg><style>.a{}</style><script>x=1</script>' +
+  '<noscript>nojs</noscript><template>t</template><p>End</p>';
+
+describe('non-content elements (Spec 10059)', () => {
+  it('drops script, style, svg, noscript and template from Markdown', () => {
+    expect(markdownConverter(NON_CONTENT_SAMPLE)).toBe('Hi\n\nEnd');
+  });
+
+  it('drops them with the previous rules too', () => {
+    expect(markdownConverter(NON_CONTENT_SAMPLE, { edgeSafe: false })).toBe('Hi\n\nEnd');
+  });
+
+  it('drops them from plain text', () => {
+    expect(plainConverter(NON_CONTENT_SAMPLE)).toBe('HiEnd');
+  });
+
+  it('keeps the text and emphasis next to a removed inline svg', () => {
+    expect(markdownConverter('<p>Apply <svg><title>x</title></svg>now <b>here</b></p>')).toBe('Apply now **here**');
+  });
+
+  it("drops an inline logo's title (Assay's reproduction)", () => {
+    expect(markdownConverter('<svg><title>Company logo</title><path d="M12 0"/></svg> ACME hires.')).toBe('ACME hires.');
   });
 });

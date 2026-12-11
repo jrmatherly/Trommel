@@ -1,6 +1,12 @@
 import TurndownService from 'turndown';
 import * as cheerio from 'cheerio';
 
+import { NON_CONTENT_ELEMENTS } from '../utils/non-content-elements';
+
+// The cast: the DOM types list `svg` under SVG, not HTML, tag names; turndown
+// matches any element by its lower-cased node name.
+const TURNDOWN_REMOVE = NON_CONTENT_ELEMENTS as TurndownService.TagName[];
+
 /**
  * Process-wide switch for the Spec 1698 Markdown fidelity rules (emphasis
  * delimiters kept on the text they wrap, one-line headings, whitespace tidy).
@@ -110,6 +116,7 @@ function hasBlockDescendant(node: unknown): boolean {
  */
 function createEdgeSafeTurndownService(): TurndownService {
   const service = new TurndownService();
+  service.remove(TURNDOWN_REMOVE);
   service.addRule('strongEdgeSafe', {
     filter: ['strong', 'b'],
     replacement: (content, node, options) =>
@@ -140,6 +147,7 @@ function createEdgeSafeTurndownService(): TurndownService {
 
 /** Stock turndown: the converter's output before Spec 1698 (`edgeSafe: false`). */
 const turndownService = new TurndownService();
+turndownService.remove(TURNDOWN_REMOVE);
 
 /** Turndown with the Spec 1698 emphasis and heading rules (the default). */
 const edgeSafeTurndownService = createEdgeSafeTurndownService();
@@ -188,6 +196,7 @@ export function markdownConverter(
 export function plainConverter(descriptionHtml: string | null): string | null {
   if (!descriptionHtml) return null;
   const $ = cheerio.load(descriptionHtml);
+  $(NON_CONTENT_ELEMENTS.join(',')).remove();
   const text = $.text();
   return text.replace(/\s+/g, ' ').trim();
 }

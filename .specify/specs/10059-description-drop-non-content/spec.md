@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10059 |
-| Status       | draft |
+| Status       | done |
 | Area         | `packages/common/src/converters/description-converter.ts`, `packages/common/src/utils/html-utils.ts`; their specs in `packages/common/__tests__/` |
 | Last updated | 2026-12-11 |
 
@@ -34,14 +34,16 @@ Assay asks for `descriptionFormat: "markdown"` (`assay/packages/triggers/src/ing
 
 ## 2. Scope
 
-- One exported list, `NON_CONTENT_ELEMENTS = ['script', 'style', 'svg', 'noscript', 'template']`, typed `string[]` (turndown's `remove` takes a mutable array; `as const` fails with TS2345).
+- One exported list, `NON_CONTENT_ELEMENTS = ['script', 'style', 'svg', 'noscript', 'template'],` typed `string[]` in `packages/common/src/utils/non-content-elements.ts`; the converter casts it once to `TurndownService.TagName[]`, because under `tsconfig.typecheck.json` turndown's `TagName` is `keyof HTMLElementTagNameMap` and the DOM types list `svg` under SVG tag names (TS2345 without the cast; turndown matches by node name at runtime).
 - `description-converter.ts`:
   - `markdownConverter`: `remove(NON_CONTENT_ELEMENTS)` on both turndown services, so `edgeSafe: false` gets the same cleanup.
   - `plainConverter`: remove the same elements with cheerio before `$.text()`.
 - `html-utils.ts`: `stripHtmlTags` removes each of these elements with its contents before stripping the remaining tags. `htmlToPlainText` gets the change through its call. The removal:
-  - is case-insensitive (`<SCRIPT>`);
+  - is case-insensitive (`<SCRIPT>`), lower-casing ASCII only, because a full `toLowerCase()` turns `İ` into two code units and would shift every index after it (found by the final review: three `İ` cost three characters of posting text);
+  - matches a name only when whitespace, `/` or `>` follows it, so a custom element such as `<svg-icon>` is an ordinary tag;
   - leaves a self-closing `<svg … />` as a plain tag, so it cannot swallow text up to a later `</svg>`;
-  - keeps today's behaviour for an opener with no closer (the tag goes, the text after it stays);
+  - keeps today's behaviour for an opener with no closer, or a closer with no `>` (the tag goes, the text after it stays);
+  - ends an element at its first closer, so a same-name nested element (`<svg><svg></svg>x</svg>`) keeps its tail (accepted; a `shortcut:` comment marks it);
   - runs in time linear in the input: no backtracking regex over the whole text, and a missing closer is not searched for again for each later opener of the same element (the file already guards against quadratic regexes, `description-converter.ts:52-56`).
 - Specs: the cases in §6.
 - Records: this spec, its plan and tasks, `docs/index.md` rows, a `docs/log.md` entry, and a `docs/upstream-review/deviations.md` row (fork-only behaviour of shared helpers).
@@ -96,13 +98,13 @@ No API, GraphQL, MCP tool or `/health` shape change. The jobs-api contract with 
 | The same sample through `plainConverter` gives `HiEnd`; red | The cheerio converter drops them |
 | `markdownConverter('<p>Apply <svg><title>x</title></svg>now <b>here</b></p>')` gives `Apply now **here**`; red (today `Apply xnow **here**`) | Removal keeps neighbouring text and the Spec 1698 rules |
 | A new `html-utils.spec.ts`: the sample through `stripHtmlTags` gives `HiEnd` and through `htmlToPlainText` gives `Hi\nEnd`; red | The regex path drops the five elements |
-| `stripHtmlTags`: `<SCRIPT>x</SCRIPT>a` → `a`; `<svg/>keep<svg><title>t</title></svg>` → `keep`; `<script>no closer` → `no closer`; `<b>a</b>` → `a` | Case, self-closing, missing closer, and unchanged ordinary tags |
+| `stripHtmlTags`: `<SCRIPT>x</SCRIPT>a` → `a`; `<svg/>keep<svg><title>t</title></svg>` → `keep`; `<svg-icon>Apply</svg-icon> now<svg>x</svg>` → `Apply now`; `<script>no closer` → `no closer`; `<b>a</b>` → `a` | Case, self-closing, missing closer, and unchanged ordinary tags |
 | `stripHtmlTags` on 100,000 copies of `<script>` with no closer finishes in under 1 s | No quadratic rescans |
 | The existing cases in `description-converter.spec.ts` and `html-entities.spec.ts` pass unchanged | No regression |
 | The suites of the 72 plugins whose `__tests__` hold `<svg`, `<style`, `<script`, `<noscript` or `<template` (any case; measured 2026-12-11) | The plugins most likely to see a changed description; an expectation that held leaked text is updated |
 | Type check, `test:core`, `test:scripts`, `lint:docs` | Nothing else moved; the other plugin suites are left to CI |
 
-No live request is needed: all inputs are synthetic.
+No live request is needed: all inputs are synthetic. Spec 10060's jobindex fixture adds one real case (a salary icon `<svg><title>Løn:</title>…</svg>`).
 
 ## 7. Release
 
