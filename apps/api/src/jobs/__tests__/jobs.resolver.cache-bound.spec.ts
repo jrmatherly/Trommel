@@ -141,3 +141,31 @@ describe('JobsResolver — cache bound (Spec 1720 / FR-13)', () => {
     });
   });
 });
+
+/** Spec 10064 — the GraphQL cache key sees the defaults and the clamp the search runs with. */
+describe('JobsResolver — cache key defaults (Spec 10064)', () => {
+  function keyFor(fields: Partial<SearchJobsInput>, config: Record<string, unknown> = {}) {
+    const cacheService = { get: jest.fn().mockResolvedValue(null), set: jest.fn().mockResolvedValue(undefined) };
+    const resolver = new JobsResolver(
+      { assertSearchable: () => undefined, searchJobsWithDiagnostics: jest.fn().mockResolvedValue({ jobs: [], perSource: [] }) } as any,
+      { aggregateRaw: jest.fn(async () => ({ jobs: [], rawCount: 0, outputCount: 0, deduped: false })) } as any,
+      cacheService as any,
+      { get: (k: string, def?: unknown) => (k in config ? config[k] : def) } as any,
+    );
+    const input = Object.assign(new SearchJobsInput(), { searchTerm: 'node' }, fields);
+    return resolver.searchJobs(input).then(() => cacheService.get.mock.calls[0][0]);
+  }
+
+  it('keys an omitted resultsWanted as the default 20', async () => {
+    expect(await keyFor({})).toEqual(await keyFor({ resultsWanted: 20 }));
+  });
+
+  it('keys an omitted descriptionFormat as markdown', async () => {
+    expect(await keyFor({})).toEqual(await keyFor({ descriptionFormat: 'markdown' as never }));
+  });
+
+  it('keys a resultsWanted above the maximum as the maximum', async () => {
+    const config = { 'search.maxResultsWanted': 50 };
+    expect(await keyFor({ resultsWanted: 500 }, config)).toEqual(await keyFor({ resultsWanted: 50 }, config));
+  });
+});

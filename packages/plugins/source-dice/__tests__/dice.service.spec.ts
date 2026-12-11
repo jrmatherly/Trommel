@@ -406,11 +406,11 @@ describe('DiceService expiresAt (Spec 10029)', () => {
   const EXPIRES = '2027-01-08T00:15:14.000Z';
   const withExpiry = (jobs: JobPostDto[]) => jobs.filter((j) => 'expiresAt' in j).map((j) => j.id);
 
-  it('sends none when DICE_SEND_EXPIRES_AT is unset', async () => {
-    serve(apiJobs(3));
+  it('sends expiresAt when DICE_SEND_EXPIRES_AT is unset (Spec 10064: on by default)', async () => {
+    process.env.DICE_MAX_DETAIL_FETCHES = '2';
+    serve(sameDay(3));
     const result = await scrape({ resultsWanted: 3 });
-    expect(complete(result.jobs)).toHaveLength(3);
-    expect(withExpiry(result.jobs)).toEqual([]);
+    expect(withExpiry(result.jobs)).toHaveLength(2);
   });
 
   it('sends the page validThrough on fetched jobs only when on', async () => {
@@ -423,6 +423,7 @@ describe('DiceService expiresAt (Spec 10029)', () => {
   });
 
   it('a cache hit carries it, also for a detail cached while off', async () => {
+    process.env.DICE_SEND_EXPIRES_AT = 'false';
     serve(apiJobs(2));
     await scrape({ resultsWanted: 2 });
 

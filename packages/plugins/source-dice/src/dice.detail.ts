@@ -99,13 +99,14 @@ export function diceDetailBudget(depth: string | undefined, env: NodeJS.ProcessE
   return Math.min(budget, Number(raw));
 }
 
-/** Whether `DICE_SEND_EXPIRES_AT` is `true`; unset, empty or `false` is off, anything else is off with a warning. */
+/** Whether to send Dice's `expiresAt`: on unless `DICE_SEND_EXPIRES_AT` is `false`; any other value is on with a warning. */
 export function diceSendExpiresAt(env: NodeJS.ProcessEnv = process.env): boolean {
   const raw = env[DICE_SEND_EXPIRES_AT_ENV]?.trim().toLowerCase();
-  if (!raw || raw === 'false') return false;
-  if (raw === 'true') return true;
-  warnOnce(`${DICE_SEND_EXPIRES_AT_ENV}=${raw}`, `${DICE_SEND_EXPIRES_AT_ENV}=${raw} is not true or false; read as false`);
-  return false;
+  // Spec 10064: on by default (Assay keeps a stored expiry, Q-160); only `false` turns it off.
+  if (raw === 'false') return false;
+  if (!raw || raw === 'true') return true;
+  warnOnce(`${DICE_SEND_EXPIRES_AT_ENV}=${raw}`, `${DICE_SEND_EXPIRES_AT_ENV}=${raw} is not true or false; read as true`);
+  return true;
 }
 
 function formatDescription(html: string, format: DescriptionFormat | undefined): string | null {

@@ -200,6 +200,18 @@ describe('JobsController', () => {
       expect(result.jobs).toHaveLength(10);
     });
 
+    it('floors a fractional page and page_size (Spec 10064)', async () => {
+      const jobs = Array.from({ length: 25 }, (_, i) => makeJob({ id: `job-${i}`, title: `Job ${i}` }));
+      const { controller } = createController({ jobs });
+      const call = (page: string, size: string) =>
+        controller.searchJobs(new ScraperInputDto({ searchTerm: 'node' }), undefined, 'true', page, size) as any;
+
+      const first = await call('1.5', '10');
+      expect(first.current_page).toBe(1);
+      expect(first.jobs.map((j: JobPostDto) => j.id)).toEqual(jobs.slice(0, 10).map((j) => j.id));
+      expect((await call('1', '2.9')).jobs).toHaveLength(2);
+    });
+
     it('should clamp page_size to max 100', async () => {
       const jobs = Array.from({ length: 5 }, () => makeJob());
       const { controller } = createController({ jobs });

@@ -1943,3 +1943,13 @@ describe('toMetadataOnlyRawEntry (Spec 5161, fork-sync hardening)', () => {
     expect(entry.body).toBe('FAKE_SECRET_123456');
   });
 });
+
+describe('JobsService — a source with a very large result (Spec 10064)', () => {
+  it('collects 200,000 jobs from one source without a RangeError', async () => {
+    const job = new JobPostDto({ id: 'big', title: 'Role', companyName: 'Acme', jobUrl: 'https://example.com/big' });
+    const big: IScraper = { scrape: jest.fn().mockResolvedValue(new JobResponseDto(new Array(200_000).fill(job))) };
+    const service = createService([[Site.LINKEDIN, big]]);
+    const result = await service.searchJobs(new ScraperInputDto({ searchTerm: 'node', siteType: [Site.LINKEDIN] }));
+    expect(result).toHaveLength(200_000);
+  });
+});

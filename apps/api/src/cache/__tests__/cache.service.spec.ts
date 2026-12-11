@@ -230,3 +230,37 @@ describe('CacheService', () => {
     }, 10_000);
   });
 });
+
+describe('CacheService — versioned keys (Spec 10064)', () => {
+  const { API_VERSION } = require('../../version') as { API_VERSION: string };
+  const escaped = API_VERSION.replace(/\./g, '\\.');
+
+  it('prefixes every key with the API version, and one version keys the same params alike', async () => {
+    const { service, cacheManager } = createCacheService();
+    await service.set({ searchTerm: 'node' }, [1]);
+    await service.set({ searchTerm: 'node' }, [2]);
+    const keys = cacheManager.set.mock.calls.map((c: unknown[]) => c[0]);
+    expect(keys[0]).toMatch(new RegExp(`^everjobs:${escaped}:[0-9a-f]{32}$`));
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it('keys the same params differently under another version', async () => {
+    const { service, cacheManager } = createCacheService();
+    await service.set({ searchTerm: 'node' }, [1]);
+    let other = '';
+    await jest.isolateModulesAsync(async () => {
+      jest.doMock('../../version', () => ({ API_VERSION: '9.9.9' }));
+      const { CacheService: Versioned } = require('../cache.service');
+      const cm = createMockCacheManager();
+      const svc = new Versioned(
+        { get: (key: string, fallback?: unknown) => (key === 'cache.enabled' ? true : key === 'cache.expirySec' ? 60 : fallback) },
+        { cacheHitsTotal: { inc: jest.fn() }, cacheMissesTotal: { inc: jest.fn() }, cacheTimeoutsTotal: { inc: jest.fn() } },
+        cm,
+      );
+      await svc.set({ searchTerm: 'node' }, [1]);
+      other = cm.set.mock.calls[0][0];
+    });
+    expect(other).toMatch(/^everjobs:9\.9\.9:[0-9a-f]{32}$/);
+    expect(other).not.toBe(cacheManager.set.mock.calls[0][0]);
+  });
+});

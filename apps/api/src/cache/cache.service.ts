@@ -4,6 +4,7 @@ import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
 import { MetricsService } from '../metrics/metrics.service';
 import * as crypto from 'crypto';
+import { API_VERSION } from '../version';
 
 /**
  * Application-level cache service wrapping the NestJS CacheManager.
@@ -50,7 +51,8 @@ export class CacheService {
       }
     }
     const raw = JSON.stringify(sorted);
-    return `everjobs:${crypto.createHash('md5').update(raw).digest('hex')}`;
+    // Spec 10064 — a deploy that changes the output shape never serves the old one from cache.
+    return `everjobs:${API_VERSION}:${crypto.createHash('md5').update(raw).digest('hex')}`;
   }
 
   /** Retrieve cached data, or null if missing / expired / disabled. */

@@ -1347,7 +1347,8 @@ export class JobsService implements OnModuleInit {
       results.forEach((result, index) => {
         const site = selectedScrapers[index]?.site ?? 'unknown';
         if (result?.status === 'fulfilled') {
-          allJobs.push(...result.value.jobs);
+          // Spec 10064 — a spread throws a RangeError past ~125,000 arguments.
+          for (const job of result.value.jobs) allJobs.push(job);
         }
         const diag = settledDiagnostic(site, result);
         const row = new SourceDiagnosticDto(site, diag.count, diag.reason, diag.detail);

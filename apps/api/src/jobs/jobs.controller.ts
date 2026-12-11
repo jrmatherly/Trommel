@@ -520,8 +520,9 @@ export class JobsController {
     let outputJobs = jobs;
 
     if (paginate) {
-      page = Math.max(1, parseNum(pageRaw) ?? 1);
-      pageSize = Math.min(100, Math.max(1, parseNum(pageSizeRaw) ?? 10));
+      // Spec 10064 — a fractional page or size floors (page=1.5 is page 1).
+      page = Math.max(1, Math.floor(parseNum(pageRaw) ?? 1));
+      pageSize = Math.min(100, Math.max(1, Math.floor(parseNum(pageSizeRaw) ?? 10)));
       totalPages = Math.ceil(jobs.length / pageSize);
       const start = (page - 1) * pageSize;
       outputJobs = jobs.slice(start, start + pageSize);
@@ -727,16 +728,17 @@ export class JobsController {
       'Searches jobs from selected sites, then returns summary statistics, company intelligence, and per-site comparison. ' +
       'The exclusion filters (excludeTitleTerms, excludeKeywords, excludePresets) and careerLevels remove the same jobs ' +
       'from the analysis as they remove from a /search result. A careerLevels filter that cannot be applied (no ' +
-      'career-level classifier available) is a 503, as on /search.',
+      'career-level classifier available) is a 503, as on /search. The response carries the search\'s completeness, so a caller ' +
+      'can tell a full analysis from one cut by the deadline.',
   })
   @ApiResponse({
     status: 200,
-    description: 'Full analysis including summary, company insights, and site comparison.',
+    description: 'Full analysis including summary, company insights, site comparison and the search completeness.',
   })
   async analyzeJobs(
     @Body() input: ScraperInputDto,
     @Res({ passthrough: true }) res?: Response,
-  ): Promise<JobAnalysisDto> {
+  ): Promise<JobAnalysisDto & { completeness: SearchCompleteness | undefined }> {
     this.stripCallerCaCert(input);
     this.jobsService.assertSearchable(input);
     this.logger.log(
@@ -772,7 +774,8 @@ export class JobsController {
       enforceAnnualSalary: input.enforceAnnualSalary,
     });
     this.logger.log(`Analysis complete: ${analysis.summary.totalJobs} jobs, ${analysis.companies.length} companies`);
-    return analysis;
+    // Spec 10064 — so a caller can tell a full analysis from one cut by the deadline.
+    return { ...analysis, completeness: result.completeness };
   }
 
   // ── Shared search pipeline (JSON + NDJSON) ──

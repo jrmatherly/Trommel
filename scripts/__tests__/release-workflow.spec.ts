@@ -321,16 +321,24 @@ describe('the version literals a release bumps (Spec 10005 §3)', () => {
   it('agree across package.json, the OpenAPI document and the MCP server', () => {
     const pkg = JSON.parse(read('package.json')).version;
     expect(pkg).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(/\.setVersion\('([^']+)'\)/.exec(read('apps', 'api', 'src', 'openapi.ts'))?.[1]).toBe(pkg);
+    // Spec 10064: the API's one version literal.
+    expect(/API_VERSION = '([^']+)'/.exec(read('apps', 'api', 'src', 'version.ts'))?.[1]).toBe(pkg);
     expect(/const SERVER_VERSION = '([^']+)'/.exec(read('apps', 'mcp', 'src', 'index.ts'))?.[1]).toBe(pkg);
   });
 
   // Spec 10006: the image starts with `node`, not npm, so `/health` reports the fallback.
-  it('also agree with apps/mcp/package.json, the lockfile and the /health fallback', () => {
+  it('also agree with apps/mcp/package.json and the lockfile', () => {
     const pkg = JSON.parse(read('package.json')).version;
     expect(JSON.parse(read('apps', 'mcp', 'package.json')).version).toBe(pkg);
     const lock = JSON.parse(read('package-lock.json'));
     expect([lock.version, lock.packages[''].version, lock.packages['apps/mcp'].version]).toEqual([pkg, pkg, pkg]);
-    expect(/'npm_package_version', '([^']+)'/.exec(read('apps', 'api', 'src', 'health', 'health.controller.ts'))?.[1]).toBe(pkg);
+  });
+
+  it('takes the OpenAPI version and the /health fallback from API_VERSION (Spec 10064)', () => {
+    const openapi = read('apps', 'api', 'src', 'openapi.ts');
+    const health = read('apps', 'api', 'src', 'health', 'health.controller.ts');
+    expect(openapi).toMatch(/\.setVersion\(API_VERSION\)/);
+    expect(health).toMatch(/'npm_package_version', API_VERSION\)/);
+    for (const text of [openapi, health]) expect(text).not.toMatch(/\d+\.\d+\.\d+/);
   });
 });

@@ -106,6 +106,24 @@ describe('POST /api/jobs/analyze applies careerLevels like /search (T-2883)', ()
     expect(res.body.companies).toHaveLength(3);
   });
 
+  it('carries the crawl completeness of the search it analysed (Spec 10064)', async () => {
+    const stopped = {
+      complete: false, stopReason: 'deadline', sourcesSkipped: 2, sourcesFailed: 0,
+      sourcesPartial: 0, problemSources: [], problemSourcesTotal: 0,
+    };
+    jobsService.searchJobsWithDiagnostics.mockResolvedValueOnce({ jobs: fixtureJobs(), perSource: [], completeness: stopped } as never);
+    const cut = await post('/api/jobs/analyze', { searchTerm: 'engineer' });
+    expect(cut.status).toBe(201);
+    expect(cut.body.completeness.complete).toBe(false);
+    expect(cut.body.completeness.stopReason).toBe('deadline');
+
+    jobsService.searchJobsWithDiagnostics.mockResolvedValueOnce({
+      jobs: fixtureJobs(), perSource: [], completeness: { ...stopped, complete: true, stopReason: null, sourcesSkipped: 0 },
+    } as never);
+    const full = await post('/api/jobs/analyze', { searchTerm: 'engineer' });
+    expect(full.body.completeness.complete).toBe(true);
+  });
+
   it('rejects an unknown career level with 400 before searching', async () => {
     jobsService.searchJobsWithDiagnostics.mockClear();
     const res = await post('/api/jobs/analyze', { searchTerm: 'engineer', careerLevels: ['intern'] });

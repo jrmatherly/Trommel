@@ -3,6 +3,7 @@ import { ApiExcludeEndpoint, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { SkipThrottle } from '@nestjs/throttler';
 import { ProbeRoute } from '../auth/probe-route.decorator';
+import { API_VERSION } from '../version';
 
 /**
  * Liveness probes. They need no API key (`@ProbeRoute()`) and are not rate
@@ -30,7 +31,7 @@ export class HealthController {
     return {
       status: 'healthy',
       uptime: Math.floor((Date.now() - this.startTime) / 1000),
-      version: this.config.get<string>('npm_package_version', '0.13.2'),
+      version: this.config.get<string>('npm_package_version', API_VERSION),
       environment: this.config.get<string>('environment', 'development'),
       // Spec 10032 — the countries this deployment serves; null = every board.
       markets: this.config.get<string[] | null>('markets', null),

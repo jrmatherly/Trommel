@@ -2,7 +2,14 @@
 
 ### [Unreleased]
 
+#### Changed
+
+- **A fractional `page` or `page_size` floors** (Spec 10064). `page=1.5` is page 1 and `page_size=2.9` is 2; before, `page=1.5&page_size=10` returned rows 5 to 14.
+- **Dice sends `expiresAt` by default** (Spec 10064, Q-160). Unless `DICE_SEND_EXPIRES_AT=false`, a Dice job whose page was fetched or cached carries the page's `validThrough` as `expiresAt`.
+
 #### Added
+
+- **`POST /api/jobs/analyze` carries `completeness`** (Spec 10064). The same crawl-completeness object the search reports (`complete`, `stopReason`, `sourcesSkipped`, `sourcesFailed`, `sourcesPartial`, `problemSources`, `problemSourcesTotal`), so a caller can tell a full analysis from one cut by the deadline. Additive.
 
 - **Search outcome and duration metrics** (Spec 10063). `/metrics` gains `ever_jobs_searches_total{format,outcome}` and `ever_jobs_search_duration_seconds{format}` (buckets 0.5, 1, 5, 15, 30, 60, 120, 300 and 600 s). `format` is `ndjson` for the stream and `json` for the buffered response, CSV included. `outcome` is `complete`, `incomplete` (the crawl stopped at the deadline or the job ceiling), `cancelled` (the client left), `refused` (the search gate's 503) or `error`. A refused search is counted but not timed. Each search is recorded once, where it really ends: the HTTP histogram records an NDJSON search when its `201` goes out, before any scraping. No existing series changes. The two formats time different spans: `json` times the search (cache lookup and fan-out), so a cache hit is a near-zero `complete` and a failure in the enrichment after it does not change the outcome; `ndjson` runs until the end line is written, liveness probing and the client's reading included.
 

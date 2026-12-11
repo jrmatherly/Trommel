@@ -9,8 +9,8 @@ import { JobsService, readMaxSearchLocations } from './jobs.service';
 import { disconnectSignal } from './disconnect-signal';
 import { JobsAggregator } from './jobs.aggregator';
 import { CacheService } from '../cache/cache.service';
-import { describeTerm, normalizeSearchInput } from './search-input';
-import { DEFAULT_CACHE_MAX_JOBS, isCacheableJobCount } from '../config/search-config';
+import { clampResultsWanted, describeTerm, normalizeSearchInput } from './search-input';
+import { DEFAULT_CACHE_MAX_JOBS, DEFAULT_MAX_RESULTS_WANTED, isCacheableJobCount } from '../config/search-config';
 import { searchCacheParams } from './search-cache-params';
 import { failedSingleSourceReason } from './search-completeness';
 import { CLIENT_CLOSED_REQUEST_CODE } from '../config/graphql-security';
@@ -119,6 +119,17 @@ export class JobsResolver {
     if (input.descriptionFormat === 'text') {
       input.descriptionFormat = DescriptionFormat.PLAIN;
     }
+    // Spec 10064 — the defaults and the clamp the search runs with, before the cache key,
+    // so an omitted value and its default, or two values above the maximum, share one entry.
+    input.resultsWanted ??= 20;
+    input.descriptionFormat ??= DescriptionFormat.MARKDOWN;
+    const maxResultsWanted = this.configService.get<number>('search.maxResultsWanted', DEFAULT_MAX_RESULTS_WANTED);
+    const askedResults = clampResultsWanted(input, maxResultsWanted);
+    if (askedResults !== undefined) {
+      this.logger.warn(
+        `resultsWanted ${askedResults} clamped to ${maxResultsWanted} per source (EVER_JOBS_MAX_RESULTS_WANTED)`,
+      );
+    }
 
     // Cache stores RAW fan-out — dedup runs per-request.
     // The endpoint key is bumped to v2 so any v1 entries (which were
@@ -160,11 +171,11 @@ export class JobsResolver {
       const scraperInput: any = {
         searchTerm: input.searchTerm,
         location: input.location,
-        resultsWanted: input.resultsWanted ?? 20,
+        resultsWanted: input.resultsWanted,
         country,
         distance: input.distance,
         companySlug: input.companySlug,
-        descriptionFormat: input.descriptionFormat ?? 'markdown',
+        descriptionFormat: input.descriptionFormat,
         siteType: input.siteType,
         siteCategories: input.siteCategories,
       };

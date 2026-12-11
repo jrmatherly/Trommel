@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-11 run 108 — plan 16 P4: API small fixes, Dice expiresAt on by default (Spec 10064)
+
+[Spec 10064](../.specify/specs/10064-api-small-fixes/spec.md).
+
+- **Cache version.** `apps/api/src/version.ts` holds `API_VERSION`, the API's only version literal; `openapi.ts` and the `/health` fallback import it, and every `CacheService` key is `everjobs:${API_VERSION}:<md5>`. `release-workflow.spec.ts` reads the version from `version.ts` and fails on a version literal in `openapi.ts` or the health controller; `docs/CI.md` names the file in the release steps.
+- **Four defects.** `/analyze` returns the search's `completeness`; a loop replaces a spread that threw `RangeError` at 200,000 jobs from one source; `page` and `page_size` floor (O3); the GraphQL resolver applies `resultsWanted ??= 20`, `descriptionFormat ??= markdown` and the `resultsWanted` clamp before its cache key.
+- **Dice (O4, Q-160).** `DICE_SEND_EXPIRES_AT` defaults to on; `false` turns it off; an unreadable value reads as on with a warning. Assay answered at 19:50 UTC that G12 has not been measured, so no problem is reported; it will run with the ~2026-12-15 checks. Production already sets `true`. `.env.example`, the washplant workspace's `trommel.env.example` and the Dice deviations row show the new default.
+- **Review.** A fresh reviewer found a Dice test that no longer cached a detail while off (now sets `false` first), the lost GraphQL clamp warning, the Spec 10005 key-shape row, a release test that no longer asserted `API_VERSION` use, the `/analyze` Swagger text and the plan's P4 text; all fixed. It noted that the schema already defaults both GraphQL fields, so the clamp is the real cache fix; the spec says so.
+- **One commit**, not the plan's two: the halves share their docs.
+- **Checks.** Every new case red first (notes). The six API files 273, the Dice suites 92; type check, `test:core`, `test:scripts` and `lint:docs` green.
+
 ## 2026-12-11 run 107 — plan 16 P3: search outcome metrics (Spec 10063)
 
 [Spec 10063](../.specify/specs/10063-search-outcome-metrics/spec.md).

@@ -62,8 +62,8 @@ describe('parseDiceDetail expiresAt (Spec 10029)', () => {
 
 describe('diceSendExpiresAt', () => {
   it.each([
-    [undefined, false],
-    ['', false],
+    [undefined, true],
+    ['', true],
     ['false', false],
     ['FALSE', false],
     ['true', true],
@@ -72,9 +72,10 @@ describe('diceSendExpiresAt', () => {
     expect(diceSendExpiresAt(value === undefined ? {} : { DICE_SEND_EXPIRES_AT: value })).toBe(on);
   });
 
-  it.each(['yes', '1', 'on'])('reads DICE_SEND_EXPIRES_AT=%s as off with a warning', (value) => {
+  // Spec 10064: on by default; only `false` turns it off.
+  it.each(['yes', '1', 'on'])('reads DICE_SEND_EXPIRES_AT=%s as the default, on, with a warning', (value) => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-    expect(diceSendExpiresAt({ DICE_SEND_EXPIRES_AT: value })).toBe(false);
+    expect(diceSendExpiresAt({ DICE_SEND_EXPIRES_AT: value })).toBe(true);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('DICE_SEND_EXPIRES_AT'));
     warn.mockRestore();
   });
