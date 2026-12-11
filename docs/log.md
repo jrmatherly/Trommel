@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-11 run 114 — plan 16 P7 Task 3 Step 9: converted-plugin mode in the delegating generator (Spec 10067)
+
+- `scaffold-ats-delegate-company-source.ts` accepts `converted: { docComment }`: the service keeps the plugin's own doc comment in place of the generated header and board lines and emits no `description`, and the spec drops its `segment=` assertion. Three cases red first.
+- Unconverted output is pinned byte for byte: the 26 committed Greenhouse delegates from the seeds must equal the generator's output.
+- Checks: the generator spec (31), type check, `test:scripts`, `lint:docs`.
+
 ## 2026-12-11 run 113 — plan 16 P7 Task 3 Step 8: the hand-rolled Greenhouse scaffolder removed (Spec 10067)
 
 - **F22.** `scripts/scaffold-company-source.ts` and `scripts/assemble-company-batch.ts`, with their specs, are removed: they generated hand-rolled Greenhouse company plugins and served only that pipeline. The `new-source-plugin` skill names the delegating generator for Greenhouse too, and `wire-company-source.ts`'s header no longer names the removed script. Deviations row added.

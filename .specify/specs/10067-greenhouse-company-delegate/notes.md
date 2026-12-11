@@ -26,3 +26,11 @@ Review (Opus) of Task 2: `tasks.md` had been emptied by my edit (fixed from HEAD
 ## Task 3, Step 8 (old scaffolder out), at `df7e6f481`
 
 `rg -n "scaffold-company-source|assemble-company-batch"` over `.ts`, `.json` and `.md`, outside the log, archived docs and old specs: the scaffolder and its spec, `assemble-company-batch.ts` and its spec (it imports the scaffolder's two types and writes the scaffolder's batch input, so it serves only that pipeline), a comment in `wire-company-source.ts` (kept: the other ATS scaffolders use it), the skill's line 38, and `docs/questions.md:3050` (history, left). Removed the four files; the comment and the skill now name the generic and the delegating scaffolders; deviations row added. `probe-company-source.ts` stays (the delegating probe also covers Greenhouse). Type check green after the removal.
+
+## Task 3, Step 9 (converted-plugin mode), at `65a35b271`
+
+Red: `npx jest scripts/__tests__/scaffold-ats-delegate-company-source.spec.ts -t "Spec 10067"`: 3 failed (doc comment, no description tag, no `segment=` assertion), 2 passed (pins). Green: the generator spec 31 passed.
+
+Done differently from the plan: the descriptor's types are unchanged apart from `converted?: { docComment }`. The codemod fills `segment`, `industry`, `hq` and each board's `jobCount`, `verifiedAt` and `listings` with empty values, which a converted descriptor never prints, instead of making them optional (a wider type change for no output difference). The byte-identical guard is stronger than the plan's one snapshot: every committed Greenhouse delegate from the seeds (26) must equal `serviceFile` and `testFile` output exactly.
+
+An empty `companyDomains` is emitted as `[]`; the registry reads `meta.companyDomains ?? []` (`plugin-registry.service.ts:41`), so it is the same as absent.

@@ -111,6 +111,13 @@ export interface AtsDelegateDescriptor extends Omit<SeedDescriptor, 'boards'> {
   moduleName: string;
   serviceName: string;
   boards: AssembledBoard[];
+  /**
+   * A hand-rolled plugin rewritten in place (Spec 10067): its own doc comment
+   * replaces the generated header and board lines, and no `description` tag
+   * or `segment=` assertion is emitted, so its metadata stays as it was. The
+   * segment, industry, HQ and board verification fields are then unused.
+   */
+  converted?: { docComment: string };
 }
 
 /** Everything the generator needs to know about one backend. */
@@ -677,7 +684,7 @@ function explicitMethodBlock(d: AtsDelegateDescriptor): string {
 
 export function serviceFile(d: AtsDelegateDescriptor): string {
   const spec = backendOf(d);
-  const doc: string[] = [
+  const doc: string[] = d.converted ? [d.converted.docComment] : [
     '/**',
     ` * ${safe(d.displayName)} — ${safe(d.industry)} (HQ: ${safe(d.hq)}).`,
     ' *',
@@ -705,7 +712,9 @@ export function serviceFile(d: AtsDelegateDescriptor): string {
     )
     .join('\n');
   const domains = d.companyDomains.map((x) => `'${sq(x)}'`).join(', ');
-  const description = `${d.displayName} careers via ${spec.label}. ${tagLine(d)}`;
+  const descriptionLine = d.converted
+    ? ''
+    : `  description: '${sq(`${d.displayName} careers via ${spec.label}. ${tagLine(d)}`)}',\n`;
   const name = sq(d.displayName);
   const commonImport = d.explicitOnly ? "import { siteFromDomain } from '@ever-jobs/common';\n" : '';
   const helpers =
@@ -743,8 +752,7 @@ ${helpers}
   name: COMPANY_NAME,
   category: 'company',
   companyDomains: [${domains}],
-  description: '${sq(description)}',
-})
+${descriptionLine}})
 @Injectable()
 export class ${d.serviceName} implements IScraper {
   private readonly logger = new Logger(${d.serviceName}.name);
@@ -1216,8 +1224,7 @@ describe('${d.serviceName} — ${spec.label} delegation (Spec ${d.specNo})', () 
       expect(meta.category).toBe('company');
       expect(meta.isAts).toBeFalsy();
       expect(meta.companyDomains).toEqual(${JSON.stringify(d.companyDomains).replace(/"/g, "'")});
-      expect(meta.description).toContain('segment=${d.segment}');
-    });
+${d.converted ? '' : `      expect(meta.description).toContain('segment=${d.segment}');\n`}    });
   });
 
   describe('recorded board${multi ? 's' : ''} (real ${spec.label} adapter, mocked HTTP)', () => {

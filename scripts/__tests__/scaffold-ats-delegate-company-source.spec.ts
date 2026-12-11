@@ -500,3 +500,51 @@ describe('renderVerificationTable', () => {
     expect(serviceFile(wd)).toContain('verified live 2026-09-24: 1,234 open postings.');
   });
 });
+
+/** Spec 10067 §2.3 — a hand-rolled plugin rewritten in place keeps its own header and metadata. */
+describe('converted-plugin mode (Spec 10067)', () => {
+  const DOC = '/** Stripe uses Greenhouse for their careers page */';
+  const [base] = assembleDescriptors([seed()], VERIFICATION);
+  const converted: AtsDelegateDescriptor = { ...base, specNo: 10067, converted: { docComment: DOC } };
+
+  it('uses the given doc comment in place of the generated header', () => {
+    const src = serviceFile(converted);
+    expect(src).toContain(`\n${DOC}\nconst COMPANY_NAME =`);
+    expect(src).not.toContain('verified live');
+    expect(src).not.toContain('HQ:');
+  });
+
+  it('emits no description tag, so the metadata stays as it was', () => {
+    const src = serviceFile(converted);
+    expect(src).not.toContain('description:');
+    expect(src).not.toContain('Tags:');
+  });
+
+  it('drops the segment assertion from the generated spec', () => {
+    const spec = testFile(converted);
+    expect(spec).not.toContain('segment=');
+    expect(spec).toContain('Spec 10067');
+  });
+
+  it('leaves an unconverted descriptor unchanged', () => {
+    expect(serviceFile(base)).toContain('Tags: segment=workday-enterprise');
+    expect(testFile(base)).toContain("expect(meta.description).toContain('segment=workday-enterprise');");
+  });
+
+  it('still reproduces every committed Greenhouse delegate byte for byte', () => {
+    const root = path.resolve(__dirname, '..', '..');
+    const seeds = JSON.parse(
+      fs.readFileSync(path.join(root, 'scripts/seeds/ats-delegate-companies.json'), 'utf8'),
+    ) as SeedDescriptor[];
+    const verification = JSON.parse(
+      fs.readFileSync(path.join(root, 'scripts/seeds/ats-delegate-company-verification.json'), 'utf8'),
+    ) as VerificationFile;
+    const keys = seeds.filter((s) => s.boards[0]?.backend === 'greenhouse').map((s) => s.key);
+    expect(keys.length).toBeGreaterThanOrEqual(26);
+    for (const d of assembleDescriptors(seeds, verification, keys)) {
+      const dir = path.join(root, 'packages/plugins', `source-company-${d.key}`);
+      expect(serviceFile(d)).toBe(fs.readFileSync(path.join(dir, 'src', `${d.key}.service.ts`), 'utf8'));
+      expect(testFile(d)).toBe(fs.readFileSync(path.join(dir, '__tests__', `${d.key}.service.spec.ts`), 'utf8'));
+    }
+  });
+});
