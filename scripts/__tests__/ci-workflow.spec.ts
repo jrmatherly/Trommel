@@ -1,9 +1,10 @@
 /**
  * Spec 1689 — guards on `.github/workflows/ci.yml` and the `test:core` script.
  *
- * - Jest worker counts come from repo variables sized to the ARC runners'
- *   cgroup CPU limit, never from a `%` (jest resolves that against the HOST's
- *   CPUs, so `75%` meant ~27 workers on a 6-CPU pod).
+ * - Jest worker counts come from repo variables as absolute counts, never
+ *   from a `%` (jest resolves that against the host's CPUs, not a container's
+ *   limit).
+ * - Spec 10061: the unit shards block, and the Docker job builds the MCP image.
  * - The blocking `Test (Core)` job exists and runs `npm run test:core`.
  * - `test:core` covers EVERY non-e2e spec under apps/ and the core packages.
  *   The set is derived from the filesystem, not a hand list, so a new spec
@@ -339,5 +340,22 @@ describe('ci.yml Fork history job', () => {
   it('takes upstream from the watermark, so ci.yml names no upstream repository', () => {
     expect(script).toContain('jq -er .upstreamUrl "$watermark"');
     expect(script.toLowerCase()).not.toContain('ever-co/');
+  });
+});
+
+describe('ci.yml Test (Source Scrapers unit) and Docker jobs (Spec 10061)', () => {
+  const configJobs = jobBlocks(ciConfigOnly);
+
+  it('blocks on a failing unit shard', () => {
+    const block = configJobs.get('test-sources') ?? '';
+    expect(block).toContain('name: Test (Source Scrapers unit');
+    expect(block).not.toContain('continue-on-error');
+  });
+
+  it('builds the MCP image from the file and target the release builds', () => {
+    const release = fs.readFileSync(path.join(REPO_ROOT, '.github', 'workflows', 'release-image.yml'), 'utf8');
+    const target = /file: \.\/\.deploy\/mcp\/Dockerfile\s+target: (\S+)/.exec(release)?.[1];
+    expect(target).toBe('runtime');
+    expect(configJobs.get('docker')).toContain(`docker build -f .deploy/mcp/Dockerfile --target ${target} `);
   });
 });

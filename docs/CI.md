@@ -13,12 +13,9 @@ fails on a tag pin, on an action from any other owner, and on a live line (one
 that is not only a comment) that names upstream's organisation or its package
 registry.
 
-Pull requests and branch pushes run in-cluster: the `ci-builds` runner executes
-the unchanged workflow with `act` and reports one
-commit status, `ci-builds/ci.yml`. It is red when any job fails. act does **not**
-read a job-level `continue-on-error`; only the step-level one makes a failure
-non-blocking there. The job-level flag still applies on GitHub-hosted runners
-(fork pull requests).
+Every job runs on GitHub-hosted runners (`ubuntu-latest`). The `runs-on` lines
+still read repository variables (`RUNNER_LINUX_X64_8` and others) before falling
+back to `ubuntu-latest`, so a job can move to another pool without a workflow edit.
 
 ## Blocking jobs (a failure fails the run)
 
@@ -32,7 +29,7 @@ failure means the change is wrong.
 | Test (Health & Smoke)           | the `apps/api` health endpoint specs                                       |
 | Test (Core)                     | `npm run test:core`: common, plugin, models, analytics, API, MCP, CLI unit |
 | Test (Feature Plugins)          | dedup, merge, stores, liveness, legitimacy and career-level plugins        |
-| Docker Build                    | image build and a `/health` check of the started container                 |
+| Docker Build                    | API image build and a `/health` check of it; MCP image build (`runtime`)   |
 | Test (Source Scrapers unit N/3) | the mocked source-plugin suites; see the note below                        |
 | Fork history                    | HEAD meets upstream's branch only at the fork point; see the note below    |
 
@@ -58,9 +55,8 @@ against throwaway repositories.
 
 In this fork both jobs run only when the repository variable `EVER_JOBS_LIVE_E2E`
 is `1`, and each sets `EVER_JOBS_E2E: '1'` at job level, without which Jest
-matches no `*.e2e-spec.ts` file. Both jobs carry `continue-on-error: true` on the job (read by GitHub-hosted
-runners) and on each test step (read by act). Their setup steps (checkout,
-`npm ci`) are not covered, so a failed install still fails the run.
+matches no `*.e2e-spec.ts` file. Both jobs carry `continue-on-error: true` on the job and on each
+test step.
 
 ### Why live-site jobs are not blocking
 
@@ -72,10 +68,10 @@ failures.
 
 So the live shards:
 
-- keep running, and their results stay visible in the job logs (and, on
-  GitHub-hosted runners, in the annotations from `--reporters=github-actions`);
-- use `strategy.fail-fast: false`, so on GitHub-hosted runners one board's
-  failure never cancels the sibling shards (act never cancels sibling legs);
+- keep running, and their results stay visible in the job logs and in the
+  annotations from `--reporters=github-actions`;
+- use `strategy.fail-fast: false`, so one board's failure never cancels the
+  sibling shards;
 - mark the test step `continue-on-error: true`, so a failing shard does not
   fail the run.
 
@@ -88,9 +84,11 @@ that do not depend on what a board ranks first.
 ### Note on the unit scraper shards
 
 `Test (Source Scrapers unit N/3)` runs only mocked suites
-(`--testPathIgnorePatterns e2e-spec`), so it is deterministic. Its
-`continue-on-error: true` is on the job only, so it blocks the in-cluster run
-and does not block a GitHub-hosted run.
+(`--testPathIgnorePatterns e2e-spec`), so it is deterministic, and it blocks
+(Spec 10061). Until then it carried a job-level `continue-on-error: true`, so a
+red shard left the run green and the release gate let the tag through. A flaky
+unit suite is a defect in that suite: fix it rather than make the shard
+non-blocking again.
 
 ## Releasing the two images (this fork)
 

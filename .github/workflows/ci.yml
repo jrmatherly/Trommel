@@ -45,9 +45,8 @@ jobs:
       - name: Install dependencies
         run: |
           # node-gyp gets the headers setup-node already installed, so a native
-          # module with no prebuilt binary (better-sqlite3) compiles offline. The
-          # headers download from nodejs.org times out from the ARC runners and
-          # was failing whole jobs (Spec 1689).
+          # module with no prebuilt binary (better-sqlite3) compiles without
+          # downloading them from nodejs.org (Spec 1689).
           export npm_config_nodedir="$(dirname "$(dirname "$(command -v node)")")"
           npm ci
 
@@ -101,9 +100,8 @@ jobs:
       - name: Install dependencies
         run: |
           # node-gyp gets the headers setup-node already installed, so a native
-          # module with no prebuilt binary (better-sqlite3) compiles offline. The
-          # headers download from nodejs.org times out from the ARC runners and
-          # was failing whole jobs (Spec 1689).
+          # module with no prebuilt binary (better-sqlite3) compiles without
+          # downloading them from nodejs.org (Spec 1689).
           export npm_config_nodedir="$(dirname "$(dirname "$(command -v node)")")"
           npm ci
 
@@ -148,9 +146,8 @@ jobs:
       - name: Install dependencies
         run: |
           # node-gyp gets the headers setup-node already installed, so a native
-          # module with no prebuilt binary (better-sqlite3) compiles offline. The
-          # headers download from nodejs.org times out from the ARC runners and
-          # was failing whole jobs (Spec 1689).
+          # module with no prebuilt binary (better-sqlite3) compiles without
+          # downloading them from nodejs.org (Spec 1689).
           export npm_config_nodedir="$(dirname "$(dirname "$(command -v node)")")"
           npm ci
 
@@ -168,8 +165,8 @@ jobs:
   # The path list lives in the `test:core` npm script so a local
   # `npm run test:core` and this job cannot drift. `*.e2e-spec.ts` is excluded,
   # and every suite in the set was run with outbound sockets blocked and opened
-  # none. The worker count is a repo variable sized to the runner's cgroup CPU
-  # limit — never a `%`, which jest resolves against the HOST's CPUs.
+  # none. The worker count is an absolute repo variable, never a `%`, which
+  # jest resolves against the host's CPUs, not a container's limit.
   test-core:
     name: Test (Core)
     runs-on: ${{ vars.RUNNER_LINUX_X64_4 || 'ubuntu-latest' }}
@@ -189,9 +186,8 @@ jobs:
       - name: Install dependencies
         run: |
           # node-gyp gets the headers setup-node already installed, so a native
-          # module with no prebuilt binary (better-sqlite3) compiles offline. The
-          # headers download from nodejs.org times out from the ARC runners and
-          # was failing whole jobs (Spec 1689).
+          # module with no prebuilt binary (better-sqlite3) compiles without
+          # downloading them from nodejs.org (Spec 1689).
           export npm_config_nodedir="$(dirname "$(dirname "$(command -v node)")")"
           npm ci
 
@@ -221,9 +217,8 @@ jobs:
       - name: Install dependencies
         run: |
           # node-gyp gets the headers setup-node already installed, so a native
-          # module with no prebuilt binary (better-sqlite3) compiles offline. The
-          # headers download from nodejs.org times out from the ARC runners and
-          # was failing whole jobs (Spec 1689).
+          # module with no prebuilt binary (better-sqlite3) compiles without
+          # downloading them from nodejs.org (Spec 1689).
           export npm_config_nodedir="$(dirname "$(dirname "$(command -v node)")")"
           npm ci
 
@@ -248,19 +243,19 @@ jobs:
   # on a quiet pool but 2h+ on a busy one, and a 120 min ceiling cancelled the
   # contended legs — killing the suites it exists to run.
   #
-  # Unit-shard sizing (Spec 1689): our self-hosted ARC runners are
-  # cgroup-limited (6 CPU on the x64-8 pool) while jest sizes a `%` against the
-  # HOST's CPUs, so `--maxWorkers=75%` meant up to ~27 workers throttled onto 6
-  # CPUs with 30 s per-test timeouts. Both knobs are repo variables instead:
-  #   JEST_SOURCE_UNIT_MAX_WORKERS — worker count per shard (default 5, one
-  #     under the 6-CPU limit);
+  # Unit-shard sizing (Spec 1689): jest sizes a `%` against the host's CPUs,
+  # not a container's limit, so the worker count is absolute. Both knobs are
+  # repo variables:
+  #   JEST_SOURCE_UNIT_MAX_WORKERS — worker count per shard (default 5);
   #   RUNNER_SOURCE_UNIT — runner for the unit shards, so they can move pools
   #     without a workflow edit (default: RUNNER_LINUX_X64_8, then ubuntu-latest).
+  #
+  # The unit shards block (Spec 10061). They run only mocked suites, so a red
+  # shard means a broken plugin, and the release gate must see it.
   test-sources:
     name: Test (Source Scrapers unit ${{ matrix.shard }}/3)
     runs-on: ${{ vars.RUNNER_SOURCE_UNIT || vars.RUNNER_LINUX_X64_8 || 'ubuntu-latest' }}
     needs: build
-    continue-on-error: true
     timeout-minutes: 180
     strategy:
       fail-fast: false
@@ -280,9 +275,8 @@ jobs:
       - name: Install dependencies
         run: |
           # node-gyp gets the headers setup-node already installed, so a native
-          # module with no prebuilt binary (better-sqlite3) compiles offline. The
-          # headers download from nodejs.org times out from the ARC runners and
-          # was failing whole jobs (Spec 1689).
+          # module with no prebuilt binary (better-sqlite3) compiles without
+          # downloading them from nodejs.org (Spec 1689).
           export npm_config_nodedir="$(dirname "$(dirname "$(command -v node)")")"
           npm ci
 
@@ -316,9 +310,8 @@ jobs:
       - name: Install dependencies
         run: |
           # node-gyp gets the headers setup-node already installed, so a native
-          # module with no prebuilt binary (better-sqlite3) compiles offline. The
-          # headers download from nodejs.org times out from the ARC runners and
-          # was failing whole jobs (Spec 1689).
+          # module with no prebuilt binary (better-sqlite3) compiles without
+          # downloading them from nodejs.org (Spec 1689).
           export npm_config_nodedir="$(dirname "$(dirname "$(command -v node)")")"
           npm ci
 
@@ -337,10 +330,8 @@ jobs:
             echo "::notice title=Live Softy e2e skipped::EVER_JOBS_LIVE_SOFTY is not 1 on a ${{ github.event_name }} run; it runs on the weekly schedule, on workflow_dispatch, or with the EVER_JOBS_LIVE_SOFTY repository variable (Spec 1715)"
           fi
 
-      # Live third-party boards: a red shard must not fail the run. The step-level
-      # flag is the one act (the in-cluster ci-builds runner) honours; it ignores
-      # the job-level `continue-on-error` above, which only GitHub-hosted runs read.
-      # Same pattern as `test-e2e`.
+      # Live third-party boards: a red shard must not fail the run. Same flags
+      # as `test-e2e`: on the job above and on this step.
       - name: Run source scraper e2e tests
         run: npx jest --testPathPatterns 'source-.*e2e-spec' --shard=${{ matrix.shard }}/6 --passWithNoTests --verbose --reporters=default --reporters=github-actions
         continue-on-error: true
@@ -367,9 +358,8 @@ jobs:
       - name: Install dependencies
         run: |
           # node-gyp gets the headers setup-node already installed, so a native
-          # module with no prebuilt binary (better-sqlite3) compiles offline. The
-          # headers download from nodejs.org times out from the ARC runners and
-          # was failing whole jobs (Spec 1689).
+          # module with no prebuilt binary (better-sqlite3) compiles without
+          # downloading them from nodejs.org (Spec 1689).
           export npm_config_nodedir="$(dirname "$(dirname "$(command -v node)")")"
           npm ci
 
@@ -432,6 +422,11 @@ jobs:
 
       - name: Build Docker image
         run: docker build -t ever-jobs-api:ci .
+
+      # Spec 10061: the release workflow was the only build of this image, so a
+      # broken MCP Dockerfile surfaced only when a tag was pushed.
+      - name: Build the MCP image
+        run: docker build -f .deploy/mcp/Dockerfile --target runtime -t ever-jobs-mcp:ci .
 
       - name: Verify Docker health
         run: |

@@ -33,12 +33,14 @@ const siteKeys = new Set(
   [...read('packages', 'models', 'src', 'enums', 'site.enum.ts').matchAll(/^\s*([A-Z0-9_]+)\s*=/gm)].map((m) => m[1]),
 );
 
-/** Every `src/*.ts` file of every source plugin, read once. */
+/** Every entry under `dir`, nested ones included and sorted (Spec 10061); `[]` when it is missing. */
+const listDir = (dir: string): string[] =>
+  fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map(String).sort() : [];
+
+/** Every `.ts` file under every source plugin's `src/`, read once. */
 const sources: { id: string; file: string; text: string }[] = pluginIds.flatMap((id) => {
   const src = path.join(PLUGINS, id, 'src');
-  if (!fs.existsSync(src)) return [];
-  return fs
-    .readdirSync(src)
+  return listDir(src)
     .filter((file) => file.endsWith('.ts'))
     .map((file) => ({ id, file, text: fs.readFileSync(path.join(src, file), 'utf8') }));
 });
@@ -267,7 +269,6 @@ function stripNonCode(text: string): string {
 /** A mention of a diagnostic, unless it only asserts that there is none. */
 const DIAGNOSTIC = /\bdiagnostics?\b(?!\??\)\s*\.(toBeUndefined|toBeNull|toBeFalsy)\()/;
 
-const listDir = (dir: string): string[] => (fs.existsSync(dir) ? fs.readdirSync(dir) : []);
 const serviceSpecs = (dir: string): string[] =>
   listDir(path.join(dir, '__tests__'))
     .filter((file) => file.endsWith('.service.spec.ts'))
