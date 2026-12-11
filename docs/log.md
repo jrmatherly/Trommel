@@ -5,6 +5,13 @@
 
 ---
 
+## 2026-12-11 run 112 — plan 16 P7 Task 2: Greenhouse identity snapshot (Spec 10067)
+
+- **Stripe** gets a synthetic fixture and a service spec, and leaves `noServiceSpec`.
+- **Snapshot.** `scripts/greenhouse-identity-snapshot.ts` runs each of the 806 hand-rolled Greenhouse company plugins on its own fixture through a stubbed `HttpClient.prototype.get` and writes `scripts/seeds/greenhouse-identity-snapshot.json`: 806 plugins, 2,265 jobs, every job in their fixtures (the plan's 2,318 was the audit's count and does not reproduce). `--check` compares and writes nothing. Each entry holds the one board URL the plugin requested.
+- **Identity spec.** `scripts/__tests__/greenhouse-identity.spec.ts` checks every plugin's board URL and rows against the snapshot and that there are 806: 807 passed on the old code. It precedes any rewrite.
+- **Review.** A reviewer on Opus reproduced the counts and the one request per plugin, and found that the proof never recorded the board a plugin requests (a wrong slug would pass); the snapshot now holds each plugin's URL. It also found `tasks.md` emptied by an edit; restored.
+
 ## 2026-12-11 run 111 — plan 16 P7 Task 1: Greenhouse trims (Spec 10067)
 
 [Spec 10067](../.specify/specs/10067-greenhouse-company-delegate/spec.md), written for all of P7; counts re-measured at `421500861` (807 name the host, 806 to rewrite, 26 already delegate, stripe has no tests).

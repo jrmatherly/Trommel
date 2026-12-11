@@ -19,7 +19,7 @@ Plan 16 P7 ([plan](../../../docs/plans/2026-12-11-plan-16-after-0-13-2.md), find
 ## 2. Scope
 
 1. **Trims (Task 1).** The shared plugin trims `title` and the first department's `name`, on the board and the Harvest paths; an empty or whitespace-only department is `null`, and a whitespace-only title drops the job as an empty title does today (it was kept with a blank title).
-2. **Identity snapshot (Task 2).** `source-company-stripe` gets a synthetic fixture and a service spec (success and diagnostic) and leaves `noServiceSpec`. `scripts/greenhouse-identity-snapshot.ts` runs each of the 806 plugins' current service on its own fixture through a stubbed `HttpClient.prototype.get` and writes `scripts/seeds/greenhouse-identity-snapshot.json`, shaped `Record<pluginKey, Array<{ id; site; jobUrl }>>`, keys and rows sorted. `--check` compares and writes nothing. `scripts/__tests__/greenhouse-identity.spec.ts` asserts every key's rows against the current code, before and after the rewrite, and that there are 806 keys. This commit precedes any rewrite.
+2. **Identity snapshot (Task 2).** `source-company-stripe` gets a synthetic fixture and a service spec (success and diagnostic) and leaves `noServiceSpec`. `scripts/greenhouse-identity-snapshot.ts` runs each of the 806 plugins' current service on its own fixture through a stubbed `HttpClient.prototype.get` and writes `scripts/seeds/greenhouse-identity-snapshot.json`, shaped `Record<pluginKey, { url; rows: Array<{ id; site; jobUrl }> }>`, keys and rows sorted, where `url` is the one board URL the plugin requested (a plugin that makes other than one request fails). `--check` compares and writes nothing. `scripts/__tests__/greenhouse-identity.spec.ts` asserts every key's rows against the current code, before and after the rewrite, and that there are 806 keys. This commit precedes any rewrite.
 3. **Codemod (Task 3).**
    - `scripts/scaffold-company-source.ts` and its spec are deleted, with whatever only they serve; the skill names the delegating generator.
    - The delegating generator gains a converted-plugin mode: an optional `converted: { docComment }` on the descriptor keeps the plugin's own doc comment, emits no `description` tag and no `segment=` assertion, and does not need `segment`, `industry`, `hq`, `jobCount`, `verifiedAt` or `listings`. An unconverted descriptor's output is byte-identical to today's.
@@ -37,7 +37,7 @@ Plan 16 P7 ([plan](../../../docs/plans/2026-12-11-plan-16-after-0-13-2.md), find
 ## 4. Contracts
 
 What changes for the 806 plugins' output (audit, on their own fixtures, 2,318 jobs; reported):
-- `id`, `site` and `jobUrl`: no change. The snapshot test proves it for every fixture job.
+- `id`, `site` and `jobUrl`: no change, and each plugin requests the same board. The snapshot test proves it for every fixture job; every fixture job carries `absolute_url`, so it does not cover the dropped `jobUrl` fallbacks below.
 - `datePosted`: date only (was a timestamp) on every job, and the first publication date where the board sends one (a different day on 144).
 - 227 descriptions keep their paragraphs, and the 26 named in §1.1 are entity-decoded.
 - `companyName` is the plugin's name rather than the board's `company_name` on 26 (such as "AccuWeather Careers" to "AccuWeather").
@@ -51,7 +51,7 @@ No API or DTO shape changes. Assay sees these only with its full sync on (off in
 ## 5. Test plan
 
 - Task 1, red first: a job with `title: '  Staff Engineer \n'` and `departments: [{ name: ' Platform ' }]` gives `'Staff Engineer'` and `'Platform'`; a whitespace-only department gives `null`. Then the shared plugin's suites and the 26 delegating plugins.
-- Task 2: stripe's spec; the snapshot script over 806 plugins (at least 2,318 rows, every `id` with its plugin's prefix); the identity spec green on the old code, run time logged.
+- Task 2: stripe's spec; the snapshot script over 806 plugins (2,265 rows, every job in their fixtures; every `id` with its plugin's prefix; one request each); the identity spec green on the old code, run time logged.
 - Task 3, red first: the generator's converted-mode cases and a byte-identical unconverted snapshot; the codemod cases on fixture trees (known shape, unknown shape throws and writes nothing, already-delegating skipped, stratolaunch refused, idempotent, fixture body preserved, generated spec passes). Dry run `806 to rewrite, 26 already delegate, 1 refused (stratolaunch), 0 unknown shape`; after `--write` the identity spec, `test:scripts`, the type check, a local slice `source-company-[a-c]` and the 26.
 - Task 4, red first: the shared plugin requests `https://boards-api.greenhouse.io/v1/boards/`. Then the identity spec, the slice and `test:scripts`.
 - Reviews: `plugin-reviewer` and a second reviewer on another model per task; for Task 3, the codemod, the shape list and 20 rewritten plugins across shapes, the 26 non-decoding ones included.

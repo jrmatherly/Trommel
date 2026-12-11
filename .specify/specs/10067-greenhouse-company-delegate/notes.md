@@ -14,3 +14,11 @@
 `npx jest packages/plugins/source-ats-greenhouse/__tests__/greenhouse.service.spec.ts -t "Spec 10067"`: 2 failed. Title came back `'  Staff Engineer \n'`, department `' Platform '`; a whitespace-only department came back `'   '`.
 
 Green: the shared plugin's suites (30 tests) and the 26 delegating company plugins (26 suites, 472 tests). The Harvest path (`processHarvestJob`) gets the same trim, so both paths agree; a third case in `greenhouse.harvest-scope.spec.ts` pins it (added after review).
+
+## Task 2, at `f59751839`
+
+- **Stripe.** A synthetic `stripe-jobs.json` (two jobs, Greenhouse board shape, entity-escaped content) and `stripe.service.spec.ts` (all fixture jobs mapped; a 503 is `fetch_error`). Out of `noServiceSpec`; it stays in `noMarketTag`.
+- **Snapshot.** `ts-node ... scripts/greenhouse-identity-snapshot.ts`: `806 plugins, 2265 jobs`, 50 s wall. The plan expected at least 2,318 rows (the audit's figure). Measured: the sum of the `jobs` arrays in those 806 plugins' fixtures is also 2,265, and no plugin's snapshot differs from its fixture count, so every fixture job is covered. The audit's 2,318 is not reproducible from the committed fixtures.
+- **Identity spec.** `npx jest scripts/__tests__/greenhouse-identity.spec.ts`: 807 passed (806 plugins and the count), 8 s. Under the 120 s limit, so no split. It handles only the old layout now; Task 3 adds the delegating layout with the codemod, since that layout does not exist yet.
+
+Review (Opus) of Task 2: `tasks.md` had been emptied by my edit (fixed from HEAD). The snapshot now records the one board URL each plugin requests and fails on other than one request, so a rewrite that extracts the wrong slug (robinhood's board is `robinhoodjobs`) fails even though ids and `jobUrl` never depend on it. Rows sort by code unit, not `localeCompare`. Spec §2.2, §4 and §5 and the plan's 120 s fallback (separate files, not `it.concurrent`) corrected. Not taken: a URL assertion in stripe's own spec (the snapshot holds it).
