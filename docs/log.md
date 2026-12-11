@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-11 run 104 — plan 16 written
+
+[Plan 16](plans/2026-12-11-plan-16-after-0-13-2.md) is written for 0.14.0 and waits for the owner's review. No code changed.
+
+- **Audit.** Read-only auditors went through the repository at `50810f882`; the coordinator re-checked their findings. The plan's author read every cited file and line again and lists seven corrections in the plan (stripe has no tests at all, the Greenhouse host change reaches 833 test files and the delegating scaffolder, the search gate sits in the service, and four line or path fixes).
+- **Research.** Prisma's two advisories (GHSA-ggr8-5vv4-36mx in deepmerge-ts, GHSA-7589-6fvf-x4pw in effect) have no fix inside Prisma 6 or 7; nx 19 is unsupported; Greenhouse's Job Board API docs name `boards-api.greenhouse.io` and say `content` is entity-encoded; USAJobs documents `PositionSchedule` in the response and no remote field.
+- **Decisions (owner, 2026-12-11).** One release, 0.14.0, and one deploy. Greenhouse is a full rewrite and the last code phase. nx goes. All four minor groups and the four main items are in. Prisma: drop the dev-optional packages from the runtime image and accept the advisories as build-time residue, to be confirmed (O1).
+- **Phases.** P1 CI gate, P2 build tooling and image, P3 search metrics, P4 API small fixes and Dice's `expiresAt` default, P5 MCP tools, P6 US board parsing, P7 Greenhouse, P8 release.
+- **Q-160.** Assay reported the same day that production runs v0.3.33 and keeps a stored expiry, and home-cluster's manifest sets `DICE_SEND_EXPIRES_AT` to `true`. P1 writes the **Done** line; P4 flips the default.
+- **Review.** A fresh reviewer (`jstack:j-agent`, Fable) read the draft against the code: five important findings (P5 needs `?diagnostics=true` to see `per_source` rows; P7's converted fixture and descriptor did not match the generated spec and header, so P7 Step 9 adds a converted-plugin mode to the delegating generator; P4's resolver has no clamp to move; P6's SimplyHired label exists only on the card) and nine minor ones, each checked against the code and applied. The coordinator added one: `parseJobPostingLd` always returns `remote` as a boolean, so P6 uses `posting?.remote ? true : null`.
+- **Open for the owner.** O1 (Prisma), and O2: the host change cannot be tried without one live GET, which no phase may send unless the owner allows it.
+
 ## 2026-12-11 run 103 — 0.13.x 24 h report; jobindex is out of market in production
 
 Home-cluster measured both items from VictoriaLogs (`app` containers, 2026-12-10 14:49:41 to 2026-12-11 15:55 UTC) and from Assay's database (assay-db-2), read-only.
