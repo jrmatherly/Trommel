@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-11 run 101 — 0.13.2 released
+
+Signed annotated tag `v0.13.2` on `545d30708`, pushed after CI run 48717755644 finished green on that commit (CI on `96cec7bd6`, run 48715932457, green too). Release run 48719384727 succeeded and pushed, for linux/amd64:
+
+- `ghcr.io/jrmatherly/trommel-api:0.13.2@sha256:c123026d095bfb563374c98f8b7bcc016c82edca634916c35d98e151b8b024ab`
+- `ghcr.io/jrmatherly/trommel-mcp:0.13.2@sha256:4c8d1779ccb1dbc4261f91ef727e8001f5c9c47424bfd81edd8f99ca011f47ec`
+
+Each is also tagged with the commit SHA. The home-cluster coordinator has the digests to deploy; Assay was told the descriptions change (no contract change), and the washplant session that no env or compose change is needed. Startup expectations for the deploy: `/health` reports 0.13.2 on API and MCP; no new boot WARN; no new configuration.
+
 ## 2026-12-11 run 100 — 0.13.2 release commit
 
 Version 0.13.2 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `API_CHANGELOG.md` gets `[0.13.2]` below an empty `[Unreleased]`, and the upgrade guide's 0.13.2 heading gets its date. `release-workflow.spec.ts` passes (45). The release holds plan 15 (Specs 10059 and 10060, commit `96cec7bd6`). The owner chose the tag `v0.13.2` over `v0.3.33`, which is Assay's version line.
