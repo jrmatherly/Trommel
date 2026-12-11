@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-11 run 102 — 0.13.2 deployed; plan 15 closed
+
+Home-cluster deployed 0.13.2. It held its commit `5a56435a` (written 05:23 UTC) for the owner's go and pushed it at about 12:35:50 UTC 2026-12-11, together with Assay's `8d0e253d` (v0.3.33 step 1); both pods started at 12:36:09 UTC. Until then 0.13.1 ran (16 h, 0 restarts). Every check below was measured by home-cluster:
+
+- **Images.** The running digests are run 101's: trommel-api `sha256:c123026d…b024ab`, trommel-mcp `sha256:4c8d1779…f47ec`. Both pods Ready, 0 restarts.
+- **Startup.** API `/health` reports 0.13.2, healthy, markets `["US"]`. MCP `/health` answers 200, and its log says `Ever Jobs MCP Server v0.13.2 started`.
+- **Logs since boot.** The API log (ANSI stripped) has 0 ERROR lines and no `Skipping retired plugin:` line. The boot WARNs are the usual two, `JOBDATAAPI_API_KEY` and `RELIEFWEB_APPNAME`. The markets line is unchanged (US, 32 not registered, 4 checked per request).
+- **Cluster note.** A cluster-wide Kubernetes API outage from 08:04 to 08:07 UTC restarted 26 pods; Trommel's were not among them. A WARN spike in that window in the 24 h report is not Trommel's.
+
+Plan 15 moves to `docs/plans/completed/`; its links in Specs 10059 and 10060 point there, and the index row reads done. Assay checked its ingest guard in code (`descriptionKept` never compares length), and jobindex has never set `descriptionComplete`, so the clean text replaces each of the 455 raw-HTML rows on that job's next sync; Assay plans no backfill. Home-cluster runs the jobindex counts after Assay's next sync on 0.13.2; that is a follow-up in the session handoff.
+
 ## 2026-12-11 run 101 — 0.13.2 released
 
 Signed annotated tag `v0.13.2` on `545d30708`, pushed after CI run 48717755644 finished green on that commit (CI on `96cec7bd6`, run 48715932457, green too). Release run 48719384727 succeeded and pushed, for linux/amd64:

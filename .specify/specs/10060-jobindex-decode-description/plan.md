@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-11 |
 
-The step-by-step plan is plan 15 Task 4 ([plan](../../../docs/plans/2026-12-11-plan-15-description-non-content.md)). It lands in plan 15's one commit with Spec 10059.
+The step-by-step plan is plan 15 Task 4 ([plan](../../../docs/plans/completed/2026-12-11-plan-15-description-non-content.md)). It lands in plan 15's one commit with Spec 10059.
 
 Packages touched: `packages/plugins/source-jobindex` (one source line, a new spec and fixture) and the plugin-rules baseline.
 

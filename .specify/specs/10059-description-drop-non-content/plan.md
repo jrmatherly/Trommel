@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-11 |
 
-The step-by-step plan is [plan 15](../../../docs/plans/2026-12-11-plan-15-description-non-content.md). It lands in one commit: the red cases, the change to the four helpers (green), and the records.
+The step-by-step plan is [plan 15](../../../docs/plans/completed/2026-12-11-plan-15-description-non-content.md). It lands in one commit: the red cases, the change to the four helpers (green), and the records.
 
 Packages touched: `packages/common` (two source files, two spec files, one of them new). No dependency changes.
 

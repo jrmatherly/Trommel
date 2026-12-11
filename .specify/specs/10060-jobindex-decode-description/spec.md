@@ -7,7 +7,7 @@
 | Area         | `packages/plugins/source-jobindex/src/jobindex.service.ts`; a new `__tests__/jobindex.service.spec.ts` and fixture |
 | Last updated | 2026-12-11 |
 
-Plan 15 ([plan](../../../docs/plans/2026-12-11-plan-15-description-non-content.md)), alongside Spec 10059. Every claim below was read or measured at `d970d2c62` on 2026-12-11, or reported by home-cluster from Assay's production standby the same day.
+Plan 15 ([plan](../../../docs/plans/completed/2026-12-11-plan-15-description-non-content.md)), alongside Spec 10059. Every claim below was read or measured at `d970d2c62` on 2026-12-11, or reported by home-cluster from Assay's production standby the same day.
 
 ## 1. Problem
 

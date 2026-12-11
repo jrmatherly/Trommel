@@ -7,7 +7,7 @@
 | Area         | `packages/common/src/converters/description-converter.ts`, `packages/common/src/utils/html-utils.ts`; their specs in `packages/common/__tests__/` |
 | Last updated | 2026-12-11 |
 
-Plan 15 ([plan](../../../docs/plans/2026-12-11-plan-15-description-non-content.md)). Every claim below was read or measured at `8910a8473` on 2026-12-11.
+Plan 15 ([plan](../../../docs/plans/completed/2026-12-11-plan-15-description-non-content.md)). Every claim below was read or measured at `8910a8473` on 2026-12-11.
 
 ## 1. Problem
 

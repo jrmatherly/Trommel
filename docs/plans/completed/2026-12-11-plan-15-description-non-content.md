@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
-**Status: Tasks 1 to 5 done 2026-12-11 (log run 99); Phase R (0.13.2) remains.** Written 2026-12-11 from `8910a8473`, on Assay's report of 2026-12-11 (its v0.3.31, `eef7231`) and the owner's go-ahead the same day. Its scope is Specs 10059 and 10060. Spec 10060 (Task 4) was added on 2026-12-11 on the owner's word, after home-cluster found every jobindex row in Assay stored as raw HTML. The session handoff's other follow-ups and open items stay there.
+**Status: done, closed 2026-12-11.** 0.13.2 (`v0.13.2` on `545d30708`) was released and deployed at 12:36 UTC 2026-12-11 (log runs 99 to 102). Written 2026-12-11 from `8910a8473`, on Assay's report of 2026-12-11 (its v0.3.31, `eef7231`) and the owner's go-ahead the same day. Its scope is Specs 10059 and 10060. Spec 10060 (Task 4) was added on 2026-12-11 on the owner's word, after home-cluster found every jobindex row in Assay stored as raw HTML. The session handoff's other follow-ups and open items stay there.
 
 A fresh reviewer (`jstack:j-agent`, Fable) read the first draft the same day. Verdict: adopt with fixes, with two important and five minor findings, each checked against the code before it was applied:
 - The regex helpers `stripHtmlTags` and `htmlToPlainText` leak the same text and serve far more plugins (821 and 260 files) than the two converters (277 and 8). They are now in scope (Task 3), with rules for case, self-closing tags, a missing closer and linear time.
@@ -21,7 +21,7 @@ Execution (inline, 2026-12-11) and a fresh final review (`jstack:j-agent`, Fable
 
 **Tech Stack:** turndown 7.2.5, cheerio 1.2.0, Jest 30, ts-jest, Node 26 (`mise exec node@26 --`).
 
-**Specs:** [`.specify/specs/10059-description-drop-non-content/spec.md`](../../.specify/specs/10059-description-drop-non-content/spec.md), [`.specify/specs/10060-jobindex-decode-description/spec.md`](../../.specify/specs/10060-jobindex-decode-description/spec.md)
+**Specs:** [`.specify/specs/10059-description-drop-non-content/spec.md`](../../../.specify/specs/10059-description-drop-non-content/spec.md), [`.specify/specs/10060-jobindex-decode-description/spec.md`](../../../.specify/specs/10060-jobindex-decode-description/spec.md)
 
 ## Global Constraints
 
@@ -186,6 +186,6 @@ Add any plugin spec changed in Task 3 Step 3, and any shared file made for the l
 
 ### Phase R: 0.13.2 (only on the owner's yes)
 
-- [ ] After the push and a green CI run on it, follow `docs/CI.md` "To cut a release" for 0.13.2. Push and tag are each asked for separately.
-- [ ] Send the release digests to the home-cluster coordinator, and tell Assay the source fix is in 0.13.2 (its own filter stays) and that jobindex descriptions become Markdown as jobs are re-ingested.
-- [ ] Close: `git mv` this plan to `docs/plans/completed/` and repoint its links.
+- [x] After the push and a green CI run on it, follow `docs/CI.md` "To cut a release" for 0.13.2. Push and tag are each asked for separately.
+- [x] Send the release digests to the home-cluster coordinator, and tell Assay the source fix is in 0.13.2 (its own filter stays) and that jobindex descriptions become Markdown as jobs are re-ingested.
+- [x] Close: `git mv` this plan to `docs/plans/completed/` and repoint its links.
