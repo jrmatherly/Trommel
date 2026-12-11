@@ -121,7 +121,7 @@ export class GreenhouseService implements IScraper {
     companySlug: string,
     format?: DescriptionFormat,
   ): JobPostDto | null {
-    const title = job.title;
+    const title = job.title?.trim();
     if (!title) return null;
 
     const description = this.toDescription(job.content, format);
@@ -142,7 +142,7 @@ export class GreenhouseService implements IScraper {
     ]);
 
     // Department
-    const department = job.departments?.[0]?.name ?? null;
+    const department = job.departments?.[0]?.name?.trim() || null;
 
     // Date posted
     const datePosted = job.first_published ?? job.updated_at ?? null;
@@ -420,7 +420,7 @@ export class GreenhouseService implements IScraper {
     companySlug: string,
     format?: DescriptionFormat,
   ): JobPostDto | null {
-    const title = job.name;
+    const title = job.name?.trim();
     if (!title) return null;
 
     // Skip template and non-open jobs
@@ -444,7 +444,7 @@ export class GreenhouseService implements IScraper {
     const structuredRemote = parseLocationList(this.officeLabels(job.offices));
 
     // Department
-    const department = job.departments?.[0]?.name ?? null;
+    const department = job.departments?.[0]?.name?.trim() || null;
 
     // Date posted: prefer opened_at, fall back to created_at / updated_at
     const datePosted = job.opened_at ?? job.created_at ?? job.updated_at ?? null;

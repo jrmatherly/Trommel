@@ -132,6 +132,22 @@ describe('GreenhouseService — Harvest key scoping (Spec 1735 §4.5)', () => {
     expect(result.jobs.map((j) => j.title)).toEqual(['Operator Internal Role']);
   });
 
+  it('trims a Harvest title and department (Spec 10067)', async () => {
+    process.env[GREENHOUSE_API_KEY_ENV_VAR] = 'janestreet-harvest-key';
+    process.env[GREENHOUSE_HARVEST_BOARD_ENV_VAR] = SLUG;
+    mockGet.mockImplementation((url: string) =>
+      url.startsWith(`${GREENHOUSE_HARVEST_API_URL}/jobs`)
+        ? Promise.resolve({
+            data: [{ ...HARVEST_JOBS[0], name: '  Operator Internal Role \n', departments: [{ id: 1, name: ' Trading ' }] }],
+          })
+        : serve(url),
+    );
+
+    const result = await scrape();
+
+    expect(result.jobs.map((j) => [j.title, j.department])).toEqual([['Operator Internal Role', 'Trading']]);
+  });
+
   it('still honours an explicit per-request key', async () => {
     const result = await scrape(new GreenhouseService(), {
       auth: { greenhouse: { apiKey: 'caller-harvest-key' } },

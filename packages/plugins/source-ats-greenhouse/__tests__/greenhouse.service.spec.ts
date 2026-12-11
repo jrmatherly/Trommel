@@ -65,6 +65,30 @@ describe('GreenhouseService — Spec 5009', () => {
     return response.jobs[0];
   }
 
+  // Spec 10067 (F21): the company copies trimmed both; the shared plugin did not.
+  it('trims title and department (Spec 10067)', async () => {
+    const job = await scrapeOne({
+      id: 2,
+      title: '  Staff Engineer \n',
+      departments: [{ id: 7, name: ' Platform ' }],
+      location: { name: 'Boston, MA' },
+    } as GreenhouseJob);
+
+    expect(job.title).toBe('Staff Engineer');
+    expect(job.department).toBe('Platform');
+  });
+
+  it('gives a whitespace-only department as null (Spec 10067)', async () => {
+    const job = await scrapeOne({
+      id: 3,
+      title: 'Engineer',
+      departments: [{ id: 8, name: '   ' }],
+      location: { name: 'Boston, MA' },
+    } as GreenhouseJob);
+
+    expect(job.department).toBeNull();
+  });
+
   it('decodes entity-encoded content into clean text', async () => {
     const job = await scrapeOne({
       id: 1,

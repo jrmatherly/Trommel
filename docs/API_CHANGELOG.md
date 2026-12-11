@@ -4,6 +4,7 @@
 
 #### Changed
 
+- **Greenhouse `title` and `department` are trimmed** (Spec 10067). The shared Greenhouse plugin, and every company plugin that delegates to it, trims both; an empty or whitespace-only department is `null`, and a job whose title is only whitespace is dropped (it was kept with a blank title).
 - **SimplyHired `isRemote` and card location** (Spec 10066). `isRemote` is true only for a card location that says "remote" or a JSON-LD `TELECOMMUTE` flag, no longer for "remote" anywhere in the page text. When the job page gives no location, the card's location label is parsed into `city`, `state` and `country`, with a leading "Remote in" or "Hybrid remote in" dropped ("Remote in Austin, TX" gives `Austin`, `TX`).
 - **USAJobs `jobType`** (Spec 10066). `PositionSchedule` code 1 gives `fulltime`, 2 gives `parttime`; other schedules leave `jobType` null, as before.
 - **MCP search tools refuse a blank query** (Spec 10065). `search_jobs` with a missing or blank `query` and no `source` or `company`, and `search_remote_jobs` and `get_salary_insights` with a missing or blank `query`, return a tool error and send no request, where they used to crawl every default source (or every remote board) in list mode. `search_jobs` naming a `source` or `company` still lists that board's jobs for a blank query. `remote_only` (and `search_remote_jobs`) also sends `isRemote: true`; the client-side filter stays. The REST API is unchanged.

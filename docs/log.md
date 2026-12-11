@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-11 run 111 — plan 16 P7 Task 1: Greenhouse trims (Spec 10067)
+
+[Spec 10067](../.specify/specs/10067-greenhouse-company-delegate/spec.md), written for all of P7; counts re-measured at `421500861` (807 name the host, 806 to rewrite, 26 already delegate, stripe has no tests).
+
+- **F21.** The shared Greenhouse plugin trims `title` and the first department's name, on the board and the Harvest paths; an empty or whitespace-only department is `null`, and a whitespace-only title drops the job. Two cases red first; a Harvest case added after review.
+- **Review.** A reviewer on Fable reproduced the counts and found two wrong method names in the spec and notes, the Harvest path untested, and two behaviour changes missing from the changelog; all fixed. It also corrected the spec's "784 other ATS" to 758 (784 delegate in all, 26 of them to Greenhouse).
+- **Checks.** The shared plugin's suites (30) and the 26 delegating company plugins (472 tests) green; type check, `test:scripts` and `lint:docs` before the commit.
+
 ## 2026-12-11 run 110 — plan 16 P6: US board parsing (Spec 10066)
 
 [Spec 10066](../.specify/specs/10066-us-board-parsing/spec.md).
