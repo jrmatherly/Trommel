@@ -30,7 +30,7 @@ export class HealthController {
     return {
       status: 'healthy',
       uptime: Math.floor((Date.now() - this.startTime) / 1000),
-      version: this.config.get<string>('npm_package_version', '0.13.1'),
+      version: this.config.get<string>('npm_package_version', '0.13.2'),
       environment: this.config.get<string>('environment', 'development'),
       // Spec 10032 — the countries this deployment serves; null = every board.
       markets: this.config.get<string[] | null>('markets', null),

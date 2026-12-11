@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-11 run 100 — 0.13.2 release commit
+
+Version 0.13.2 in every place `docs/CI.md` "To cut a release" lists: `package.json`, `apps/mcp/package.json`, the three `package-lock.json` entries, `openapi.ts`, `SERVER_VERSION` and the health fallback. `API_CHANGELOG.md` gets `[0.13.2]` below an empty `[Unreleased]`, and the upgrade guide's 0.13.2 heading gets its date. `release-workflow.spec.ts` passes (45). The release holds plan 15 (Specs 10059 and 10060, commit `96cec7bd6`). The owner chose the tag `v0.13.2` over `v0.3.33`, which is Assay's version line.
+
 ## 2026-12-11 run 99 — Specs 10059 and 10060: clean description text (plan 15 Tasks 1 to 5)
 
 Assay (v0.3.31) reported that an inline logo's SVG `<title>` and paths would show as text in a job card, from a synthetic reproduction (`<svg><title>Company logo</title><path d="M12 0"/></svg> ACME hires.`, no production row). Every helper that turns description HTML into text kept the contents of `script`, `style`, `svg`, `noscript` and `template`.

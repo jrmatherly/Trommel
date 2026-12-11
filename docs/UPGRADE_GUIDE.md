@@ -1,6 +1,6 @@
 # Upgrade Guide
 
-## 0.13.2 (unreleased) — clean description text (Specs 10059 and 10060)
+## 0.13.2 (2026-12-11) — clean description text (Specs 10059 and 10060)
 
 No configuration change and no API change. `description` text from the shared converters and `stripHtmlTags` no longer holds the contents of `script`, `style`, `svg`, `noscript` or `template` elements (Spec 10059). jobindex descriptions now arrive as Markdown or plain text as requested, where 0.13.1 sent HTML as text (Spec 10060). Stored rows change only when a consumer re-ingests the job.
 

@@ -39,7 +39,7 @@ Requests are limited per API key when API key authentication is enabled and the 
 
 Results are cached (when enabled) to improve performance and reduce load on job board sites.`,
     )
-    .setVersion('0.13.1')
+    .setVersion('0.13.2')
     .addApiKey(
       {
         type: 'apiKey',

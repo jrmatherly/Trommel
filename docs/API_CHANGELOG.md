@@ -2,6 +2,8 @@
 
 ### [Unreleased]
 
+### [0.13.2] - 2026-12-11
+
 #### Fixed
 
 - **Description text no longer carries script, style, svg, noscript or template contents** (Spec 10059). `markdownConverter`, `plainConverter`, `stripHtmlTags` and `htmlToPlainText` in `@ever-jobs/common` drop these elements with their contents, so an inline icon's SVG title (`Løn:`), CSS or script text no longer reaches `description`. The `html` format is unchanged. No shape change.
