@@ -24,6 +24,10 @@ Baseline: with `source-talroo`, `source-themuse` and `source-usajobs` removed fr
 
 Two reviewers on the staged diff: the `plugin-reviewer` subagent and a `jstack:j-agent` on Fable. Taken: the done status and log entry; USAJobs `mapJobType` reads a non-array `PositionSchedule` or a null entry as no schedule instead of throwing and dropping the job (one case red first: 2 of 4 jobs returned); two SimplyHired pins (a "Remote" card gives no location when the detail fetch fails; a card with no label leaves `isRemote` null); §4 and the upgrade guide name the "Remote" card and the no-label card. Not taken: "Hybrid remote" labels count as remote, which §2.1 specifies (`workFromHomeType` is a non-goal). Seen, not caused here: the four-suite run prints "A worker process has failed to exit gracefully"; the three new specs alone do not.
 
+## Post-commit review (third reviewer, Opus, on `df437fc58`)
+
+Verified that no consumer reads `isRemote: false` differently from `undefined` (Trommel reads it as `=== true` or truthy; Assay treats false as no evidence). Taken, red first (2 cases): "Remote in Austin, TX" gave `city` "Remote in Austin" (probed: `parseLocationText` keeps the head); the card now parses the place `matchRemoteInGeo` returns. USAJobs codes read through a `Map` with `String(code).trim()`, so " 1 " maps and "constructor" does not. The changelog line gained the detail-page qualifier. Not taken, out of this spec's scope (§3): the detail page's text-derived location still wins over the card's; the card's `workFromHomeType` is not sent; "Temporarily remote in X" keeps its head (`matchRemoteInGeo` starts at remote or hybrid).
+
 ## Fixtures
 
 Synthetic, shaped from each service's types file and, for USAJobs, the documented search response (`PositionSchedule: [{ Name, Code }]`). They hold no captured data; no live request was sent.

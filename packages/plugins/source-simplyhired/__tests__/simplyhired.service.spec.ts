@@ -185,6 +185,13 @@ describe('SimplyHiredService remote and card location (Spec 10066)', () => {
     expect(job.location).toBeNull();
   });
 
+  it('a card "Remote in Austin, TX" is remote with city Austin when the detail fetch fails', async () => {
+    const job = await run('Remote in Austin, TX', new Error('Request failed with status code 503'));
+    expect(job.isRemote).toBe(true);
+    expect(job.location?.city).toBe('Austin');
+    expect(job.location?.state).toBe('TX');
+  });
+
   it('a card with no location label leaves isRemote null', async () => {
     expect((await run('', remoteControlPage())).isRemote).toBeNull();
   });

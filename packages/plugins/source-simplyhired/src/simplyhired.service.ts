@@ -26,6 +26,7 @@ import {
   parseJobPostingLd,
   jobPostingLdToCompensation,
   parseLocationText,
+  matchRemoteInGeo,
 } from '@ever-jobs/common';
 import { BrowserPool } from '@ever-jobs/common';
 import {
@@ -236,13 +237,15 @@ export class SimplyHiredService implements IScraper, OnModuleDestroy {
 
         const id = `simplyhired-${Math.abs(this.hashCode(href))}`;
         const parsedLocation = parseLocationText(location);
+        // "Remote in Austin, TX": the place is what follows the workplace head.
+        const place = location ? matchRemoteInGeo(location) : null;
 
         jobs.push(new JobPostDto({
           id,
           title,
           companyName: company,
           jobUrl: href,
-          location: parsedLocation.location,
+          location: place ? parseLocationText(place).location : parsedLocation.location,
           ...(location ? { isRemote: parsedLocation.remoteMentioned } : {}),
           description: snippet,
           compensation: compensation as any,

@@ -58,6 +58,7 @@ describe('UsajobsService', () => {
     const data = JSON.parse(JSON.stringify(searchFixture));
     data.SearchResult.SearchResultItems[0].MatchedObjectDescriptor.PositionSchedule = 'Full-Time';
     data.SearchResult.SearchResultItems[1].MatchedObjectDescriptor.PositionSchedule = [null, { Code: '2' }];
+    data.SearchResult.SearchResultItems[2].MatchedObjectDescriptor.PositionSchedule = [{ Code: 'constructor' }, { Code: ' 1 ' }];
     mockGet.mockResolvedValue({ data });
 
     const result = await new UsajobsService().scrape(input());
@@ -65,6 +66,7 @@ describe('UsajobsService', () => {
     expect(result.jobs).toHaveLength(4);
     expect(result.jobs[0].jobType).toBeNull();
     expect(result.jobs[1].jobType).toEqual([JobType.PART_TIME]);
+    expect(result.jobs[2].jobType).toEqual([JobType.FULL_TIME]);
   });
 
   it('reports a 401 as a blocked diagnostic, not an empty board', async () => {

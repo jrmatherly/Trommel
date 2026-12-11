@@ -14,6 +14,7 @@
 - **F19.** Service specs with synthetic fixtures for usajobs, talroo and themuse; the three ids leave `noServiceSpec`.
 - **Review.** The `plugin-reviewer` subagent found no rule breach. A second reviewer on Fable traced every card and detail case and found the missing log entry and done status, a USAJobs schedule shape that would drop the job (fixed, red first), and two undocumented SimplyHired cases (pinned by tests and documented). Not taken: "Hybrid remote" labels count as remote, as the spec says.
 - **Checks.** 4 cases red first, the baseline edit red without the new specs, then the USAJobs shape case red (notes). The four plugin suites, type check, `test:core` (7,736), `test:scripts` (507) and `lint:docs` green. No live request.
+- **Third review (after push of `df437fc58`).** A reviewer on Opus confirmed `isRemote: false` is safe downstream. Fixed, red first: a "Remote in Austin, TX" card kept "Remote in Austin" as the city (the card now parses the place after the workplace head with `matchRemoteInGeo`), and USAJobs codes read as trimmed strings through a `Map`. Left for later (§3 non-goals): the detail page's text location winning over the card's, and the card's `workFromHomeType`.
 
 ## 2026-12-11 run 109 — plan 16 P5: MCP search tools (Spec 10065)
 

@@ -43,10 +43,10 @@ const RATE_INTERVAL_MAP: Record<string, CompensationInterval> = {
 };
 
 /** PositionSchedule codes; 3 to 6 (shift work, intermittent, job sharing, multiple) have no JobType. */
-const SCHEDULE_JOB_TYPE: Record<string, JobType> = {
-  '1': JobType.FULL_TIME,
-  '2': JobType.PART_TIME,
-};
+const SCHEDULE_JOB_TYPE = new Map<string, JobType>([
+  ['1', JobType.FULL_TIME],
+  ['2', JobType.PART_TIME],
+]);
 
 @SourcePlugin({
   site: Site.USAJOBS,
@@ -257,7 +257,7 @@ export class UsajobsService implements IScraper {
     const types = [
       ...new Set(
         (Array.isArray(schedule) ? schedule : [])
-          .map((s) => SCHEDULE_JOB_TYPE[s?.Code ?? ''])
+          .map((s) => SCHEDULE_JOB_TYPE.get(String(s?.Code ?? '').trim()))
           .filter((t): t is JobType => !!t),
       ),
     ];
