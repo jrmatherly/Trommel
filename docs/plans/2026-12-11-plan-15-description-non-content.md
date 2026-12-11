@@ -6,7 +6,7 @@
 
 A fresh reviewer (`jstack:j-agent`, Fable) read the first draft the same day. Verdict: adopt with fixes, with two important and five minor findings, each checked against the code before it was applied:
 - The regex helpers `stripHtmlTags` and `htmlToPlainText` leak the same text and serve far more plugins (821 and 260 files) than the two converters (277 and 8). They are now in scope (Task 3), with rules for case, self-closing tags, a missing closer and linear time.
-- The source of Assay's card is not known. Trommel asked Assay on 2026-12-11; the answer adds a fixture case but gates nothing.
+- The source of Assay's card is not known. Trommel asked Assay on 2026-12-11. Assay answered that the finding was reproduced with a synthetic string and no production row was recorded, so the tests use synthetic inputs, including Assay's string (Task 1 Step 1).
 - The red expectations now match the plan's own sample, including `<template>`, and all four converter cases are red.
 - The list is typed `string[]`: turndown's `remove` rejects a readonly `as const` tuple (TS2345).
 - The local plugin slice now matches `template` and any case (72 plugins).
@@ -54,6 +54,7 @@ A fresh reviewer (`jstack:j-agent`, Fable) read the first draft the same day. Ve
   - `markdownConverter(NON_CONTENT_SAMPLE, { edgeSafe: false })` → `'Hi\n\nEnd'`
   - `plainConverter(NON_CONTENT_SAMPLE)` → `'HiEnd'`
   - `markdownConverter('<p>Apply <svg><title>x</title></svg>now <b>here</b></p>')` → `'Apply now **here**'`
+  - Assay's string: `markdownConverter('<svg><title>Company logo</title><path d="M12 0"/></svg> ACME hires.')` → `'ACME hires.'`
 
 - [ ] **Step 2: Regex helper cases.**
   - `stripHtmlTags(NON_CONTENT_SAMPLE)` → `'HiEnd'`
@@ -70,7 +71,7 @@ A fresh reviewer (`jstack:j-agent`, Fable) read the first draft the same day. Ve
 mise exec node@26 -- npx jest packages/common/__tests__/description-converter.spec.ts packages/common/__tests__/html-utils.spec.ts
 ```
 
-Expected: the four converter cases fail (today `'Hi\n\nLogo.a{}x=1\n\nnojs\n\nEnd'`, the same with `edgeSafe: false`, `'HiLogo.a{}x=1nojstEnd'` and `'Apply xnow **here**'`). Of the regex cases, the sample, uppercase and self-closing cases fail; the missing-closer, ordinary-tag and timing cases pass today and must keep passing. Every older case passes.
+Expected: the five converter cases fail (today `'Hi\n\nLogo.a{}x=1\n\nnojs\n\nEnd'`, the same with `edgeSafe: false`, `'HiLogo.a{}x=1nojstEnd'` `'Apply xnow **here**'` and Assay's string with `Company logo` left in). Of the regex cases, the sample, uppercase and self-closing cases fail; the missing-closer, ordinary-tag and timing cases pass today and must keep passing. Every older case passes.
 
 ### Task 2: The converters (green)
 
@@ -130,7 +131,7 @@ Expected: type check exit 0; both suites green.
 - Modify: `.specify/specs/10059-description-drop-non-content/{spec,plan,tasks}.md` (status `done`, ticks)
 - Modify: this plan (ticks, status line)
 
-- [ ] **Step 1: Write the log entry.** It covers Assay's report and, if Assay has named it by then, the source of the card; the before and after outputs from spec §1; the 72 plugin suites and any expectation changed; and that the other plugin suites are left to CI.
+- [ ] **Step 1: Write the log entry.** It covers Assay's report (a synthetic reproduction, no production row); the before and after outputs from spec §1; the 72 plugin suites and any expectation changed; and that the other plugin suites are left to CI.
 
 - [ ] **Step 2: Run** `mise exec node@26 -- npm run lint:docs`. Expected: no errors.
 

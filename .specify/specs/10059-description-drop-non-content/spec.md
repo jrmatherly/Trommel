@@ -11,7 +11,7 @@ Plan 15 ([plan](../../../docs/plans/2026-12-11-plan-15-description-non-content.m
 
 ## 1. Problem
 
-Assay reported on 2026-12-11 (its v0.3.31, `eef7231`) that a job card showed an inline company logo as `<title>…<path …/>` text. The cause is in Trommel's shared helpers: every path that turns description HTML into text keeps the text inside elements that carry no description content. Which source produced Assay's card is not yet known; Trommel asked Assay on 2026-12-11.
+Assay reported on 2026-12-11 (its v0.3.31, `eef7231`) that an inline company logo would show as `<title>…<path …/>` text in a job card. Its finding came from a read-only research pass on 2026-12-10 that reproduced the leak with a synthetic string (`<svg><title>Company logo</title><path d="M12 0"/></svg> ACME hires.`); no production row was recorded, so no source is named (Assay, 2026-12-11). The cause is in Trommel's shared helpers: every path that turns description HTML into text keeps the text inside elements that carry no description content.
 
 Measured with the repository's installed turndown (7.2.5) and cheerio (1.2.0), this input through each path:
 
@@ -80,7 +80,7 @@ A caller that asks for HTML receives the board's HTML as the plugin produced it.
 - Removing other non-content elements (`iframe`, `object`, `form`, `head`, comments). None was reported; add them only on evidence.
 - `removeAttributes` and the other helpers in these files.
 - Any change to the Spec 1698 emphasis and heading rules or `tidyMarkdown`.
-- Plugins that return raw HTML where a caller asked for Markdown or plain text. If Assay's card came from such a plugin, that plugin gets its own fix.
+- Plugins that return raw HTML where a caller asked for Markdown or plain text. Such a plugin gets its own fix when one is found.
 - Re-converting descriptions already stored by Assay.
 
 ## 5. Contracts
