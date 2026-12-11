@@ -44,12 +44,12 @@ Search for jobs across all sources.
 
 | Parameter     | Type    | Required | Description                                        |
 | ------------- | ------- | -------- | -------------------------------------------------- |
-| `query`       | string  | ✅       | Job search query (e.g. "software engineer")        |
+| `query`       | string  | ✅       | Job search query (e.g. "software engineer"). May be blank only when `source` or `company` is set, to list that board's jobs; otherwise a blank query is a tool error |
 | `location`    | string  | ❌       | Location filter (e.g. "San Francisco", "Remote")   |
 | `source`      | string  | ❌       | Source id. Name one whenever you know it (find it with `list_sources` and a `query`); omitting it searches every source and takes much longer |
 | `company`     | string  | ❌       | Company slug for ATS sources (e.g. "stripe")       |
 | `limit`       | number  | ❌       | Most jobs returned in total (default: 20, max: 100; a value that is not a number counts as 20). The API applies it to each source and location, and the server then returns at most this many, after `remote_only` |
-| `remote_only` | boolean | ❌       | Filter to remote positions only                    |
+| `remote_only` | boolean | ❌       | Remote positions only: sends `isRemote` to the API, and the server also drops jobs not marked remote |
 | `locations`   | string[] | ❌      | Several locations in one call (schema limit 10 items; the server searches the first `EVER_JOBS_SEARCH_MAX_LOCATIONS`, default 10). Each source runs once per location; same-source duplicates are removed; `location`, when also set, is searched first |
 | `exclude_title_terms` | string[] | ❌ | Drop jobs whose title contains any of these words or phrases (up to 50; literal, whole-word, trailing `*` = prefix, never a regex) |
 | `exclude_keywords` | string[] | ❌ | Drop jobs whose title or description contains any of these words or phrases (up to 50; same rules) |
@@ -60,6 +60,13 @@ The response's `total` is the number of jobs in `jobs`. When the list was cut to
 `total_found` gives how many jobs were found (after `remote_only`). The cut takes each
 source's newest jobs in turn, so a search over several sources keeps jobs from each of
 them (the API sorts by site name, so a plain cut would keep only the first site's jobs).
+
+`sources` says why sources gave nothing: `by_reason` counts every source by reason
+(`ok`, `empty`, `timeout`, `blocked`, `not_registered`, …), and `problems` lists up to 20
+sources that failed or did not run, each `{ source, reason, detail? }`. A row's `source`
+can be a request row such as `location:<name>` when a location was dropped. `sources` is
+absent on a cached answer, which carries no per-source detail: absent means not known, not
+"no problems".
 
 `crawl` is forwarded to the API unchanged as the `crawl` field (same key in every
 `EVER_JOBS_MCP_REQUEST_KEYS` style); see [`docs/CRAWL_POLICY.md`](../../docs/CRAWL_POLICY.md).

@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-11 run 109 — plan 16 P5: MCP search tools (Spec 10065)
+
+[Spec 10065](../.specify/specs/10065-mcp-query-sources-remote/spec.md).
+
+- **F14.** `requireQuery` refuses a missing or blank `query` with `query is required: give a job title or keyword`. `runJobSearch`, which `search_jobs`, `search_remote_jobs` and `get_salary_insights` all go through, calls it before any request when the search names no `source` or `company`, and searches for the trimmed value; a blank query naming one board or company still lists that board. `search_remote_jobs` always calls it. (Done differently from the plan: the check lives in `runJobSearch`, not the three `index.ts` cases.)
+- **F15.** The MCP posts to `/api/jobs/search?diagnostics=true` and returns `sources`: `by_reason` from `per_source_summary`, and up to 20 `problems` rows `{ source, reason, detail? }` with `detail` cut to 200 characters. Left out when the API sends no summary or a summary of zero sources (a cache hit).
+- **F16.** `remote_only` and `search_remote_jobs` send `isRemote: true` (`is_remote` in the snake style); the client filter stays.
+- **Review.** A fresh reviewer verified every search path, the diagnostics mode, the row shape and that 63 plugin lines read `isRemote`. It found this missing log entry and the empty `sources` a cache hit gave; both fixed. A second reviewer on another model found that a company-only search with a blank query (one board, never F14's crawl) was refused; it is allowed again, two cases red first. It also found the MCP README and the changelog's `sources` line out of date; both fixed. Not taken: a `problems_total` field (`by_reason` already holds every count).
+- **Checks.** 18 cases red first (notes). The MCP suites 207; type check, `test:core` (7,733), `test:scripts` (507) and `lint:docs` green.
+
 ## 2026-12-11 run 108 — plan 16 P4: API small fixes, Dice expiresAt on by default (Spec 10064)
 
 [Spec 10064](../.specify/specs/10064-api-small-fixes/spec.md).

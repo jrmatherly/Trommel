@@ -281,7 +281,7 @@ describe('searchRemoteJobs — searches the remote boards', () => {
 
     expect(client.post).toHaveBeenCalledTimes(1);
     const [path, body] = client.post.mock.calls[0];
-    expect(path).toBe('/api/jobs/search');
+    expect(path).toBe('/api/jobs/search?diagnostics=true');
     expect(body.siteType).toEqual(REMOTE_IDS);
     expect(body).toMatchObject({ searchTerm: 'backend', location: 'Remote', resultsWanted: 25 });
     expect(result.sources_searched).toEqual(REMOTE_IDS);
@@ -323,7 +323,7 @@ describe('searchJobs — wire contract', () => {
 
     expect(client.post).toHaveBeenCalledTimes(1);
     const [path, body] = client.post.mock.calls[0];
-    expect(path).toBe('/api/jobs/search');
+    expect(path).toBe('/api/jobs/search?diagnostics=true');
     expect(Object.keys(body).sort()).toEqual(
       ['companySlug', 'location', 'resultsWanted', 'searchTerm', 'siteType'].sort(),
     );

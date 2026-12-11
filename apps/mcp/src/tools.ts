@@ -375,6 +375,47 @@ export interface SearchResponse {
    * its previous shape.
    */
   excluded?: number;
+  /**
+   * Why sources gave nothing (Spec 10065): the API's count of every reason, and
+   * its actionable per-source rows (at most {@link MCP_MAX_SOURCE_PROBLEMS}).
+   * Present only when the API sent a `per_source_summary`.
+   */
+  sources?: SearchSources;
+}
+
+export interface SearchSources {
+  by_reason: Record<string, number>;
+  problems: Array<{ source: string; reason: string; detail?: string }>;
+}
+
+export const MCP_MAX_SOURCE_PROBLEMS = 20;
+const MCP_MAX_SOURCE_DETAIL_LENGTH = 200;
+
+/**
+ * The trimmed `query` of a search tool's arguments (Spec 10065). A missing or
+ * blank one is refused where it would list every job of many sources.
+ */
+export function requireQuery(args: unknown): string {
+  const query = args && typeof args === 'object' ? (args as { query?: unknown }).query : undefined;
+  if (typeof query !== 'string' || query.trim() === '') {
+    throw new Error('query is required: give a job title or keyword');
+  }
+  return query.trim();
+}
+
+function searchSources(data: any): SearchSources | undefined {
+  const summary = data?.per_source_summary;
+  // A cache hit sends a summary of zero sources: no information, not "no problems".
+  if (!summary || typeof summary !== 'object' || !summary.total) return undefined;
+  const rows: any[] = Array.isArray(data.per_source) ? data.per_source : [];
+  return {
+    by_reason: { ...(summary.by_reason ?? {}) },
+    problems: rows.slice(0, MCP_MAX_SOURCE_PROBLEMS).map((row) => ({
+      source: String(row.site ?? ''),
+      reason: String(row.reason ?? ''),
+      ...(typeof row.detail === 'string' ? { detail: row.detail.slice(0, MCP_MAX_SOURCE_DETAIL_LENGTH) } : {}),
+    })),
+  };
 }
 
 export interface JobDetailsResponse extends PostedTimeDetail, ListingDetail {
@@ -677,11 +718,16 @@ interface JobSearchOutcome {
 }
 
 async function runJobSearch(params: JobSearchParams, signal?: AbortSignal): Promise<JobSearchOutcome> {
+  // Spec 10065: a blank query is refused only when it would crawl the default
+  // categories; one board or company with no query lists all its jobs.
+  const query = params.company || requestedSites(params) ? String(params.query ?? '').trim() : requireQuery(params);
+  params = { ...params, query };
   const client = getClient();
 
   try {
     // Spec 10011 §5.8 — a cancelled tool call closes the API's connection, which stops its search.
-    const response = await client.post('/api/jobs/search', buildSearchRequestBody(params), { signal });
+    // Spec 10065: `diagnostics=true` returns the actionable per-source rows.
+    const response = await client.post('/api/jobs/search?diagnostics=true', buildSearchRequestBody(params), { signal });
 
     const data = response.data;
     const locationFormat = readLocationFormat();
@@ -728,6 +774,7 @@ async function runJobSearch(params: JobSearchParams, signal?: AbortSignal): Prom
       }
     });
 
+    const sources = searchSources(data);
     return {
       response: {
         total: returnedJobs.length,
@@ -738,6 +785,7 @@ async function runJobSearch(params: JobSearchParams, signal?: AbortSignal): Prom
         ...(hasExclusions(params)
           ? { excluded: Number(data.exclusion_metrics?.excluded_count ?? 0) || 0 }
           : {}),
+        ...(sources ? { sources } : {}),
       },
       rawJobs: new Map(jobs.map((job, index) => [job, data.jobs[index]])),
     };
@@ -873,6 +921,8 @@ export async function searchRemoteJobs(params: {
   source?: string;
   limit?: number;
 }, signal?: AbortSignal): Promise<SearchResponse> {
+  // Spec 10065: the tool names every remote board itself, so it never lists them all.
+  requireQuery(params);
   const remoteSources = SOURCES.filter((s) => s.type === 'remote').map((s) => s.id);
   const targetSource = params.source && remoteSources.includes(params.source)
     ? params.source
@@ -1111,6 +1161,11 @@ export function buildSearchRequestBody(
     results_wanted: resultsWanted,
   };
   const crawl = params.crawl ? { crawl: params.crawl } : {};
+  // Spec 10065: the API narrows too; the client filter in runJobSearch stays.
+  if (params.remoteOnly) {
+    camel.isRemote = true;
+    snake.is_remote = true;
+  }
 
   // Spec 1700 — added only when non-empty, so a plain search body stays
   // byte-identical. `locations` is one word, so both spellings agree.

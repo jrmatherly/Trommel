@@ -2,6 +2,8 @@
 
 ## 0.14.0 (unreleased)
 
+**MCP search tools need a query (Spec 10065).** `search_jobs`, `search_remote_jobs` and `get_salary_insights` called with no `query`, or a blank one, return a tool error and send no request; before, they crawled every default source. `search_jobs` that names a `source` or `company` still lists that board's jobs without a query. Their response adds `sources` (`by_reason` counts and up to 20 `problems` rows), and `remote_only` now also sends `isRemote: true` to the API, so fewer on-site jobs crowd out the `limit`. No configuration change.
+
 **One cache miss per search after the deploy (Spec 10064).** Cache keys now carry the API version, so a release never serves the previous version's output from cache. The first search of each kind after a deploy scrapes again; old entries expire on their own. No configuration change.
 
 **Dice sends `expiresAt` by default (Spec 10064).** Set `DICE_SEND_EXPIRES_AT=false` to keep the old behaviour; it needs Assay v0.3.16 or later otherwise. A value other than `true` or `false` now reads as `true`, with a warning.

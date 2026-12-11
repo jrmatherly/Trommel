@@ -123,7 +123,7 @@ describe('searchRemoteJobs — 4 Day Week (T-2635)', () => {
 
     expect(client.post).toHaveBeenCalledTimes(1);
     const [apiPath, body] = client.post.mock.calls[0];
-    expect(apiPath).toBe('/api/jobs/search');
+    expect(apiPath).toBe('/api/jobs/search?diagnostics=true');
     expect(body.siteType).toEqual(['fourdayweek']);
     expect(body).toMatchObject({ searchTerm: 'designer', location: 'Remote' });
     expect(result.sources_searched).toEqual(['fourdayweek']);

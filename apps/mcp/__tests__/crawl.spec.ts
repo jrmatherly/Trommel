@@ -112,7 +112,7 @@ describe('searchJobs → POST /api/jobs/search (Spec 1690)', () => {
 
     expect(mockPost).toHaveBeenCalledTimes(1);
     const [path, body] = mockPost.mock.calls[0];
-    expect(path).toBe('/api/jobs/search');
+    expect(path).toBe('/api/jobs/search?diagnostics=true');
     expect(body.crawl).toEqual(crawl);
   });
 
