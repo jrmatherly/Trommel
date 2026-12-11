@@ -5,6 +5,19 @@
 
 ---
 
+## 2026-12-11 run 106 — plan 16 P2: nx, ESLint and the Prisma CLI out (Spec 10062)
+
+[Spec 10062](../.specify/specs/10062-remove-nx-and-dev-only-image-packages/spec.md).
+
+- **Removed.** nx 19.8.14 with `nx.json` and both `project.json` files, its three overrides (`nx > minimatch`, `@yarnpkg/parsers@3.0.0-rc.46`, `front-matter`; `npm ls` showed nx as their only parent), `eslint`, `@typescript-eslint/eslint-plugin`, `@typescript-eslint/parser` and `@types/uuid`. `build` is `nest build && nest build cli && npm run build -w @ever-jobs/mcp` (nx had also built the MCP app, a target it inferred from the workspace; a fresh review caught that it was missing), `start:dev` is `nest start api --watch`, `lint` is gone. The lockfile lost 103 entries; none was added and no version moved. Prisma stays at 6.19.3.
+- **Image.** `Dockerfile` prunes `--omit=dev --omit=optional`. Local builds: 924 MB before, 698 MB after; 31 package folders left the image, each `devOptional` in the lockfile (the Prisma CLI family, `effect`, `deepmerge-ts`, `typescript`, `@types/better-sqlite3`; list in the spec's notes). The generated Prisma client still constructs, `/health` answers 200 on the default store, and `EVER_JOBS_STORE=postgres` with an unreachable database fails on the connection, not on a missing module.
+- **Advisories accepted (O1).** GHSA-7589-6fvf-x4pw (effect) and GHSA-ggr8-5vv4-36mx (deepmerge-ts) are reached only through the Prisma CLI, which runs at build (`prisma generate`) and in `store:postgres:migrate`, and which the runtime image no longer holds. Accepted as build-time residue until a stable Prisma whose CLI reaches neither version is adopted.
+- **Home-cluster** (19:00 UTC): nothing there runs the Prisma CLI or a migrate step in trommel-api, and `EVER_JOBS_STORE` is unset, so the deploy needs no change.
+- **Kept on purpose.** `.nx` stays in `.gitignore`, `.dockerignore` and `make clean`, a departure from plan 16 P2 Step 4: existing clones still hold an nx cache folder.
+- **One commit**, not the plan's two: `build-tooling.spec.ts` covers both halves, so the first commit alone would leave a red test.
+- **Docs.** README tree and production start (`node dist/apps/api/main.js`), `REPO_LAYOUT.md`, the `npm run lint` lines in `AGENTS.md`, `CLAUDE.md` and the ever-jobs skill, the MCP Dockerfile comment, `.serena/project.yml`, a deviations row, and the 0.14.0 (unreleased) upgrade-guide entry.
+- **Checks.** Four `build-tooling.spec.ts` cases red first (output in the notes). Type check, `test:scripts` (506), `test:core` (7,694 passed, 5 skipped) and `lint:docs` green. The plugin suites are left to CI.
+
 ## 2026-12-11 run 105 — plan 16 O1 and O2 settled; P1 CI gate (Spec 10061)
 
 - **O1 (Prisma), settled: accept, no override.** The owner asked for research and a decision from it. Checked 2026-12-11: `prisma`, `@prisma/config`, `@prisma/engines`, `effect` and `deepmerge-ts` are `devOptional` in the lockfile, `@prisma/client` is not. `@prisma/config@6.19.3` pins `effect` 3.21.0 and `deepmerge-ts` 7.1.5 exactly. GHSA-7589-6fvf-x4pw (effect, ReDoS in `Schema.TemplateLiteral`, published 2026-11-19) is fixed in 3.22.1; GHSA-ggr8-5vv4-36mx (deepmerge-ts, stack exhaustion on recursive graphs) in 8.0.0. Prisma 7.10.1 still pins effect 3.20.0, and Prisma 8 is `8.0.0-rc.43`. The CLI reads only our own config, so no attacker-controlled input reaches either. P2 drops the dev-optional packages from the API image and records both as accepted dev-only residue, until a stable Prisma whose CLI reaches neither version is adopted.

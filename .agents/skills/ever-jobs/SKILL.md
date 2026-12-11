@@ -34,7 +34,7 @@ npx jest --testPathPatterns 'packages/plugins/<id>/' --testPathIgnorePatterns e2
 npm run lint:docs
 ```
 
-`npm run lint` has no ESLint config behind it. `*.e2e-spec.ts` files make live requests.
+There is no lint script (Spec 10062). `*.e2e-spec.ts` files make live requests.
 
 ## Fork
 

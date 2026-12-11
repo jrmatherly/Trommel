@@ -9,7 +9,6 @@ ever-jobs/
 ├── README.md
 ├── package.json             # npm workspaces (apps/* + packages/*)
 ├── tsconfig.base.json       # path aliases for every package
-├── nx.json                  # nx task graph
 ├── .specify/                # GitHub Spec Kit
 │   ├── memory/              #   constitution, principles
 │   ├── specs/               #   per-feature specs (ID-prefixed)

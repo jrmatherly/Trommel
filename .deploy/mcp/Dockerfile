@@ -1,6 +1,6 @@
 # Ever Jobs MCP server — standalone image for the internal k8s deployment (Streamable-HTTP mode).
 # The MCP (apps/mcp) is a self-contained Node app (no @ever-jobs/* imports) that calls the Ever
-# Jobs REST API over HTTP, so it builds independently of the Nx monorepo.
+# Jobs REST API over HTTP, so it builds independently of the rest of the monorepo.
 # ── Build ──────────────────────────────────────────────
 FROM node:26.14.0-alpine AS builder
 WORKDIR /app

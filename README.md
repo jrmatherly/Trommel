@@ -1026,7 +1026,6 @@ trommel/
 ├── tool_manifest.json                Machine-readable tool metadata for MCP/LLMs
 ├── package.json
 ├── tsconfig.base.json
-├── nx.json
 └── nest-cli.json
 ```
 
@@ -1328,7 +1327,8 @@ NODE_OPTIONS=--max-old-space-size=4096 npx tsc --project tsconfig.typecheck.json
 ### Production Start
 
 ```bash
-npx nx run api:start:prod
+npm run build
+node dist/apps/api/main.js
 ```
 
 ### Run Tests

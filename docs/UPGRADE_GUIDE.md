@@ -1,5 +1,9 @@
 # Upgrade Guide
 
+## 0.14.0 (unreleased)
+
+**The API image no longer holds the Prisma CLI (Spec 10062).** No configuration change. The image prunes dev-optional packages, so `prisma`, `@prisma/config`, `@prisma/engines`, `effect`, `deepmerge-ts` and `typescript` are gone, and the image shrinks from 924 MB to 698 MB (local build). The generated client stays, so `EVER_JOBS_STORE=postgres` works as before. Run `npm run store:postgres:migrate` from a checkout or the builder stage, not inside the runtime image. In the repository, `npm run build` builds the API, the CLI and the MCP server without nx, ESLint is gone, and `npm run lint` no longer exists.
+
 ## 0.13.2 (2026-12-11) — clean description text (Specs 10059 and 10060)
 
 No configuration change and no API change. `description` text from the shared converters and `stripHtmlTags` no longer holds the contents of `script`, `style`, `svg`, `noscript` or `template` elements (Spec 10059). jobindex descriptions now arrive as Markdown or plain text as requested, where 0.13.1 sent HTML as text (Spec 10060). Stored rows change only when a consumer re-ingests the job.

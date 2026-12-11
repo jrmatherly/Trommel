@@ -54,8 +54,11 @@ RUN DATABASE_URL=postgresql://placeholder@localhost:5432/placeholder \
 RUN npx nest build
 
 FROM builder AS pruned
-# --workspaces=false keeps apps/mcp's deps and the @ever-jobs/* links (dangling here) out
-RUN npm prune --omit=dev --workspaces=false
+# --workspaces=false keeps apps/mcp's deps and the @ever-jobs/* links (dangling here) out.
+# --omit=optional drops the devOptional Prisma CLI family (prisma, @prisma/config, effect,
+# deepmerge-ts); the generated client in @prisma/client stays (Spec 10062). It would also drop a
+# prod package's own optional dependency (none in the lockfile today): check the image on adding one.
+RUN npm prune --omit=dev --omit=optional --workspaces=false
 
 # ── Runtime stage ──────────────────────────
 FROM node:26.14.0-alpine AS runtime

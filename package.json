@@ -9,10 +9,9 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npx nx run-many --target=build --all",
-    "start:dev": "npx nx run api:start:dev",
+    "build": "nest build && nest build cli && npm run build -w @ever-jobs/mcp",
+    "start:dev": "nest start api --watch",
     "cli": "npx ts-node --project tsconfig.base.json -r tsconfig-paths/register apps/cli/src/main.ts",
-    "lint": "npx nx run-many --target=lint --all",
     "test": "npm run test:core",
     "test:typed": "ts-node --project tsconfig.base.json -T scripts/jest-typed.ts",
     "test:core": "jest --testPathPatterns \"(packages/(common|plugin|models|analytics)|apps/api/src|apps/api/__tests__/(jobs|integration)|apps/(mcp|cli)/__tests__)/\" --testPathIgnorePatterns e2e-spec",
@@ -92,12 +91,7 @@
     "@types/node": "^26.6.5",
     "@types/supertest": "^6.0.3",
     "@types/turndown": "^5.0.5",
-    "@types/uuid": "^10.0.0",
-    "@typescript-eslint/eslint-plugin": "^8.65.0",
-    "@typescript-eslint/parser": "^8.65.0",
-    "eslint": "^10.8.0",
     "jest": "^30.2.0",
-    "nx": "^19.0.0",
     "prisma": "^6.5.0",
     "supertest": "^7.2.2",
     "testcontainers": "^12.0.4",
@@ -124,9 +118,6 @@
     },
     "@nestjs/graphql": {
       "ws": "8.23.1"
-    },
-    "nx": {
-      "minimatch": "10.2.5"
     },
     "@angular-devkit/core": {
       "picomatch": "4.0.4"
@@ -161,12 +152,6 @@
       "js-yaml": "^4.3.2"
     },
     "@istanbuljs/load-nyc-config": {
-      "js-yaml": "^3.15.0"
-    },
-    "@yarnpkg/parsers@3.0.0-rc.46": {
-      "js-yaml": "^3.15.0"
-    },
-    "front-matter": {
       "js-yaml": "^3.15.0"
     }
   }

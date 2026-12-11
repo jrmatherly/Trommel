@@ -34,7 +34,7 @@ npm run lint:docs                                       # after any change under
 
 Do not run the whole Jest suite locally; `AGENTS.md` §7 "Test scope" says what to run instead.
 
-`npm run lint` has no ESLint config behind it. Do not rely on it.
+There is no lint script; ESLint was removed (Spec 10062).
 
 Releases, the release gate and what to do with a red CI run: [`docs/CI.md`](docs/CI.md).
 

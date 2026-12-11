@@ -138,8 +138,7 @@ a sleep or a retry loop in a plugin.
 | Type check   | `NODE_OPTIONS=--max-old-space-size=4096 npx tsc --project tsconfig.typecheck.json --noEmit` | tsc |
 
 CI (`.github/workflows/ci.yml`) runs the docs lint, the script tests, the type check, the builds
-and the Jest suites. There is no ESLint configuration in the repository, so `npm run lint` checks
-nothing.
+and the Jest suites. There is no lint step: ESLint and the `lint` script were removed (Spec 10062).
 
 **Test scope.** Do not run the whole Jest suite locally (a bare `npx jest`, `npm run test:sources`):
 about 1,950 plugins (some 1,840 suites), which CI runs in shards. `npm test` runs `test:core`, and
@@ -227,4 +226,4 @@ never merges upstream.
 
 ---
 
-_Last revised: 2026-12-10 (§7 plugin suite count). Earlier, 2026-12-08 (§5 and §10: five-place registration, Spec 10032; §7 "Live requests": `EVER_JOBS_EMPTY_SEARCH=allow` exists only before 0.8.0, Spec 10026). Earlier, 2026-12-06 (§1 names the path-scoped rules and skills for agents other than Claude Code; §7 gains the test-scope and live-request rules, moved from `CLAUDE.md`; plan 7 Phase D). Earlier, 2026-12-06 (§2.5 points at Renovate's release age, §2.8 drops `p-limit`, §2.9 says move instead of delete and how unused upstream tooling goes). Earlier, 2026-12-04 (§11 records the first push; §2 and §4 name `.specify/specs/` as the only spec location; §7 Smoke row points at `health.e2e-spec.ts`). Earlier, 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check sets a 4 GB heap)_
+_Last revised: 2026-12-11 (§7: no lint step, Spec 10062). Earlier, 2026-12-10 (§7 plugin suite count). Earlier, 2026-12-08 (§5 and §10: five-place registration, Spec 10032; §7 "Live requests": `EVER_JOBS_EMPTY_SEARCH=allow` exists only before 0.8.0, Spec 10026). Earlier, 2026-12-06 (§1 names the path-scoped rules and skills for agents other than Claude Code; §7 gains the test-scope and live-request rules, moved from `CLAUDE.md`; plan 7 Phase D). Earlier, 2026-12-06 (§2.5 points at Renovate's release age, §2.8 drops `p-limit`, §2.9 says move instead of delete and how unused upstream tooling goes). Earlier, 2026-12-04 (§11 records the first push; §2 and §4 name `.specify/specs/` as the only spec location; §7 Smoke row points at `health.e2e-spec.ts`). Earlier, 2026-12-03 (fork: §11; §8 and §9 scoped to the scheduled run; §7 names the checks CI runs; §3, §5 and §6 moved to `docs/REPO_LAYOUT.md` and `.claude/rules/`; §7 type check sets a 4 GB heap)_
