@@ -21,6 +21,8 @@ import { DedupHybridService } from '@ever-jobs/dedup-hybrid';
 import { JobsAggregator } from '../jobs.aggregator';
 import { JobsController } from '../jobs.controller';
 import { LocatedSourceDiagnosticDto } from '../jobs.service';
+import { SearchBusyException } from '../search-gate';
+import { COMPLETE_SEARCH } from '../search-completeness';
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -1504,5 +1506,87 @@ describe('POST /search — client disconnect (Spec 10011)', () => {
 
     expect(result.summary.totalJobs).toBe(1);
     expect(jobsService.searchJobsWithDiagnostics.mock.calls[0][1].signal.aborted).toBe(false);
+  });
+});
+
+describe('POST /search — search metrics (Spec 10063)', () => {
+  function withMetrics(search: jest.Mock) {
+    const metrics = { recordSearch: jest.fn() };
+    const jobsService = { ...makeJobsService([makeJob()]), searchJobsWithDiagnostics: search };
+    const controller = new JobsController(
+      jobsService as any,
+      makePassthroughAggregator() as any,
+      makeAnalyticsService() as any,
+      makeCacheService() as any,
+      { get: (_key: string, def?: unknown) => def } as any,
+      undefined,
+      undefined,
+      metrics as any,
+    );
+    return { controller, metrics };
+  }
+  const search = (controller: JobsController, res?: unknown) =>
+    controller.searchJobs(
+      { siteType: ['linkedin'] } as unknown as ScraperInputDto,
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, res as any,
+    );
+
+  it('records complete once for a search that returns', async () => {
+    const { controller, metrics } = withMetrics(
+      jest.fn().mockResolvedValue({ jobs: [makeJob()], perSource: [], completeness: { ...COMPLETE_SEARCH } }),
+    );
+    await search(controller);
+    expect(metrics.recordSearch).toHaveBeenCalledTimes(1);
+    expect(metrics.recordSearch).toHaveBeenCalledWith('json', 'complete', expect.any(Number));
+  });
+
+  it('records incomplete when the crawl stopped early', async () => {
+    const { controller, metrics } = withMetrics(
+      jest.fn().mockResolvedValue({
+        jobs: [makeJob()],
+        perSource: [],
+        completeness: { ...COMPLETE_SEARCH, complete: false, stopReason: 'deadline' },
+      }),
+    );
+    await search(controller);
+    expect(metrics.recordSearch).toHaveBeenCalledTimes(1);
+    expect(metrics.recordSearch).toHaveBeenCalledWith('json', 'incomplete', expect.any(Number));
+  });
+
+  it('records refused and still answers 503 when the gate is full', async () => {
+    const { controller, metrics } = withMetrics(jest.fn().mockRejectedValue(new SearchBusyException()));
+    const err = await search(controller).catch((e: unknown) => e);
+    expect((err as HttpException).getStatus()).toBe(503);
+    expect(metrics.recordSearch).toHaveBeenCalledTimes(1);
+    expect(metrics.recordSearch).toHaveBeenCalledWith('json', 'refused', expect.any(Number));
+  });
+
+  it('records cancelled and answers 499 when the client leaves', async () => {
+    const { EventEmitter } = require('events');
+    const res = new EventEmitter();
+    res.writableFinished = false;
+    res.setHeader = jest.fn();
+    const { controller, metrics } = withMetrics(
+      jest.fn().mockImplementation(
+        (_input: unknown, hooks: { signal?: AbortSignal }) =>
+          new Promise((resolve) =>
+            hooks.signal!.addEventListener('abort', () => resolve({ jobs: [makeJob()], perSource: [], cancelled: true })),
+          ),
+      ),
+    );
+    const pending = search(controller, res);
+    await new Promise((r) => setImmediate(r));
+    res.emit('close');
+    const err = await pending.catch((e: unknown) => e);
+    expect((err as HttpException).getStatus()).toBe(499);
+    expect(metrics.recordSearch).toHaveBeenCalledTimes(1);
+    expect(metrics.recordSearch).toHaveBeenCalledWith('json', 'cancelled', expect.any(Number));
+  });
+
+  it('records error for any other failure', async () => {
+    const { controller, metrics } = withMetrics(jest.fn().mockRejectedValue(new Error('boom')));
+    await search(controller).catch(() => undefined);
+    expect(metrics.recordSearch).toHaveBeenCalledTimes(1);
+    expect(metrics.recordSearch).toHaveBeenCalledWith('json', 'error', expect.any(Number));
   });
 });

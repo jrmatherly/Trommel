@@ -2,6 +2,8 @@
 
 ## 0.14.0 (unreleased)
 
+**Search metrics (Spec 10063).** No configuration change. `/metrics` adds `ever_jobs_searches_total{format,outcome}` (outcomes `complete`, `incomplete`, `error`, `cancelled`, `refused`) and `ever_jobs_search_duration_seconds{format}`. Use them, not `ever_jobs_http_request_duration_seconds`, to watch NDJSON searches: the HTTP histogram records those at the `201`, before the fan-out runs. The two formats time different spans: `json` times the search (cache lookup and fan-out), so a cache hit is a near-zero `complete` and a failure in the enrichment after it does not change the outcome; `ndjson` runs until the end line is written, liveness probing and the client's reading included.
+
 **The API image no longer holds the Prisma CLI (Spec 10062).** No configuration change. The image prunes dev-optional packages, so `prisma`, `@prisma/config`, `@prisma/engines`, `effect`, `deepmerge-ts` and `typescript` are gone, and the image shrinks from 924 MB to 698 MB (local build). The generated client stays, so `EVER_JOBS_STORE=postgres` works as before. Run `npm run store:postgres:migrate` from a checkout or the builder stage, not inside the runtime image. In the repository, `npm run build` builds the API, the CLI and the MCP server without nx, ESLint is gone, and `npm run lint` no longer exists.
 
 ## 0.13.2 (2026-12-11) — clean description text (Specs 10059 and 10060)

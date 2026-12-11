@@ -17,6 +17,12 @@ export const CIRCUIT_STATE_GAUGE_VALUE: Record<CircuitState, number> = {
   open: 2,
 };
 
+/** Spec 10063 — `json` is the buffered response (JSON and CSV), `ndjson` the stream. */
+export type SearchFormat = 'json' | 'ndjson';
+
+/** Spec 10063 — how a search ended; `refused` is the search gate's 503. */
+export type SearchOutcome = 'complete' | 'incomplete' | 'error' | 'cancelled' | 'refused';
+
 /**
  * Provider closure that returns the latest per-site health snapshots.
  * Wired through {@link MetricsService.bindCircuitBreakerSource} by
@@ -41,6 +47,10 @@ export class MetricsService implements OnModuleInit {
   public readonly cacheHitsTotal: Counter;
   public readonly cacheMissesTotal: Counter;
   public readonly cacheTimeoutsTotal: Counter;
+
+  // Search metrics (Spec 10063)
+  public readonly searchesTotal: Counter;
+  public readonly searchDuration: Histogram;
 
   // System metrics
   public readonly totalSources: Gauge;
@@ -133,6 +143,24 @@ export class MetricsService implements OnModuleInit {
       name: 'ever_jobs_cache_timeouts_total',
       help: 'Total number of cache reads and writes that passed the time limit (an unreachable Redis counts too)',
       labelNames: ['op'],
+      registers: [this.registry],
+    });
+
+    // Spec 10063: one sample per search, recorded where it really ends. The HTTP histogram
+    // cannot see it: an NDJSON request returns its 201 before the fan-out starts.
+    this.searchesTotal = new Counter({
+      name: 'ever_jobs_searches_total',
+      help: 'Searches by response format and outcome (complete, incomplete, error, cancelled, refused)',
+      labelNames: ['format', 'outcome'],
+      registers: [this.registry],
+    });
+
+    // The default fan-out deadline is 120 s; an operator ceiling above it lands in the last two.
+    this.searchDuration = new Histogram({
+      name: 'ever_jobs_search_duration_seconds',
+      help: 'Search duration in seconds by response format (refused searches are not observed)',
+      labelNames: ['format'],
+      buckets: [0.5, 1, 5, 15, 30, 60, 120, 300, 600],
       registers: [this.registry],
     });
 
@@ -232,6 +260,12 @@ export class MetricsService implements OnModuleInit {
     this.logger.log(
       'circuitBreakerSource bound — source_circuit_state will populate on next /metrics scrape',
     );
+  }
+
+  /** Spec 10063 — count one search; a refused search did no work, so it has no duration. */
+  recordSearch(format: SearchFormat, outcome: SearchOutcome, durationSeconds: number): void {
+    this.searchesTotal.inc({ format, outcome });
+    if (outcome !== 'refused') this.searchDuration.observe({ format }, durationSeconds);
   }
 
   async getMetrics(): Promise<string> {

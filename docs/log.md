@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-11 run 107 — plan 16 P3: search outcome metrics (Spec 10063)
+
+[Spec 10063](../.specify/specs/10063-search-outcome-metrics/spec.md).
+
+- **Added.** `ever_jobs_searches_total{format,outcome}` and `ever_jobs_search_duration_seconds{format}` (buckets 0.5 to 600 s) in `MetricsService`, with `recordSearch`. A refused search is counted, not timed.
+- **Where.** `produceNdjson` holds the outcome in one local and records it in one `finally`; the JSON path records it in the `finally` of its `runSearch` call. `complete` and `incomplete` come from the crawl's completeness, `refused` from `SearchBusyException`, `cancelled` from `SearchCancelledError` or an NDJSON client that left before or during the lines, `error` from anything else. `JobsController` takes `MetricsService` as an optional last parameter.
+- **Tests.** 13 new cases red first (notes): one for the service, seven NDJSON exits, five JSON outcomes including 503 and 499. 160 pass in the three files.
+- **Review.** A fresh reviewer proved the DI binding (an `@Optional()` parameter bound by the global `MetricsModule`) and ran the new cases 15 times without a flake. It found that an end line the client never received still counted as complete; that now records `cancelled`. Its minor points (the two formats time different spans, the comment, a missing call count, the plan's README and JSON-response lines) are fixed.
+- **Docs.** `docs/API_CHANGELOG.md` (Unreleased, Added) and the upgrade guide. The plan's README metrics list does not exist; no doc lists the series.
+
 ## 2026-12-11 run 106 — plan 16 P2: nx, ESLint and the Prisma CLI out (Spec 10062)
 
 [Spec 10062](../.specify/specs/10062-remove-nx-and-dev-only-image-packages/spec.md).

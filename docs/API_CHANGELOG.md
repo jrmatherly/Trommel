@@ -2,6 +2,10 @@
 
 ### [Unreleased]
 
+#### Added
+
+- **Search outcome and duration metrics** (Spec 10063). `/metrics` gains `ever_jobs_searches_total{format,outcome}` and `ever_jobs_search_duration_seconds{format}` (buckets 0.5, 1, 5, 15, 30, 60, 120, 300 and 600 s). `format` is `ndjson` for the stream and `json` for the buffered response, CSV included. `outcome` is `complete`, `incomplete` (the crawl stopped at the deadline or the job ceiling), `cancelled` (the client left), `refused` (the search gate's 503) or `error`. A refused search is counted but not timed. Each search is recorded once, where it really ends: the HTTP histogram records an NDJSON search when its `201` goes out, before any scraping. No existing series changes. The two formats time different spans: `json` times the search (cache lookup and fan-out), so a cache hit is a near-zero `complete` and a failure in the enrichment after it does not change the outcome; `ndjson` runs until the end line is written, liveness probing and the client's reading included.
+
 ### [0.13.2] - 2026-12-11
 
 #### Fixed

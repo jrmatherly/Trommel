@@ -223,3 +223,19 @@ describe('MetricsService — source_circuit_state Gauge (Spec 005 / T06)', () =>
     });
   });
 });
+
+describe('MetricsService — search outcome metrics (Spec 10063)', () => {
+  it('records a search outcome and its duration', async () => {
+    const service = new MetricsService();
+    service.recordSearch('ndjson', 'incomplete', 42);
+    service.recordSearch('json', 'refused', 0);
+
+    const text = await service.getMetrics();
+    expect(text).toContain('ever_jobs_searches_total{format="ndjson",outcome="incomplete"} 1');
+    expect(text).toContain('ever_jobs_search_duration_seconds_bucket{le="30",format="ndjson"} 0');
+    expect(text).toContain('ever_jobs_search_duration_seconds_bucket{le="60",format="ndjson"} 1');
+    expect(text).toContain('ever_jobs_searches_total{format="json",outcome="refused"} 1');
+    // A refused search did no work, so it adds no duration sample.
+    expect(text).not.toContain('ever_jobs_search_duration_seconds_count{format="json"}');
+  });
+});

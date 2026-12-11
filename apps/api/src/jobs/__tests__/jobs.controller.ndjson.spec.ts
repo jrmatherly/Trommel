@@ -40,6 +40,7 @@ interface Harness {
   aggregator: { aggregateRaw: jest.Mock };
   cacheService: { get: jest.Mock; set: jest.Mock };
   liveness: { checkBatch: jest.Mock; check: jest.Mock };
+  metrics: { recordSearch: jest.Mock };
 }
 
 function createHarness(opts: {
@@ -99,6 +100,7 @@ function createHarness(opts: {
       urls.map((url) => ({ url, result: 'active', code: 'ok', checkedAt: '2026-09-24T00:00:00Z' })),
     ),
   };
+  const metrics = { recordSearch: jest.fn() };
   const controller = new JobsController(
     jobsService as any,
     aggregator as any,
@@ -106,8 +108,10 @@ function createHarness(opts: {
     cacheService as any,
     configService as any,
     liveness as any,
+    undefined,
+    metrics as any,
   );
-  return { controller, jobsService, aggregator, cacheService, liveness };
+  return { controller, jobsService, aggregator, cacheService, liveness, metrics };
 }
 
 class FakeResponse extends EventEmitter {
@@ -963,5 +967,100 @@ describe('JobsController — NDJSON stream (Spec 1721)', () => {
       expect(lines.map((l) => l.type)).not.toContain('end');
       expect(harness.cacheService.set).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('JobsController — NDJSON search metrics (Spec 10063)', () => {
+  const flush = async (): Promise<void> => {
+    for (let i = 0; i < 10; i++) await new Promise((resolve) => setImmediate(resolve));
+  };
+  const expectOutcome = (metrics: { recordSearch: jest.Mock }, outcome: string): void => {
+    expect(metrics.recordSearch).toHaveBeenCalledTimes(1);
+    expect(metrics.recordSearch).toHaveBeenCalledWith('ndjson', outcome, expect.any(Number));
+  };
+
+  it('records complete when the stream ends with complete: true', async () => {
+    const { controller, metrics } = createHarness();
+    await readAll((await callNdjson(controller, new ScraperInputDto({}))).file);
+    await flush();
+    expectOutcome(metrics, 'complete');
+  });
+
+  it('records incomplete when the crawl stopped early', async () => {
+    const { controller, metrics } = createHarness({
+      completeness: { ...COMPLETE_SEARCH, complete: false, stopReason: 'deadline' } as SearchCompleteness,
+    });
+    await readAll((await callNdjson(controller, new ScraperInputDto({}))).file);
+    await flush();
+    expectOutcome(metrics, 'incomplete');
+  });
+
+  it('records cancelled when the client left before streaming', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const harness = createHarness({
+      search: async () => {
+        await gate;
+        return { jobs: [makeJob(1)], perSource: [] };
+      },
+    });
+    const res = new FakeResponse();
+    await callNdjson(harness.controller, new ScraperInputDto({}), {}, res);
+    res.emit('close');
+    release();
+    await flush();
+    expectOutcome(harness.metrics, 'cancelled');
+  });
+
+  it('records cancelled when the client left between job lines', async () => {
+    // Enough lines to fill the unread stream's buffer, so the writer waits mid-set.
+    const jobs = Array.from({ length: 2000 }, (_, i) => makeJob(i));
+    const harness = createHarness({ jobs });
+    const res = new FakeResponse();
+    await callNdjson(harness.controller, new ScraperInputDto({}), {}, res);
+    await flush();
+    expect(harness.metrics.recordSearch).not.toHaveBeenCalled();
+    res.emit('close');
+    await flush();
+    expectOutcome(harness.metrics, 'cancelled');
+  });
+
+  it('records cancelled when the fan-out reports the disconnect', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const harness = createHarness({
+      search: async () => {
+        await gate;
+        return { jobs: [makeJob(1)], perSource: [], cancelled: true };
+      },
+    });
+    const res = new FakeResponse();
+    await callNdjson(harness.controller, new ScraperInputDto({}), {}, res);
+    res.emit('close');
+    release();
+    await flush();
+    expectOutcome(harness.metrics, 'cancelled');
+  });
+
+  it('records refused when the search gate is full', async () => {
+    const { controller, metrics } = createHarness({
+      search: async () => {
+        throw new SearchBusyException();
+      },
+    });
+    await readAll((await callNdjson(controller, new ScraperInputDto({}))).file);
+    await flush();
+    expectOutcome(metrics, 'refused');
+  });
+
+  it('records error when the search throws anything else', async () => {
+    const { controller, metrics } = createHarness({
+      search: async () => {
+        throw new Error('fan-out exploded');
+      },
+    });
+    await readAll((await callNdjson(controller, new ScraperInputDto({}))).file);
+    await flush();
+    expectOutcome(metrics, 'error');
   });
 });

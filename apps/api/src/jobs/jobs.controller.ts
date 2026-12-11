@@ -94,6 +94,8 @@ import { AnalyticsService } from '@ever-jobs/analytics';
 import { CacheService } from '../cache/cache.service';
 import { searchCacheParams } from './search-cache-params';
 import { publicMessage } from '../filters/public-error';
+import { MetricsService, SearchOutcome } from '../metrics/metrics.service';
+import { SearchBusyException } from './search-gate';
 
 /**
  * Crawl-policy site key for liveness enrichment (Spec 1690) — defined in
@@ -133,6 +135,18 @@ export class SearchCancelledError extends Error {
  */
 export const NDJSON_CAREER_LEVEL_CHUNK = 256;
 
+/** Spec 10063 — the metrics outcome of a search that returned. */
+function returnedOutcome(completeness: SearchCompleteness | undefined): SearchOutcome {
+  return completeness?.complete === false ? 'incomplete' : 'complete';
+}
+
+/** Spec 10063 — the metrics outcome of a search that threw. */
+function failedOutcome(err: unknown): SearchOutcome {
+  if (err instanceof SearchBusyException) return 'refused';
+  if (err instanceof SearchCancelledError) return 'cancelled';
+  return 'error';
+}
+
 @ApiTags('Jobs')
 @Controller('api/jobs')
 export class JobsController {
@@ -159,6 +173,9 @@ export class JobsController {
     @Optional()
     @Inject(LEGITIMACY_CHECKER_TOKEN)
     private readonly legitimacyChecker?: ILegitimacyChecker,
+    // Spec 10063 — optional so test modules without MetricsModule boot; AppModule's global MetricsModule binds it.
+    @Optional()
+    private readonly metrics?: MetricsService,
   ) {}
 
   /**
@@ -461,19 +478,28 @@ export class JobsController {
     // Fork-sync hardening — an include_raw search holds a capture slot while
     // it scrapes (429 when all are taken).
     const releaseCaptureSlot = includeRaw ? this.acquireRawCaptureSlot() : undefined;
+    let outcome: SearchOutcome = 'error';
     const { aggregated, perSource, fromCache, rawBySource } = await this.runSearch(input, dedup, {
       captureRaw: includeRaw,
       deadlineMs,
       signal: disconnectSignal(res),
     })
+      .then((result) => {
+        outcome = returnedOutcome(result.completeness);
+        return result;
+      })
       .catch((err: unknown) => {
+        outcome = failedOutcome(err);
         // §5.7 — the client is gone; 499 keeps the disconnect out of the 5xx count.
         if (err instanceof SearchCancelledError) {
           throw new HttpException('Client Closed Request', CLIENT_CLOSED_REQUEST_STATUS);
         }
         throw err;
       })
-      .finally(() => releaseCaptureSlot?.());
+      .finally(() => {
+        releaseCaptureSlot?.();
+        this.metrics?.recordSearch('json', outcome, (Date.now() - requestStartedAt) / 1000);
+      });
     const jobs = aggregated.jobs;
 
     // ── Output window (Spec 5025) ─────────
@@ -977,6 +1003,8 @@ export class JobsController {
       signal: AbortSignal;
     },
   ): Promise<void> {
+    // Spec 10063 — every exit below sets this; the one `finally` records it.
+    let outcome: SearchOutcome = 'error';
     try {
       const { aggregated, fromCache, completeness } = await this.runSearch(
         input,
@@ -990,6 +1018,7 @@ export class JobsController {
       // requests) or classification it can never receive (PR #101 review).
       if (writer.isClosed) {
         this.logger.warn(`NDJSON client left before streaming; skipping enrichment of ${jobs.length} jobs`);
+        outcome = 'cancelled';
         writer.end();
         return;
       }
@@ -1007,6 +1036,7 @@ export class JobsController {
       // lines are written, so the first job line does not wait for the whole
       // set and a consumer that leaves early stops the classification too.
       let classify = aggregated.careerLevelDeferred === true;
+      outcome = 'cancelled'; // until the end line is written
       for (let start = 0; start < jobs.length; start += NDJSON_CAREER_LEVEL_CHUNK) {
         if (writer.isClosed) return; // consumer went away: classify no further chunk
         const chunk = jobs.slice(start, start + NDJSON_CAREER_LEVEL_CHUNK);
@@ -1019,7 +1049,8 @@ export class JobsController {
       }
       // Spec 1721 / FR-15 — the crawl-completeness fields are additive; they
       // are omitted (never guessed) only if the service reported none.
-      await writer.write({
+      // A client that left while the end line waited on drain never got it: still `cancelled`.
+      const ended = await writer.write({
         type: 'end',
         total: jobs.length,
         deduped: aggregated.deduped,
@@ -1035,13 +1066,16 @@ export class JobsController {
           problemSourcesTotal: completeness.problemSourcesTotal,
         }),
       });
+      if (!ended) return;
       writer.end();
+      outcome = returnedOutcome(completeness);
       this.logger.log(
         `NDJSON stream complete: ${jobs.length} jobs (cached=${fromCache}` +
           `${completeness && !completeness.complete ? `, INCOMPLETE: ${completeness.stopReason}, ${completeness.sourcesSkipped} sources skipped` : ''}` +
           `) in ${Date.now() - startedAt}ms`,
       );
     } catch (err) {
+      outcome = failedOutcome(err);
       if (err instanceof SearchCancelledError) {
         // Nobody is reading: nothing to write, nothing cached or persisted.
         this.logger.warn(`NDJSON search abandoned after ${Date.now() - startedAt}ms: ${err.message}`);
@@ -1052,6 +1086,8 @@ export class JobsController {
       this.logger.error(`NDJSON stream failed after headers: ${message}`);
       writer.writeNow({ type: 'error', message: publicMessage(err) });
       writer.end();
+    } finally {
+      this.metrics?.recordSearch('ndjson', outcome, (Date.now() - startedAt) / 1000);
     }
   }
 
