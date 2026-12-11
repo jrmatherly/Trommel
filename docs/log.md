@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-11 run 110 — plan 16 P6: US board parsing (Spec 10066)
+
+[Spec 10066](../.specify/specs/10066-us-board-parsing/spec.md).
+
+- **F17.** SimplyHired's card parses its location label with `parseLocationText`: `location` from it, and `isRemote` from `remoteMentioned` when there is a label. The detail page sets `isRemote` only for a JSON-LD `TELECOMMUTE` flag (`true`, else `null`), so page text ("remote control") never makes a job remote and the card's value stands otherwise.
+- **F18.** USAJobs maps `PositionSchedule` code 1 to `FULL_TIME` and 2 to `PART_TIME` (others to nothing, `null` when none; a non-array or null entry reads as no schedule). `isRemote` stays `null` (open item C3).
+- **F19.** Service specs with synthetic fixtures for usajobs, talroo and themuse; the three ids leave `noServiceSpec`.
+- **Review.** The `plugin-reviewer` subagent found no rule breach. A second reviewer on Fable traced every card and detail case and found the missing log entry and done status, a USAJobs schedule shape that would drop the job (fixed, red first), and two undocumented SimplyHired cases (pinned by tests and documented). Not taken: "Hybrid remote" labels count as remote, as the spec says.
+- **Checks.** 4 cases red first, the baseline edit red without the new specs, then the USAJobs shape case red (notes). The four plugin suites, type check, `test:core` (7,736), `test:scripts` (507) and `lint:docs` green. No live request.
+
 ## 2026-12-11 run 109 — plan 16 P5: MCP search tools (Spec 10065)
 
 [Spec 10065](../.specify/specs/10065-mcp-query-sources-remote/spec.md).

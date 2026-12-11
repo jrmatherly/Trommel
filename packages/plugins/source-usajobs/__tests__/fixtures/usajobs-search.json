@@ -1,0 +1,84 @@
+{
+  "SearchResult": {
+    "SearchResultCount": 4,
+    "SearchResultCountAll": 4,
+    "SearchResultItems": [
+      {
+        "MatchedObjectId": "100001",
+        "MatchedObjectDescriptor": {
+          "PositionID": "SYN-001",
+          "PositionTitle": "IT Specialist",
+          "PositionURI": "https://www.usajobs.gov/job/100001",
+          "OrganizationName": "Synthetic Agency A",
+          "DepartmentName": "Department of Examples",
+          "PositionLocation": [{ "LocationName": "Denver, Colorado", "CountryCode": "United States", "CityName": "Denver", "CountrySubDivisionCode": "Colorado" }],
+          "PositionRemuneration": [{ "MinimumRange": "80000", "MaximumRange": "100000", "RateIntervalCode": "PA", "Description": "Per Year" }],
+          "PositionSchedule": [{ "Name": "Full-Time", "Code": "1" }],
+          "PositionStartDate": "2026-12-01T00:00:00.0000",
+          "PositionEndDate": "2026-12-31T23:59:59.9970",
+          "PublicationStartDate": "2026-12-01T00:00:00.0000",
+          "ApplicationCloseDate": "2026-12-31T23:59:59.9970",
+          "QualificationSummary": "One year of specialized experience.",
+          "UserArea": { "Details": { "JobSummary": "Supports agency networks.", "MajorDuties": ["Maintains servers"] } }
+        }
+      },
+      {
+        "MatchedObjectId": "100002",
+        "MatchedObjectDescriptor": {
+          "PositionID": "SYN-002",
+          "PositionTitle": "Park Ranger",
+          "PositionURI": "https://www.usajobs.gov/job/100002",
+          "OrganizationName": "Synthetic Agency B",
+          "DepartmentName": "Department of Examples",
+          "PositionLocation": [{ "LocationName": "Moab, Utah", "CountryCode": "United States", "CityName": "Moab", "CountrySubDivisionCode": "Utah" }],
+          "PositionRemuneration": [],
+          "PositionSchedule": [{ "Code": "2" }],
+          "PositionStartDate": "2026-12-01T00:00:00.0000",
+          "PositionEndDate": "2026-12-31T23:59:59.9970",
+          "PublicationStartDate": "2026-12-02T00:00:00.0000",
+          "ApplicationCloseDate": "2026-12-31T23:59:59.9970",
+          "QualificationSummary": "Seasonal experience.",
+          "UserArea": { "Details": { "JobSummary": "Patrols the park.", "MajorDuties": [] } }
+        }
+      },
+      {
+        "MatchedObjectId": "100003",
+        "MatchedObjectDescriptor": {
+          "PositionID": "SYN-003",
+          "PositionTitle": "Nurse",
+          "PositionURI": "https://www.usajobs.gov/job/100003",
+          "OrganizationName": "Synthetic Agency C",
+          "DepartmentName": "Department of Examples",
+          "PositionLocation": [{ "LocationName": "Tampa, Florida", "CountryCode": "United States", "CityName": "Tampa", "CountrySubDivisionCode": "Florida" }],
+          "PositionRemuneration": [],
+          "PositionSchedule": [{ "Name": "Shift Work", "Code": "3" }],
+          "PositionStartDate": "2026-12-01T00:00:00.0000",
+          "PositionEndDate": "2026-12-31T23:59:59.9970",
+          "PublicationStartDate": "2026-12-03T00:00:00.0000",
+          "ApplicationCloseDate": "2026-12-31T23:59:59.9970",
+          "QualificationSummary": "Licensed nurse.",
+          "UserArea": { "Details": { "JobSummary": "Provides patient care.", "MajorDuties": [] } }
+        }
+      },
+      {
+        "MatchedObjectId": "100004",
+        "MatchedObjectDescriptor": {
+          "PositionID": "SYN-004",
+          "PositionTitle": "Analyst",
+          "PositionURI": "https://www.usajobs.gov/job/100004",
+          "OrganizationName": "Synthetic Agency D",
+          "DepartmentName": "Department of Examples",
+          "PositionLocation": [{ "LocationName": "Anywhere in the U.S. (remote job)", "CountryCode": "United States", "CityName": "", "CountrySubDivisionCode": "" }],
+          "PositionRemuneration": [],
+          "PositionSchedule": [],
+          "PositionStartDate": "2026-12-01T00:00:00.0000",
+          "PositionEndDate": "2026-12-31T23:59:59.9970",
+          "PublicationStartDate": "2026-12-04T00:00:00.0000",
+          "ApplicationCloseDate": "2026-12-31T23:59:59.9970",
+          "QualificationSummary": "Analytical experience.",
+          "UserArea": { "Details": { "JobSummary": "Analyses data.", "MajorDuties": [] } }
+        }
+      }
+    ]
+  }
+}

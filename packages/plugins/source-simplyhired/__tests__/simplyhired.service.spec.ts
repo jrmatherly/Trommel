@@ -124,3 +124,74 @@ describe('SimplyHiredService detail parsing', () => {
     expect(service.usefulDescription('.css-lvyu5j{margin-right:10px;}Macon, GA')).toBeNull();
   });
 });
+
+// Spec 10066 (F17): remote comes from the card label or a JSON-LD TELECOMMUTE flag, never page text.
+describe('SimplyHiredService remote and card location (Spec 10066)', () => {
+  const DETAIL_URL = 'https://www.simplyhired.com/job/abc123';
+  const searchPage = (label: string) => `
+    <html><body>
+      <div data-testid="searchSerpJob">
+        <h2><a href="/job/abc123">Field Technician</a></h2>
+        <span data-testid="companyName">Acme Corp</span>
+        <span data-testid="searchSerpJobLocation">${label}</span>
+      </div>
+    </body></html>`;
+  const remoteControlPage = (jsonLd = '') => `
+    <html><body>
+      <main><h1>Field Technician</h1><p>Join our remote control team building drones.</p></main>
+      ${jsonLd}
+    </body></html>`;
+  const ld = (extra: string) => `<script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"JobPosting","title":"Field Technician",
+     "hiringOrganization":{"name":"Acme Corp"}${extra}}
+  </script>`;
+
+  const run = async (label: string, detail: string | Error) => {
+    mockRequest.mockReset();
+    mockRequest.mockImplementation(async (url: string) => {
+      if (url === DETAIL_URL) {
+        if (detail instanceof Error) throw detail;
+        return { data: detail };
+      }
+      return { data: searchPage(label) };
+    });
+    const result = await new SimplyHiredService().scrape(
+      new ScraperInputDto({ searchTerm: 'technician', resultsWanted: 1 } as never),
+    );
+    expect(result.jobs).toHaveLength(1);
+    return result.jobs[0];
+  };
+
+  it('a card "Austin, TX" whose page only says "remote control" is not remote', async () => {
+    expect((await run('Austin, TX', remoteControlPage())).isRemote).toBe(false);
+  });
+
+  it('a card labelled "Remote" is remote', async () => {
+    expect((await run('Remote', remoteControlPage())).isRemote).toBe(true);
+  });
+
+  it('a card labelled "Remote" stays remote when the JSON-LD has no TELECOMMUTE flag', async () => {
+    expect((await run('Remote', remoteControlPage(ld('')))).isRemote).toBe(true);
+  });
+
+  it('a JSON-LD TELECOMMUTE flag makes a card "Austin, TX" remote', async () => {
+    const page = remoteControlPage(ld(',"jobLocationType":"TELECOMMUTE"'));
+    expect((await run('Austin, TX', page)).isRemote).toBe(true);
+  });
+
+  it('a card labelled "Remote" carries no city when the detail fetch fails', async () => {
+    const job = await run('Remote', new Error('Request failed with status code 503'));
+    expect(job.isRemote).toBe(true);
+    expect(job.location).toBeNull();
+  });
+
+  it('a card with no location label leaves isRemote null', async () => {
+    expect((await run('', remoteControlPage())).isRemote).toBeNull();
+  });
+
+  it('parses the card label into city and state when the detail fetch fails', async () => {
+    const job = await run('Austin, TX', new Error('Request failed with status code 503'));
+    expect(job.location?.city).toBe('Austin');
+    expect(job.location?.state).toBe('TX');
+  });
+});

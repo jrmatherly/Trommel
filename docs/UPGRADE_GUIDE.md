@@ -2,6 +2,8 @@
 
 ## 0.14.0 (unreleased)
 
+**SimplyHired marks fewer jobs remote; USAJobs sends a job type (Spec 10066).** No configuration change. A SimplyHired job is remote only when its search card's location says "remote" or its page's JSON-LD says `TELECOMMUTE`; before, any "remote" in the page text ("remote control") made it remote. A card location such as "Austin, TX" now arrives as `city` `Austin` and `state` `TX` instead of the whole label in `city`, and a card that says only "Remote" no longer sends `city: 'Remote'` (`EVER_JOBS_LOCATION_REMOTE_CITY=true` keeps it); both apply only when the job page gives no location. USAJobs sets `jobType` to full-time or part-time from the posting's schedule, and `null` for shift work, intermittent, job sharing and multiple schedules.
+
 **MCP search tools need a query (Spec 10065).** `search_jobs`, `search_remote_jobs` and `get_salary_insights` called with no `query`, or a blank one, return a tool error and send no request; before, they crawled every default source. `search_jobs` that names a `source` or `company` still lists that board's jobs without a query. Their response adds `sources` (`by_reason` counts and up to 20 `problems` rows), and `remote_only` now also sends `isRemote: true` to the API, so fewer on-site jobs crowd out the `limit`. No configuration change.
 
 **One cache miss per search after the deploy (Spec 10064).** Cache keys now carry the API version, so a release never serves the previous version's output from cache. The first search of each kind after a deploy scrapes again; old entries expire on their own. No configuration change.

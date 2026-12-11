@@ -1,0 +1,25 @@
+{
+  "total": 2,
+  "start": 0,
+  "count": 2,
+  "jobs": [
+    {
+      "title": "Warehouse Associate",
+      "date": "2026-12-05T10:00:00Z",
+      "onclick": "https://www.talroo.com/r/synthetic-0001",
+      "company": "Synthetic Logistics",
+      "city": ["Columbus, OH"],
+      "coordinates": ["39.96,-83.00"],
+      "description": "<p>Pick and pack orders.</p>"
+    },
+    {
+      "title": "Customer Support Agent",
+      "date": "2026-12-06T10:00:00Z",
+      "onclick": "https://www.talroo.com/r/synthetic-0002",
+      "company": "Synthetic Telecom",
+      "city": ["Remote"],
+      "coordinates": [],
+      "description": "<p>Answer customer calls.</p>"
+    }
+  ]
+}

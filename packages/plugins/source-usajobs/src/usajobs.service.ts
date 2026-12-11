@@ -12,6 +12,7 @@ import {
   CompensationDto,
   CompensationInterval,
   DescriptionFormat,
+  JobType,
   Site,
 } from '@ever-jobs/models';
 import {
@@ -28,7 +29,7 @@ import {
   USAJOBS_MAX_PAGE_SIZE,
   USAJOBS_DEFAULT_RESULTS,
 } from './usajobs.constants';
-import { UsaJobsResponse, UsaJobsItem, UsaJobsRemuneration } from './usajobs.types';
+import { UsaJobsResponse, UsaJobsItem, UsaJobsDescriptor, UsaJobsRemuneration } from './usajobs.types';
 
 /**
  * Map USAJobs rate interval descriptions to CompensationInterval.
@@ -39,6 +40,12 @@ const RATE_INTERVAL_MAP: Record<string, CompensationInterval> = {
   'Per Week': CompensationInterval.WEEKLY,
   'Per Day': CompensationInterval.DAILY,
   'Per Hour': CompensationInterval.HOURLY,
+};
+
+/** PositionSchedule codes; 3 to 6 (shift work, intermittent, job sharing, multiple) have no JobType. */
+const SCHEDULE_JOB_TYPE: Record<string, JobType> = {
+  '1': JobType.FULL_TIME,
+  '2': JobType.PART_TIME,
 };
 
 @SourcePlugin({
@@ -239,11 +246,22 @@ export class UsajobsService implements IScraper {
       description,
       compensation,
       datePosted,
-      jobType: null,
+      jobType: this.mapJobType(desc.PositionSchedule),
       isRemote: null,
       emails: extractEmails(description),
       site: Site.USAJOBS,
     });
+  }
+
+  private mapJobType(schedule?: UsaJobsDescriptor['PositionSchedule']): JobType[] | null {
+    const types = [
+      ...new Set(
+        (Array.isArray(schedule) ? schedule : [])
+          .map((s) => SCHEDULE_JOB_TYPE[s?.Code ?? ''])
+          .filter((t): t is JobType => !!t),
+      ),
+    ];
+    return types.length > 0 ? types : null;
   }
 
   /**

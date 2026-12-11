@@ -25,6 +25,7 @@ import {
   markdownConverter,
   parseJobPostingLd,
   jobPostingLdToCompensation,
+  parseLocationText,
 } from '@ever-jobs/common';
 import { BrowserPool } from '@ever-jobs/common';
 import {
@@ -234,13 +235,15 @@ export class SimplyHiredService implements IScraper, OnModuleDestroy {
         }
 
         const id = `simplyhired-${Math.abs(this.hashCode(href))}`;
+        const parsedLocation = parseLocationText(location);
 
         jobs.push(new JobPostDto({
           id,
           title,
           companyName: company,
           jobUrl: href,
-          location: location ? new LocationDto({ city: location }) : null,
+          location: parsedLocation.location,
+          ...(location ? { isRemote: parsedLocation.remoteMentioned } : {}),
           description: snippet,
           compensation: compensation as any,
           site: Site.SIMPLYHIRED,
@@ -328,7 +331,8 @@ export class SimplyHiredService implements IScraper, OnModuleDestroy {
       employmentType,
       jobType: jobType && jobType.length > 0 ? jobType : null,
       skills: skills.length > 0 ? skills : null,
-      isRemote: posting?.remote ?? /\bremote\b/i.test(mainText),
+      // Only a TELECOMMUTE flag decides; page text ("remote control") never does, and the card's label wins otherwise.
+      isRemote: posting?.remote ? true : null,
       applyUrl: posting?.applyUrl ?? posting?.url ?? null,
       companyUrl: posting?.hiringOrganizationUrl ?? null,
     };

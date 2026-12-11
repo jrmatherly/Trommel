@@ -33,6 +33,7 @@ export interface UsaJobsDescriptor {
   PublicationStartDate: string;
   ApplicationCloseDate: string;
   QualificationSummary: string;
+  PositionSchedule?: Array<{ Name?: string; Code?: string }>;
   UserArea: {
     Details: {
       JobSummary: string;
