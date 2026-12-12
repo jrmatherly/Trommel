@@ -9,7 +9,7 @@
 
 ## 1. Problem
 
-The deployment runs with `EVER_JOBS_CRAWL_ROBOTS_TXT=off` (owner, 2026-12-04, Q-145 option A): robots.txt is not fetched and its rules are not obeyed. Q-145 chose that for `v0.1.0` because `respect` cannot be used as it stands, and asked for a later spec that makes robots refusals neutral to the circuit breaker, lengthens the fan-out deadline and caches robots.txt for 24 h. The audit register row for it (`docs/plans/2026-12-03-audit-findings.md`, "Spec 10006 research: `EVER_JOBS_CRAWL_ROBOTS_TXT=respect`…") adds a fourth point: an unreachable robots.txt is treated as allow, where RFC 9309 says to assume complete disallow. The IETF crawler draft (`draft-illyes-webbotauth-cbcp-01`) says a crawler SHOULD respect robots.txt, and Cloudflare's verified-bot policy requires it.
+The deployment runs with `EVER_JOBS_CRAWL_ROBOTS_TXT=off` (owner, 2026-12-04, Q-145 option A): robots.txt is not fetched and its rules are not obeyed. Q-145 chose that for `v0.1.0` because `respect` cannot be used as it stands, and asked for a later spec that makes robots refusals neutral to the circuit breaker, lengthens the fan-out deadline and caches robots.txt for 24 h. The audit register row for it (`docs/plans/completed/2026-12-03-audit-findings.md`, "Spec 10006 research: `EVER_JOBS_CRAWL_ROBOTS_TXT=respect`…") adds a fourth point: an unreachable robots.txt is treated as allow, where RFC 9309 says to assume complete disallow. The IETF crawler draft (`draft-illyes-webbotauth-cbcp-01`) says a crawler SHOULD respect robots.txt, and Cloudflare's verified-bot policy requires it.
 
 Research on 2026-12-05, read from the code at `49738ff9` (no site was requested):
 

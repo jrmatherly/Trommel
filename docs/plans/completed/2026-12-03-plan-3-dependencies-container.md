@@ -8,7 +8,7 @@
 
 **Tech Stack:** npm 11 workspaces and `overrides`, Docker multi-stage on `node:26.14.0-alpine`, tini, Jest (`npm run test:scripts`).
 
-**Spec:** `.specify/specs/10003-dependencies-container/` (Task 1 creates it). Evidence is in the [findings register](../2026-12-03-audit-findings.md): FND-4 and DEP-1 to DEP-10.
+**Spec:** `.specify/specs/10003-dependencies-container/` (Task 1 creates it). Evidence is in the [findings register](./2026-12-03-audit-findings.md): FND-4 and DEP-1 to DEP-10.
 
 ## What changes, in landing order
 

@@ -7,7 +7,7 @@
 | Area         | `apps/api` (`jobs/`, `config/`), `packages/common` (`HttpClient` retry line), `packages/models` (`isRateLimitText`) |
 | Last updated | 2026-12-08 |
 
-Plan 11 Phase 8, decision G2 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/2026-12-08-plan-11-findings.md) §3). Line references are **read** at `5cb50e5b5`; G2's line numbers predate Phases 4 to 7 and are replaced by these.
+Plan 11 Phase 8, decision G2 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/completed/2026-12-08-plan-11-findings.md) §3). Line references are **read** at `5cb50e5b5`; G2's line numbers predate Phases 4 to 7 and are replaced by these.
 
 ## 1. Problem
 

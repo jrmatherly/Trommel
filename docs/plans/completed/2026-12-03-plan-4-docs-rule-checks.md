@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript, Jest (`npm run test:scripts`), Markdown, JSON. No new dependency.
 
-**Spec:** `.specify/specs/10004-docs-rule-checks/` (Task 1 creates it). Findings: [the audit register](../2026-12-03-audit-findings.md), DOC-1 to DOC-5, RULE-1, RULE-2, RULE-4, RULE-5.
+**Spec:** `.specify/specs/10004-docs-rule-checks/` (Task 1 creates it). Findings: [the audit register](./2026-12-03-audit-findings.md), DOC-1 to DOC-5, RULE-1, RULE-2, RULE-4, RULE-5.
 
 ## What changes, and the order
 

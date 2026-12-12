@@ -7,7 +7,7 @@
 | Area         | `source-dice` (search loop, fields, `dice.fingerprint.ts`), `packages/models` (`JobPostDto.postingFingerprint`), `tool_manifest.json`, docs |
 | Last updated | 2026-12-08 |
 
-Plan 11 Phase 7, decision F1 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/2026-12-08-plan-11-findings.md) §8); Q-164. Agreed by Assay on 2026-12-08. Line references are **read** at `2e4fa4760`.
+Plan 11 Phase 7, decision F1 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/completed/2026-12-08-plan-11-findings.md) §8); Q-164. Agreed by Assay on 2026-12-08. Line references are **read** at `2e4fa4760`.
 
 ## 1. Problem
 

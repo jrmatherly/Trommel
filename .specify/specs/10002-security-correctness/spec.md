@@ -9,7 +9,7 @@
 
 ## 1. Problem
 
-Findings from the [audit register](../../../docs/plans/2026-12-03-audit-findings.md):
+Findings from the [audit register](../../../docs/plans/completed/2026-12-03-audit-findings.md):
 
 - **SEC-1** (high). Dedup drops every job with no company name or no title, and dedup is on by default. Nothing in the response names the lost jobs.
 - **SEC-2** (high). With `ENABLE_API_KEY_AUTH=true` and an empty `API_KEYS`, the guard admits every request, and the boot log gives no warning.

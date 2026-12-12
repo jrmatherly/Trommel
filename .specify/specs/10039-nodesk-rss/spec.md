@@ -7,7 +7,7 @@
 | Area         | `packages/plugins/source-nodesk` |
 | Last updated | 2026-12-08 |
 
-Plan 11 Phase 3, decision B1 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/2026-12-08-plan-11-findings.md) §1). Line references are **read** at `844623083`.
+Plan 11 Phase 3, decision B1 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/completed/2026-12-08-plan-11-findings.md) §1). Line references are **read** at `844623083`.
 
 ## 1. Problem
 

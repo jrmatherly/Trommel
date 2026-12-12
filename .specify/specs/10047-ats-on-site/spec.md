@@ -7,7 +7,7 @@
 | Area         | `@ever-jobs/common` (`utils/work-mode.ts`), `source-ats-ashby`, `source-ats-lever`, `source-ats-rippling`, `source-ats-workday`, `source-ats-isolved` |
 | Last updated | 2026-12-08 |
 
-Plan 11 Phase 11, decision W1 (plan 9 E10) ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence and the seven rules in [findings](../../../docs/plans/2026-12-08-plan-11-findings.md) §5 item 2). Line references are **read** at `b5f9aa16b`.
+Plan 11 Phase 11, decision W1 (plan 9 E10) ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence and the seven rules in [findings](../../../docs/plans/completed/2026-12-08-plan-11-findings.md) §5 item 2). Line references are **read** at `b5f9aa16b`.
 
 ## 1. Problem
 

@@ -31,7 +31,7 @@ Tasks 2 and 3 both edit `env-check.ts` and its spec, so they land in order. Task
 | MCP guide | `apps/mcp/src/index.ts`, `scripts/__tests__/mcp-sources.spec.ts` |
 | Script tests | `scripts/__tests__/ci-workflow.spec.ts`, `scripts/__tests__/release-workflow.spec.ts` |
 | Tracker | `apps/api/src/auth/gql-throttler.guard.ts` and its spec |
-| Records | `docs/plans/2026-12-03-audit-findings.md`, `.specify/specs/10005-release/spec.md` §4.4, `docs/DEPLOYMENT.md`, `docs/upstream-review/deviations.md`, `docs/log.md`, `docs/index.md`, `docs/questions.md` |
+| Records | `docs/plans/completed/2026-12-03-audit-findings.md`, `.specify/specs/10005-release/spec.md` §4.4, `docs/DEPLOYMENT.md`, `docs/upstream-review/deviations.md`, `docs/log.md`, `docs/index.md`, `docs/questions.md` |
 
 `env-check.ts` is the fork's own file. The cache files, `defaults.ts`, `robots.ts`, the README, the two plugin constants, `apps/mcp/src/index.ts`, `ci-workflow.spec.ts` and the throttler guard are upstream's, so each change is a deviations row.
 

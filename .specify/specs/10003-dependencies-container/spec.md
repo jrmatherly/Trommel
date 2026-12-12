@@ -9,7 +9,7 @@
 
 ## 1. Problem
 
-Findings from the [audit register](../../../docs/plans/2026-12-03-audit-findings.md):
+Findings from the [audit register](../../../docs/plans/completed/2026-12-03-audit-findings.md):
 
 - **FND-4.** The pinned Node 26.12.1 misses the 26.13.1 security release. The latest 26.x is 26.14.0.
 - **DEP-1** (high). `npm audit` on the lockfile reports 67 advisories: 3 critical, 27 high, 37 moderate. An update inside the declared ranges closes many of them.

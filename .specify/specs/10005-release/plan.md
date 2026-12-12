@@ -30,7 +30,7 @@ The tasks land one at a time, in order. Phase B does not need Phase A's code, bu
 | MCP server | `apps/mcp/src/index.ts`, `apps/mcp/src/tools.ts`, their specs, `apps/mcp/README.md` |
 | Workflows | `.github/workflows/ci.yml`, a new `release-image.yml`, a new `.github/scripts/check-release.sh`; `docker-build-publish.yml` and `deploy-do-prod.yml` removed |
 | Script tests | `scripts/__tests__/ci-workflow.spec.ts`, `shipped-defaults.spec.ts`, a new spec for the release workflow, a new spec for the MCP source list |
-| Records | `docs/upstream-review/deviations.md`, `docs/CI.md`, `docs/log.md`, `docs/index.md`, `docs/questions.md`, `docs/plans/2026-12-03-audit-findings.md` |
+| Records | `docs/upstream-review/deviations.md`, `docs/CI.md`, `docs/log.md`, `docs/index.md`, `docs/questions.md`, `docs/plans/completed/2026-12-03-audit-findings.md` |
 
 All of the API auth and MCP files are upstream's, so each change is a deviation row.
 

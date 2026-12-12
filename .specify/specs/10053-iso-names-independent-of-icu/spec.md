@@ -7,7 +7,7 @@
 | Area         | `packages/common/src/utils/country-name.ts`, `location-parser.ts`; Lever, Rippling, Workday, Inhire, WTTJ, jobsbylevel |
 | Last updated | 2026-12-09 |
 
-Plan 12 Phase 5, decision D2 ([plan](../../../docs/plans/completed/2026-12-09-plan-12-after-0-11-0.md); evidence in [findings](../../../docs/plans/2026-12-09-plan-12-findings.md) §4 D). Line references are **read** at `7cf05ebd1`.
+Plan 12 Phase 5, decision D2 ([plan](../../../docs/plans/completed/2026-12-09-plan-12-after-0-11-0.md); evidence in [findings](../../../docs/plans/completed/2026-12-09-plan-12-findings.md) §4 D). Line references are **read** at `7cf05ebd1`.
 
 ## 1. Problem
 

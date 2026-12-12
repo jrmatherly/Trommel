@@ -7,7 +7,7 @@
 | Area         | `@ever-jobs/common` (`http/crawl/detail-phase.ts`), `source-dice` (`dice.detail.ts`), `source-wellfound` (`wellfound.detail.ts`), `source-simplifyjobs` (`simplifyjobs.detail.ts`) |
 | Last updated | 2026-12-08 |
 
-Plan 11 Phase 12, decision D1 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); design in [findings](../../../docs/plans/2026-12-08-plan-11-findings.md) §5 item 3). Line references are **read** at `c8e149ff7`.
+Plan 11 Phase 12, decision D1 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); design in [findings](../../../docs/plans/completed/2026-12-08-plan-11-findings.md) §5 item 3). Line references are **read** at `c8e149ff7`.
 
 ## 1. Problem
 

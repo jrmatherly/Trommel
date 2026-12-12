@@ -9,7 +9,7 @@
 
 ## 1. Problem
 
-Findings from the [audit register](../../../docs/plans/2026-12-03-audit-findings.md):
+Findings from the [audit register](../../../docs/plans/completed/2026-12-03-audit-findings.md):
 
 - **FND-1.** The fork has no row in `.specify/ranges.json`, so `npm run spec:next` cannot mint a number and no spec can be written here.
 - **FND-2.** Dependencies were not installed on the host and no file pins the Node version for host work, so no check could run outside the container.

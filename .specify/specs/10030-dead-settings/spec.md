@@ -7,7 +7,7 @@
 | Area         | `apps/api` (`main.ts`, `config/configuration.ts`, `config/env-check.ts`, new `config/log-level-config.ts`), `.env.example`, `docker-compose.yml`, docs |
 | Last updated | 2026-12-08 |
 
-Closes the settings half of audit row "Plan 3: with auth off, a search that names no site fans out…" ([`docs/plans/2026-12-03-audit-findings.md`](../../../docs/plans/2026-12-03-audit-findings.md)); the fan-out half was closed by [Spec 10014](../10014-search-needs-a-selector/spec.md). The closest precedent is [Spec 10013](../10013-strict-integer-settings/spec.md), which removed the reader-less key `store.maxRows`. Ships in 0.9.0; no version bump here. Line references are **read** at `70ee2556c`.
+Closes the settings half of audit row "Plan 3: with auth off, a search that names no site fans out…" ([`docs/plans/completed/2026-12-03-audit-findings.md`](../../../docs/plans/completed/2026-12-03-audit-findings.md)); the fan-out half was closed by [Spec 10014](../10014-search-needs-a-selector/spec.md). The closest precedent is [Spec 10013](../10013-strict-integer-settings/spec.md), which removed the reader-less key `store.maxRows`. Ships in 0.9.0; no version bump here. Line references are **read** at `70ee2556c`.
 
 ## 1. Problem
 
@@ -114,6 +114,6 @@ export function warnRemovedSettings(env: Env, logger: { warn(message: string): v
 ## 7. Records
 
 - `docs/index.md` row; `docs/log.md` entries (spec, implementation, the 0.8.0 guide correction).
-- `docs/plans/2026-12-03-audit-findings.md`: the row is marked fixed (fan-out by Spec 10014, settings by Spec 10030); the refuted `parseInt` row notes the rename.
+- `docs/plans/completed/2026-12-03-audit-findings.md`: the row is marked fixed (fan-out by Spec 10014, settings by Spec 10030); the refuted `parseInt` row notes the rename.
 - `docs/upstream-review/deviations.md`: a row (upstream keeps reader-less `defaults.*` and `logLevel`; ours wires `LOG_LEVEL` and removes the rest).
 - `docs/API_CHANGELOG.md`: nothing; no request or response changes.

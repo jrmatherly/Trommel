@@ -5,6 +5,10 @@
 
 ---
 
+## 2026-12-11 run 118 — findings registers of closed plans move to `completed/`
+
+On the owner's request, the open files under `docs/plans/` were checked. None is a finished plan: plan 16 has P8 Steps 4 to 6 open (tag, deploy, close). The other four are findings registers whose plans are already in `completed/`. Three are closed evidence and move to `docs/plans/completed/` with `git mv`: `2026-12-03-audit-findings.md` (plans 1 to 4), `2026-12-08-plan-11-findings.md` and `2026-12-09-plan-12-findings.md`. Every link to them is repointed (specs 10001 to 10007, 10030, 10037 to 10053, the completed plans, `docs/index.md`, `docs/questions.md`, two links in this log, and `.claude/rules/docs-and-specs.md`), and their own relative links gain one level. `2026-12-07-description-skills-findings.md` stays: Q-157 (~2026-12-15) appends to its F28. `lint:docs` passes.
+
 ## 2026-12-11 run 117 — plan 16 P8: pre-release review and release 0.14.0
 
 - **Step 1.** Q-160's **Done** line now names [Spec 10064](../.specify/specs/10064-api-small-fixes/spec.md), which flipped Dice's `expiresAt` default (`dice.detail.ts`).
@@ -743,7 +747,7 @@ Also added: Q-165 (plan 11 M1, the request-level `markets` field, dropped), and 
 
 ## 2026-12-08 run 29 — Plan 11: Dice copies and `postingFingerprint`
 
-Assay asked whether 0.9.0 changed Dice's ids: 10.6% of its Dice rows share company, title and location. It did not. Measured on Assay's standby (read-only, by home-cluster) and on 200 live Dice jobs: the groups are new Dice pages, some exact copies or reposts and most different roles that share a title, and Dice's API has nothing that links a repost. Evidence in [findings §8](./plans/2026-12-08-plan-11-findings.md).
+Assay asked whether 0.9.0 changed Dice's ids: 10.6% of its Dice rows share company, title and location. It did not. Measured on Assay's standby (read-only, by home-cluster) and on 200 live Dice jobs: the groups are new Dice pages, some exact copies or reposts and most different roles that share a title, and Dice's API has nothing that links a repost. Evidence in [findings §8](./plans/completed/2026-12-08-plan-11-findings.md).
 
 The owner chose to fold exact copies within one Dice scrape into one job (`vacancyCount`) and to send a versioned `postingFingerprint` (`v1:<sha256 hex>` of search-API fields only) for Assay's same-site takeover. Assay agreed: oldest row kept, newest content carried forward, Dice only. [Plan 11](./plans/completed/2026-12-08-plan-11-after-0-9-0.md) gains decision F1 and 0.10.0 Phase 7 (Spec 10043). The 0.11.0 phases move from 7–12 to 8–13 (Specs 10044–10049).
 
@@ -771,7 +775,7 @@ Home-cluster set the Jooble key (19:10 UTC, interim `EVER_JOBS_CRAWL_POLICIES` w
 
 ## 2026-12-08 run 27 — Plan 11 written; plans 9 and 10 closed
 
-The owner closed plans 9 and 10 on 2026-12-08. Their operations items are tracked in the session handoff and hold no plan open: the 0.9.0 deploy checks, Dice's `DICE_SEND_EXPIRES_AT` in production, Assay's US country filter, the 24 h checks, the full sync and Q-157. Their later items moved to [plan 11](./plans/completed/2026-12-08-plan-11-after-0-9-0.md), and both plans moved to `docs/plans/completed/`, with every link repointed. Plan 11 (0.10.0, Specs 10037 onward) rests on seven read-only research passes, kept in its [findings register](./plans/2026-12-08-plan-11-findings.md), and adopts their recommendations as decisions:
+The owner closed plans 9 and 10 on 2026-12-08. Their operations items are tracked in the session handoff and hold no plan open: the 0.9.0 deploy checks, Dice's `DICE_SEND_EXPIRES_AT` in production, Assay's US country filter, the 24 h checks, the full sync and Q-157. Their later items moved to [plan 11](./plans/completed/2026-12-08-plan-11-after-0-9-0.md), and both plans moved to `docs/plans/completed/`, with every link repointed. Plan 11 (0.10.0, Specs 10037 onward) rests on seven read-only research passes, kept in its [findings register](./plans/completed/2026-12-08-plan-11-findings.md), and adopts their recommendations as decisions:
 - **Retirements and fixes:** retire seven boards that cannot return jobs (iosdevjobs, jobsacuk, web3career, Monster, CareerBuilder, Authentic Jobs and CareerOneStop; Q-163). Fix nodesk (its RSS feed). landingjobs' field fix waits in Phase L, because robots.txt refuses its API.
 - **Selection and logging:** no browser in the image, but a probe once at startup. Skip sources without credentials at selection. One log level per failure reason, plus a logger that demotes the 1,948 plugins' own ERROR lines during a scrape.
 - **Jooble and Adzuna:** pacing through the existing per-host limiter (Jooble one request per 15 minutes), since the owner now has their keys.

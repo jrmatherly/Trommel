@@ -1,6 +1,6 @@
 # Plan 11 findings, 2026-12-08
 
-The research behind [plan 11](./completed/2026-12-08-plan-11-after-0-9-0.md). Seven read-only passes on 2026-12-08, one per open area, at `d1ce9ee8c` (0.9.0 released). Each report marks what it verified (read in code, run, or fetched) and what it inferred. Live requests followed the crawl policy: robots.txt first, the Trommel User-Agent, at most three GETs per board, one at a time; no keyed API was called and no browser drove a job site. The coordinator re-checked the claims that decide a phase (the plugin `logger.error` count, the runtime image base, the Jooble and Adzuna setting names, the `EVER_JOBS_CRAWL_POLICIES` fields, Assay's keyword-sync categories) before adopting them.
+The research behind [plan 11](./2026-12-08-plan-11-after-0-9-0.md). Seven read-only passes on 2026-12-08, one per open area, at `d1ce9ee8c` (0.9.0 released). Each report marks what it verified (read in code, run, or fetched) and what it inferred. Live requests followed the crawl policy: robots.txt first, the Trommel User-Agent, at most three GETs per board, one at a time; no keyed API was called and no browser drove a job site. The coordinator re-checked the claims that decide a phase (the plugin `logger.error` count, the runtime image base, the Jooble and Adzuna setting names, the `EVER_JOBS_CRAWL_POLICIES` fields, Assay's keyword-sync categories) before adopting them.
 
 Sections: 1 broken boards · 2 browser in the image · 3 error log · 4 country data · 5 items parked "when needed" · 6 keyed sources · 7 old questions and small fixes.
 

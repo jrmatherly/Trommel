@@ -9,7 +9,7 @@
 
 ## 1. Problem
 
-Findings from the [audit register](../../../docs/plans/2026-12-03-audit-findings.md):
+Findings from the [audit register](../../../docs/plans/completed/2026-12-03-audit-findings.md):
 
 - **DOC-1.** `CONTRIBUTING.md` and the README's contributing section describe a procedure that fails the repo's checks: `packages/source-<name>/`, a `scraperMap` that does not exist, no `@SourcePlugin`, camelCase file names, a "rate-delay".
 - **DOC-2.** Docs say "160+" sources and `tool_manifest.json` says "65+". The `Site` enum has 1,961.

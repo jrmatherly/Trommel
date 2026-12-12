@@ -7,7 +7,7 @@
 | Area         | `apps/api/src/logging/scrape-aware-logger.ts`, `apps/api/src/main.ts` |
 | Last updated | 2026-12-09 |
 
-Plan 12 Phase 3, decision W1 ([plan](../../../docs/plans/completed/2026-12-09-plan-12-after-0-11-0.md); evidence in [findings](../../../docs/plans/2026-12-09-plan-12-findings.md) §2). Line references are **read** at `8dee41886`.
+Plan 12 Phase 3, decision W1 ([plan](../../../docs/plans/completed/2026-12-09-plan-12-after-0-11-0.md); evidence in [findings](../../../docs/plans/completed/2026-12-09-plan-12-findings.md) §2). Line references are **read** at `8dee41886`.
 
 ## 1. Problem
 

@@ -7,7 +7,7 @@
 | Area         | `packages/plugin` (manifest, discovery, config), `apps/api/src/jobs/jobs.service.ts`, `packages/common/src/browser/browser-pool.ts`, the 14 keyed plugins, the browser-fallback plugins |
 | Last updated | 2026-12-08 |
 
-Plan 11 Phase 4, decisions G1 and P1 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/2026-12-08-plan-11-findings.md) §2, §3 and §6). Line references are **read** at `b6c2c1e6a`.
+Plan 11 Phase 4, decisions G1 and P1 ([plan](../../../docs/plans/completed/2026-12-08-plan-11-after-0-9-0.md); evidence in [findings](../../../docs/plans/completed/2026-12-08-plan-11-findings.md) §2, §3 and §6). Line references are **read** at `b6c2c1e6a`.
 
 ## 1. Problem
 
