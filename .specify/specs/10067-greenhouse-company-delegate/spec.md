@@ -7,7 +7,7 @@
 | Area         | `packages/plugins/source-ats-greenhouse`; 806 `packages/plugins/source-company-*` packages; `source-company-stripe/__tests__`; `scripts/` (snapshot, codemod, generator, old scaffolder); `.claude/skills/new-source-plugin/SKILL.md`; docs |
 | Last updated | 2026-12-11 |
 
-Plan 16 P7 ([plan](../../../docs/plans/2026-12-11-plan-16-after-0-13-2.md), findings F20 to F22, decisions D2 and O2). Counts re-measured at `421500861` on 2026-12-11 with `rg`: 807 `source-company-*` services name `api.greenhouse.io` and none of them calls `getScraper(`; 26 other company services delegate to `Site.GREENHOUSE`.
+Plan 16 P7 ([plan](../../../docs/plans/completed/2026-12-11-plan-16-after-0-13-2.md), findings F20 to F22, decisions D2 and O2). Counts re-measured at `421500861` on 2026-12-11 with `rg`: 807 `source-company-*` services name `api.greenhouse.io` and none of them calls `getScraper(`; 26 other company services delegate to `Site.GREENHOUSE`.
 
 ## 1. Problem
 

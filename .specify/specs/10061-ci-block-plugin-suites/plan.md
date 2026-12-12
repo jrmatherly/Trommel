@@ -6,7 +6,7 @@
 | Status       | done |
 | Last updated | 2026-12-11 |
 
-The step-by-step plan is plan 16 P1 ([plan](../../../docs/plans/2026-12-11-plan-16-after-0-13-2.md)). One commit on `develop`.
+The step-by-step plan is plan 16 P1 ([plan](../../../docs/plans/completed/2026-12-11-plan-16-after-0-13-2.md)). One commit on `develop`.
 
 Files touched: `.github/workflows/ci.yml`, `scripts/__tests__/ci-workflow.spec.ts`, `scripts/__tests__/plugin-registration.spec.ts`, `docs/CI.md`, `docs/questions.md`.
 

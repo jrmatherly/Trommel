@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-12 run 119 — 0.14.0 released; plan 16 closed
+
+- **Step 4.** Release commit `c01e45811` (CI 48929754662 green, the three source shards and both image builds included) and the docs move `6768017a0` (run 118, CI 48932191901 green). On the owner's yes, the signed annotated tag `v0.14.0` on `6768017a0`; release run 48933619571 green. Images: `ghcr.io/jrmatherly/trommel-api:0.14.0@sha256:dc7860c7b0371bfdd8b981017f634c037fe3eead750529e7347632cbee774883`, `ghcr.io/jrmatherly/trommel-mcp:0.14.0@sha256:ceb834e394352caf281d6ae95c8a0d57ffbe069f1a5209bc0ad110a26f76c2e0` (read with `docker buildx imagetools inspect`, the same digests the run log pushed).
+- **Step 5.** Home-cluster has the tag, both digests and the checks (`/health` 0.14.0 and the 0.13.2 `Markets:` line, `ever_jobs_searches_total` with `format="ndjson"` after the first sync, one cache miss per search, the Greenhouse host). Assay has the change notes. The rollout waits on the owner's go in home-cluster; its checks and the 24 h figures are handoff follow-ups, as for plans 14 and 15. Assay had answered earlier that the P7 note needs no reply: its full sync is off.
+- **Step 6.** Plan 16 moves to `docs/plans/completed/`; the links from Specs 10061 to 10067, `docs/index.md` and this log are repointed.
+
 ## 2026-12-11 run 118 — findings registers of closed plans move to `completed/`
 
 On the owner's request, the open files under `docs/plans/` were checked. None is a finished plan: plan 16 has P8 Steps 4 to 6 open (tag, deploy, close). The other four are findings registers whose plans are already in `completed/`. Three are closed evidence and move to `docs/plans/completed/` with `git mv`: `2026-12-03-audit-findings.md` (plans 1 to 4), `2026-12-08-plan-11-findings.md` and `2026-12-09-plan-12-findings.md`. Every link to them is repointed (specs 10001 to 10007, 10030, 10037 to 10053, the completed plans, `docs/index.md`, `docs/questions.md`, two links in this log, and `.claude/rules/docs-and-specs.md`), and their own relative links gain one level. `2026-12-07-description-skills-findings.md` stays: Q-157 (~2026-12-15) appends to its F28. `lint:docs` passes.
@@ -120,7 +126,7 @@ On the owner's request, the open files under `docs/plans/` were checked. None is
 
 ## 2026-12-11 run 104 — plan 16 written
 
-[Plan 16](plans/2026-12-11-plan-16-after-0-13-2.md) is written for 0.14.0 and waits for the owner's review. No code changed.
+[Plan 16](plans/completed/2026-12-11-plan-16-after-0-13-2.md) is written for 0.14.0 and waits for the owner's review. No code changed.
 
 - **Audit.** Read-only auditors went through the repository at `50810f882`; the coordinator re-checked their findings. The plan's author read every cited file and line again and lists seven corrections in the plan (stripe has no tests at all, the Greenhouse host change reaches 833 test files and the delegating scaffolder, the search gate sits in the service, and four line or path fixes).
 - **Research.** Prisma's two advisories (GHSA-ggr8-5vv4-36mx in deepmerge-ts, GHSA-7589-6fvf-x4pw in effect) have no fix inside Prisma 6 or 7; nx 19 is unsupported; Greenhouse's Job Board API docs name `boards-api.greenhouse.io` and say `content` is entity-encoded; USAJobs documents `PositionSchedule` in the response and no remote field.

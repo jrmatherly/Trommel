@@ -7,7 +7,7 @@
 | Area         | `apps/api/src/metrics/metrics.service.ts`, `apps/api/src/jobs/jobs.controller.ts`; tests beside them; `docs/API_CHANGELOG.md`, `docs/UPGRADE_GUIDE.md` |
 | Last updated | 2026-12-11 |
 
-Plan 16 P3 ([plan](../../../docs/plans/2026-12-11-plan-16-after-0-13-2.md), finding F8). Every claim below was read at `1098ebad5` on 2026-12-11.
+Plan 16 P3 ([plan](../../../docs/plans/completed/2026-12-11-plan-16-after-0-13-2.md), finding F8). Every claim below was read at `1098ebad5` on 2026-12-11.
 
 ## 1. Problem
 

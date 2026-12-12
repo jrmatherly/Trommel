@@ -7,7 +7,7 @@
 | Area         | `packages/plugins/source-simplyhired`, `source-usajobs`, `source-talroo`, `source-themuse`; `scripts/__tests__/fixtures/plugin-rules-baseline.json`; docs |
 | Last updated | 2026-12-11 |
 
-Plan 16 P6 ([plan](../../../docs/plans/2026-12-11-plan-16-after-0-13-2.md), findings F17 to F19). Every claim below was read at `8e4c23bcb` on 2026-12-11.
+Plan 16 P6 ([plan](../../../docs/plans/completed/2026-12-11-plan-16-after-0-13-2.md), findings F17 to F19). Every claim below was read at `8e4c23bcb` on 2026-12-11.
 
 ## 1. Problem
 

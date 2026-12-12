@@ -7,7 +7,7 @@
 | Area         | `package.json`, `package-lock.json`, `nx.json`, `apps/api/project.json`, `apps/cli/project.json`, `Dockerfile`, `.deploy/mcp/Dockerfile`, `.gitignore`, `.dockerignore`, `Makefile`, `.serena/project.yml`, `README.md`, `docs/REPO_LAYOUT.md`, `AGENTS.md`, `CLAUDE.md`, `.agents/skills/ever-jobs/SKILL.md`, `docs/upstream-review/deviations.md`; new `scripts/__tests__/build-tooling.spec.ts` |
 | Last updated | 2026-12-11 |
 
-Plan 16 P2 ([plan](../../../docs/plans/2026-12-11-plan-16-after-0-13-2.md), findings F5 to F7, owner decisions D3 and D6, O1 settled 2026-12-11). Every claim below was read at `d0dfae454` on 2026-12-11 unless it names another source.
+Plan 16 P2 ([plan](../../../docs/plans/completed/2026-12-11-plan-16-after-0-13-2.md), findings F5 to F7, owner decisions D3 and D6, O1 settled 2026-12-11). Every claim below was read at `d0dfae454` on 2026-12-11 unless it names another source.
 
 ## 1. Problem
 

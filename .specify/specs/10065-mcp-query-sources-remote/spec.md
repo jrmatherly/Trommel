@@ -7,7 +7,7 @@
 | Area         | `apps/mcp/src/tools.ts`; `apps/mcp/__tests__/`; docs |
 | Last updated | 2026-12-11 |
 
-Plan 16 P5 ([plan](../../../docs/plans/2026-12-11-plan-16-after-0-13-2.md), findings F14 to F16). Every claim below was read at `1ceb98cea` on 2026-12-11.
+Plan 16 P5 ([plan](../../../docs/plans/completed/2026-12-11-plan-16-after-0-13-2.md), findings F14 to F16). Every claim below was read at `1ceb98cea` on 2026-12-11.
 
 ## 1. Problem
 

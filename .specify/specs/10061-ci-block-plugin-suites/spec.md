@@ -7,7 +7,7 @@
 | Area         | `.github/workflows/ci.yml`; `scripts/__tests__/ci-workflow.spec.ts`; `scripts/__tests__/plugin-registration.spec.ts`; `docs/CI.md`; `docs/questions.md` (Q-160) |
 | Last updated | 2026-12-11 |
 
-Plan 16 P1 ([plan](../../../docs/plans/2026-12-11-plan-16-after-0-13-2.md), findings F1 to F4 and F23). Every claim below was read at `2bccb632b` on 2026-12-11.
+Plan 16 P1 ([plan](../../../docs/plans/completed/2026-12-11-plan-16-after-0-13-2.md), findings F1 to F4 and F23). Every claim below was read at `2bccb632b` on 2026-12-11.
 
 ## 1. Problem
 

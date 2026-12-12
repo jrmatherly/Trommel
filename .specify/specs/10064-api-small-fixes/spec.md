@@ -7,7 +7,7 @@
 | Area         | `apps/api/src/version.ts` (new), `openapi.ts`, `health/health.controller.ts`, `cache/cache.service.ts`, `jobs/jobs.controller.ts`, `jobs/jobs.service.ts`, `jobs/jobs.resolver.ts`; `packages/plugins/source-dice/src/dice.detail.ts`; tests beside them; `.env.example`, docs |
 | Last updated | 2026-12-11 |
 
-Plan 16 P4 ([plan](../../../docs/plans/2026-12-11-plan-16-after-0-13-2.md), findings F9 to F13 and F24, open points O3 and O4). Every claim below was read at `90ed2f245` on 2026-12-11.
+Plan 16 P4 ([plan](../../../docs/plans/completed/2026-12-11-plan-16-after-0-13-2.md), findings F9 to F13 and F24, open points O3 and O4). Every claim below was read at `90ed2f245` on 2026-12-11.
 
 ## 1. Problem
 
