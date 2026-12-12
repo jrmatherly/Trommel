@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-12 run 120 — 0.14.0 deployed; 0.13.2's last window
+
+- **Deploy.** On the owner's go (relayed from this session), home-cluster pushed `26ea9e1c`; Helm release v21; both pods started 05:07:35 UTC 2026-12-12 with 0 restarts, on `trommel-api` `sha256:dc7860c7…` and `trommel-mcp` `sha256:ceb834e3…` (run 119). The owner chose to deploy at once rather than after 0.13.2's 24 h mark.
+- **Check 1, passes.** `/health` `{"status":"healthy","version":"0.14.0","markets":["US"]}`; startup `Markets: US (32 boards not registered, 4 checked per request)`, as 0.13.2; two boot WARNs, `JOBDATAAPI_API_KEY` and `RELIEFWEB_APPNAME`.
+- **Check 2, passes.** After the 05:15 UTC jobs-sync (5 min 1 s), Prometheus at 05:21 UTC: `ever_jobs_searches_total{format="ndjson",outcome="complete"} 1`, `ever_jobs_search_duration_seconds_count{format="ndjson"} 1`, sum 296.548 s, matching the log's `NDJSON stream complete: 924 jobs (cached=false) in 296548ms` (the 300 s fan-out deadline less about 3.5 s). The pod's `/metrics` needs the scrape token, so the scraped series were read.
+- **Check 3, passes.** `ever_jobs_cache_misses_total 1`, `ever_jobs_cache_hits_total 0` for that first search.
+- **Check 4, not exercised.** `JOBS_SYNC_FULL_ENABLED` is `false` and the keyword sync excludes company plugins, so no Greenhouse company board ran; the first live `boards-api.greenhouse.io` use waits for the full sync (handoff follow-up).
+- **First 0.14.0 search.** 54 source rows: empty 24, ok 12, robots_disallowed 11, blocked 4, partial 3. Dice details 25 fetched, 2 failed; Wellfound 16, 0 failed; JobsByLevel 1 read, 1 failed.
+- **0.13.2's last window** (12:36:09 2026-12-11 to 05:07:35 2026-12-12, 16 h 31 m): 66 searches; WARN 348 = 5.3 per search, 345 = 5.2 without the three boot and drain lines, the same as 0.13.1, so no decision; probe-failure WARN 55 = 0.83 per search, 4 closed-to-open trips; ERROR 3 (railsjobs `fetch_error` HTTP 500 twice, one jobsbylevel `MCP tool error` from Level's own SQL).
+- **Assay** checked 0.14.0 against its code: no change needed. It stores jobs by (site, external id) and uses `dedupKey` only to merge copies across sources, so the one-time key change costs at most one cross-source merge; it reads the analyze body as `unknown` and sends integer `page` and `page_size`.
+- The 0.14.0 24 h figures come after 05:07:35 UTC 2026-12-13 (handoff follow-up).
+
 ## 2026-12-12 run 119 — 0.14.0 released; plan 16 closed
 
 - **Step 4.** Release commit `c01e45811` (CI 48929754662 green, the three source shards and both image builds included) and the docs move `6768017a0` (run 118, CI 48932191901 green). On the owner's yes, the signed annotated tag `v0.14.0` on `6768017a0`; release run 48933619571 green. Images: `ghcr.io/jrmatherly/trommel-api:0.14.0@sha256:dc7860c7b0371bfdd8b981017f634c037fe3eead750529e7347632cbee774883`, `ghcr.io/jrmatherly/trommel-mcp:0.14.0@sha256:ceb834e394352caf281d6ae95c8a0d57ffbe069f1a5209bc0ad110a26f76c2e0` (read with `docker buildx imagetools inspect`, the same digests the run log pushed).
