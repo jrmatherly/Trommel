@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/jumio/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/jumio/jobs": {
       "jobs": [
         {
           "id": 4664088005,

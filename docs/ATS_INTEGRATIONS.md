@@ -34,7 +34,7 @@ When `companySlug` is provided without an explicit `siteType`, all 41 ATS scrape
 
 The leading applicant tracking system for scaling companies. Known for structured hiring methodology with scorecards, interview plans, and evaluation criteria. Career pages typically hosted at `boards.greenhouse.io`.
 
-- **Method**: REST API (`api.greenhouse.io/v1/boards`)
+- **Method**: REST API (`boards-api.greenhouse.io/v1/boards`)
 - **Data Format**: JSON with full job descriptions, departments, offices
 - **Notable Users**: Airbnb, Coinbase, Datadog, DoorDash, HubSpot, Notion, Stripe
 

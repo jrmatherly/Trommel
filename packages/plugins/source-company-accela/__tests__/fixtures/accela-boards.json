@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/accela/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/accela/jobs": {
       "jobs": [
         {
           "id": 7746477,

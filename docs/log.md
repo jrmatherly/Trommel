@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-11 run 116 — plan 16 P7 Task 4: the documented Greenhouse host (Spec 10067)
+
+- **O2.** The shared Greenhouse plugin calls `https://boards-api.greenhouse.io/v1/boards`, the host Greenhouse's Job Board API docs name. One scripted replace covers the constant, the generator's fixture URL, the 832 `<key>-boards.json` fixtures and the snapshot's recorded URLs (837 files); one case red first. stratolaunch, the probes, the codemod and the crawl policy (which holds both hosts) keep the old name. Own commit, so one revert restores `api.greenhouse.io`. No live request was sent: the first live use is the 0.14.0 deploy (handoff follow-up).
+- **Review.** A reviewer on Opus found the codemod spec failing (5 cases): the codemod checks the snapshot's recorded URL, which now carries the new host. Its check, its spec's two fixture keys and the delegating sample fixture in its test tree move to `boards-api`; its reading of old plugin sources stays on the old host. It also asked for the crawl-policy clause in the upgrade guide and `docs/ATS_INTEGRATIONS.md`'s current-host line; both done.
+- **Checks.** The shared plugin's suites (32), the identity spec and `--check`, `test:scripts`, the type check and every `source-company-*` slice.
+
 ## 2026-12-11 run 115 — plan 16 P7 Task 3: 806 Greenhouse company plugins delegate (Spec 10067)
 
 - **Codemod.** `scripts/codemod-greenhouse-delegate.ts` (dry run by default, `--write`) reads each plugin's literals from the AST, accepts it only when its normalised source hash is in `scripts/seeds/greenhouse-codemod-shapes.json` (63 shapes, each read and described), refuses stratolaunch and anything unexpected before any write, and regenerates the service and spec in converted mode with a `<key>-boards.json` keyed by the board URL recorded in the snapshot. Dry run: `806 to rewrite, 26 already delegate, 1 refused (stratolaunch), 0 unknown shape`; a second run rewrites nothing. Six cases red first.

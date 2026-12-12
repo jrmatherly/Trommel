@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/slingshotaerospace/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/slingshotaerospace/jobs": {
       "jobs": [
         {
           "id": 5784372004,

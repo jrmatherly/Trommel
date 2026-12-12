@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/alphafmcroles/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/alphafmcroles/jobs": {
       "jobs": [
         {
           "id": 8437269002,

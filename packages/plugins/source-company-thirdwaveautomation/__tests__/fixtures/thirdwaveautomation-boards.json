@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/thirdwaveautomation/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/thirdwaveautomation/jobs": {
       "jobs": [
         {
           "id": 7643676003,

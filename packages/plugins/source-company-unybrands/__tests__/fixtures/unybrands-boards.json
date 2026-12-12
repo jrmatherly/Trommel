@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/unybrands/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/unybrands/jobs": {
       "jobs": [
         {
           "id": 6011409004,

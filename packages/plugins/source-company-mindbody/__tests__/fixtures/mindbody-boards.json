@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/mindbody/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/mindbody/jobs": {
       "jobs": [
         {
           "id": 4683439006,

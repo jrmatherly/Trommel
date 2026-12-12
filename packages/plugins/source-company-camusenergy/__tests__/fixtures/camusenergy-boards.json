@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/camusenergy/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/camusenergy/jobs": {
       "jobs": [
         {
           "id": 5990198004,

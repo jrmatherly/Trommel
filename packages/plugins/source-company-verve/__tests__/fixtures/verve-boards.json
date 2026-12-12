@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/verve/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/verve/jobs": {
       "jobs": [
         {
           "id": 8562245002,

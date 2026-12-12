@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/fingerprint/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/fingerprint/jobs": {
       "jobs": [
         {
           "id": 5970078004,

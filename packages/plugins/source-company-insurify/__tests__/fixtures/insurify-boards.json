@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/insurify/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/insurify/jobs": {
       "jobs": [
         {
           "id": 5743828004,

@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/sesai/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/sesai/jobs": {
       "jobs": [
         {
           "id": 4495364005,

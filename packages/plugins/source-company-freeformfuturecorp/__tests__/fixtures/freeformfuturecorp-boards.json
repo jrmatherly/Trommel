@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/freeformfuturecorp/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/freeformfuturecorp/jobs": {
       "jobs": [
         {
           "id": 7767513003,

@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/cribl/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/cribl/jobs": {
       "jobs": [
         {
           "id": 5826710004,

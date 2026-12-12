@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/addepar1/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/addepar1/jobs": {
       "jobs": [
         {
           "id": 8121873002,

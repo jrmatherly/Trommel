@@ -300,7 +300,7 @@ function descriptorOf(lit: Literals): AtsDelegateDescriptor {
 async function boardsFixture(lit: Literals, body: unknown, snapshot: IdentitySnapshot): Promise<string> {
   const recorded = snapshot[lit.pkg] ?? fail(lit.pkg, 'not in the identity snapshot');
   const url = recorded.url.split('?')[0];
-  if (url !== `https://api.greenhouse.io/v1/boards/${lit.slug}/jobs`) {
+  if (url !== `https://boards-api.greenhouse.io/v1/boards/${lit.slug}/jobs`) {
     fail(lit.pkg, `snapshot board ${recorded.url} is not slug ${lit.slug}`);
   }
   const responses = { [url]: body };

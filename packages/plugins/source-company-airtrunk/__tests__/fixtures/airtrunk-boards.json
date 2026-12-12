@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/airtrunk/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/airtrunk/jobs": {
       "jobs": [
         {
           "id": 7679872003,

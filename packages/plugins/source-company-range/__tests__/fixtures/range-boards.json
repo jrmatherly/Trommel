@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/range/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/range/jobs": {
       "jobs": [
         {
           "id": 5147441007,

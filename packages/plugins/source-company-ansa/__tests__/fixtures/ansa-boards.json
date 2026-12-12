@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/ansa/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/ansa/jobs": {
       "jobs": [
         {
           "id": 4926386008,

@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/agilisys/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/agilisys/jobs": {
       "jobs": [
         {
           "id": 7731648,

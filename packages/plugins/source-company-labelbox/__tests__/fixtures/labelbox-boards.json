@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/labelbox/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/labelbox/jobs": {
       "jobs": [
         {
           "id": 4640965007,

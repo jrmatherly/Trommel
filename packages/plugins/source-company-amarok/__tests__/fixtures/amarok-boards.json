@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/amarok/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/amarok/jobs": {
       "jobs": [
         {
           "id": 5844344004,

@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/talkspace/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/talkspace/jobs": {
       "jobs": [
         {
           "id": 6004467004,

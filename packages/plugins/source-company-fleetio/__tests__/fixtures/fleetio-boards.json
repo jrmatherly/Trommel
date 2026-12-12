@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/fleetio/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/fleetio/jobs": {
       "jobs": [
         {
           "id": 4824851007,

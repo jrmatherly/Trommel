@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/dbtlabsinc/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/dbtlabsinc/jobs": {
       "jobs": [
         {
           "id": 4663371005,

@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/emarketer/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/emarketer/jobs": {
       "jobs": [
         {
           "id": 5777387004,

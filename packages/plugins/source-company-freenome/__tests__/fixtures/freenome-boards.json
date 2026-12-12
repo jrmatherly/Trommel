@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/freenome/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/freenome/jobs": {
       "jobs": [
         {
           "id": 8451272002,

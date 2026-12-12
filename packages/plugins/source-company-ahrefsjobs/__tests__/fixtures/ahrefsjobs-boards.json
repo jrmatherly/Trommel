@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/ahrefsjobs/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/ahrefsjobs/jobs": {
       "jobs": [
         {
           "id": 4118249004,

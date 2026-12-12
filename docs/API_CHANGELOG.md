@@ -4,6 +4,7 @@
 
 #### Changed
 
+- **Greenhouse board requests go to `boards-api.greenhouse.io`** (Spec 10067), the documented Job Board API host, instead of `api.greenhouse.io`.
 - **806 Greenhouse company plugins delegate to the shared plugin** (Spec 10067). `id`, `site` and `jobUrl` are unchanged. `datePosted` is date-only and the first publication date; `companyName` is the plugin's name; descriptions are decoded and honour `descriptionFormat: html`; jobs carry `atsId` and `atsType: 'greenhouse'`, and may gain `workFromHomeType`, `offices` and compensation. The plugins no longer filter by `searchTerm` or `location`, and their default `resultsWanted` is the shared plugin's 100.
 - **Greenhouse `title` and `department` are trimmed** (Spec 10067). The shared Greenhouse plugin, and every company plugin that delegates to it, trims both; an empty or whitespace-only department is `null`, and a job whose title is only whitespace is dropped (it was kept with a blank title).
 - **SimplyHired `isRemote` and card location** (Spec 10066). `isRemote` is true only for a card location that says "remote" or a JSON-LD `TELECOMMUTE` flag, no longer for "remote" anywhere in the page text. When the job page gives no location, the card's location label is parsed into `city`, `state` and `country`, with a leading "Remote in" or "Hybrid remote in" dropped ("Remote in Austin, TX" gives `Austin`, `TX`).

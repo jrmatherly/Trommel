@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/dialpad/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/dialpad/jobs": {
       "jobs": [
         {
           "id": 8367059002,

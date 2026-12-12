@@ -275,7 +275,7 @@ export const BACKENDS: Record<string, BackendSpec> = {
         company_name: board.slug,
       }));
       return {
-        responses: { [`https://api.greenhouse.io/v1/boards/${board.slug}/jobs`]: { jobs } },
+        responses: { [`https://boards-api.greenhouse.io/v1/boards/${board.slug}/jobs`]: { jobs } },
         expected: board.listings.map((l) => ({ id: `${d.key}-${l.id}`, title: l.title })),
       };
     },

@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/datacamp/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/datacamp/jobs": {
       "jobs": [
         {
           "id": 7067243,

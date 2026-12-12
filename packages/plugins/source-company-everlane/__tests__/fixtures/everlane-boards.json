@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/everlane/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/everlane/jobs": {
       "jobs": [
         {
           "id": 7725344003,

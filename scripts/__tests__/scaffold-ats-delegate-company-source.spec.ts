@@ -364,8 +364,8 @@ describe('fixtureFile', () => {
       VERIFICATION,
     );
     const ghFx = JSON.parse(fixtureFile(gh));
-    expect(Object.keys(ghFx.responses)).toEqual(['https://api.greenhouse.io/v1/boards/acmetrading/jobs']);
-    expect(ghFx.responses['https://api.greenhouse.io/v1/boards/acmetrading/jobs'].jobs[0].id).toBe(4001);
+    expect(Object.keys(ghFx.responses)).toEqual(['https://boards-api.greenhouse.io/v1/boards/acmetrading/jobs']);
+    expect(ghFx.responses['https://boards-api.greenhouse.io/v1/boards/acmetrading/jobs'].jobs[0].id).toBe(4001);
     expect(ghFx.expected.map((e: { id: string }) => e.id)).toEqual(['acmetrading-4001', 'acmetrading-4002']);
 
     const [ic] = assembleDescriptors(

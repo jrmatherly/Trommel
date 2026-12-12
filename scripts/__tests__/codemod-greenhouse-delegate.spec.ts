@@ -142,8 +142,8 @@ describe('codemod-greenhouse-delegate (Spec 10067)', () => {
       `${ACI}/tsconfig.json`,
     ]);
     for (const [dir, key, url] of [
-      [ACI, 'acilearning', 'https://api.greenhouse.io/v1/boards/acilearning/jobs'],
-      [ROBINHOOD, 'robinhood', 'https://api.greenhouse.io/v1/boards/robinhoodjobs/jobs'],
+      [ACI, 'acilearning', 'https://boards-api.greenhouse.io/v1/boards/acilearning/jobs'],
+      [ROBINHOOD, 'robinhood', 'https://boards-api.greenhouse.io/v1/boards/robinhoodjobs/jobs'],
     ]) {
       const old = JSON.parse(TREE.files[`${dir}/__tests__/fixtures/${key}-jobs.json`]);
       const boards = JSON.parse(after[`${dir}/__tests__/fixtures/${key}-boards.json`]);

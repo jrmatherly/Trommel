@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/descope/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/descope/jobs": {
       "jobs": [
         {
           "id": 4236838009,

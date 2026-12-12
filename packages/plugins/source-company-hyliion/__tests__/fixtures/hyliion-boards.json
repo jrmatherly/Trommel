@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/hyliion/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/hyliion/jobs": {
       "jobs": [
         {
           "id": 6027150004,

@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/aura/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/aura/jobs": {
       "jobs": [
         {
           "id": 8558409002,

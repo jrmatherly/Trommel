@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/pinterest/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/pinterest/jobs": {
       "jobs": [
         {
           "id": 7801234,

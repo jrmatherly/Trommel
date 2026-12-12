@@ -11,5 +11,5 @@
 - [x] T3a — Old scaffolder and what only it serves removed; skill points at the delegating generator; deviations row; commit.
 - [x] T3b — Generator converted mode, tests first, unconverted output byte-identical; commit.
 - [x] T3c — Codemod and shape list, tests first; dry run counts as expected; `--write`; identity spec, `test:scripts`, type check, slice and the 26 green; reviews; docs; commit.
-- [ ] T4 — Host: red, one scripted replace, checks; own commit.
+- [x] T4 — Host: red, one scripted replace, checks; own commit.
 - [ ] T5 — Tell Assay (ids kept; `datePosted` date-only first publication; 26 company names; nothing reaches it while the full sync is off).

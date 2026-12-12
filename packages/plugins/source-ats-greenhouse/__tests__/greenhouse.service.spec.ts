@@ -65,6 +65,12 @@ describe('GreenhouseService — Spec 5009', () => {
     return response.jobs[0];
   }
 
+  // Spec 10067 (O2): the Job Board API docs name only boards-api.greenhouse.io.
+  it('requests the documented Job Board API host (Spec 10067)', async () => {
+    await scrapeOne({ id: 4, title: 'Engineer', location: { name: 'Boston, MA' } } as GreenhouseJob);
+    expect(String(mockGet.mock.calls[0][0])).toMatch(/^https:\/\/boards-api\.greenhouse\.io\/v1\/boards\//);
+  });
+
   // Spec 10067 (F21): the company copies trimmed both; the shared plugin did not.
   it('trims title and department (Spec 10067)', async () => {
     const job = await scrapeOne({

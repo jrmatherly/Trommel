@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/abnormalsecurity/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/abnormalsecurity/jobs": {
       "jobs": [
         {
           "id": 7671220003,

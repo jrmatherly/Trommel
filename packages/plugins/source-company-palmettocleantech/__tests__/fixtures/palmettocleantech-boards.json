@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/palmettocleantech/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/palmettocleantech/jobs": {
       "jobs": [
         {
           "id": 5274762008,

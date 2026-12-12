@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/anthropic/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/anthropic/jobs": {
       "jobs": [
         {
           "id": 5001234,

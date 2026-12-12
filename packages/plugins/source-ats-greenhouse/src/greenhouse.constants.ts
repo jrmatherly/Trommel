@@ -1,5 +1,5 @@
 /** Greenhouse public job board API base URL */
-export const GREENHOUSE_API_URL = 'https://api.greenhouse.io/v1/boards';
+export const GREENHOUSE_API_URL = 'https://boards-api.greenhouse.io/v1/boards';
 
 /** Greenhouse Harvest (authenticated) API base URL */
 export const GREENHOUSE_HARVEST_API_URL = 'https://harvest.greenhouse.io/v1';

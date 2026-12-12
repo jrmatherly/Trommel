@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/tatari/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/tatari/jobs": {
       "jobs": [
         {
           "id": 8120341002,

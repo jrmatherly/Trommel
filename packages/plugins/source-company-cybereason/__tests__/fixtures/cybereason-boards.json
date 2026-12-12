@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/cybereason/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/cybereason/jobs": {
       "jobs": [
         {
           "id": 7756258,

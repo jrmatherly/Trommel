@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/acrisureinnovation/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/acrisureinnovation/jobs": {
       "jobs": [
         {
           "id": 8558844002,

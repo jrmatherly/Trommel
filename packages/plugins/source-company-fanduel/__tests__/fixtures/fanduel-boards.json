@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/fanduel/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/fanduel/jobs": {
       "jobs": [
         {
           "id": 7862360,

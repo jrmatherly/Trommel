@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/quilt/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/quilt/jobs": {
       "jobs": [
         {
           "id": 5100403007,

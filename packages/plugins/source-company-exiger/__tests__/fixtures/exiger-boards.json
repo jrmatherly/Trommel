@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/exiger/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/exiger/jobs": {
       "jobs": [
         {
           "id": 5852272004,

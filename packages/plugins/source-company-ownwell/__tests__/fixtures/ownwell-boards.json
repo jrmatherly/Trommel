@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/ownwell/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/ownwell/jobs": {
       "jobs": [
         {
           "id": 4647432006,

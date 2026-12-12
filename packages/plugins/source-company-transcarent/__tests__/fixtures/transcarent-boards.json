@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/transcarent/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/transcarent/jobs": {
       "jobs": [
         {
           "id": 5808669004,

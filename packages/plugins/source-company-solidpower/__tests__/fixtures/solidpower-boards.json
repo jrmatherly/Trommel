@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/solidpower/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/solidpower/jobs": {
       "jobs": [
         {
           "id": 5995760004,

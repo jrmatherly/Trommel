@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/cloudflare/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs": {
       "jobs": [
         {
           "id": 9501234,

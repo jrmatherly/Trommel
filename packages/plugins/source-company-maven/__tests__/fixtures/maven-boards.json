@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/maven/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/maven/jobs": {
       "jobs": [
         {
           "id": 5711779004,

@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/alphagrepsecurities/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/alphagrepsecurities/jobs": {
       "jobs": [
         {
           "id": 8452018002,

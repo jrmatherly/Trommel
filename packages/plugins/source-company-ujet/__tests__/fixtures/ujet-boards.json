@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/ujet/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/ujet/jobs": {
       "jobs": [
         {
           "id": 4011657005,

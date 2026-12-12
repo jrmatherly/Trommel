@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/bridgewater89/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/bridgewater89/jobs": {
       "jobs": [
         {
           "id": 8395041002,

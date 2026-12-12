@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/altscore/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/altscore/jobs": {
       "jobs": [
         {
           "id": 5083173008,

@@ -10,7 +10,7 @@
     }
   ],
   "responses": {
-    "https://api.greenhouse.io/v1/boards/idme/jobs": {
+    "https://boards-api.greenhouse.io/v1/boards/idme/jobs": {
       "jobs": [
         {
           "id": 7661521003,
