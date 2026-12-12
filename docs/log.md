@@ -9,7 +9,8 @@
 
 - **O2.** The shared Greenhouse plugin calls `https://boards-api.greenhouse.io/v1/boards`, the host Greenhouse's Job Board API docs name. One scripted replace covers the constant, the generator's fixture URL, the 832 `<key>-boards.json` fixtures and the snapshot's recorded URLs (837 files); one case red first. stratolaunch, the probes, the codemod and the crawl policy (which holds both hosts) keep the old name. Own commit, so one revert restores `api.greenhouse.io`. No live request was sent: the first live use is the 0.14.0 deploy (handoff follow-up).
 - **Review.** A reviewer on Opus found the codemod spec failing (5 cases): the codemod checks the snapshot's recorded URL, which now carries the new host. Its check, its spec's two fixture keys and the delegating sample fixture in its test tree move to `boards-api`; its reading of old plugin sources stays on the old host. It also asked for the crawl-policy clause in the upgrade guide and `docs/ATS_INTEGRATIONS.md`'s current-host line; both done.
-- **Checks.** The shared plugin's suites (32), the identity spec and `--check`, `test:scripts`, the type check and every `source-company-*` slice.
+- **Checks.** The shared plugin's suites (32), the identity spec and `--check`, `test:scripts` (1,313), the type check and every `source-company-*` slice (1,654 suites).
+- **Step 14.** The Assay coordinator has the output-change note (ids kept; date-only first-publication `datePosted`; the plugin's company name; decoded and HTML-capable descriptions; `atsId`/`atsType`; no `searchTerm`/`location` filter; the new host; nothing reaches Assay while its full sync is off). P7 is done.
 
 ## 2026-12-11 run 115 — plan 16 P7 Task 3: 806 Greenhouse company plugins delegate (Spec 10067)
 

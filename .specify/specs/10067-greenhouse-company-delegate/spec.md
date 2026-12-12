@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10067 |
-| Status       | in progress |
+| Status       | done |
 | Area         | `packages/plugins/source-ats-greenhouse`; 806 `packages/plugins/source-company-*` packages; `source-company-stripe/__tests__`; `scripts/` (snapshot, codemod, generator, old scaffolder); `.claude/skills/new-source-plugin/SKILL.md`; docs |
 | Last updated | 2026-12-11 |
 

@@ -3,7 +3,7 @@
 | Field        | Value |
 | ------------ | ----- |
 | Spec ID      | 10067 |
-| Status       | in progress |
+| Status       | done |
 | Last updated | 2026-12-11 |
 
 - [x] T1 — Trims: red, fix, the shared plugin and the 26 delegating suites green; commit.
@@ -12,4 +12,4 @@
 - [x] T3b — Generator converted mode, tests first, unconverted output byte-identical; commit.
 - [x] T3c — Codemod and shape list, tests first; dry run counts as expected; `--write`; identity spec, `test:scripts`, type check, slice and the 26 green; reviews; docs; commit.
 - [x] T4 — Host: red, one scripted replace, checks; own commit.
-- [ ] T5 — Tell Assay (ids kept; `datePosted` date-only first publication; 26 company names; nothing reaches it while the full sync is off).
+- [x] T5 — Tell Assay (ids kept; `datePosted` date-only first publication; 26 company names; nothing reaches it while the full sync is off).
