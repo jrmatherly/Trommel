@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "grafanalabs"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/grafanalabs/jobs": {
+      "jobs": [
+        {
+          "id": 5999670004,
+          "title": "Backend Engineer - Platform - Stacks | Spain | Remote ",
+          "company_name": "Grafana Labs",
+          "absolute_url": "https://job-boards.greenhouse.io/grafanalabs/jobs/5999670004",
+          "updated_at": "2026-05-21T03:48:44-04:00",
+          "location": {
+            "name": "Spain (Remote)"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Grafana Labs.&lt;/strong&gt; Now hiring a Backend Engineer - Platform - Stacks | Spain | Remote on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 5999673004,
+          "title": "Backend Engineer - Platform - Stacks | UK | Remote",
+          "company_name": "Grafana Labs",
+          "absolute_url": "https://job-boards.greenhouse.io/grafanalabs/jobs/5999673004",
+          "updated_at": "2026-05-21T03:48:44-04:00",
+          "location": {
+            "name": "United Kingdom (Remote)"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Grafana Labs.&lt;/strong&gt; Now hiring a Backend Engineer - Platform - Stacks | UK | Remote on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 5996542004,
+          "title": "Channel Account Manager | Remote | Northeast",
+          "company_name": "Grafana Labs",
+          "absolute_url": "https://job-boards.greenhouse.io/grafanalabs/jobs/5996542004",
+          "updated_at": "2026-05-27T13:23:24-04:00",
+          "location": {
+            "name": "United States (Remote)"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Grafana Labs.&lt;/strong&gt; Now hiring a Channel Account Manager | Remote | Northeast on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "grafanalabs-5999670004",
+      "title": "Backend Engineer - Platform - Stacks | Spain | Remote"
+    },
+    {
+      "id": "grafanalabs-5999673004",
+      "title": "Backend Engineer - Platform - Stacks | UK | Remote"
+    },
+    {
+      "id": "grafanalabs-5996542004",
+      "title": "Channel Account Manager | Remote | Northeast"
+    }
+  ]
+}

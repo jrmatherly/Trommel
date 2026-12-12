@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "zyngacareers"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/zyngacareers/jobs": {
+      "jobs": [
+        {
+          "id": 5970279004,
+          "title": "Analytics Developer ",
+          "company_name": "Zynga",
+          "absolute_url": "https://job-boards.greenhouse.io/zyngacareers/jobs/5970279004",
+          "updated_at": "2026-06-22T09:14:35-04:00",
+          "location": {
+            "name": "Helsinki, Finland"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Zynga.&lt;/strong&gt; Now hiring a Analytics Developer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 5994636004,
+          "title": "Analytics Internship",
+          "company_name": "Zynga",
+          "absolute_url": "https://job-boards.greenhouse.io/zyngacareers/jobs/5994636004",
+          "updated_at": "2026-06-22T09:14:35-04:00",
+          "location": {
+            "name": "Barcelona, Spain"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Zynga.&lt;/strong&gt; Now hiring a Analytics Internship on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 5970808004,
+          "title": "Associate Communications Manager",
+          "company_name": "Zynga",
+          "absolute_url": "https://job-boards.greenhouse.io/zyngacareers/jobs/5970808004",
+          "updated_at": "2026-06-22T09:14:35-04:00",
+          "location": {
+            "name": "Austin, TX"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Zynga.&lt;/strong&gt; Now hiring a Associate Communications Manager on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "zyngacareers-5970279004",
+      "title": "Analytics Developer"
+    },
+    {
+      "id": "zyngacareers-5994636004",
+      "title": "Analytics Internship"
+    },
+    {
+      "id": "zyngacareers-5970808004",
+      "title": "Associate Communications Manager"
+    }
+  ]
+}

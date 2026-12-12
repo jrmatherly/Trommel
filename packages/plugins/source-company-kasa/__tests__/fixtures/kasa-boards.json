@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "kasa"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/kasa/jobs": {
+      "jobs": [
+        {
+          "id": 7734442003,
+          "title": "Associate Director, Corporate Accounting ",
+          "company_name": "Kasa",
+          "absolute_url": "https://job-boards.greenhouse.io/kasa/jobs/7734442003",
+          "updated_at": "2026-06-03T18:25:53-04:00",
+          "location": {
+            "name": "Remote"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Kasa.&lt;/strong&gt; Now hiring a Associate Director, Corporate Accounting on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7763695003,
+          "title": "Building Maintenance Engineer",
+          "company_name": "Kasa",
+          "absolute_url": "https://job-boards.greenhouse.io/kasa/jobs/7763695003",
+          "updated_at": "2026-06-16T18:19:01-04:00",
+          "location": {
+            "name": "Philadelphia, Pennsylvania"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Kasa.&lt;/strong&gt; Now hiring a Building Maintenance Engineer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7782289003,
+          "title": "Building Maintenance Engineer",
+          "company_name": "Kasa",
+          "absolute_url": "https://job-boards.greenhouse.io/kasa/jobs/7782289003",
+          "updated_at": "2026-06-23T15:43:28-04:00",
+          "location": {
+            "name": "Boston, Massachusetts"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Kasa.&lt;/strong&gt; Now hiring a Building Maintenance Engineer on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "kasa-7734442003",
+      "title": "Associate Director, Corporate Accounting"
+    },
+    {
+      "id": "kasa-7763695003",
+      "title": "Building Maintenance Engineer"
+    },
+    {
+      "id": "kasa-7782289003",
+      "title": "Building Maintenance Engineer"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "weee"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/weee/jobs": {
+      "jobs": [
+        {
+          "id": 7658278003,
+          "title": "Associate IT Specialist ",
+          "company_name": "Weee!",
+          "absolute_url": "https://job-boards.greenhouse.io/weee/jobs/7658278003",
+          "updated_at": "2026-04-20T12:10:16-04:00",
+          "location": {
+            "name": "Milpitas, California, United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Weee!.&lt;/strong&gt; Now hiring a Associate IT Specialist on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7514868003,
+          "title": "ICQA II",
+          "company_name": "Weee!",
+          "absolute_url": "https://job-boards.greenhouse.io/weee/jobs/7514868003",
+          "updated_at": "2026-05-18T13:11:41-04:00",
+          "location": {
+            "name": "Landover, Maryland, United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Weee!.&lt;/strong&gt; Now hiring a ICQA II on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7212036003,
+          "title": "Logistics Coordinator",
+          "company_name": "Weee!",
+          "absolute_url": "https://job-boards.greenhouse.io/weee/jobs/7212036003",
+          "updated_at": "2026-04-02T14:07:33-04:00",
+          "location": {
+            "name": "Tampa, Florida, United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Weee!.&lt;/strong&gt; Now hiring a Logistics Coordinator on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "weee-7658278003",
+      "title": "Associate IT Specialist"
+    },
+    {
+      "id": "weee-7514868003",
+      "title": "ICQA II"
+    },
+    {
+      "id": "weee-7212036003",
+      "title": "Logistics Coordinator"
+    }
+  ]
+}

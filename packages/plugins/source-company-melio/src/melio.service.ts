@@ -1,11 +1,16 @@
-import { SourcePlugin } from '@ever-jobs/plugin';
+import { SourcePlugin, PluginRegistry } from '@ever-jobs/plugin';
 
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import {
+  ACTIONABLE_SCRAPE_REASONS,
   classifyScrapeError,
-  IScraper, ScraperInputDto, JobResponseDto, JobPostDto, Site, LocationDto,
+  IScraper,
+  JobPostDto,
+  JobResponseDto,
+  ScrapeDiagnostics,
+  ScraperInputDto,
+  Site,
 } from '@ever-jobs/models';
-import { createHttpClient, decodeHtmlEntities, parseLocationList, stripHtmlTags } from '@ever-jobs/common';
 
 /**
  * Melio Payments, Inc. (Melio.com) — operator of the
@@ -64,97 +69,93 @@ import { createHttpClient, decodeHtmlEntities, parseLocationList, stripHtmlTags 
  *     `departments[0].name` byte-for-byte before downstream
  *     emit. **Twelfth cohort plugin to apply D-11**.
  */
-const API_URL = 'https://api.greenhouse.io/v1/boards/melio/jobs';
+const COMPANY_NAME = 'Melio';
+const ID_PREFIX = 'melio-';
+
+/** Delegated boards, in scrape order. */
+const BOARDS: ReadonlyArray<{ readonly companySlug: string; readonly atsIdPrefix: string }> = [
+  { companySlug: 'melio', atsIdPrefix: 'gh-' },
+];
 
 @SourcePlugin({
   site: Site.MELIO,
-  name: 'Melio',
+  name: COMPANY_NAME,
   category: 'company',
+  companyDomains: [],
 })
 @Injectable()
 export class MelioService implements IScraper {
   private readonly logger = new Logger(MelioService.name);
 
+  constructor(@Optional() private readonly registry?: PluginRegistry) {}
+
   async scrape(input: ScraperInputDto): Promise<JobResponseDto> {
-    const jobs: JobPostDto[] = [];
-    const resultsWanted = input.resultsWanted ?? 50;
-
-    try {
-      const client = createHttpClient({
-        proxies: input.proxies,
-        timeout: input.requestTimeout ?? 30,
-      });
-
-      const url = `${API_URL}?content=true`;
-      this.logger.log(`Melio: fetching ${url}`);
-
-      const { data } = await client.get<any>(url);
-      const listings = data?.jobs ?? [];
-
-      for (const listing of listings) {
-        if (jobs.length >= resultsWanted) break;
-
-        // D-10 applied (trailing-pad form): 2/20 wire titles
-        // padded (~10 %).
-        const title = (listing.title ?? '').trim();
-        if (!title) continue;
-
-        // D-11 applied (trailing-pad form): trim wire dept
-        // name to handle 'Design '.
-        const dept = (listing.departments?.[0]?.name ?? '').trim() || null;
-
-        if (input.searchTerm) {
-          const term = input.searchTerm.toLowerCase();
-          const titleMatch = title.toLowerCase().includes(term);
-          const deptMatch = (dept ?? '').toLowerCase().includes(term);
-          if (!titleMatch && !deptMatch) continue;
-        }
-
-        const jobId = listing.id ?? '';
-        const id = `melio-${jobId}`;
-
-        const locationStr = listing.location?.name ?? null;
-        const locationParsed = parseLocationList([locationStr]);
-        const location = locationStr ? locationParsed.location : null;
-
-        if (input.location && locationStr) {
-          if (!locationStr.toLowerCase().includes(input.location.toLowerCase())) continue;
-        }
-
-        jobs.push(
-          new JobPostDto({
-            id,
-            site: Site.MELIO,
-            title,
-            // D-09 omitted: case-symmetric bare-brand wire.
-            companyName: listing.company_name ?? 'Melio',
-            // D-04: wire `absolute_url` flows through (variant 2).
-            jobUrl:
-              listing.absolute_url ??
-              `https://job-boards.greenhouse.io/melio/jobs/${listing.id}`,
-            location,
-            ...(locationParsed.locations.length > 0 ? { locations: locationParsed.locations } : {}),
-            description: listing.content
-              ? stripHtmlTags(decodeHtmlEntities(listing.content))
-              : null,
-            datePosted: listing.updated_at ?? null,
-            isRemote: (locationStr?.toLowerCase().includes('remote') ?? false) || locationParsed.remoteMentioned,
-            // D-11 applied: trim handles `'Design '`.
-            department: dept,
-          }),
-        );
-      }
-
-      this.logger.log(`Melio: scraped ${jobs.length} jobs`);
-    } catch (err: any) {
-      this.logger.error(`Melio scrape failed: ${err.message}`);
-      // Report WHY, and keep whatever was accumulated: the catch is outside
-      // the loop, so a board that parsed jobs before failing still returns
-      // them. Resolving rather than throwing is deliberate - the breaker
-      // counts failures only on rejection.
-      return new JobResponseDto(jobs, classifyScrapeError(err));
+    const backend = this.registry?.getScraper(Site.GREENHOUSE);
+    if (!backend) {
+      this.logger.error('Greenhouse source plugin is not registered; cannot scrape Melio');
+      // A registry miss is a wiring problem, not an empty board -
+      // not_registered keeps the two distinguishable upstream.
+      return new JobResponseDto(
+        [],
+        new ScrapeDiagnostics('not_registered', 'Greenhouse source plugin is not registered'),
+      );
     }
 
-    return new JobResponseDto(jobs);
+    const wanted = input.resultsWanted;
+    const jobs: JobPostDto[] = [];
+    const seen = new Set<string>();
+    let actionable: ScrapeDiagnostics | undefined;
+    let fallback: ScrapeDiagnostics | undefined;
+
+    for (const board of BOARDS) {
+      const remaining = wanted == null ? undefined : wanted - jobs.length;
+      if (remaining !== undefined && remaining <= 0) break;
+      this.logger.log(`Melio: delegating to Greenhouse (${board.companySlug})`);
+
+      let result: JobResponseDto;
+      try {
+        result = await backend.scrape({
+          ...input,
+          // Never forward the caller's credentials to a third party's board
+          // (Spec 1735 §4.5): an authenticated ATS path would answer with the
+          // caller's own jobs under this company's name.
+          auth: undefined,
+          companySlug: board.companySlug,
+          ...(remaining !== undefined ? { resultsWanted: remaining } : {}),
+        } as ScraperInputDto);
+      } catch (err: unknown) {
+        // Adapters resolve rather than throw; classify a regression instead of
+        // letting one board sink the fan-out.
+        actionable = actionable ?? classifyScrapeError(err);
+        continue;
+      }
+
+      const diagnostics = result.diagnostics;
+      if (diagnostics) {
+        if (ACTIONABLE_SCRAPE_REASONS.includes(diagnostics.reason)) {
+          actionable = actionable ?? diagnostics;
+        } else {
+          fallback = fallback ?? diagnostics;
+        }
+      }
+
+      for (const job of result.jobs ?? []) {
+        job.site = Site.MELIO;
+        job.companyName = COMPANY_NAME;
+        if (job.id?.startsWith(board.atsIdPrefix)) {
+          job.id = ID_PREFIX + job.id.slice(board.atsIdPrefix.length);
+        }
+        const key = job.id ?? job.jobUrl ?? job.title;
+        if (key && seen.has(key)) continue;
+        if (key) seen.add(key);
+        jobs.push(job);
+      }
+    }
+
+    this.logger.log(`Melio: scraped ${jobs.length} jobs`);
+    // An actionable reason always surfaces (with jobs it reads as partial);
+    // a benign one (e.g. empty) only when nothing was found at all.
+    const diagnostics = actionable ?? (jobs.length === 0 ? fallback : undefined);
+    return new JobResponseDto(jobs, diagnostics);
   }
 }

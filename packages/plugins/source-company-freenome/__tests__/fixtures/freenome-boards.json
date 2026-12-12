@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "freenome"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/freenome/jobs": {
+      "jobs": [
+        {
+          "id": 8451272002,
+          "title": "Clinical Research Associate (Contractor) ",
+          "company_name": "Freenome",
+          "absolute_url": "https://job-boards.greenhouse.io/freenome/jobs/8451272002",
+          "updated_at": "2026-05-29T21:16:04-04:00",
+          "location": {
+            "name": "Remote"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Freenome.&lt;/strong&gt; Now hiring a Clinical Research Associate (Contractor) on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8575141002,
+          "title": "Director, HCP Marketing",
+          "company_name": "Freenome",
+          "absolute_url": "https://job-boards.greenhouse.io/freenome/jobs/8575141002",
+          "updated_at": "2026-06-03T12:04:40-04:00",
+          "location": {
+            "name": "Brisbane, California"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Freenome.&lt;/strong&gt; Now hiring a Director, HCP Marketing on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8449364002,
+          "title": "Director, Health System Marketing",
+          "company_name": "Freenome",
+          "absolute_url": "https://job-boards.greenhouse.io/freenome/jobs/8449364002",
+          "updated_at": "2026-05-29T21:16:04-04:00",
+          "location": {
+            "name": "Remote"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Freenome.&lt;/strong&gt; Now hiring a Director, Health System Marketing on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "freenome-8451272002",
+      "title": "Clinical Research Associate (Contractor)"
+    },
+    {
+      "id": "freenome-8575141002",
+      "title": "Director, HCP Marketing"
+    },
+    {
+      "id": "freenome-8449364002",
+      "title": "Director, Health System Marketing"
+    }
+  ]
+}

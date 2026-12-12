@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "wolt"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/wolt/jobs": {
+      "jobs": [
+        {
+          "id": 7824060,
+          "title": "Account Management Lead ",
+          "company_name": "Wolt",
+          "absolute_url": "https://job-boards.greenhouse.io/wolt/jobs/7824060",
+          "updated_at": "2026-05-28T13:39:09-04:00",
+          "location": {
+            "name": "Birkirkara, Malta"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Wolt.&lt;/strong&gt; Now hiring a Account Management Lead on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7949854,
+          "title": "Account Manager",
+          "company_name": "Wolt",
+          "absolute_url": "https://job-boards.greenhouse.io/wolt/jobs/7949854",
+          "updated_at": "2026-05-28T13:39:09-04:00",
+          "location": {
+            "name": "Ljubljana, Slovenia"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Wolt.&lt;/strong&gt; Now hiring a Account Manager on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7942050,
+          "title": "Account Manager",
+          "company_name": "Wolt",
+          "absolute_url": "https://job-boards.greenhouse.io/wolt/jobs/7942050",
+          "updated_at": "2026-05-28T13:39:09-04:00",
+          "location": {
+            "name": "Ljubljana, Slovenia"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Wolt.&lt;/strong&gt; Now hiring a Account Manager on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "wolt-7824060",
+      "title": "Account Management Lead"
+    },
+    {
+      "id": "wolt-7949854",
+      "title": "Account Manager"
+    },
+    {
+      "id": "wolt-7942050",
+      "title": "Account Manager"
+    }
+  ]
+}

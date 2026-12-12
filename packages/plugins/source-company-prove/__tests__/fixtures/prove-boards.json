@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "prove"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/prove/jobs": {
+      "jobs": [
+        {
+          "id": 5818409004,
+          "title": "Data Licensing Counsel ",
+          "company_name": "Prove",
+          "absolute_url": "https://job-boards.greenhouse.io/prove/jobs/5818409004",
+          "updated_at": "2026-06-10T10:33:02-04:00",
+          "location": {
+            "name": "New York, NY; United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Prove.&lt;/strong&gt; Now hiring a Data Licensing Counsel on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 6010332004,
+          "title": "Sales Director",
+          "company_name": "Prove",
+          "absolute_url": "https://job-boards.greenhouse.io/prove/jobs/6010332004",
+          "updated_at": "2026-06-10T10:33:28-04:00",
+          "location": {
+            "name": "New York, NY; United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Prove.&lt;/strong&gt; Now hiring a Sales Director on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 5830930004,
+          "title": "Senior Contracts Manager",
+          "company_name": "Prove",
+          "absolute_url": "https://job-boards.greenhouse.io/prove/jobs/5830930004",
+          "updated_at": "2026-05-26T18:22:09-04:00",
+          "location": {
+            "name": "New York, NY"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Prove.&lt;/strong&gt; Now hiring a Senior Contracts Manager on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "prove-5818409004",
+      "title": "Data Licensing Counsel"
+    },
+    {
+      "id": "prove-6010332004",
+      "title": "Sales Director"
+    },
+    {
+      "id": "prove-5830930004",
+      "title": "Senior Contracts Manager"
+    }
+  ]
+}

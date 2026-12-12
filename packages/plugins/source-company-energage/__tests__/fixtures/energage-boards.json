@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "energage"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/energage/jobs": {
+      "jobs": [
+        {
+          "id": 8568777002,
+          "title": "Director of IT, Information Security & Data Privacy ",
+          "company_name": "Energage",
+          "absolute_url": "https://job-boards.greenhouse.io/energage/jobs/8568777002",
+          "updated_at": "2026-06-02T11:22:59-04:00",
+          "location": {
+            "name": "Exton, PA"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Energage.&lt;/strong&gt; Now hiring a Director of IT, Information Security & Data Privacy on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8406036002,
+          "title": "Principal Product Manager",
+          "company_name": "Energage",
+          "absolute_url": "https://job-boards.greenhouse.io/energage/jobs/8406036002",
+          "updated_at": "2026-05-20T17:06:01-04:00",
+          "location": {
+            "name": "Exton, PA"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Energage.&lt;/strong&gt; Now hiring a Principal Product Manager on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8471585002,
+          "title": "Sales Development Representative",
+          "company_name": "Energage",
+          "absolute_url": "https://job-boards.greenhouse.io/energage/jobs/8471585002",
+          "updated_at": "2026-05-20T17:06:52-04:00",
+          "location": {
+            "name": "Remote"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Energage.&lt;/strong&gt; Now hiring a Sales Development Representative on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "energage-8568777002",
+      "title": "Director of IT, Information Security & Data Privacy"
+    },
+    {
+      "id": "energage-8406036002",
+      "title": "Principal Product Manager"
+    },
+    {
+      "id": "energage-8471585002",
+      "title": "Sales Development Representative"
+    }
+  ]
+}

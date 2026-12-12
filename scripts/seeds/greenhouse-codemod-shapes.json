@@ -1,0 +1,509 @@
+{
+  "note": "Spec 10067 §2.3. Service shapes the Greenhouse codemod accepts: the SHA-256 of a hand-rolled service with its literals replaced by placeholders, comments dropped and tokens joined by one space (normalisedSource in scripts/codemod-greenhouse-delegate.ts). Each entry was read as its example plugin's normalised source diffed against the main shape; the description says how it differs. Every shape makes one GET of the board, keeps id <key>-<id>, site <key> and jobUrl absolute_url ?? a fallback.",
+  "shapes": [
+    {
+      "hash": "0707ece7f639c005c787166b32161fb06d51bc64b437d83ad9117daed4db0701",
+      "count": 622,
+      "example": "source-company-abnormalsecurity",
+      "description": "Main shape: one GET of `<board>?content=true`; trimmed title; `searchTerm` (title or department) and `location` substring filters; id `<key>-<id>`; `company_name ?? <name>`; `absolute_url ?? https://job-boards.greenhouse.io/<slug>/jobs/<id>`; entity-decoded, tag-stripped description; `updated_at`; trimmed department; log label is the display name",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "705bcffea2082a924e6e7b183bc89a95db2f17c5bca664fdd9cc465355f487f3",
+      "count": 57,
+      "example": "source-company-acommerce",
+      "description": "As main, but the department is not trimmed",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "b1e6c36f6734cc6447847ad4a6d1f6f1adce3b0a76585ff4f1b094d32970d71e",
+      "count": 17,
+      "example": "source-company-acquia",
+      "description": "As main, but neither title nor department is trimmed",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "172c93ebd485ac18e60c4acdc3334b93c0d2b362360c29f75c20a0b21dfab307",
+      "count": 16,
+      "example": "source-company-betterment",
+      "description": "As main, but the department is trimmed once into `dept` (empty to null), used by the `searchTerm` match and the output",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "3b6a2b34c327a0fb12ad94947e3ffbd0f638b43d08f75c4992090ded77b00906",
+      "count": 10,
+      "example": "source-company-apiphani",
+      "description": "As main; the slug equals the display name, so the normaliser marks it as the name (same code)",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "028a6ca84dcbad7de51ae0901ab94a69bceb6c51bb083a530a99c47e6c6ca7f1",
+      "count": 7,
+      "example": "source-company-assemblyai",
+      "description": "As main, but the department is trimmed (empty to null) before the filters and used by the `searchTerm` match",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "e14a088b0a3e74433866ba6edb383c20f2a54427da3d7d687a45c11d5e78ff05",
+      "count": 5,
+      "example": "source-company-datacamp",
+      "description": "As assemblyai, and the title is not trimmed",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "3e0f95a071dbe3c64ec9693aab4085075cc713bdc4bdc2452e77626dc96abd60",
+      "count": 5,
+      "example": "source-company-gusto",
+      "description": "As main, but title and department are not trimmed and `companyName` is fixed to the display name (no `company_name`)",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "be04965256610aade3f0f99b3861ebeecb2fd77bf7ee51a128768a41d256ab6a",
+      "count": 4,
+      "example": "source-company-acilearning",
+      "description": "As main, but the department is not trimmed and the log label is the class name",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "2a675cad631e17d6c95749132f13ed11b193d3f38854c6fc4119bbd72b356c32",
+      "count": 4,
+      "example": "source-company-divergent",
+      "description": "As main, plus `companyDomains: [<domain>]` in `@SourcePlugin`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "19dc20ed2826bca2a8120da8267d50dba21143ed7cff7e4ee017894244bb4d65",
+      "count": 3,
+      "example": "source-company-faire",
+      "description": "As main, but the department is not trimmed; jobUrl fallback `https://boards.greenhouse.io/<slug>/jobs/<id>?gh_jid=<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "00d861a9684ac0a10b51b1ceaa4bc96e18a1756e01aa5cde33879c1c4849cfda",
+      "count": 2,
+      "example": "source-company-ackermanngroup",
+      "description": "As main, but title and department are not trimmed and the log label is the class name",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "d6bd98cb5fed6b8cd9ad0e6c2d994f7fabd4db4c6c738e590cae3e050c5df627",
+      "count": 2,
+      "example": "source-company-affirm",
+      "description": "Big-company form: no entity decoding (tags stripped only, `decodeHtmlEntities` not imported); title and department not trimmed; `companyName` fixed to the display name; jobUrl fallback as main",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "b9851b0b2c79ebee6cdd7ceb9ab0d89e3f16f7adae79fc8dbf600e845a8e013f",
+      "count": 2,
+      "example": "source-company-attentive",
+      "description": "As main, but the department is not trimmed and `companyName` is fixed to the display name",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "bae4578d0c5b3bdfb6ede736ee2d36b01f277d2e55b03ddb07b9935a6ccee4d1",
+      "count": 2,
+      "example": "source-company-figma",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://www.<slug>.com/careers/job/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "fb45f591404a229cb2515f7c7157d6d8dc992e363cdf3360b4c4b01d833e76a3",
+      "count": 1,
+      "example": "source-company-accuweather",
+      "description": "As main, but `company_name ?? '<name> Careers'` and the department trimmed by an inline ternary",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "f0d89cca3fc00a69e07870899d83e14522db56ffdb8f6ce76a6a4d55b38ca075",
+      "count": 1,
+      "example": "source-company-aclu",
+      "description": "As main, but `company_name ?? '<name> - National Office'` and the department trimmed by an inline ternary",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "314bda31d93010a2685c2c3a3feac3eab8f7830c1c29c01c0228227219ebbb13",
+      "count": 1,
+      "example": "source-company-acog",
+      "description": "As main, but the department is not trimmed and the `company_name` fallback is the full name (American College of Obstetricians and Gynecologists)",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "854df13f3f493ba4a81f7b6189191a6f12487329ff771b52f224eda20b1f2697",
+      "count": 1,
+      "example": "source-company-acp",
+      "description": "As main, but title and department are not trimmed and the `company_name` fallback is 'Academy with Community Partners'",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "a388ec90beb4e6be0aa10b4e838ba2f48ff4adfb9b2bcf80d914d6edd1c66c9a",
+      "count": 1,
+      "example": "source-company-acryldata",
+      "description": "As main, but title and department are not trimmed, the `company_name` fallback is 'DataHub' and the log label is the class name",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "71a5b0e5f7f916df58fbbe008700bb2cbc849c4436cae31270559f0c846f3371",
+      "count": 1,
+      "example": "source-company-acurussolutions",
+      "description": "As main, but the department is not trimmed, `company_name ?? '<name> Private Limited'` and the log label is the literal 'AcurusSolutions'",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "c47514f6c3dad8066d68b93174f03b00d56cb0832eaf69dd8f07a7a3d3f90d62",
+      "count": 1,
+      "example": "source-company-airbnb",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://careers.<slug>.com/positions/<id>/`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "791388f6f1c9e022010c53de9a8ef567f41df50041eee65208693aefe8f6b06a",
+      "count": 1,
+      "example": "source-company-amplitude",
+      "description": "As main, but the department is not trimmed and `companyName` is `(company_name ?? <name>).trim()`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "6cdb0b33ea53975e5eb792f338a6ef67c844552a3aa39c86a27092a8aeba4d3c",
+      "count": 1,
+      "example": "source-company-anthropic",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://www.<slug>.com/jobs/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "7d9a8241d3cde98042835e997b893ab102d1a340b416ba3956e6e776e5a352e1",
+      "count": 1,
+      "example": "source-company-asana",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://<slug>.com/jobs/apply/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "74f243ad065fd57f7f13120ff5da36af11a76ce50b9831c2261d780e9c5903b0",
+      "count": 1,
+      "example": "source-company-beam",
+      "description": "As main, but title and department are not trimmed and `company_name ?? 'Bridge to Enter Advanced Mathematics (<name>)'`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "a0ea89f369fd4677562096abcdc871e905ffb115a5b87382d2fecf6e2810c567",
+      "count": 1,
+      "example": "source-company-block",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://<slug>.xyz/careers/jobs/<id>?gh_jid=<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "66a255b32530a4ccb05b701919261e29666ffe5def1cba1eb3acece7cdd16b5f",
+      "count": 1,
+      "example": "source-company-brex",
+      "description": "As main, but the department is not trimmed, `companyName` fixed to the display name; jobUrl fallback `https://www.<slug>.com/careers/<id>?gh_jid=<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "6fe09230e11538da4794855c3ec2cc6ed9d88851afd2b6ef70cfd31359d32f94",
+      "count": 1,
+      "example": "source-company-chime",
+      "description": "As gusto (title, department untrimmed; fixed `companyName`); jobUrl fallback `https://boards.greenhouse.io/<slug>/jobs/<id>?gh_jid=<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "8a627caaa1f141d642ad63aa59192fd4dce02ab964ebfabfe4f16dabb1ce1f64",
+      "count": 1,
+      "example": "source-company-circleci",
+      "description": "As gusto; jobUrl fallback `http://www.<slug>.com/careers/jobs/<id>/?gh_jid=<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "8f2ee208439259a02461ec767b1357a002530eca1f272c3d7790aca28c5ce185",
+      "count": 1,
+      "example": "source-company-cloudflare",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://www.<slug>.com/careers/jobs/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "4ed7459ced62fb52039ab19d1b4c6f594749c785b9ec7f00547f90a5b41200f1",
+      "count": 1,
+      "example": "source-company-coalition",
+      "description": "As main, but the department is not trimmed and `company_name ?? '<name>, Inc.'`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "563f1d84c6c1b9055bb215ad6d7ea2bfb4e8dd3af5940ae49ab676ee485665b3",
+      "count": 1,
+      "example": "source-company-coinbase",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://www.<slug>.com/careers/positions/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "67e3f49dcb4667bbb5bcb0f653325bb6dc284ebcb1f93fcef04c24862455557a",
+      "count": 1,
+      "example": "source-company-databricks",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://www.<slug>.com/company/careers/open-positions/job/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "03b733b526a5e246a74dc4edbbcb7c7c67dabcb6e2e1fc74d93b3e37ce6b2fc3",
+      "count": 1,
+      "example": "source-company-datadog",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://careers.datadoghq.com/detail/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "f8f2a2322c52249eee26469ea47bca6aefd63e1ca284caa8b92aa1d72b9ebecc",
+      "count": 1,
+      "example": "source-company-descope",
+      "description": "As betterment, and the title is not trimmed",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "8a46207cd9b031c0be43fd57dc5426dfdff9332db50d8fc0fd4ff93ac3426de7",
+      "count": 1,
+      "example": "source-company-discord",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://<slug>.com/careers/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "41df64057d6bfeb4a5c6659a9dd57fa877ea3d0d6af22b8ce05ce9ea7d57249c",
+      "count": 1,
+      "example": "source-company-doordash",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://careersatdoordash.com/jobs/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "4dc4134fd90adb49c176d18327d59a08cf5cc7f5db119aa0211cf33465d3be57",
+      "count": 1,
+      "example": "source-company-dropbox",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://jobs.<slug>.com/listing/<id>?gh_jid=<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "6b7ee47e8f86936d4fe8b5941f203057b063f31160e562bb88e574ccdcafbe13",
+      "count": 1,
+      "example": "source-company-duolingo",
+      "description": "As gusto; jobUrl fallback `https://careers.<slug>.com/jobs/<id>?gh_jid=<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "d01c44516037eed42cbea98e2f692eabc379b5cc061ae645ea741c33e5420280",
+      "count": 1,
+      "example": "source-company-elastic",
+      "description": "As main, but the department is not trimmed; jobUrl fallback `https://jobs.<slug>.co/jobs?gh_jid=<id>&gh_jid=<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "6b30cef21bb95a9478d6ace085f7ff04c5f08e0be24121841be369879c4a49c8",
+      "count": 1,
+      "example": "source-company-fivetran",
+      "description": "As main, but title and department are not trimmed and `companyName` is `(company_name ?? <name>).trim()`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "e64e4b38d067bd745ed4ced44f17f6cf00121b1098e8f3e5d2b5479669a9c695",
+      "count": 1,
+      "example": "source-company-founders",
+      "description": "As main, but title and department are not trimmed and the log label is the class name; jobUrl fallback `https://boards.greenhouse.io/<slug>/jobs/<id>?gh_jid=<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "32ec8716fe53b582c57556772d80f7681809eebdff2ed553e39655ccdf0451ac",
+      "count": 1,
+      "example": "source-company-fubotv",
+      "description": "As main, but the location name is trimmed (the filter and remote check read the raw one), the department is not trimmed and `company_name ?? 'Fubo'`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "37bc8797c3e16180b16dbea30cfdafda52c7a81bd8dba88eb56a0afad4ea4afd",
+      "count": 1,
+      "example": "source-company-gitlab",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://about.<slug>.com/jobs/apply/<id>/`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "385aa8323cd65195e2a4455cd4517d6ec4f203b8071d8d4c7a1c72974541aeed",
+      "count": 1,
+      "example": "source-company-harrys",
+      "description": "Same code as main; the display name holds an escaped quote (`Harry\\'s`), which the normaliser leaves in place",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "178e7fb336bcc75dec0b68ae00fec8793687d5dbd8d9e42022420bbd0d3088cd",
+      "count": 1,
+      "example": "source-company-honeycomb",
+      "description": "As main, but the department is not trimmed and `company_name ?? '<name>.io'`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "3b3ab63c2feac8c758af57d457114d6c97d836587a70872ca1632ed797aeebca",
+      "count": 1,
+      "example": "source-company-instacart",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://<slug>.careers/job/?gh_jid=<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "d85957d08e7e74aab28ad640dc1853e4fc72094912601b8f291aa0f050d74710",
+      "count": 1,
+      "example": "source-company-klaviyo",
+      "description": "As gusto; jobUrl fallback `https://www.<slug>.com/careers/jobs?gh_jid=<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "037d0abf93cf2c440b61b496b0cc5650693a603a3dc389e3e1fed2bfd70d03d0",
+      "count": 1,
+      "example": "source-company-lyft",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://www.<slug>.com/careers/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "2b41a760051e71ecaa0cf479d29d05912f2824ec4bd3d939b8cd442bb64d6d1d",
+      "count": 1,
+      "example": "source-company-pinterest",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://www.pinterestcareers.com/jobs/<id>/`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "fbe98cb13fb05e525562976b8ab9a4f6833cf217a79fe11a557c6830a2d894d7",
+      "count": 1,
+      "example": "source-company-plaid",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://<slug>.com/careers/openings/<id>/`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "3362a3498215b28344c4e8486c9212758c88d330af86a75266350ffc0ad43401",
+      "count": 1,
+      "example": "source-company-rampnetwork",
+      "description": "As gusto; jobUrl fallback `https://job-boards.eu.greenhouse.io/<slug>/jobs/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "6c638e730e89f4b9b07b62e9e590a1e6f556f1a5f67cd20de89de4371078b3c0",
+      "count": 1,
+      "example": "source-company-reddit",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://www.redditinc.com/careers/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "98a4f87c9690d70302becf9a7e55acc931130e3d1ff847f924f904335d3508ae",
+      "count": 1,
+      "example": "source-company-robinhood",
+      "description": "Big-company form (as affirm); the board slug (`robinhoodjobs`) differs from the key, so the id template shows the key; jobUrl fallback `https://careers.<key>.com/jobs/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "e9275f688fce8d712be6fe5d5e35713f106982d1520c7f9bb8af83b7f1e6f9ab",
+      "count": 1,
+      "example": "source-company-roblox",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://careers.<slug>.com/jobs/<id>?gh_jid=<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "8a3b2708f7c4ba1a46988e4481cff8062ae967675770d07f603637a7ab806a5b",
+      "count": 1,
+      "example": "source-company-stripe",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://<slug>.com/jobs/listing/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "de424eb85d9cc2e4dbbf1216ea922a545143330773b7aac7116536de8497801b",
+      "count": 1,
+      "example": "source-company-sweetgreen",
+      "description": "As main, but the department is not trimmed and `companyName` is `(company_name ?? <name>).trim()`; the slug equals the display name, so the normaliser marks it as the name",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "029b36b0b84132daebc88df965713ef90a264c3e19af73508bfbf0ed7d45c0d7",
+      "count": 1,
+      "example": "source-company-symphony",
+      "description": "As descope, and the log label is the class name",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "66184f0973fdab26f84f946d2936e58d018d1c6a3586d94353bd63340a732cb1",
+      "count": 1,
+      "example": "source-company-toast",
+      "description": "As gusto; jobUrl fallback `https://careers.toasttab.com/jobs?gh_jid=<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "01fdd2e185a8bd10453f7a2e97be05b79ad0a559ab3f74005484400821d8c882",
+      "count": 1,
+      "example": "source-company-twilio",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://www.<slug>.com/en-us/company/jobs/position/<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "9667c469499b4cd2b6851cc798e532c1ad6aedfcfe1ff736c1ea947aaa2b6bad",
+      "count": 1,
+      "example": "source-company-twitch",
+      "description": "Big-company form (as affirm); jobUrl fallback `https://www.<slug>.tv/jobs/en/<id>/`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "hash": "8741285125b6a213bbe0a8b5f18343021cf756f6d7e0220014dcf41514d50155",
+      "count": 1,
+      "example": "source-company-zoominfo",
+      "description": "As main, but the department is not trimmed and `companyName` fixed to the display name; jobUrl fallback `https://www.<slug>.com/careers?gh_jid=<id>`",
+      "reviewedBy": "codemod-agent",
+      "reviewedAt": "2026-12-11"
+    }
+  ]
+}

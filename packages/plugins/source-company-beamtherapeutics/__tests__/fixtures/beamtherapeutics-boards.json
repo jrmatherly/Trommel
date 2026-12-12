@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "beamtherapeutics"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/beamtherapeutics/jobs": {
+      "jobs": [
+        {
+          "id": 8583858002,
+          "title": "Associate Director / Director, Clinical Quality Assurance ",
+          "company_name": "Beam Therapeutics",
+          "absolute_url": "https://job-boards.greenhouse.io/beamtherapeutics/jobs/8583858002",
+          "updated_at": "2026-06-09T11:07:20-04:00",
+          "location": {
+            "name": "Cambridge, MA"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Beam Therapeutics.&lt;/strong&gt; Now hiring a Associate Director / Director, Clinical Quality Assurance on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8501507002,
+          "title": "Associate Director / Director, Toxicology",
+          "company_name": "Beam Therapeutics",
+          "absolute_url": "https://job-boards.greenhouse.io/beamtherapeutics/jobs/8501507002",
+          "updated_at": "2026-05-14T16:30:51-04:00",
+          "location": {
+            "name": "Cambridge, MA"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Beam Therapeutics.&lt;/strong&gt; Now hiring a Associate Director / Director, Toxicology on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8596293002,
+          "title": "Associate Director, Investor Relations",
+          "company_name": "Beam Therapeutics",
+          "absolute_url": "https://job-boards.greenhouse.io/beamtherapeutics/jobs/8596293002",
+          "updated_at": "2026-06-18T11:33:21-04:00",
+          "location": {
+            "name": "Cambridge, MA"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Beam Therapeutics.&lt;/strong&gt; Now hiring a Associate Director, Investor Relations on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "beamtherapeutics-8583858002",
+      "title": "Associate Director / Director, Clinical Quality Assurance"
+    },
+    {
+      "id": "beamtherapeutics-8501507002",
+      "title": "Associate Director / Director, Toxicology"
+    },
+    {
+      "id": "beamtherapeutics-8596293002",
+      "title": "Associate Director, Investor Relations"
+    }
+  ]
+}

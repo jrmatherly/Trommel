@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "galileo"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/galileo/jobs": {
+      "jobs": [
+        {
+          "id": 8575135002,
+          "title": "Clinical Psychologist (PsyPact) ",
+          "company_name": "Galileo",
+          "absolute_url": "https://job-boards.greenhouse.io/galileo/jobs/8575135002",
+          "updated_at": "2026-06-02T12:45:18-04:00",
+          "location": {
+            "name": "Remote, United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Galileo.&lt;/strong&gt; Now hiring a Clinical Psychologist (PsyPact) on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8550288002,
+          "title": "Creative Hospitality",
+          "company_name": "Galileo",
+          "absolute_url": "https://job-boards.greenhouse.io/galileo/jobs/8550288002",
+          "updated_at": "2026-05-14T13:57:06-04:00",
+          "location": {
+            "name": "Remote, United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Galileo.&lt;/strong&gt; Now hiring a Creative Hospitality on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8501091002,
+          "title": "Dermatologist (Part-Time)",
+          "company_name": "Galileo",
+          "absolute_url": "https://job-boards.greenhouse.io/galileo/jobs/8501091002",
+          "updated_at": "2026-04-17T16:47:04-04:00",
+          "location": {
+            "name": "Starbase, Texas, United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Galileo.&lt;/strong&gt; Now hiring a Dermatologist (Part-Time) on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "galileo-8575135002",
+      "title": "Clinical Psychologist (PsyPact)"
+    },
+    {
+      "id": "galileo-8550288002",
+      "title": "Creative Hospitality"
+    },
+    {
+      "id": "galileo-8501091002",
+      "title": "Dermatologist (Part-Time)"
+    }
+  ]
+}

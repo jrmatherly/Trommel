@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "thirdlove"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/thirdlove/jobs": {
+      "jobs": [
+        {
+          "id": 8445424002,
+          "title": "Senior Merchandise Planner ",
+          "company_name": "ThirdLove",
+          "absolute_url": "https://job-boards.greenhouse.io/thirdlove/jobs/8445424002",
+          "updated_at": "2026-03-02T16:16:33-05:00",
+          "location": {
+            "name": "San Francisco"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About ThirdLove.&lt;/strong&gt; Now hiring a Senior Merchandise Planner on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8563198002,
+          "title": "Shopify Engineer",
+          "company_name": "ThirdLove",
+          "absolute_url": "https://job-boards.greenhouse.io/thirdlove/jobs/8563198002",
+          "updated_at": "2026-05-22T19:06:10-04:00",
+          "location": {
+            "name": "Utah"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About ThirdLove.&lt;/strong&gt; Now hiring a Shopify Engineer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8548052002,
+          "title": "Store Manager: Broadway Plaza",
+          "company_name": "ThirdLove",
+          "absolute_url": "https://job-boards.greenhouse.io/thirdlove/jobs/8548052002",
+          "updated_at": "2026-06-03T12:58:08-04:00",
+          "location": {
+            "name": "Walnut Creek"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About ThirdLove.&lt;/strong&gt; Now hiring a Store Manager: Broadway Plaza on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "thirdlove-8445424002",
+      "title": "Senior Merchandise Planner"
+    },
+    {
+      "id": "thirdlove-8563198002",
+      "title": "Shopify Engineer"
+    },
+    {
+      "id": "thirdlove-8548052002",
+      "title": "Store Manager: Broadway Plaza"
+    }
+  ]
+}

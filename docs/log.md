@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-11 run 115 — plan 16 P7 Task 3: 806 Greenhouse company plugins delegate (Spec 10067)
+
+- **Codemod.** `scripts/codemod-greenhouse-delegate.ts` (dry run by default, `--write`) reads each plugin's literals from the AST, accepts it only when its normalised source hash is in `scripts/seeds/greenhouse-codemod-shapes.json` (63 shapes, each read and described), refuses stratolaunch and anything unexpected before any write, and regenerates the service and spec in converted mode with a `<key>-boards.json` keyed by the board URL recorded in the snapshot. Dry run: `806 to rewrite, 26 already delegate, 1 refused (stratolaunch), 0 unknown shape`; a second run rewrites nothing. Six cases red first.
+- **Proof.** The identity spec now runs the delegating layout too (a real `GreenhouseService` through a registry, Harvest key unset, answers only for the recorded URL): 807 passed on the rewritten tree, every plugin's board URL and every job's `id`, `site` and `jobUrl` as before.
+- **Generator.** The generated 404 in delegate specs carries axios's message and the URL in `err.config`: cloudflare's board URL in the message read as `blocked`. The 26 earlier Greenhouse delegates' specs follow. `plugin-job-url-hosts.spec.ts`'s floor is 650 (746 assignments remain).
+- **Review.** Two reviewers. A reviewer on Fable replayed the codemod on HEAD and got the working tree byte for byte, compared old and new for all 806 (metadata, board URL, fixture body equal) and read 23 shapes; it found §4 understated the change (all-806 `jobUrl` fallback, HTML descriptions, `atsId`/`atsType` in legitimacy scoring, `workFromHomeType`, `offices`) and that the audit's counts do not reproduce; §4, the upgrade guide and the changelog now carry the measured numbers, and three deviations rows are added. The snapshot script refuses to write an empty snapshot. The plugin-reviewer found no rule breach. Left: each plugin's old doc comment, some of which describe dropped filters.
+- **Checks.** Type check, `test:scripts`, `lint:docs`, and every `source-company-*` suite in slices (below).
+
 ## 2026-12-11 run 114 — plan 16 P7 Task 3 Step 9: converted-plugin mode in the delegating generator (Spec 10067)
 
 - `scaffold-ats-delegate-company-source.ts` accepts `converted: { docComment }`: the service keeps the plugin's own doc comment in place of the generated header and board lines and emits no `description`, and the spec drops its `segment=` assertion. Three cases red first.

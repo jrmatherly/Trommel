@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "stabilityai"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/stabilityai/jobs": {
+      "jobs": [
+        {
+          "id": 4788645101,
+          "title": "Director of Data Strategy & Operations ",
+          "company_name": "Stability AI",
+          "absolute_url": "https://job-boards.greenhouse.io/stabilityai/jobs/4788645101",
+          "updated_at": "2026-02-23T20:46:12-05:00",
+          "location": {
+            "name": "United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Stability AI.&lt;/strong&gt; Now hiring a Director of Data Strategy & Operations on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 4712826101,
+          "title": "Generative AI Inference Engineer",
+          "company_name": "Stability AI",
+          "absolute_url": "https://job-boards.greenhouse.io/stabilityai/jobs/4712826101",
+          "updated_at": "2026-03-20T14:17:12-04:00",
+          "location": {
+            "name": "United States "
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Stability AI.&lt;/strong&gt; Now hiring a Generative AI Inference Engineer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 4653332101,
+          "title": "Global Director of Partnerships",
+          "company_name": "Stability AI",
+          "absolute_url": "https://job-boards.greenhouse.io/stabilityai/jobs/4653332101",
+          "updated_at": "2026-03-30T10:26:24-04:00",
+          "location": {
+            "name": "United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Stability AI.&lt;/strong&gt; Now hiring a Global Director of Partnerships on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "stabilityai-4788645101",
+      "title": "Director of Data Strategy & Operations"
+    },
+    {
+      "id": "stabilityai-4712826101",
+      "title": "Generative AI Inference Engineer"
+    },
+    {
+      "id": "stabilityai-4653332101",
+      "title": "Global Director of Partnerships"
+    }
+  ]
+}

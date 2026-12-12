@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "rocketlab"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/rocketlab/jobs": {
+      "jobs": [
+        {
+          "id": 7730636003,
+          "title": "Additive Manufacturing Intern Fall 2026 ",
+          "company_name": "Rocket Lab",
+          "absolute_url": "https://job-boards.greenhouse.io/rocketlab/jobs/7730636003",
+          "updated_at": "2026-05-27T14:04:42-04:00",
+          "location": {
+            "name": "Long Beach, CA"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Rocket Lab.&lt;/strong&gt; Now hiring a Additive Manufacturing Intern Fall 2026 on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7704265003,
+          "title": "Additive Manufacturing Technician I/II - B Shift",
+          "company_name": "Rocket Lab",
+          "absolute_url": "https://job-boards.greenhouse.io/rocketlab/jobs/7704265003",
+          "updated_at": "2026-05-08T17:56:07-04:00",
+          "location": {
+            "name": "Long Beach, CA"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Rocket Lab.&lt;/strong&gt; Now hiring a Additive Manufacturing Technician I/II - B Shift on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7731418003,
+          "title": "Aerospace Fabricator - All Levels",
+          "company_name": "Rocket Lab",
+          "absolute_url": "https://job-boards.greenhouse.io/rocketlab/jobs/7731418003",
+          "updated_at": "2026-05-11T16:42:46-04:00",
+          "location": {
+            "name": "Middle River, MD"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Rocket Lab.&lt;/strong&gt; Now hiring a Aerospace Fabricator - All Levels on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "rocketlab-7730636003",
+      "title": "Additive Manufacturing Intern Fall 2026"
+    },
+    {
+      "id": "rocketlab-7704265003",
+      "title": "Additive Manufacturing Technician I/II - B Shift"
+    },
+    {
+      "id": "rocketlab-7731418003",
+      "title": "Aerospace Fabricator - All Levels"
+    }
+  ]
+}

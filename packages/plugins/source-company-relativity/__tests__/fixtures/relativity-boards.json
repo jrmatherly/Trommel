@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "relativity"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/relativity/jobs": {
+      "jobs": [
+        {
+          "id": 8569889002,
+          "title": "Accounting Manager ",
+          "company_name": "Relativity Space",
+          "absolute_url": "https://job-boards.greenhouse.io/relativity/jobs/8569889002",
+          "updated_at": "2026-05-28T17:54:19-04:00",
+          "location": {
+            "name": "Long Beach, California"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Relativity Space.&lt;/strong&gt; Now hiring a Accounting Manager on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8143970002,
+          "title": "Aerodynamics Engineer I",
+          "company_name": "Relativity Space",
+          "absolute_url": "https://job-boards.greenhouse.io/relativity/jobs/8143970002",
+          "updated_at": "2026-06-03T17:24:23-04:00",
+          "location": {
+            "name": "Long Beach, California"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Relativity Space.&lt;/strong&gt; Now hiring a Aerodynamics Engineer I on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8079493002,
+          "title": "Aerothermal Engineer II",
+          "company_name": "Relativity Space",
+          "absolute_url": "https://job-boards.greenhouse.io/relativity/jobs/8079493002",
+          "updated_at": "2026-04-30T15:20:45-04:00",
+          "location": {
+            "name": "Long Beach, California"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Relativity Space.&lt;/strong&gt; Now hiring a Aerothermal Engineer II on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "relativity-8569889002",
+      "title": "Accounting Manager"
+    },
+    {
+      "id": "relativity-8143970002",
+      "title": "Aerodynamics Engineer I"
+    },
+    {
+      "id": "relativity-8079493002",
+      "title": "Aerothermal Engineer II"
+    }
+  ]
+}

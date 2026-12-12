@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "tenstorrent"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/tenstorrent/jobs": {
+      "jobs": [
+        {
+          "id": 5128310007,
+          "title": "Advanced Packaging Process Engineer ",
+          "company_name": "Tenstorrent",
+          "absolute_url": "https://job-boards.greenhouse.io/tenstorrent/jobs/5128310007",
+          "updated_at": "2026-05-20T18:35:02-04:00",
+          "location": {
+            "name": "Santa Clara, California, United States; 新北市, New Taipei City, Taiwan"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Tenstorrent.&lt;/strong&gt; Now hiring a Advanced Packaging Process Engineer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 5098932007,
+          "title": "AI/ML Physical Design Flow Engineer",
+          "company_name": "Tenstorrent",
+          "absolute_url": "https://job-boards.greenhouse.io/tenstorrent/jobs/5098932007",
+          "updated_at": "2026-05-20T18:35:02-04:00",
+          "location": {
+            "name": "Austin, Texas, United States; Fort Collins, Colorado, United States; Santa Clara, California, United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Tenstorrent.&lt;/strong&gt; Now hiring a AI/ML Physical Design Flow Engineer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 5106739007,
+          "title": "AI Performance Simulation Architect",
+          "company_name": "Tenstorrent",
+          "absolute_url": "https://job-boards.greenhouse.io/tenstorrent/jobs/5106739007",
+          "updated_at": "2026-05-20T18:35:02-04:00",
+          "location": {
+            "name": "United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Tenstorrent.&lt;/strong&gt; Now hiring a AI Performance Simulation Architect on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "tenstorrent-5128310007",
+      "title": "Advanced Packaging Process Engineer"
+    },
+    {
+      "id": "tenstorrent-5098932007",
+      "title": "AI/ML Physical Design Flow Engineer"
+    },
+    {
+      "id": "tenstorrent-5106739007",
+      "title": "AI Performance Simulation Architect"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "udacity"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/udacity/jobs": {
+      "jobs": [
+        {
+          "id": 8540542002,
+          "title": "Agentic AI Technical Mentor - Independent Contractor (US Canada, Europe, MENA, India & APAC Timezones) ",
+          "company_name": "Udacity",
+          "absolute_url": "https://job-boards.greenhouse.io/udacity/jobs/8540542002",
+          "updated_at": "2026-05-14T05:10:29-04:00",
+          "location": {
+            "name": "Remote"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Udacity.&lt;/strong&gt; Now hiring a Agentic AI Technical Mentor - Independent Contractor (US Canada, Europe, MENA, India & APAC Timezones) on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8426292002,
+          "title": "AI Mentor (Independent Contractor) - Business Leader Programs",
+          "company_name": "Udacity",
+          "absolute_url": "https://job-boards.greenhouse.io/udacity/jobs/8426292002",
+          "updated_at": "2026-02-17T19:25:32-05:00",
+          "location": {
+            "name": "Remote"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Udacity.&lt;/strong&gt; Now hiring a AI Mentor (Independent Contractor) - Business Leader Programs on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8535736002,
+          "title": "AI Technical Mentor - Independent Contractor (US Canada, Europe, MENA, India & APAC Timezones)",
+          "company_name": "Udacity",
+          "absolute_url": "https://job-boards.greenhouse.io/udacity/jobs/8535736002",
+          "updated_at": "2026-05-11T03:51:21-04:00",
+          "location": {
+            "name": "Remote"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Udacity.&lt;/strong&gt; Now hiring a AI Technical Mentor - Independent Contractor (US Canada, Europe, MENA, India & APAC Timezones) on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "udacity-8540542002",
+      "title": "Agentic AI Technical Mentor - Independent Contractor (US Canada, Europe, MENA, India & APAC Timezones)"
+    },
+    {
+      "id": "udacity-8426292002",
+      "title": "AI Mentor (Independent Contractor) - Business Leader Programs"
+    },
+    {
+      "id": "udacity-8535736002",
+      "title": "AI Technical Mentor - Independent Contractor (US Canada, Europe, MENA, India & APAC Timezones)"
+    }
+  ]
+}

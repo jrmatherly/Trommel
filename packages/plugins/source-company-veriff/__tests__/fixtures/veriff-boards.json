@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "veriff"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/veriff/jobs": {
+      "jobs": [
+        {
+          "id": 8485132002,
+          "title": "Android Engineer ",
+          "company_name": "Veriff",
+          "absolute_url": "https://job-boards.greenhouse.io/veriff/jobs/8485132002",
+          "updated_at": "2026-04-14T11:55:37-04:00",
+          "location": {
+            "name": "Spain (Remote), Tallinn"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Veriff.&lt;/strong&gt; Now hiring a Android Engineer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8538866002,
+          "title": "Associate Solutions Engineer",
+          "company_name": "Veriff",
+          "absolute_url": "https://job-boards.greenhouse.io/veriff/jobs/8538866002",
+          "updated_at": "2026-05-28T13:21:38-04:00",
+          "location": {
+            "name": "USA (Remote)"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Veriff.&lt;/strong&gt; Now hiring a Associate Solutions Engineer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8577541002,
+          "title": "Director of Sales, Americas",
+          "company_name": "Veriff",
+          "absolute_url": "https://job-boards.greenhouse.io/veriff/jobs/8577541002",
+          "updated_at": "2026-06-03T15:12:11-04:00",
+          "location": {
+            "name": "USA (Remote)"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Veriff.&lt;/strong&gt; Now hiring a Director of Sales, Americas on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "veriff-8485132002",
+      "title": "Android Engineer"
+    },
+    {
+      "id": "veriff-8538866002",
+      "title": "Associate Solutions Engineer"
+    },
+    {
+      "id": "veriff-8577541002",
+      "title": "Director of Sales, Americas"
+    }
+  ]
+}

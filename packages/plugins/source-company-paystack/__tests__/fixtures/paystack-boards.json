@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "paystack"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/paystack/jobs": {
+      "jobs": [
+        {
+          "id": 8394028002,
+          "title": "Business Development Lead, South Africa ",
+          "company_name": "Paystack",
+          "absolute_url": "https://job-boards.greenhouse.io/paystack/jobs/8394028002",
+          "updated_at": "2026-01-29T02:50:43-05:00",
+          "location": {
+            "name": "Cape Town"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Paystack.&lt;/strong&gt; Now hiring a Business Development Lead, South Africa on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8021407002,
+          "title": "Data Engineer",
+          "company_name": "Paystack",
+          "absolute_url": "https://job-boards.greenhouse.io/paystack/jobs/8021407002",
+          "updated_at": "2026-05-21T18:04:57-04:00",
+          "location": {
+            "name": "Nigeria or South Africa"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Paystack.&lt;/strong&gt; Now hiring a Data Engineer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7826504002,
+          "title": "Engineering Manager",
+          "company_name": "Paystack",
+          "absolute_url": "https://job-boards.greenhouse.io/paystack/jobs/7826504002",
+          "updated_at": "2026-05-15T08:41:05-04:00",
+          "location": {
+            "name": "Nigeria"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Paystack.&lt;/strong&gt; Now hiring a Engineering Manager on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "paystack-8394028002",
+      "title": "Business Development Lead, South Africa"
+    },
+    {
+      "id": "paystack-8021407002",
+      "title": "Data Engineer"
+    },
+    {
+      "id": "paystack-7826504002",
+      "title": "Engineering Manager"
+    }
+  ]
+}

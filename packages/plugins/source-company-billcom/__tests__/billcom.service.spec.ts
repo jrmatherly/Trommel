@@ -2,226 +2,297 @@ import 'reflect-metadata';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Test } from '@nestjs/testing';
-import { JobResponseDto, ScraperInputDto, Site } from '@ever-jobs/models';
+import {
+  IScraper,
+  JobPostDto,
+  JobResponseDto,
+  ScrapeDiagnostics,
+  ScraperInputDto,
+  Site,
+} from '@ever-jobs/models';
+import { PluginRegistry, SOURCE_PLUGIN_METADATA } from '@ever-jobs/plugin';
+import { GreenhouseService } from '@ever-jobs/source-ats-greenhouse';
 
 const mockGet = jest.fn();
+const mockPost = jest.fn();
 jest.mock('@ever-jobs/common', () => {
   const actual = jest.requireActual('@ever-jobs/common');
   return {
     ...actual,
-    createHttpClient: jest.fn(() => ({
-      get: mockGet,
-      setHeaders: jest.fn(),
-    })),
+    createHttpClient: jest.fn(() => ({ get: mockGet, post: mockPost, setHeaders: jest.fn() })),
+    // The recorded boards are single pages; never sleep between pages in a unit test.
+    randomSleep: jest.fn(async () => undefined),
   };
 });
 
 import { BillcomModule, BillcomService } from '../src';
 
-const FIXTURE_DIR = path.join(__dirname, 'fixtures');
-const JOBS_PAGE_RAW = JSON.parse(
-  fs.readFileSync(path.join(FIXTURE_DIR, 'billcom-jobs.json'), 'utf8'),
+interface Fixture {
+  backend: string;
+  boards: Array<{ input: Record<string, string>; atsIdPrefix: string }>;
+  responses: Record<string, unknown>;
+  expected: Array<{ id: string; title: string }>;
+}
+
+const FIXTURE: Fixture = JSON.parse(
+  fs.readFileSync(path.join(__dirname, 'fixtures', 'billcom-boards.json'), 'utf8'),
 );
+const COMPANY_NAME = 'BILL';
+const ID_PREFIX = 'billcom-';
 
 function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
 }
 
-/**
- * Spec 092 / T04 — `BillcomService` unit tests.
- *
- * Coverage (>= 8 mandated by spec § 8 / FR-10):
- *   1. NestJS DI resolves `BillcomService` through `BillcomModule`.
- *   2. `Site.BILLCOM === 'billcom'` literal pin.
- *   3. Happy path — variant-24 URL pass-through (www-prefixed
- *      slug-divergent vanity `www.bill.com/job?<id>&gh_jid=<id>` —
- *      first cohort observation of variant 24); D-10 applied
- *      (mixed pad: trailing-space + leading-tab); D-11 applied
- *      (trailing-space pad on dept).
- *   4..8. resultsWanted, searchTerm filters, error handling,
- *      empty payload.
- */
-describe('BillcomService — Spec 092 / T04', () => {
+/** Serve the recorded responses by URL (query ignored); anything else is a 404. */
+function serve(url: string): Promise<{ data: unknown }> {
+  const key = String(url).split('?')[0];
+  if (Object.prototype.hasOwnProperty.call(FIXTURE.responses, key)) {
+    return Promise.resolve({ data: clone(FIXTURE.responses[key]) });
+  }
+  return notFound(url);
+}
+
+function notFound(url: string): Promise<never> {
+  // axios's 404 message: a URL in it could steer classifyScrapeError (a `cloudflare` slug reads as blocked).
+  const err: any = new Error('Request failed with status code 404');
+  err.response = { status: 404 };
+  err.config = { url };
+  return Promise.reject(err);
+}
+
+function registryWith(scraper: IScraper = new GreenhouseService()): PluginRegistry {
+  const registry = new PluginRegistry();
+  registry.register({ site: Site.GREENHOUSE, name: 'Greenhouse', category: 'ats', isAts: true }, scraper);
+  return registry;
+}
+
+function fakeBackend(
+  impl: (input: ScraperInputDto) => JobResponseDto,
+  captured: ScraperInputDto[] = [],
+): IScraper {
+  return {
+    scrape: async (input) => {
+      captured.push(input);
+      return impl(input);
+    },
+  };
+}
+
+const boardOf = (input: ScraperInputDto): string | undefined => (input as any).companySlug;
+const boardInputOf = (b: Fixture['boards'][number]): string => b.input.companySlug;
+
+describe('BillcomService — Greenhouse delegation (Spec 10067)', () => {
   beforeEach(() => {
     mockGet.mockReset();
+    mockPost.mockReset();
+    mockGet.mockImplementation(serve);
+    mockPost.mockImplementation(serve);
   });
 
-  describe('registration scaffolding', () => {
+  describe('registration', () => {
     it('resolves through BillcomModule via NestJS DI', async () => {
-      const moduleRef = await Test.createTestingModule({
-        imports: [BillcomModule],
-      }).compile();
-      const service = moduleRef.get(BillcomService);
-      expect(service).toBeInstanceOf(BillcomService);
+      const moduleRef = await Test.createTestingModule({ imports: [BillcomModule] }).compile();
+      expect(moduleRef.get(BillcomService)).toBeInstanceOf(BillcomService);
       await moduleRef.close();
     });
 
-    it('exports the Site.BILLCOM = "billcom" enum value', () => {
+    it('exports Site.BILLCOM = "billcom"', () => {
       expect(Site.BILLCOM).toBe('billcom');
+    });
+
+    it('declares a tagged company plugin with its domains', () => {
+      const meta = Reflect.getMetadata(SOURCE_PLUGIN_METADATA, BillcomService);
+      expect(meta.site).toBe(Site.BILLCOM);
+      expect(meta.category).toBe('company');
+      expect(meta.isAts).toBeFalsy();
+      expect(meta.companyDomains).toEqual([]);
     });
   });
 
-  describe('happy path — 2 listings mapped to JobPostDto', () => {
-    it('maps both fixture listings to JobPostDto with expected fields', async () => {
-      mockGet.mockResolvedValueOnce({ data: clone(JOBS_PAGE_RAW) });
+  describe('recorded board (real Greenhouse adapter, mocked HTTP)', () => {
+    it('maps every recorded posting and re-stamps the company identity', async () => {
+      const service = new BillcomService(registryWith());
+      const result = await service.scrape({ siteType: [Site.BILLCOM], resultsWanted: 100 } as ScraperInputDto);
+      expect(result.diagnostics).toBeUndefined();
+      expect(result.jobs.map((j) => j.id)).toEqual(FIXTURE.expected.map((e) => e.id));
+      expect(result.jobs.map((j) => j.title)).toEqual(FIXTURE.expected.map((e) => e.title));
+      for (const job of result.jobs) {
+        expect(job.site).toBe(Site.BILLCOM);
+        expect(job.companyName).toBe(COMPANY_NAME);
+        expect(job.id?.startsWith(ID_PREFIX)).toBe(true);
+        expect(job.jobUrl).toBeTruthy();
+      }
+    });
 
-      const service = new BillcomService();
+    it('only requests the recorded board URLs', async () => {
+      const service = new BillcomService(registryWith());
+      await service.scrape({ siteType: [Site.BILLCOM] } as ScraperInputDto);
+      const urls = [...mockGet.mock.calls, ...mockPost.mock.calls].map((c) => String(c[0]).split('?')[0]);
+      expect(urls.length).toBeGreaterThan(0);
+      for (const url of urls) {
+        expect(Object.keys(FIXTURE.responses)).toContain(url);
+      }
+    });
+
+    it('honours resultsWanted=1', async () => {
+      const service = new BillcomService(registryWith());
+      const result = await service.scrape({ siteType: [Site.BILLCOM], resultsWanted: 1 } as ScraperInputDto);
+      expect(result.jobs).toHaveLength(1);
+      expect(result.jobs[0].id).toBe(FIXTURE.expected[0].id);
+    });
+
+    it('resolves with an empty result when the board is gone (HTTP 404)', async () => {
+      mockGet.mockImplementation(notFound);
+      mockPost.mockImplementation(notFound);
+      const service = new BillcomService(registryWith());
+      const result = await service.scrape({ siteType: [Site.BILLCOM] } as ScraperInputDto);
+      expect(result.jobs).toEqual([]);
+      expect(result.diagnostics?.reason).toBe('bad_input');
+    });
+  });
+
+  describe('delegation contract', () => {
+    it('forwards the board and the caller input untouched', async () => {
+      const captured: ScraperInputDto[] = [];
+      const service = new BillcomService(
+        registryWith(
+          fakeBackend(
+            () => new JobResponseDto([new JobPostDto({ id: FIXTURE.boards[0].atsIdPrefix + 'x1', title: 'Role', jobUrl: 'u' })]),
+            captured,
+          ),
+        ),
+      );
+      const result = await service.scrape({
+        siteType: [Site.BILLCOM],
+        searchTerm: 'software engineer intern',
+        location: 'New York',
+        resultsWanted: 1,
+      } as ScraperInputDto);
+      expect(captured).toHaveLength(1);
+      expect(boardOf(captured[0])).toBe(boardInputOf(FIXTURE.boards[0]));
+      expect(captured[0].searchTerm).toBe('software engineer intern');
+      expect(captured[0].location).toBe('New York');
+      expect(captured[0].resultsWanted).toBe(1);
+      expect(result.jobs[0].id).toBe(ID_PREFIX + 'x1');
+      expect(result.jobs[0].site).toBe(Site.BILLCOM);
+      expect(result.jobs[0].companyName).toBe(COMPANY_NAME);
+    });
+
+    it('never forwards the caller\'s credentials to the board (Spec 1735 §4.5)', async () => {
+      const captured: ScraperInputDto[] = [];
+      const service = new BillcomService(registryWith(fakeBackend(() => new JobResponseDto([]), captured)));
+      await service.scrape({
+        siteType: [Site.BILLCOM],
+        auth: { greenhouse: { apiKey: 'caller-key' } },
+      } as unknown as ScraperInputDto);
+      expect(captured).toHaveLength(FIXTURE.boards.length);
+      for (const forwarded of captured) {
+        expect(forwarded.auth).toBeUndefined();
+      }
+    });
+
+    it('passes an absent resultsWanted through as absent', async () => {
+      const captured: ScraperInputDto[] = [];
+      const service = new BillcomService(registryWith(fakeBackend(() => new JobResponseDto([]), captured)));
+      await service.scrape({ siteType: [Site.BILLCOM] } as ScraperInputDto);
+      expect(captured.length).toBeGreaterThan(0);
+      expect(captured[0].resultsWanted).toBeUndefined();
+    });
+
+    it('rewrites only the leading ATS id prefix', async () => {
+      const prefix = FIXTURE.boards[0].atsIdPrefix;
+      const service = new BillcomService(
+        registryWith(
+          fakeBackend(() => new JobResponseDto([new JobPostDto({ id: prefix + prefix + '7', title: 'T', jobUrl: 'u' })])),
+        ),
+      );
+      const result = await service.scrape({ siteType: [Site.BILLCOM], resultsWanted: 1 } as ScraperInputDto);
+      expect(result.jobs[0].id).toBe(ID_PREFIX + prefix + '7');
+    });
+
+    it('makes no request when resultsWanted is 0', async () => {
+      const captured: ScraperInputDto[] = [];
+      const service = new BillcomService(registryWith(fakeBackend(() => new JobResponseDto([]), captured)));
+      const result = await service.scrape({ siteType: [Site.BILLCOM], resultsWanted: 0 } as ScraperInputDto);
+      expect(captured).toHaveLength(0);
+      expect(result.jobs).toEqual([]);
+    });
+  });
+
+  describe('resilience', () => {
+    it('reports not_registered when no registry is injected', async () => {
+      const result = await new BillcomService().scrape({ siteType: [Site.BILLCOM] } as ScraperInputDto);
+      expect(result.jobs).toEqual([]);
+      expect(result.diagnostics?.reason).toBe('not_registered');
+      expect(result.diagnostics?.detail).toContain('Greenhouse');
+    });
+
+    it('reports not_registered when Greenhouse is missing from the registry', async () => {
+      const result = await new BillcomService(new PluginRegistry()).scrape({
+        siteType: [Site.BILLCOM],
+      } as ScraperInputDto);
+      expect(result.diagnostics?.reason).toBe('not_registered');
+    });
+
+    it('surfaces the backend diagnostic of a failed board', async () => {
+      const service = new BillcomService(
+        registryWith(fakeBackend(() => new JobResponseDto([], new ScrapeDiagnostics('fetch_error', 'HTTP 503')))),
+      );
+      const result = await service.scrape({ siteType: [Site.BILLCOM] } as ScraperInputDto);
+      expect(result.jobs).toEqual([]);
+      expect(result.diagnostics?.reason).toBe('fetch_error');
+    });
+
+    it('passes a benign empty-board reason through only when nothing was found', async () => {
+      const service = new BillcomService(
+        registryWith(fakeBackend(() => new JobResponseDto([], new ScrapeDiagnostics('empty', 'no postings')))),
+      );
+      const result = await service.scrape({ siteType: [Site.BILLCOM] } as ScraperInputDto);
+      expect(result.diagnostics?.reason).toBe('empty');
+    });
+
+    it('classifies a thrown backend error instead of rejecting', async () => {
+      const service = new BillcomService(
+        registryWith({
+          scrape: async () => {
+            throw new Error('socket hang up');
+          },
+        }),
+      );
+      const result = await service.scrape({ siteType: [Site.BILLCOM] } as ScraperInputDto);
+      expect(result.jobs).toEqual([]);
+      expect(result.diagnostics).toBeDefined();
+      expect(result.diagnostics?.reason).not.toBe('ok');
+    });
+  });
+
+  describe('credential isolation (Spec 1735 §4.5)', () => {
+    const saved = {
+      key: process.env.GREENHOUSE_API_KEY,
+      board: process.env.GREENHOUSE_HARVEST_BOARD,
+    };
+
+    afterEach(() => {
+      if (saved.key === undefined) delete process.env.GREENHOUSE_API_KEY;
+      else process.env.GREENHOUSE_API_KEY = saved.key;
+      if (saved.board === undefined) delete process.env.GREENHOUSE_HARVEST_BOARD;
+      else process.env.GREENHOUSE_HARVEST_BOARD = saved.board;
+    });
+
+    it('requests only its own public board with GREENHOUSE_API_KEY set', async () => {
+      process.env.GREENHOUSE_API_KEY = 'operator-harvest-key';
+      delete process.env.GREENHOUSE_HARVEST_BOARD;
+      const service = new BillcomService(registryWith());
       const result = await service.scrape({
         siteType: [Site.BILLCOM],
         resultsWanted: 100,
-      } as ScraperInputDto);
-      const dto = result as JobResponseDto;
-      expect(dto.jobs).toHaveLength(2);
+        auth: { greenhouse: { apiKey: 'caller-harvest-key' } },
+      } as unknown as ScraperInputDto);
 
-      const ds = dto.jobs.find((j) => j.id === 'billcom-5970283004');
-      expect(ds).toBeDefined();
-      expect(ds?.site).toBe(Site.BILLCOM);
-      expect(ds?.companyName).toBe('BILL');
-      expect(ds?.companyName).toBe(JOBS_PAGE_RAW.jobs[0].company_name);
-      // D-09 case-asymmetric all-caps lock.
-      expect(ds?.companyName).not.toBe(ds?.companyName?.toLowerCase());
-      // D-10 lock — wire title carries trailing-space pad; emitted
-      // title trimmed (no trailing whitespace) and matches the
-      // hand-trimmed form.
-      expect(JOBS_PAGE_RAW.jobs[0].title).toBe(
-        'Associate Fraud Strategy Data Scientist ',
-      );
-      expect(ds?.title).toBe('Associate Fraud Strategy Data Scientist');
-      expect(ds?.title).not.toBe(JOBS_PAGE_RAW.jobs[0].title);
-      expect(ds?.title).not.toMatch(/\s$/);
-      // **D-04 lock — variant 24 (www-prefixed slug-divergent
-      // vanity `bill.com` root-level `/job` dual-id query)**:
-      // emitted `jobUrl` matches wire byte-for-byte; contains
-      // `www.bill.com/job?`; contains the dual-id `&gh_jid=`
-      // payload; does NOT contain `job-boards.greenhouse.io`
-      // (locks variant-24 shape against falling back to variant
-      // 2); does NOT contain `/careers/` (locks the root-level
-      // path sub-axis vs variant 20's `/careers/job-post`); does
-      // NOT contain `/job-posting` (locks the singular `/job` no-
-      // hyphen sub-axis vs variant 23's `/job-posting`
-      // hyphenated).
-      expect(ds?.jobUrl).toBe(
-        'https://www.bill.com/job?5970283004&gh_jid=5970283004',
-      );
-      expect(ds?.jobUrl).toContain('www.bill.com/job?');
-      expect(ds?.jobUrl).toContain('&gh_jid=5970283004');
-      expect(ds?.jobUrl).not.toContain('job-boards.greenhouse.io');
-      expect(ds?.jobUrl).not.toContain('/careers/');
-      expect(ds?.jobUrl).not.toContain('/job-posting');
-      // D-11 lock — wire dept carries trailing-space pad; emitted
-      // dept trimmed.
-      expect(JOBS_PAGE_RAW.jobs[0].departments[0].name).toBe('Engineering ');
-      expect(ds?.department).toBe('Engineering');
-      expect(ds?.department).not.toBe(JOBS_PAGE_RAW.jobs[0].departments[0].name);
-      expect(ds?.department).not.toMatch(/\s$/);
-      expect(ds?.location?.city).toBe('Draper');
-      expect(ds?.isRemote).toBe(false);
-      // D-08 regression guard.
-      expect(ds?.description).not.toContain('&lt;');
-      expect(ds?.description).not.toContain('&amp;');
-      expect(ds?.description).not.toContain('<p>');
-      expect(ds?.description).not.toContain('<strong>');
-      expect(ds?.description).toContain('BILL');
-
-      const pm = dto.jobs.find((j) => j.id === 'billcom-5848551004');
-      expect(pm).toBeDefined();
-      // D-10 lock — leading-TAB pad form (first cohort
-      // observation of `\t` tab-character pad-byte): wire title
-      // begins with `\t`; emitted title has the tab stripped.
-      expect(JOBS_PAGE_RAW.jobs[1].title.charCodeAt(0)).toBe(9); // 0x09 == \t
-      expect(pm?.title).toBe(
-        'Senior Product Manager - Developer Ecosystem & Partner Platform',
-      );
-      expect(pm?.title?.charCodeAt(0)).not.toBe(9);
-      expect(pm?.title).not.toMatch(/^\s/);
-      expect(pm?.companyName).toBe('BILL');
-      expect(pm?.location?.city).toBeUndefined();
-      expect(pm?.isRemote).toBe(true);
-      // Second listing dept is byte-clean (`'Product'` — no pad)
-      // so trimmed form === wire form.
-      expect(pm?.department).toBe('Product');
-      expect(pm?.jobUrl).toBe(
-        'https://www.bill.com/job?5848551004&gh_jid=5848551004',
-      );
-
-      const calledUrls = mockGet.mock.calls.map((c) => c[0] as string);
-      expect(calledUrls[0]).toBe(
-        'https://api.greenhouse.io/v1/boards/billcom/jobs?content=true',
-      );
-    });
-  });
-
-  describe('resultsWanted cap', () => {
-    it('honours resultsWanted=1 against a 2-item page', async () => {
-      mockGet.mockResolvedValueOnce({ data: clone(JOBS_PAGE_RAW) });
-
-      const service = new BillcomService();
-      const result = await service.scrape({
-        siteType: [Site.BILLCOM],
-        resultsWanted: 1,
-      } as ScraperInputDto);
-
-      expect(result.jobs).toHaveLength(1);
-    });
-  });
-
-  describe('searchTerm filter', () => {
-    it('filters by case-insensitive substring of title', async () => {
-      mockGet.mockResolvedValueOnce({ data: clone(JOBS_PAGE_RAW) });
-
-      const service = new BillcomService();
-      const result = await service.scrape({
-        siteType: [Site.BILLCOM],
-        searchTerm: 'PRODUCT MANAGER',
-      } as ScraperInputDto);
-
-      expect(result.jobs).toHaveLength(1);
-      expect(result.jobs[0].id).toBe('billcom-5848551004');
-    });
-
-    it('filters by case-insensitive substring of trimmed department name', async () => {
-      mockGet.mockResolvedValueOnce({ data: clone(JOBS_PAGE_RAW) });
-
-      const service = new BillcomService();
-      const result = await service.scrape({
-        siteType: [Site.BILLCOM],
-        searchTerm: 'engineering',
-      } as ScraperInputDto);
-
-      // D-11 lock — searchTerm hits the TRIMMED dept form even
-      // though wire pad-bytes would still match a substring; the
-      // emitted dept is the clean trimmed form.
-      expect(result.jobs).toHaveLength(1);
-      expect(result.jobs[0].id).toBe('billcom-5970283004');
-      expect(result.jobs[0].department).toBe('Engineering');
-    });
-  });
-
-  describe('error handling', () => {
-    it('catches an HTTP 500 → empty JobResponseDto, never throws', async () => {
-      mockGet.mockRejectedValueOnce(new Error('Request failed with status 500'));
-
-      const service = new BillcomService();
-      const result = await service.scrape({
-        siteType: [Site.BILLCOM],
-      } as ScraperInputDto);
-
-      expect(result.jobs).toEqual([]);
-      // jobs alone stays empty whatever the plugin reports, so this is the
-      // assertion that pins the diagnostics contract. The mock throws a 500.
-      expect(result.diagnostics?.reason).toBe('fetch_error');
-      expect(mockGet).toHaveBeenCalledTimes(1);
-    });
-
-    it('returns empty when the response payload has no jobs', async () => {
-      mockGet.mockResolvedValueOnce({ data: { jobs: [] } });
-
-      const service = new BillcomService();
-      const result = await service.scrape({
-        siteType: [Site.BILLCOM],
-      } as ScraperInputDto);
-
-      expect(result.jobs).toEqual([]);
+      const urls = [...mockGet.mock.calls, ...mockPost.mock.calls].map((c) => String(c[0]).split('?')[0]);
+      expect(urls).toEqual(Object.keys(FIXTURE.responses));
+      expect(result.jobs.map((j) => j.id)).toEqual(FIXTURE.expected.map((e) => e.id));
     });
   });
 });

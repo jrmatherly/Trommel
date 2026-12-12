@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "roku"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/roku/jobs": {
+      "jobs": [
+        {
+          "id": 8023364,
+          "title": "Account Coordinator ",
+          "company_name": "Roku",
+          "absolute_url": "https://job-boards.greenhouse.io/roku/jobs/8023364",
+          "updated_at": "2026-06-27T20:09:57-04:00",
+          "location": {
+            "name": "New York, New York"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Roku.&lt;/strong&gt; Now hiring a Account Coordinator on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7874146,
+          "title": "Account Executive, Ads Manager",
+          "company_name": "Roku",
+          "absolute_url": "https://job-boards.greenhouse.io/roku/jobs/7874146",
+          "updated_at": "2026-06-27T20:03:55-04:00",
+          "location": {
+            "name": "New York, New York"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Roku.&lt;/strong&gt; Now hiring a Account Executive, Ads Manager on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7874148,
+          "title": "Account Executive, Ads Manager",
+          "company_name": "Roku",
+          "absolute_url": "https://job-boards.greenhouse.io/roku/jobs/7874148",
+          "updated_at": "2026-06-27T20:03:55-04:00",
+          "location": {
+            "name": "Austin, Texas"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Roku.&lt;/strong&gt; Now hiring a Account Executive, Ads Manager on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "roku-8023364",
+      "title": "Account Coordinator"
+    },
+    {
+      "id": "roku-7874146",
+      "title": "Account Executive, Ads Manager"
+    },
+    {
+      "id": "roku-7874148",
+      "title": "Account Executive, Ads Manager"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "sendbird"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/sendbird/jobs": {
+      "jobs": [
+        {
+          "id": 8276676002,
+          "title": "AI Agent Engineer, Intern ",
+          "company_name": "Sendbird",
+          "absolute_url": "https://job-boards.greenhouse.io/sendbird/jobs/8276676002",
+          "updated_at": "2026-06-03T13:58:49-04:00",
+          "location": {
+            "name": "Seoul, South Korea"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Sendbird.&lt;/strong&gt; Now hiring a AI Agent Engineer, Intern on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8287120002,
+          "title": "Applied AI Engineer",
+          "company_name": "Sendbird",
+          "absolute_url": "https://job-boards.greenhouse.io/sendbird/jobs/8287120002",
+          "updated_at": "2026-06-03T13:58:49-04:00",
+          "location": {
+            "name": "Seoul, South Korea"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Sendbird.&lt;/strong&gt; Now hiring a Applied AI Engineer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8500668002,
+          "title": "Content Engineer",
+          "company_name": "Sendbird",
+          "absolute_url": "https://job-boards.greenhouse.io/sendbird/jobs/8500668002",
+          "updated_at": "2026-06-03T13:58:49-04:00",
+          "location": {
+            "name": "San Mateo, California, United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Sendbird.&lt;/strong&gt; Now hiring a Content Engineer on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "sendbird-8276676002",
+      "title": "AI Agent Engineer, Intern"
+    },
+    {
+      "id": "sendbird-8287120002",
+      "title": "Applied AI Engineer"
+    },
+    {
+      "id": "sendbird-8500668002",
+      "title": "Content Engineer"
+    }
+  ]
+}

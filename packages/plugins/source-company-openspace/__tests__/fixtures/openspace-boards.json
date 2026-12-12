@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "openspace"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/openspace/jobs": {
+      "jobs": [
+        {
+          "id": 7774480003,
+          "title": "Associate People Operations Generalist ",
+          "company_name": "OpenSpace",
+          "absolute_url": "https://job-boards.greenhouse.io/openspace/jobs/7774480003",
+          "updated_at": "2026-06-16T07:18:09-04:00",
+          "location": {
+            "name": "Pakistan"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About OpenSpace.&lt;/strong&gt; Now hiring a Associate People Operations Generalist on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7778768003,
+          "title": "Data Operations Specialist",
+          "company_name": "OpenSpace",
+          "absolute_url": "https://job-boards.greenhouse.io/openspace/jobs/7778768003",
+          "updated_at": "2026-06-23T03:53:55-04:00",
+          "location": {
+            "name": "Pakistan"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About OpenSpace.&lt;/strong&gt; Now hiring a Data Operations Specialist on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7778767003,
+          "title": "Documentation Specialist",
+          "company_name": "OpenSpace",
+          "absolute_url": "https://job-boards.greenhouse.io/openspace/jobs/7778767003",
+          "updated_at": "2026-06-23T03:54:43-04:00",
+          "location": {
+            "name": "Pakistan"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About OpenSpace.&lt;/strong&gt; Now hiring a Documentation Specialist on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "openspace-7774480003",
+      "title": "Associate People Operations Generalist"
+    },
+    {
+      "id": "openspace-7778768003",
+      "title": "Data Operations Specialist"
+    },
+    {
+      "id": "openspace-7778767003",
+      "title": "Documentation Specialist"
+    }
+  ]
+}

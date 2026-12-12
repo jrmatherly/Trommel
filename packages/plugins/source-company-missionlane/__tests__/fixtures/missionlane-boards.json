@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "missionlane"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/missionlane/jobs": {
+      "jobs": [
+        {
+          "id": 8445714002,
+          "title": "Business Analysis, Acquisitions - Principal Analyst / Manager ",
+          "company_name": "Mission Lane",
+          "absolute_url": "https://job-boards.greenhouse.io/missionlane/jobs/8445714002",
+          "updated_at": "2026-03-04T13:18:54-05:00",
+          "location": {
+            "name": "Remote, United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Mission Lane.&lt;/strong&gt; Now hiring a Business Analysis, Acquisitions - Principal Analyst / Manager on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8562788002,
+          "title": "Director, Collections & Recoveries",
+          "company_name": "Mission Lane",
+          "absolute_url": "https://job-boards.greenhouse.io/missionlane/jobs/8562788002",
+          "updated_at": "2026-05-22T15:17:39-04:00",
+          "location": {
+            "name": "Remote, United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Mission Lane.&lt;/strong&gt; Now hiring a Director, Collections & Recoveries on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8562817002,
+          "title": "Operations Manager, Collections & Recoveries",
+          "company_name": "Mission Lane",
+          "absolute_url": "https://job-boards.greenhouse.io/missionlane/jobs/8562817002",
+          "updated_at": "2026-05-22T15:32:58-04:00",
+          "location": {
+            "name": "Remote, United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Mission Lane.&lt;/strong&gt; Now hiring a Operations Manager, Collections & Recoveries on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "missionlane-8445714002",
+      "title": "Business Analysis, Acquisitions - Principal Analyst / Manager"
+    },
+    {
+      "id": "missionlane-8562788002",
+      "title": "Director, Collections & Recoveries"
+    },
+    {
+      "id": "missionlane-8562817002",
+      "title": "Operations Manager, Collections & Recoveries"
+    }
+  ]
+}

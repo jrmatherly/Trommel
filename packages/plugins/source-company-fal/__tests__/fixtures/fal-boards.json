@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "fal"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/fal/jobs": {
+      "jobs": [
+        {
+          "id": 4009367009,
+          "title": "Account Executive, Enterprise ",
+          "company_name": "fal",
+          "absolute_url": "https://job-boards.greenhouse.io/fal/jobs/4009367009",
+          "updated_at": "2026-05-21T15:54:05-04:00",
+          "location": {
+            "name": "San Francisco"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About fal.&lt;/strong&gt; Now hiring a Account Executive, Enterprise on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 4046872009,
+          "title": "Account Manager, Commercial (North America)",
+          "company_name": "fal",
+          "absolute_url": "https://job-boards.greenhouse.io/fal/jobs/4046872009",
+          "updated_at": "2026-05-21T15:54:05-04:00",
+          "location": {
+            "name": "San Francisco"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About fal.&lt;/strong&gt; Now hiring a Account Manager, Commercial (North America) on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 4046877009,
+          "title": "Account Manager, Enterprise",
+          "company_name": "fal",
+          "absolute_url": "https://job-boards.greenhouse.io/fal/jobs/4046877009",
+          "updated_at": "2026-05-21T15:54:05-04:00",
+          "location": {
+            "name": "San Francisco"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About fal.&lt;/strong&gt; Now hiring a Account Manager, Enterprise on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "fal-4009367009",
+      "title": "Account Executive, Enterprise"
+    },
+    {
+      "id": "fal-4046872009",
+      "title": "Account Manager, Commercial (North America)"
+    },
+    {
+      "id": "fal-4046877009",
+      "title": "Account Manager, Enterprise"
+    }
+  ]
+}

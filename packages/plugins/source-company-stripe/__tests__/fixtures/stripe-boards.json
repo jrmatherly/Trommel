@@ -1,0 +1,74 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "stripe"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/stripe/jobs": {
+      "jobs": [
+        {
+          "id": 6101001,
+          "title": "Backend Engineer, Payments",
+          "absolute_url": "https://stripe.com/jobs/listing/backend-engineer-payments/6101001",
+          "updated_at": "2026-11-20T10:00:00.000Z",
+          "first_published": "2026-11-02T09:00:00.000Z",
+          "location": {
+            "name": "Seattle, WA"
+          },
+          "departments": [
+            {
+              "id": 301,
+              "name": "Engineering"
+            }
+          ],
+          "offices": [
+            {
+              "id": 401,
+              "name": "Seattle"
+            }
+          ],
+          "content": "&lt;p&gt;Build payment APIs used by millions of businesses.&lt;/p&gt;"
+        },
+        {
+          "id": 6101002,
+          "title": "Account Executive",
+          "absolute_url": "https://stripe.com/jobs/listing/account-executive/6101002",
+          "updated_at": "2026-11-21T10:00:00.000Z",
+          "first_published": "2026-11-05T09:00:00.000Z",
+          "location": {
+            "name": "Remote in United States"
+          },
+          "departments": [
+            {
+              "id": 302,
+              "name": "Sales"
+            }
+          ],
+          "offices": [
+            {
+              "id": 402,
+              "name": "Remote"
+            }
+          ],
+          "content": "&lt;p&gt;Grow Stripe's enterprise business.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "stripe-6101001",
+      "title": "Backend Engineer, Payments"
+    },
+    {
+      "id": "stripe-6101002",
+      "title": "Account Executive"
+    }
+  ]
+}

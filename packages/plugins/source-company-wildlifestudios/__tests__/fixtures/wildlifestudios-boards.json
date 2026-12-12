@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "wildlifestudios"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/wildlifestudios/jobs": {
+      "jobs": [
+        {
+          "id": 8476278002,
+          "title": "Business Analyst ",
+          "company_name": "Wildlife Studios",
+          "absolute_url": "https://job-boards.greenhouse.io/wildlifestudios/jobs/8476278002",
+          "updated_at": "2026-06-12T17:10:51-04:00",
+          "location": {
+            "name": "São Paulo"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Wildlife Studios.&lt;/strong&gt; Now hiring a Business Analyst on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8521662002,
+          "title": "Business Analytics Intern",
+          "company_name": "Wildlife Studios",
+          "absolute_url": "https://job-boards.greenhouse.io/wildlifestudios/jobs/8521662002",
+          "updated_at": "2026-06-12T17:10:51-04:00",
+          "location": {
+            "name": "São Paulo"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Wildlife Studios.&lt;/strong&gt; Now hiring a Business Analytics Intern on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8317598002,
+          "title": "Business Operations Associate | BizOps",
+          "company_name": "Wildlife Studios",
+          "absolute_url": "https://job-boards.greenhouse.io/wildlifestudios/jobs/8317598002",
+          "updated_at": "2026-06-12T17:10:51-04:00",
+          "location": {
+            "name": "São Paulo"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Wildlife Studios.&lt;/strong&gt; Now hiring a Business Operations Associate | BizOps on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "wildlifestudios-8476278002",
+      "title": "Business Analyst"
+    },
+    {
+      "id": "wildlifestudios-8521662002",
+      "title": "Business Analytics Intern"
+    },
+    {
+      "id": "wildlifestudios-8317598002",
+      "title": "Business Operations Associate | BizOps"
+    }
+  ]
+}

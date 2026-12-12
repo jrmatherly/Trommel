@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "tailscale"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/tailscale/jobs": {
+      "jobs": [
+        {
+          "id": 4237729005,
+          "title": "Brand Designer ",
+          "company_name": "Tailscale",
+          "absolute_url": "https://job-boards.greenhouse.io/tailscale/jobs/4237729005",
+          "updated_at": "2026-05-27T14:06:14-04:00",
+          "location": {
+            "name": "Remote (Canada)"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Tailscale.&lt;/strong&gt; Now hiring a Brand Designer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 4685675005,
+          "title": "Brand Designer",
+          "company_name": "Tailscale",
+          "absolute_url": "https://job-boards.greenhouse.io/tailscale/jobs/4685675005",
+          "updated_at": "2026-05-27T14:06:14-04:00",
+          "location": {
+            "name": "Remote (United States)"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Tailscale.&lt;/strong&gt; Now hiring a Brand Designer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 4694081005,
+          "title": "Business Operations & Strategy Manager",
+          "company_name": "Tailscale",
+          "absolute_url": "https://job-boards.greenhouse.io/tailscale/jobs/4694081005",
+          "updated_at": "2026-05-28T14:49:48-04:00",
+          "location": {
+            "name": "Remote (Canada)"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Tailscale.&lt;/strong&gt; Now hiring a Business Operations & Strategy Manager on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "tailscale-4237729005",
+      "title": "Brand Designer"
+    },
+    {
+      "id": "tailscale-4685675005",
+      "title": "Brand Designer"
+    },
+    {
+      "id": "tailscale-4694081005",
+      "title": "Business Operations & Strategy Manager"
+    }
+  ]
+}

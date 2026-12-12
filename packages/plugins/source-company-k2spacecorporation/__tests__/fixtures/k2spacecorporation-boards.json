@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "k2spacecorporation"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/k2spacecorporation/jobs": {
+      "jobs": [
+        {
+          "id": 5020127008,
+          "title": "All Future Mission Assignments - Avionics ",
+          "company_name": "K2 Space",
+          "absolute_url": "https://job-boards.greenhouse.io/k2spacecorporation/jobs/5020127008",
+          "updated_at": "2026-04-29T20:52:47-04:00",
+          "location": {
+            "name": "Anywhere"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About K2 Space.&lt;/strong&gt; Now hiring a All Future Mission Assignments - Avionics on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 5020170008,
+          "title": "All Future Mission Assignments - Business Operations",
+          "company_name": "K2 Space",
+          "absolute_url": "https://job-boards.greenhouse.io/k2spacecorporation/jobs/5020170008",
+          "updated_at": "2026-04-29T20:52:47-04:00",
+          "location": {
+            "name": "Anywhere"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About K2 Space.&lt;/strong&gt; Now hiring a All Future Mission Assignments - Business Operations on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 5020173008,
+          "title": "All Future Mission Assignments - Finance & Accounting",
+          "company_name": "K2 Space",
+          "absolute_url": "https://job-boards.greenhouse.io/k2spacecorporation/jobs/5020173008",
+          "updated_at": "2026-04-29T20:52:47-04:00",
+          "location": {
+            "name": "Anywhere"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About K2 Space.&lt;/strong&gt; Now hiring a All Future Mission Assignments - Finance & Accounting on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "k2spacecorporation-5020127008",
+      "title": "All Future Mission Assignments - Avionics"
+    },
+    {
+      "id": "k2spacecorporation-5020170008",
+      "title": "All Future Mission Assignments - Business Operations"
+    },
+    {
+      "id": "k2spacecorporation-5020173008",
+      "title": "All Future Mission Assignments - Finance & Accounting"
+    }
+  ]
+}

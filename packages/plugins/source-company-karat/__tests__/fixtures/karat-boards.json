@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "karat"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/karat/jobs": {
+      "jobs": [
+        {
+          "id": 8524939002,
+          "title": "Community Engineer (SWE3), Brilliant Black Minds (United States) ",
+          "company_name": "Karat",
+          "absolute_url": "https://job-boards.greenhouse.io/karat/jobs/8524939002",
+          "updated_at": "2026-04-29T17:26:34-04:00",
+          "location": {
+            "name": "Remote (United States - Select States)"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Karat.&lt;/strong&gt; Now hiring a Community Engineer (SWE3), Brilliant Black Minds (United States) on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8154206002,
+          "title": "Lead Product Designer (United States)",
+          "company_name": "Karat",
+          "absolute_url": "https://job-boards.greenhouse.io/karat/jobs/8154206002",
+          "updated_at": "2025-10-21T13:23:49-04:00",
+          "location": {
+            "name": "Remote (United States - Select States)"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Karat.&lt;/strong&gt; Now hiring a Lead Product Designer (United States) on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8481462002,
+          "title": "Principal Client Advisor (New Business Acquisition) (United States)",
+          "company_name": "Karat",
+          "absolute_url": "https://job-boards.greenhouse.io/karat/jobs/8481462002",
+          "updated_at": "2026-03-26T21:19:13-04:00",
+          "location": {
+            "name": "Remote (United States - Select States ONLY)"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Karat.&lt;/strong&gt; Now hiring a Principal Client Advisor (New Business Acquisition) (United States) on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "karat-8524939002",
+      "title": "Community Engineer (SWE3), Brilliant Black Minds (United States)"
+    },
+    {
+      "id": "karat-8154206002",
+      "title": "Lead Product Designer (United States)"
+    },
+    {
+      "id": "karat-8481462002",
+      "title": "Principal Client Advisor (New Business Acquisition) (United States)"
+    }
+  ]
+}

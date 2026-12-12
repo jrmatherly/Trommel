@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "aloyoga"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/aloyoga/jobs": {
+      "jobs": [
+        {
+          "id": 5802355004,
+          "title": "3D Tech Designer ",
+          "company_name": "Alo Yoga",
+          "absolute_url": "https://job-boards.greenhouse.io/aloyoga/jobs/5802355004",
+          "updated_at": "2026-06-02T11:27:46-04:00",
+          "location": {
+            "name": "Commerce, California, United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Alo Yoga.&lt;/strong&gt; Now hiring a 3D Tech Designer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 5830970004,
+          "title": "3PL Operations Manager, Netherlands",
+          "company_name": "Alo Yoga",
+          "absolute_url": "https://job-boards.greenhouse.io/aloyoga/jobs/5830970004",
+          "updated_at": "2026-06-02T11:27:46-04:00",
+          "location": {
+            "name": "Amsterdam, North Holland, Netherlands"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Alo Yoga.&lt;/strong&gt; Now hiring a 3PL Operations Manager, Netherlands on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 5798245004,
+          "title": "Accessories & Bags, Designer 1",
+          "company_name": "Alo Yoga",
+          "absolute_url": "https://job-boards.greenhouse.io/aloyoga/jobs/5798245004",
+          "updated_at": "2026-06-02T11:27:46-04:00",
+          "location": {
+            "name": "Beverly Hills, California, United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Alo Yoga.&lt;/strong&gt; Now hiring a Accessories & Bags, Designer 1 on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "aloyoga-5802355004",
+      "title": "3D Tech Designer"
+    },
+    {
+      "id": "aloyoga-5830970004",
+      "title": "3PL Operations Manager, Netherlands"
+    },
+    {
+      "id": "aloyoga-5798245004",
+      "title": "Accessories & Bags, Designer 1"
+    }
+  ]
+}

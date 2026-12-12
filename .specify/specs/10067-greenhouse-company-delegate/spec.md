@@ -36,17 +36,20 @@ Plan 16 P7 ([plan](../../../docs/plans/2026-12-11-plan-16-after-0-13-2.md), find
 
 ## 4. Contracts
 
-What changes for the 806 plugins' output (audit, on their own fixtures, 2,318 jobs; reported):
-- `id`, `site` and `jobUrl`: no change, and each plugin requests the same board. The snapshot test proves it for every fixture job; every fixture job carries `absolute_url`, so it does not cover the dropped `jobUrl` fallbacks below.
-- `datePosted`: date only (was a timestamp) on every job, and the first publication date where the board sends one (a different day on 144).
-- 227 descriptions keep their paragraphs, and the 26 named in §1.1 are entity-decoded.
-- `companyName` is the plugin's name rather than the board's `company_name` on 26 (such as "AccuWeather Careers" to "AccuWeather").
-- 19 locations and 4 remote flags change (the shared plugin splits on `;` and " or " and reads offices and metadata); 56 jobs gain compensation.
-- **Dropped by delegation:** the `searchTerm` substring filter and the `input.location` filter (no delegating ATS plugin has them), about 35 custom `jobUrl` fallbacks, the 30 s timeout (the 60 s default applies), and the default `resultsWanted` of 50 (100).
-- The shared plugin's `title` and `department` are trimmed, for every Greenhouse caller.
+What changes for the 806 plugins' output, measured on their committed fixtures (2,265 jobs) by loading old and new side by side (review of Task 3, 2026-12-11):
+- `id`, `site` and `jobUrl`: no change, and each plugin requests the same board URL. The snapshot test proves it for every fixture job. Every fixture job carries `absolute_url`; without one, the `jobUrl` fallback is now the shared plugin's `https://boards.greenhouse.io/<slug>/jobs/<id>` for all 806 (769 used `job-boards.greenhouse.io`, 37 a custom fallback).
+- `@SourcePlugin` metadata (site, name, category, companyDomains) and class names: no change (an absent `companyDomains` is now `[]`, which the registry reads the same).
+- `datePosted`: date only (was a timestamp) on all 2,265, and the first publication date where the board sends one.
+- `companyName` is always the plugin's name (26 fixture jobs change, such as "AccuWeather Careers" to "AccuWeather"; a live board whose `company_name` differs changes too).
+- `description`: 229 change (entity decoding for the 26 plugins named in §1.1, paragraphs kept). `descriptionFormat: html` now returns HTML; the old services always stripped tags.
+- Every job gains `atsId` and `atsType: 'greenhouse'`. `atsType` sets `isFromAts` in the API's legitimacy scoring (`apps/api/src/jobs/jobs.controller.ts`, `enrichLegitimacy`), as it already does for the 26 earlier delegates.
+- `workFromHomeType` appears on 639 jobs and `offices` on 146; 19 locations and 4 remote flags change; 3 jobs gain compensation; 1 department changes.
+- **Dropped by delegation:** the `searchTerm` substring filter and the `input.location` filter (no delegating ATS plugin has them), the per-plugin `jobUrl` fallbacks, the 30 s timeout (the 60 s default applies), and the default `resultsWanted` of 50 (the shared plugin's 100).
+- **Gained by delegation, as in every delegate:** a job whose id repeats within a board is dropped; `caCert` is forwarded; credentials are never forwarded; with `GREENHOUSE_API_KEY` and `GREENHOUSE_HARVEST_BOARD` naming one of these boards, that plugin reads the Harvest API (Harvest job ids).
+- The shared plugin's `title` and `department` are trimmed, for every Greenhouse caller (Task 1).
 - After Task 4 every Greenhouse board request goes to `boards-api.greenhouse.io`; `BUILTIN_HOST_POLICIES` already holds both hosts.
 
-No API or DTO shape changes. Assay sees these only with its full sync on (off in production since 2026-12-04).
+The audit's figures (2,318 jobs, 56 with compensation, about 35 custom fallbacks) do not reproduce on the committed fixtures; the measured ones above replace them. No API or DTO shape changes. Assay sees these only with its full sync on (off in production since 2026-12-04).
 
 ## 5. Test plan
 

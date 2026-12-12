@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "aura"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/aura/jobs": {
+      "jobs": [
+        {
+          "id": 8558409002,
+          "title": "Customer Experience Specialist (French, Dutch & English) ",
+          "company_name": "Aura",
+          "absolute_url": "https://job-boards.greenhouse.io/aura/jobs/8558409002",
+          "updated_at": "2026-06-01T17:44:22-04:00",
+          "location": {
+            "name": "Remote (UK Based)"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Aura.&lt;/strong&gt; Now hiring a Customer Experience Specialist (French, Dutch & English) on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8471838002,
+          "title": "Senior iOS Engineer",
+          "company_name": "Aura",
+          "absolute_url": "https://job-boards.greenhouse.io/aura/jobs/8471838002",
+          "updated_at": "2026-06-01T17:52:20-04:00",
+          "location": {
+            "name": "New York City, San Francisco"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Aura.&lt;/strong&gt; Now hiring a Senior iOS Engineer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8573524002,
+          "title": "Senior Manager, Forecasting & Analytics",
+          "company_name": "Aura",
+          "absolute_url": "https://job-boards.greenhouse.io/aura/jobs/8573524002",
+          "updated_at": "2026-06-02T14:50:25-04:00",
+          "location": {
+            "name": "New York City"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Aura.&lt;/strong&gt; Now hiring a Senior Manager, Forecasting & Analytics on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "aura-8558409002",
+      "title": "Customer Experience Specialist (French, Dutch & English)"
+    },
+    {
+      "id": "aura-8471838002",
+      "title": "Senior iOS Engineer"
+    },
+    {
+      "id": "aura-8573524002",
+      "title": "Senior Manager, Forecasting & Analytics"
+    }
+  ]
+}

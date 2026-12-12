@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "observeai"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/observeai/jobs": {
+      "jobs": [
+        {
+          "id": 5177828008,
+          "title": "AI Agent Engineer, Client Facing ",
+          "company_name": "Observe.AI",
+          "absolute_url": "https://job-boards.greenhouse.io/observeai/jobs/5177828008",
+          "updated_at": "2026-06-01T20:31:38-04:00",
+          "location": {
+            "name": "(Redwood City, CA (Hybrid))"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Observe.AI.&lt;/strong&gt; Now hiring a AI Agent Engineer, Client Facing on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 5211036008,
+          "title": "AI Agent Engineer, Client Facing",
+          "company_name": "Observe.AI",
+          "absolute_url": "https://job-boards.greenhouse.io/observeai/jobs/5211036008",
+          "updated_at": "2026-06-01T20:32:35-04:00",
+          "location": {
+            "name": "(Redwood City, CA (Hybrid))"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Observe.AI.&lt;/strong&gt; Now hiring a AI Agent Engineer, Client Facing on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 5216741008,
+          "title": "Business Value Consultant",
+          "company_name": "Observe.AI",
+          "absolute_url": "https://job-boards.greenhouse.io/observeai/jobs/5216741008",
+          "updated_at": "2026-06-01T20:32:59-04:00",
+          "location": {
+            "name": "Remote-US"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Observe.AI.&lt;/strong&gt; Now hiring a Business Value Consultant on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "observeai-5177828008",
+      "title": "AI Agent Engineer, Client Facing"
+    },
+    {
+      "id": "observeai-5211036008",
+      "title": "AI Agent Engineer, Client Facing"
+    },
+    {
+      "id": "observeai-5216741008",
+      "title": "Business Value Consultant"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "seed"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/seed/jobs": {
+      "jobs": [
+        {
+          "id": 7747292003,
+          "title": "Creative Director ",
+          "company_name": "Seed Health",
+          "absolute_url": "https://job-boards.greenhouse.io/seed/jobs/7747292003",
+          "updated_at": "2026-06-03T12:39:35-04:00",
+          "location": {
+            "name": "Remote"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Seed Health.&lt;/strong&gt; Now hiring a Creative Director on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7714074003,
+          "title": "Data Analyst",
+          "company_name": "Seed Health",
+          "absolute_url": "https://job-boards.greenhouse.io/seed/jobs/7714074003",
+          "updated_at": "2026-05-18T16:29:49-04:00",
+          "location": {
+            "name": "Remote"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Seed Health.&lt;/strong&gt; Now hiring a Data Analyst on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7747296003,
+          "title": "Production Lead (Creative)",
+          "company_name": "Seed Health",
+          "absolute_url": "https://job-boards.greenhouse.io/seed/jobs/7747296003",
+          "updated_at": "2026-06-03T13:43:24-04:00",
+          "location": {
+            "name": "Remote"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Seed Health.&lt;/strong&gt; Now hiring a Production Lead (Creative) on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "seed-7747292003",
+      "title": "Creative Director"
+    },
+    {
+      "id": "seed-7714074003",
+      "title": "Data Analyst"
+    },
+    {
+      "id": "seed-7747296003",
+      "title": "Production Lead (Creative)"
+    }
+  ]
+}

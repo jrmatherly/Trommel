@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "axiom"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/axiom/jobs": {
+      "jobs": [
+        {
+          "id": 8575291002,
+          "title": "Account Executive (Enterprise ) ",
+          "company_name": "Axiom",
+          "absolute_url": "https://job-boards.greenhouse.io/axiom/jobs/8575291002",
+          "updated_at": "2026-06-02T14:04:43-04:00",
+          "location": {
+            "name": "London, England, United Kingdom"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Axiom.&lt;/strong&gt; Now hiring a Account Executive (Enterprise ) on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8575194002,
+          "title": "Business Development Executive",
+          "company_name": "Axiom",
+          "absolute_url": "https://job-boards.greenhouse.io/axiom/jobs/8575194002",
+          "updated_at": "2026-06-02T13:14:46-04:00",
+          "location": {
+            "name": "Sydney, New South Wales, Australia"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Axiom.&lt;/strong&gt; Now hiring a Business Development Executive on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8162378002,
+          "title": "Business Development Representative (July, August, September 2026 Start)",
+          "company_name": "Axiom",
+          "absolute_url": "https://job-boards.greenhouse.io/axiom/jobs/8162378002",
+          "updated_at": "2026-05-20T15:14:30-04:00",
+          "location": {
+            "name": "Chicago, Illinois, United States"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Axiom.&lt;/strong&gt; Now hiring a Business Development Representative (July, August, September 2026 Start) on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "axiom-8575291002",
+      "title": "Account Executive (Enterprise )"
+    },
+    {
+      "id": "axiom-8575194002",
+      "title": "Business Development Executive"
+    },
+    {
+      "id": "axiom-8162378002",
+      "title": "Business Development Representative (July, August, September 2026 Start)"
+    }
+  ]
+}

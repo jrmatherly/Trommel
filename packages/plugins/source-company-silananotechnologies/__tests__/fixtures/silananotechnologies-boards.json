@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "silananotechnologies"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/silananotechnologies/jobs": {
+      "jobs": [
+        {
+          "id": 7848784,
+          "title": "Account Director, Japan ",
+          "company_name": "Sila Nanotechnologies",
+          "absolute_url": "https://job-boards.greenhouse.io/silananotechnologies/jobs/7848784",
+          "updated_at": "2026-05-28T13:40:34-04:00",
+          "location": {
+            "name": "Japan"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Sila Nanotechnologies.&lt;/strong&gt; Now hiring a Account Director, Japan on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 8011316,
+          "title": "AP Automation & AI Specialist",
+          "company_name": "Sila Nanotechnologies",
+          "absolute_url": "https://job-boards.greenhouse.io/silananotechnologies/jobs/8011316",
+          "updated_at": "2026-06-16T16:19:10-04:00",
+          "location": {
+            "name": "Alameda, CA"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Sila Nanotechnologies.&lt;/strong&gt; Now hiring a AP Automation & AI Specialist on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7747733,
+          "title": "Battery Operations Technician (Front End)",
+          "company_name": "Sila Nanotechnologies",
+          "absolute_url": "https://job-boards.greenhouse.io/silananotechnologies/jobs/7747733",
+          "updated_at": "2026-06-16T19:12:56-04:00",
+          "location": {
+            "name": "Alameda, CA"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Sila Nanotechnologies.&lt;/strong&gt; Now hiring a Battery Operations Technician (Front End) on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "silananotechnologies-7848784",
+      "title": "Account Director, Japan"
+    },
+    {
+      "id": "silananotechnologies-8011316",
+      "title": "AP Automation & AI Specialist"
+    },
+    {
+      "id": "silananotechnologies-7747733",
+      "title": "Battery Operations Technician (Front End)"
+    }
+  ]
+}

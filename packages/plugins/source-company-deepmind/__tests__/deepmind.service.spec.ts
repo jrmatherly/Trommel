@@ -2,202 +2,297 @@ import 'reflect-metadata';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Test } from '@nestjs/testing';
-import { JobResponseDto, ScraperInputDto, Site } from '@ever-jobs/models';
+import {
+  IScraper,
+  JobPostDto,
+  JobResponseDto,
+  ScrapeDiagnostics,
+  ScraperInputDto,
+  Site,
+} from '@ever-jobs/models';
+import { PluginRegistry, SOURCE_PLUGIN_METADATA } from '@ever-jobs/plugin';
+import { GreenhouseService } from '@ever-jobs/source-ats-greenhouse';
 
 const mockGet = jest.fn();
+const mockPost = jest.fn();
 jest.mock('@ever-jobs/common', () => {
   const actual = jest.requireActual('@ever-jobs/common');
   return {
     ...actual,
-    createHttpClient: jest.fn(() => ({
-      get: mockGet,
-      setHeaders: jest.fn(),
-    })),
+    createHttpClient: jest.fn(() => ({ get: mockGet, post: mockPost, setHeaders: jest.fn() })),
+    // The recorded boards are single pages; never sleep between pages in a unit test.
+    randomSleep: jest.fn(async () => undefined),
   };
 });
 
 import { DeepmindModule, DeepmindService } from '../src';
 
-const FIXTURE_DIR = path.join(__dirname, 'fixtures');
-const JOBS_PAGE_RAW = JSON.parse(
-  fs.readFileSync(path.join(FIXTURE_DIR, 'deepmind-jobs.json'), 'utf8'),
+interface Fixture {
+  backend: string;
+  boards: Array<{ input: Record<string, string>; atsIdPrefix: string }>;
+  responses: Record<string, unknown>;
+  expected: Array<{ id: string; title: string }>;
+}
+
+const FIXTURE: Fixture = JSON.parse(
+  fs.readFileSync(path.join(__dirname, 'fixtures', 'deepmind-boards.json'), 'utf8'),
 );
+const COMPANY_NAME = 'DeepMind';
+const ID_PREFIX = 'deepmind-';
 
 function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
 }
 
-/**
- * Spec 156 / T04 — `DeepmindService` unit tests.
- *
- * Coverage (>= 8 mandated by spec § 8 / FR-10):
- *   1. NestJS DI resolves `DeepmindService` through `DeepmindModule`.
- *   2. `Site.DEEPMIND === 'deepmind'` literal pin.
- *   3. Happy path — variant-2 URL pass-through; **D-09
- *      TWO-cap PascalCase case-asymmetric wire pin**
- *      (`'DeepMind'` 8 bytes; caps at 0/4 — NEW caps-at-0/4
- *      sub-pattern); D-10 trailing-pad title-trim lock; **D-11
- *      trailing-pad dept-trim lock** (`'Frontier AI '` →
- *      `'Frontier AI'`).
- *   4..8. resultsWanted, searchTerm filters, error handling,
- *      empty payload.
- */
-describe('DeepmindService — Spec 156 / T04', () => {
+/** Serve the recorded responses by URL (query ignored); anything else is a 404. */
+function serve(url: string): Promise<{ data: unknown }> {
+  const key = String(url).split('?')[0];
+  if (Object.prototype.hasOwnProperty.call(FIXTURE.responses, key)) {
+    return Promise.resolve({ data: clone(FIXTURE.responses[key]) });
+  }
+  return notFound(url);
+}
+
+function notFound(url: string): Promise<never> {
+  // axios's 404 message: a URL in it could steer classifyScrapeError (a `cloudflare` slug reads as blocked).
+  const err: any = new Error('Request failed with status code 404');
+  err.response = { status: 404 };
+  err.config = { url };
+  return Promise.reject(err);
+}
+
+function registryWith(scraper: IScraper = new GreenhouseService()): PluginRegistry {
+  const registry = new PluginRegistry();
+  registry.register({ site: Site.GREENHOUSE, name: 'Greenhouse', category: 'ats', isAts: true }, scraper);
+  return registry;
+}
+
+function fakeBackend(
+  impl: (input: ScraperInputDto) => JobResponseDto,
+  captured: ScraperInputDto[] = [],
+): IScraper {
+  return {
+    scrape: async (input) => {
+      captured.push(input);
+      return impl(input);
+    },
+  };
+}
+
+const boardOf = (input: ScraperInputDto): string | undefined => (input as any).companySlug;
+const boardInputOf = (b: Fixture['boards'][number]): string => b.input.companySlug;
+
+describe('DeepmindService — Greenhouse delegation (Spec 10067)', () => {
   beforeEach(() => {
     mockGet.mockReset();
+    mockPost.mockReset();
+    mockGet.mockImplementation(serve);
+    mockPost.mockImplementation(serve);
   });
 
-  describe('registration scaffolding', () => {
+  describe('registration', () => {
     it('resolves through DeepmindModule via NestJS DI', async () => {
-      const moduleRef = await Test.createTestingModule({
-        imports: [DeepmindModule],
-      }).compile();
-      const service = moduleRef.get(DeepmindService);
-      expect(service).toBeInstanceOf(DeepmindService);
+      const moduleRef = await Test.createTestingModule({ imports: [DeepmindModule] }).compile();
+      expect(moduleRef.get(DeepmindService)).toBeInstanceOf(DeepmindService);
       await moduleRef.close();
     });
 
-    it('exports the Site.DEEPMIND = "deepmind" enum value', () => {
+    it('exports Site.DEEPMIND = "deepmind"', () => {
       expect(Site.DEEPMIND).toBe('deepmind');
+    });
+
+    it('declares a tagged company plugin with its domains', () => {
+      const meta = Reflect.getMetadata(SOURCE_PLUGIN_METADATA, DeepmindService);
+      expect(meta.site).toBe(Site.DEEPMIND);
+      expect(meta.category).toBe('company');
+      expect(meta.isAts).toBeFalsy();
+      expect(meta.companyDomains).toEqual([]);
     });
   });
 
-  describe('happy path — 2 listings mapped to JobPostDto', () => {
-    it('maps both fixture listings to JobPostDto with expected fields', async () => {
-      mockGet.mockResolvedValueOnce({ data: clone(JOBS_PAGE_RAW) });
+  describe('recorded board (real Greenhouse adapter, mocked HTTP)', () => {
+    it('maps every recorded posting and re-stamps the company identity', async () => {
+      const service = new DeepmindService(registryWith());
+      const result = await service.scrape({ siteType: [Site.DEEPMIND], resultsWanted: 100 } as ScraperInputDto);
+      expect(result.diagnostics).toBeUndefined();
+      expect(result.jobs.map((j) => j.id)).toEqual(FIXTURE.expected.map((e) => e.id));
+      expect(result.jobs.map((j) => j.title)).toEqual(FIXTURE.expected.map((e) => e.title));
+      for (const job of result.jobs) {
+        expect(job.site).toBe(Site.DEEPMIND);
+        expect(job.companyName).toBe(COMPANY_NAME);
+        expect(job.id?.startsWith(ID_PREFIX)).toBe(true);
+        expect(job.jobUrl).toBeTruthy();
+      }
+    });
 
-      const service = new DeepmindService();
+    it('only requests the recorded board URLs', async () => {
+      const service = new DeepmindService(registryWith());
+      await service.scrape({ siteType: [Site.DEEPMIND] } as ScraperInputDto);
+      const urls = [...mockGet.mock.calls, ...mockPost.mock.calls].map((c) => String(c[0]).split('?')[0]);
+      expect(urls.length).toBeGreaterThan(0);
+      for (const url of urls) {
+        expect(Object.keys(FIXTURE.responses)).toContain(url);
+      }
+    });
+
+    it('honours resultsWanted=1', async () => {
+      const service = new DeepmindService(registryWith());
+      const result = await service.scrape({ siteType: [Site.DEEPMIND], resultsWanted: 1 } as ScraperInputDto);
+      expect(result.jobs).toHaveLength(1);
+      expect(result.jobs[0].id).toBe(FIXTURE.expected[0].id);
+    });
+
+    it('resolves with an empty result when the board is gone (HTTP 404)', async () => {
+      mockGet.mockImplementation(notFound);
+      mockPost.mockImplementation(notFound);
+      const service = new DeepmindService(registryWith());
+      const result = await service.scrape({ siteType: [Site.DEEPMIND] } as ScraperInputDto);
+      expect(result.jobs).toEqual([]);
+      expect(result.diagnostics?.reason).toBe('bad_input');
+    });
+  });
+
+  describe('delegation contract', () => {
+    it('forwards the board and the caller input untouched', async () => {
+      const captured: ScraperInputDto[] = [];
+      const service = new DeepmindService(
+        registryWith(
+          fakeBackend(
+            () => new JobResponseDto([new JobPostDto({ id: FIXTURE.boards[0].atsIdPrefix + 'x1', title: 'Role', jobUrl: 'u' })]),
+            captured,
+          ),
+        ),
+      );
+      const result = await service.scrape({
+        siteType: [Site.DEEPMIND],
+        searchTerm: 'software engineer intern',
+        location: 'New York',
+        resultsWanted: 1,
+      } as ScraperInputDto);
+      expect(captured).toHaveLength(1);
+      expect(boardOf(captured[0])).toBe(boardInputOf(FIXTURE.boards[0]));
+      expect(captured[0].searchTerm).toBe('software engineer intern');
+      expect(captured[0].location).toBe('New York');
+      expect(captured[0].resultsWanted).toBe(1);
+      expect(result.jobs[0].id).toBe(ID_PREFIX + 'x1');
+      expect(result.jobs[0].site).toBe(Site.DEEPMIND);
+      expect(result.jobs[0].companyName).toBe(COMPANY_NAME);
+    });
+
+    it('never forwards the caller\'s credentials to the board (Spec 1735 §4.5)', async () => {
+      const captured: ScraperInputDto[] = [];
+      const service = new DeepmindService(registryWith(fakeBackend(() => new JobResponseDto([]), captured)));
+      await service.scrape({
+        siteType: [Site.DEEPMIND],
+        auth: { greenhouse: { apiKey: 'caller-key' } },
+      } as unknown as ScraperInputDto);
+      expect(captured).toHaveLength(FIXTURE.boards.length);
+      for (const forwarded of captured) {
+        expect(forwarded.auth).toBeUndefined();
+      }
+    });
+
+    it('passes an absent resultsWanted through as absent', async () => {
+      const captured: ScraperInputDto[] = [];
+      const service = new DeepmindService(registryWith(fakeBackend(() => new JobResponseDto([]), captured)));
+      await service.scrape({ siteType: [Site.DEEPMIND] } as ScraperInputDto);
+      expect(captured.length).toBeGreaterThan(0);
+      expect(captured[0].resultsWanted).toBeUndefined();
+    });
+
+    it('rewrites only the leading ATS id prefix', async () => {
+      const prefix = FIXTURE.boards[0].atsIdPrefix;
+      const service = new DeepmindService(
+        registryWith(
+          fakeBackend(() => new JobResponseDto([new JobPostDto({ id: prefix + prefix + '7', title: 'T', jobUrl: 'u' })])),
+        ),
+      );
+      const result = await service.scrape({ siteType: [Site.DEEPMIND], resultsWanted: 1 } as ScraperInputDto);
+      expect(result.jobs[0].id).toBe(ID_PREFIX + prefix + '7');
+    });
+
+    it('makes no request when resultsWanted is 0', async () => {
+      const captured: ScraperInputDto[] = [];
+      const service = new DeepmindService(registryWith(fakeBackend(() => new JobResponseDto([]), captured)));
+      const result = await service.scrape({ siteType: [Site.DEEPMIND], resultsWanted: 0 } as ScraperInputDto);
+      expect(captured).toHaveLength(0);
+      expect(result.jobs).toEqual([]);
+    });
+  });
+
+  describe('resilience', () => {
+    it('reports not_registered when no registry is injected', async () => {
+      const result = await new DeepmindService().scrape({ siteType: [Site.DEEPMIND] } as ScraperInputDto);
+      expect(result.jobs).toEqual([]);
+      expect(result.diagnostics?.reason).toBe('not_registered');
+      expect(result.diagnostics?.detail).toContain('Greenhouse');
+    });
+
+    it('reports not_registered when Greenhouse is missing from the registry', async () => {
+      const result = await new DeepmindService(new PluginRegistry()).scrape({
+        siteType: [Site.DEEPMIND],
+      } as ScraperInputDto);
+      expect(result.diagnostics?.reason).toBe('not_registered');
+    });
+
+    it('surfaces the backend diagnostic of a failed board', async () => {
+      const service = new DeepmindService(
+        registryWith(fakeBackend(() => new JobResponseDto([], new ScrapeDiagnostics('fetch_error', 'HTTP 503')))),
+      );
+      const result = await service.scrape({ siteType: [Site.DEEPMIND] } as ScraperInputDto);
+      expect(result.jobs).toEqual([]);
+      expect(result.diagnostics?.reason).toBe('fetch_error');
+    });
+
+    it('passes a benign empty-board reason through only when nothing was found', async () => {
+      const service = new DeepmindService(
+        registryWith(fakeBackend(() => new JobResponseDto([], new ScrapeDiagnostics('empty', 'no postings')))),
+      );
+      const result = await service.scrape({ siteType: [Site.DEEPMIND] } as ScraperInputDto);
+      expect(result.diagnostics?.reason).toBe('empty');
+    });
+
+    it('classifies a thrown backend error instead of rejecting', async () => {
+      const service = new DeepmindService(
+        registryWith({
+          scrape: async () => {
+            throw new Error('socket hang up');
+          },
+        }),
+      );
+      const result = await service.scrape({ siteType: [Site.DEEPMIND] } as ScraperInputDto);
+      expect(result.jobs).toEqual([]);
+      expect(result.diagnostics).toBeDefined();
+      expect(result.diagnostics?.reason).not.toBe('ok');
+    });
+  });
+
+  describe('credential isolation (Spec 1735 §4.5)', () => {
+    const saved = {
+      key: process.env.GREENHOUSE_API_KEY,
+      board: process.env.GREENHOUSE_HARVEST_BOARD,
+    };
+
+    afterEach(() => {
+      if (saved.key === undefined) delete process.env.GREENHOUSE_API_KEY;
+      else process.env.GREENHOUSE_API_KEY = saved.key;
+      if (saved.board === undefined) delete process.env.GREENHOUSE_HARVEST_BOARD;
+      else process.env.GREENHOUSE_HARVEST_BOARD = saved.board;
+    });
+
+    it('requests only its own public board with GREENHOUSE_API_KEY set', async () => {
+      process.env.GREENHOUSE_API_KEY = 'operator-harvest-key';
+      delete process.env.GREENHOUSE_HARVEST_BOARD;
+      const service = new DeepmindService(registryWith());
       const result = await service.scrape({
         siteType: [Site.DEEPMIND],
         resultsWanted: 100,
-      } as ScraperInputDto);
-      const dto = result as JobResponseDto;
-      expect(dto.jobs).toHaveLength(2);
+        auth: { greenhouse: { apiKey: 'caller-harvest-key' } },
+      } as unknown as ScraperInputDto);
 
-      const ab = dto.jobs.find((j) => j.id === 'deepmind-7602072');
-      expect(ab).toBeDefined();
-      expect(ab?.site).toBe(Site.DEEPMIND);
-      // D-09 TWO-cap PascalCase case-asymmetric lock — caps
-      // at byte indices 0 (D) and 4 (M) — NEW caps-at-0/4
-      // sub-pattern.
-      expect(ab?.companyName).toBe('DeepMind');
-      expect(ab?.companyName?.toLowerCase()).toBe('deepmind');
-      const cn = ab?.companyName ?? '';
-      expect(cn[0]).toBe('D');
-      expect(cn[4]).toBe('M');
-      // The segment split: Deep | Mind.
-      expect(cn.slice(0, 4)).toBe('Deep');
-      expect(cn.slice(4)).toBe('Mind');
-      expect(ab?.title).toBe(
-        'Administrative Business Partner (12 month fixed term contract)',
-      );
-      // D-04 lock — variant 2 (canonical Greenhouse host).
-      expect(ab?.jobUrl).toBe(
-        'https://job-boards.greenhouse.io/deepmind/jobs/7602072',
-      );
-      // D-11 clean dept (this listing has clean wire dept).
-      expect(ab?.department).toBe('Office of the CEO');
-      expect(ab?.location?.city).toBe('London');
-      expect(ab?.isRemote).toBe(false);
-      // D-08 regression guard.
-      expect(ab?.description).not.toContain('&lt;');
-      expect(ab?.description).not.toContain('<p>');
-      expect(ab?.description).toContain('DeepMind');
-
-      const re = dto.jobs.find((j) => j.id === 'deepmind-7822249');
-      expect(re).toBeDefined();
-      // D-10 lock — wire title carries trailing-pad; emitted
-      // title trimmed.
-      expect(JOBS_PAGE_RAW.jobs[1].title).toBe('Research Engineer, Applied AI ');
-      expect(re?.title).toBe('Research Engineer, Applied AI');
-      expect(re?.title).not.toMatch(/\s$/);
-      // D-11 lock — wire dept carries trailing-pad
-      // (`'Frontier AI '`); emitted dept trimmed.
-      expect(JOBS_PAGE_RAW.jobs[1].departments[0].name).toBe('Frontier AI ');
-      expect(re?.department).toBe('Frontier AI');
-      expect(re?.department).not.toMatch(/\s$/);
-      expect(re?.companyName).toBe('DeepMind');
-      expect(re?.location?.city).toBe('Mountain View');
-      expect(re?.isRemote).toBe(false);
-      expect(re?.jobUrl).toBe(
-        'https://job-boards.greenhouse.io/deepmind/jobs/7822249',
-      );
-
-      const calledUrls = mockGet.mock.calls.map((c) => c[0] as string);
-      expect(calledUrls[0]).toBe(
-        'https://api.greenhouse.io/v1/boards/deepmind/jobs?content=true',
-      );
-    });
-  });
-
-  describe('resultsWanted cap', () => {
-    it('honours resultsWanted=1 against a 2-item page', async () => {
-      mockGet.mockResolvedValueOnce({ data: clone(JOBS_PAGE_RAW) });
-
-      const service = new DeepmindService();
-      const result = await service.scrape({
-        siteType: [Site.DEEPMIND],
-        resultsWanted: 1,
-      } as ScraperInputDto);
-
-      expect(result.jobs).toHaveLength(1);
-    });
-  });
-
-  describe('searchTerm filter', () => {
-    it('filters by case-insensitive substring of trimmed title', async () => {
-      mockGet.mockResolvedValueOnce({ data: clone(JOBS_PAGE_RAW) });
-
-      const service = new DeepmindService();
-      const result = await service.scrape({
-        siteType: [Site.DEEPMIND],
-        searchTerm: 'RESEARCH',
-      } as ScraperInputDto);
-
-      expect(result.jobs).toHaveLength(1);
-      expect(result.jobs[0].id).toBe('deepmind-7822249');
-    });
-
-    it('filters by case-insensitive substring of trimmed department name', async () => {
-      mockGet.mockResolvedValueOnce({ data: clone(JOBS_PAGE_RAW) });
-
-      const service = new DeepmindService();
-      const result = await service.scrape({
-        siteType: [Site.DEEPMIND],
-        searchTerm: 'frontier',
-      } as ScraperInputDto);
-
-      expect(result.jobs).toHaveLength(1);
-      expect(result.jobs[0].id).toBe('deepmind-7822249');
-      expect(result.jobs[0].department).toBe('Frontier AI');
-    });
-  });
-
-  describe('error handling', () => {
-    it('catches an HTTP 500 → empty JobResponseDto, never throws', async () => {
-      mockGet.mockRejectedValueOnce(new Error('Request failed with status 500'));
-
-      const service = new DeepmindService();
-      const result = await service.scrape({
-        siteType: [Site.DEEPMIND],
-      } as ScraperInputDto);
-
-      expect(result.jobs).toEqual([]);
-      // jobs alone stays empty whatever the plugin reports, so this is the
-      // assertion that pins the diagnostics contract. The mock throws a 500.
-      expect(result.diagnostics?.reason).toBe('fetch_error');
-      expect(mockGet).toHaveBeenCalledTimes(1);
-    });
-
-    it('returns empty when the response payload has no jobs', async () => {
-      mockGet.mockResolvedValueOnce({ data: { jobs: [] } });
-
-      const service = new DeepmindService();
-      const result = await service.scrape({
-        siteType: [Site.DEEPMIND],
-      } as ScraperInputDto);
-
-      expect(result.jobs).toEqual([]);
+      const urls = [...mockGet.mock.calls, ...mockPost.mock.calls].map((c) => String(c[0]).split('?')[0]);
+      expect(urls).toEqual(Object.keys(FIXTURE.responses));
+      expect(result.jobs.map((j) => j.id)).toEqual(FIXTURE.expected.map((e) => e.id));
     });
   });
 });

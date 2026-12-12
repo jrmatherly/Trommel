@@ -1,0 +1,68 @@
+{
+  "note": "Board response from the plugin's hand-rolled fixture, unchanged (Spec 10067); `expected` is the shared Greenhouse plugin's mapping of it.",
+  "backend": "greenhouse",
+  "boards": [
+    {
+      "input": {
+        "companySlug": "nextinsurance66"
+      },
+      "atsIdPrefix": "gh-"
+    }
+  ],
+  "responses": {
+    "https://api.greenhouse.io/v1/boards/nextinsurance66/jobs": {
+      "jobs": [
+        {
+          "id": 7550955003,
+          "title": "AI Engineer ",
+          "company_name": "Next Insurance",
+          "absolute_url": "https://job-boards.greenhouse.io/nextinsurance66/jobs/7550955003",
+          "updated_at": "2026-06-16T12:49:11-04:00",
+          "location": {
+            "name": "Boston, MA"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Next Insurance.&lt;/strong&gt; Now hiring a AI Engineer on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7761533003,
+          "title": "AI Underwriting Data Manager",
+          "company_name": "Next Insurance",
+          "absolute_url": "https://job-boards.greenhouse.io/nextinsurance66/jobs/7761533003",
+          "updated_at": "2026-06-17T11:56:34-04:00",
+          "location": {
+            "name": "Boston, MA"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Next Insurance.&lt;/strong&gt; Now hiring a AI Underwriting Data Manager on the core team &amp; more.&lt;/p&gt;"
+        },
+        {
+          "id": 7734335003,
+          "title": "Backend Engineer",
+          "company_name": "Next Insurance",
+          "absolute_url": "https://job-boards.greenhouse.io/nextinsurance66/jobs/7734335003",
+          "updated_at": "2026-06-07T04:56:13-04:00",
+          "location": {
+            "name": "Kfar Saba, Israel"
+          },
+          "departments": [],
+          "content": "&lt;p&gt;&lt;strong&gt;About Next Insurance.&lt;/strong&gt; Now hiring a Backend Engineer on the core team &amp; more.&lt;/p&gt;"
+        }
+      ]
+    }
+  },
+  "expected": [
+    {
+      "id": "nextinsurance66-7550955003",
+      "title": "AI Engineer"
+    },
+    {
+      "id": "nextinsurance66-7761533003",
+      "title": "AI Underwriting Data Manager"
+    },
+    {
+      "id": "nextinsurance66-7734335003",
+      "title": "Backend Engineer"
+    }
+  ]
+}

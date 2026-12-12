@@ -998,8 +998,10 @@ describe('plugin job links never point at an API (Spec 1751)', () => {
     it('actually scanned the tree (non-vacuous)', () => {
       // 2026-09-25: 1,165 plugins, 1,520 link assignments, 197 record links,
       // 348 URL-named helpers judged as links, 93 exempted as fetch helpers.
+      // 2026-12-11 (Spec 10067): 746 link assignments, since 806 Greenhouse
+      // company plugins delegate to the shared plugin instead of setting jobUrl.
       expect(result.plugins).toBeGreaterThan(1000);
-      expect(result.assignments).toBeGreaterThan(1400);
+      expect(result.assignments).toBeGreaterThan(650);
       expect(result.recordLinks).toBeGreaterThan(150);
       expect(result.urlHelpers).toBeGreaterThan(300);
       expect(result.fetchHelpers).toBeGreaterThan(60);
