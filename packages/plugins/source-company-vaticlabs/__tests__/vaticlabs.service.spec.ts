@@ -54,8 +54,10 @@ function serve(url: string): Promise<{ data: unknown }> {
 }
 
 function notFound(url: string): Promise<never> {
-  const err: any = new Error(`Request failed with status code 404 (${url})`);
+  // axios's 404 message: a URL in it could steer classifyScrapeError (a `cloudflare` slug reads as blocked).
+  const err: any = new Error('Request failed with status code 404');
   err.response = { status: 404 };
+  err.config = { url };
   return Promise.reject(err);
 }
 
