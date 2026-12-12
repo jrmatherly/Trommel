@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-11 run 117 — plan 16 P8: pre-release review and release 0.14.0
+
+- **Step 1.** Q-160's **Done** line now names [Spec 10064](../.specify/specs/10064-api-small-fixes/spec.md), which flipped Dice's `expiresAt` default (`dice.detail.ts`).
+- **Step 2.** Two fresh reviewers on `v0.13.2..54ca16495`. Fable on `apps/` (all 23 changed files; `packages/common` and `packages/models` are unchanged): no blocker or should-fix, 48 suites and 922 tests passed. Opus on plugins, scripts, workflows, image and docs: no blocker; 18 suites and 1,091 tests passed, and it checked that every `<key>-boards.json` holds the same jobs as the old fixture, so the identity spec compares old and new code on one input. Two doc gaps were confirmed against the code and fixed: the upgrade guide and changelog did not say that `dedupKey` changes once for Greenhouse company jobs whose `companyName`, location or `isRemote` changed (`canonical-key.ts` reads all three; 56 of the 2,265 fixture jobs carry a board `company_name` other than the plugin's name, re-counted) and for SimplyHired jobs whose location or `isRemote` changed; and they said every Greenhouse request goes to the new host, while `stratolaunch` (not a delegate) still calls `api.greenhouse.io`. The changelog gains the GraphQL `resultsWanted` cache line the upgrade guide already had. Not changed, recorded as follow-ups: `rampnetwork` is the one delegate whose jobs live on `job-boards.eu.greenhouse.io` and may need an EU API host (needs a live request); a caller's 400 inside a search counts as `outcome="error"` in `ever_jobs_searches_total` (as Spec 10063 says), so an alert on it would fire on client mistakes.
+- **Step 3.** Version 0.14.0 in `package.json`, `apps/mcp/package.json`, the three lockfile entries, `API_VERSION` and `SERVER_VERSION`; `UPGRADE_GUIDE.md` and `API_CHANGELOG.md` dated.
+
 ## 2026-12-11 run 116 — plan 16 P7 Task 4: the documented Greenhouse host (Spec 10067)
 
 - **O2.** The shared Greenhouse plugin calls `https://boards-api.greenhouse.io/v1/boards`, the host Greenhouse's Job Board API docs name. One scripted replace covers the constant, the generator's fixture URL, the 832 `<key>-boards.json` fixtures and the snapshot's recorded URLs (837 files); one case red first. stratolaunch, the probes, the codemod and the crawl policy (which holds both hosts) keep the old name. Own commit, so one revert restores `api.greenhouse.io`. No live request was sent: the first live use is the 0.14.0 deploy (handoff follow-up).

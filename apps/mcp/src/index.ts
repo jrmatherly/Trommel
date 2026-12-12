@@ -37,7 +37,7 @@ import { readyHandler } from './ready';
 import { loadMcpHttpGuard } from './http-guard';
 
 const SERVER_NAME = 'ever-jobs';
-const SERVER_VERSION = '0.13.2';
+const SERVER_VERSION = '0.14.0';
 
 /** Create and configure the MCP server */
 function createServer(): Server {
